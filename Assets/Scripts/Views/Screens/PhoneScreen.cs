@@ -686,7 +686,7 @@ namespace SaatOyunu.Views
                 UIKit.MakeLabel(col, "Tahmini: " + Money.Format(min) + " – " + Money.Format(max), 24, Theme.TextSoft);
                 UIKit.MakeLabel(col, "Alış: " + Money.Format(w.purchasePrice), 22, Theme.TextDim);
                 int id = w.id;
-                bool busy = current != null && current.IsOpen && current.Customer.Watch == w;
+                bool busy = current != null && current.IsOpen && current.Customer.Watch != null && current.Customer.Watch.id == w.id;
                 var b = UIKit.MakeButton(card, busy ? "MÜŞTERİ BAKIYOR" : "MEZATA KOY", ButtonStyle.Red, () => SellAtAuction(id), "gavel",
                     92f, 30);
                 UIKit.SetInteractable(b, !busy && g.Phase != DayPhase.Evening);

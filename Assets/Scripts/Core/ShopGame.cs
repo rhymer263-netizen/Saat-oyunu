@@ -546,6 +546,17 @@ namespace SaatOyunu.Core
                 n.Line = Dialogue.SellerDealLine(n.Rng);
                 n.ResultText = model.FullName + " " + Money.Format(price) + "'ye alındı ve vitrine kondu.";
             }
+            else if (FindWatch(watch.id) == null)
+            {
+                // Güvenlik: saat bu arada başka yoldan (ör. mezatta) satıldıysa ikinci kez satılamaz.
+                n.State = DealState.Left;
+                n.FinalPrice = 0;
+                n.Line = Dialogue.BuyerNoMatchLine(n.Rng, State.inventory.Count == 0);
+                n.ResultText = "Baktığı saat artık vitrinde yok, eli boş gitti.";
+                Resolve(n);
+                NotifyChanged();
+                return ActionResult.Success();
+            }
             else
             {
                 State.money += price;

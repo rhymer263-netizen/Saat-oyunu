@@ -106,6 +106,7 @@ namespace SaatOyunu.Tests
             TestSocial();
             TestBank();
             TestAuctions();
+            TestAuctionNoDoubleSale();
         }
 
         private static void TestMoney()
@@ -746,6 +747,50 @@ namespace SaatOyunu.Tests
             Check(g.State.today.bank == -2_020 + 1_002, "Rapordaki banka akışı");
             var copy = Reload(g);
             Check(copy.State.bankDebt == g.State.bankDebt && copy.State.followers == g.State.followers, "Banka kaydı");
+        }
+
+
+        /// <summary>Mezatta satılan saat bir daha hiçbir müşteriye satılamamalı (kayıttan dönüşte de).</summary>
+        private static void TestAuctionNoDoubleSale()
+        {
+            for (int seed = 1; seed <= 150; seed++)
+            {
+                var g = ShopGame.NewGame(seed);
+                g.DebugAddMoney(100_000);
+                var rnd = new Random(seed);
+                var sold = new HashSet<int>();
+                for (int day = 0; day < 8; day++)
+                {
+                    if (g.Phase == DayPhase.Morning) g.StartDay();
+                    int sellAt = rnd.Next(0, 6);
+                    int step = 0;
+                    while (g.Phase == DayPhase.Open)
+                    {
+                        if (step++ == sellAt && g.State.inventory.Count > 0)
+                        {
+                            var w = g.State.inventory[rnd.Next(g.State.inventory.Count)];
+                            AuctionSale sale;
+                            if (g.SellAtAuction(w.id, out sale).Ok)
+                            {
+                                sold.Add(w.id);
+                                if (rnd.Next(2) == 0) g = Reload(g);
+                            }
+                        }
+                        var n = g.Current;
+                        if (n != null && n.IsOpen)
+                        {
+                            if (!n.PlayerBuys)
+                            {
+                                Check(!sold.Contains(n.Customer.Watch.id), "Mezatta satılan saat müşteriye gösterilmemeli");
+                                Check(g.FindWatch(n.Customer.Watch.id) == n.Customer.Watch, "Müşterinin baktığı saat vitrinde olmalı");
+                            }
+                            if (!g.AcceptOffer().Ok) g.Reject();
+                        }
+                        else if (!g.NextCustomer().Ok) break;
+                    }
+                    if (g.Phase == DayPhase.Evening) g.AdvanceToNextDay();
+                }
+            }
         }
 
         private static void TestAuctions()

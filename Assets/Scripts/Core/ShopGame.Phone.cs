@@ -24,7 +24,8 @@ namespace SaatOyunu.Core
         /// <summary>Şu an pazarlığı süren saat mi? (Alıcı ona bakarken satılamaz, tamire verilemez.)</summary>
         private bool IsInNegotiation(WatchItem watch)
         {
-            return _current != null && _current.IsOpen && _current.Customer.Watch == watch;
+            return _current != null && _current.IsOpen && _current.Customer.Watch != null
+                   && _current.Customer.Watch.id == watch.id;
         }
 
         // =====================================================================
