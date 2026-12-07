@@ -155,6 +155,10 @@ namespace SaatOyunu.Core
         public readonly List<AuctionBid> Bids = new List<AuctionBid>();
 
         public long Price { get; internal set; }
+        /// <summary>Kazanılan kutunun içinden çıkanlar (kutu değilse null).</summary>
+        public BoxContents Opened { get; internal set; }
+        /// <summary>Kutudan çıkıp vitrine sığmadığı için hurdaya verilen saat sayısı.</summary>
+        public int Scrapped { get; internal set; }
         public string Leader { get; internal set; }
         public bool PlayerLeads { get; internal set; }
         public bool Finished { get; internal set; }
@@ -243,6 +247,20 @@ namespace SaatOyunu.Core
                 };
                 lot.startPrice = Money.RoundNice(lot.MarketValue * rng.NextRange(0.3, 0.45));
                 lots.Add(lot);
+            }
+
+            // İçi görünmeyen kutu: saatçi çekmecesi ya da miras kutusu
+            if (rng.Chance(MysteryBoxes.LotChance))
+            {
+                var box = new AuctionLot
+                {
+                    box = rng.Chance(0.35) ? MysteryBoxes.Heirloom : MysteryBoxes.Drawer,
+                    boxTier = Catalog.ClampTier(maxTier),
+                    boxSeed = rng.NextInt(1, int.MaxValue),
+                    seller = rng.NextInt(0, Nicknames.Length),
+                };
+                box.startPrice = Money.RoundNice(box.MarketValue * rng.NextRange(0.25, 0.4));
+                lots.Add(box);
             }
             return lots;
         }

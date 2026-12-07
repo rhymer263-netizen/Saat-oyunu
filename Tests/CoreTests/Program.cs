@@ -23,6 +23,16 @@ namespace SaatOyunu.Tests
             // Türkçe cihaz kültürü ("I/ı" sorunu vb.) altında da doğru çalışmalı.
             Thread.CurrentThread.CurrentCulture = new CultureInfo("tr-TR");
             Thread.CurrentThread.CurrentUICulture = new CultureInfo("tr-TR");
+            if (args.Length > 0 && args[0] == "kutular")
+            {
+                for (int k = 1; k <= 2; k++)
+                    for (int t = 0; t < Catalog.TierCount; t++)
+                    {
+                        var vals = Enumerable.Range(0, 2000).Select(i => MysteryBoxes.Open(k, t, 9_000 + i).Value).OrderBy(v => v).ToList();
+                        Console.WriteLine($"{MysteryBoxes.Name(k),-22} sınıf {t}: ort {MysteryBoxes.Estimate(k, t),10:N0}  medyan {vals[1000],10:N0}  en iyi %5 {vals[1900],10:N0}  max {vals[1999],12:N0}");
+                    }
+                return 0;
+            }
 
             if (args.Contains("catalog"))
             {
@@ -107,6 +117,7 @@ namespace SaatOyunu.Tests
             TestBank();
             TestAuctions();
             TestAuctionNoDoubleSale();
+            TestMysteryBoxes();
             TestTools();
             TestSupplies();
             TestFakes();
@@ -997,6 +1008,71 @@ namespace SaatOyunu.Tests
 
 
         /// <summary>Mezatta satılan saat bir daha hiçbir müşteriye satılamamalı (kayıttan dönüşte de).</summary>
+        /// <summary>Gizemli kutular: çoğu zararına, nadiren büyük ikramiye; açınca her şey yerine gider.</summary>
+        private static void TestMysteryBoxes()
+        {
+            for (int kind = 1; kind <= 2; kind++)
+                for (int tier = 0; tier < Catalog.TierCount; tier++)
+                {
+                    int jackpots = 0, losers = 0, n = 2000;
+                    long ev = MysteryBoxes.Estimate(kind, tier);
+                    for (int i = 0; i < n; i++)
+                    {
+                        var b = MysteryBoxes.Open(kind, tier, 7_000 + i);
+                        if (b.Jackpot) jackpots++;
+                        if (b.Value < ev) losers++;
+                        Check(b.Value > 0, "Kutu boş çıkmaz");
+                        Check(!b.Jackpot || b.Watches.Exists(w => w.Rare && w.Model.Tier >= WatchTier.Premium && (w.Defects & (int)WatchDefect.Bozuk) != 0),
+                            "Nadir mekanizma bozuk premium/lüks");
+                    }
+                    double rate = (double)jackpots / n;
+                    Check(rate > MysteryBoxes.JackpotChance(kind) * 0.6 && rate < MysteryBoxes.JackpotChance(kind) * 1.5,
+                        $"İkramiye oranı ({kind}/{tier}: {rate:0.000})");
+                    Check(losers > n / 2, $"Kutuların çoğu ortalamanın altında çıkar ({kind}/{tier}: {losers})");
+                    Check(MysteryBoxes.Open(kind, tier, 5).Value == MysteryBoxes.Open(kind, tier, 5).Value, "İçerik tohuma bağlı");
+                }
+
+            // Mezatta kutu kazan ve aç
+            int found = 0;
+            for (int seed = 1; seed < 60 && found < 6; seed++)
+            {
+                var g = ShopGame.NewGame(seed);
+                g.DebugAddMoney(1_000_000);
+                g.StartDay();
+                int idx = g.State.auctionLots.FindIndex(l => l.IsBox);
+                if (idx < 0) continue;
+                found++;
+                var lot = g.State.auctionLots[idx];
+                Check(lot.Model == null && lot.MarketValue > 0 && lot.startPrice < lot.MarketValue, "Kutu lotu");
+                Check(Reload(g).State.auctionLots[idx].IsBox, "Kutu kayıtta kalır");
+                // vitrini doldur: kutu yine alınabilir, sığmayan saatler hurdaya gider
+                bool fill = found % 2 == 0;
+                while (fill && !g.InventoryFull) g.State.inventory.Add(new WatchItem { id = g.State.nextWatchId++, modelId = g.State.inventory[0].modelId, condition = 2, purchasePrice = 1, listPrice = 10 });
+                int invBefore = g.State.inventory.Count;
+                int supBefore = g.State.supplies.Sum();
+                long before = g.State.money;
+                var r = g.State.today;
+                long revBefore = r.revenue, spentBefore = r.spent;
+                Check(g.StartAuction(idx).Ok, "Kutu mezatına katıl");
+                var a = g.Auction;
+                if (!a.PlayerLeads) Check(g.AuctionBid().Ok, "Kutuya teklif (vitrin dolu olsa da)");
+                Check(g.AuctionClose().Ok && a.PlayerWon && a.Opened != null, "Kutu açıldı");
+                var box = a.Opened;
+                int expectedIn = fill ? 0 : box.Watches.Count;
+                Check(g.State.inventory.Count == invBefore + expectedIn, "Kutudan çıkan saatler vitrine");
+                Check(a.Scrapped == box.Watches.Count - expectedIn, "Sığmayan saatler hurdaya");
+                Check(g.State.supplies.Sum() == supBefore + box.SupplySlots.Count, "Malzemeler atölyeye");
+                Check(g.State.money == before - a.Price + box.Scrap, "Kasa: ödenen - hurda");
+                Check(r.revenue - revBefore == box.Scrap && r.spent - spentBefore == a.Price, "Rapor tutar");
+                if (!fill && box.Watches.Count > 0)
+                {
+                    long cost = g.State.inventory.Skip(invBefore).Sum(w => w.purchasePrice);
+                    Check(Math.Abs(cost - a.Price) <= box.Watches.Count, "Ödenen para saatlere paylaştırılır");
+                }
+            }
+            Check(found >= 4, "Mezatta kutular görülmeli");
+        }
+
         private static void TestAuctionNoDoubleSale()
         {
             for (int seed = 1; seed <= 150; seed++)
@@ -1043,7 +1119,7 @@ namespace SaatOyunu.Tests
         {
             var g = ShopGame.NewGame(21);
             g.DebugAddMoney(50_000);
-            Check(g.State.auctionLots.Count == Auctions.LotCount && g.State.auctionDay == 1, "Mezat listesi");
+            Check(g.State.auctionLots.Count(l => !l.IsBox) == Auctions.LotCount && g.State.auctionDay == 1, "Mezat listesi");
             Check(g.State.auctionLots.All(l => l.startPrice > 0 && l.startPrice < l.MarketValue), "Açılış fiyatı");
             Check(Reload(g).State.auctionLots[1].modelId == g.State.auctionLots[1].modelId, "Mezat listesi kayıtta kalmalı");
 
@@ -1134,7 +1210,7 @@ namespace SaatOyunu.Tests
             Check(g.OpenNewShop("nisantasi").Ok, "Nişantaşı açılmalı");
             Check(g.SwitchActiveShop(g.IndexOfShop("nisantasi")).Ok, "Nişantaşı'na geç");
             Check(g.State.supplierOffers.All(o => o.Model.Tier != WatchTier.Markasiz), "Nişantaşı toptancısı markasız getirmemeli");
-            Check(g.State.auctionLots.All(l => l.Model.Tier != WatchTier.Markasiz), "Nişantaşı mezatında markasız olmamalı");
+            Check(g.State.auctionLots.All(l => l.IsBox || l.Model.Tier != WatchTier.Markasiz), "Nişantaşı mezatında markasız olmamalı");
         }
 
         private static void TestMigrationFromVersion1()

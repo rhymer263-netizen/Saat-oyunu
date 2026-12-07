@@ -395,7 +395,7 @@ namespace SaatOyunu.Core
             }
 
             var rng = Rng.For(State.seed, State.day, SaltAuctionLotBase + lotIndex);
-            long rivalMax = Money.RoundNice(lot.MarketValue * rng.NextRange(0.65, 1.1));
+            long rivalMax = Money.RoundNice(lot.MarketValue * (lot.IsBox ? rng.NextRange(0.6, 1.2) : rng.NextRange(0.65, 1.1)));
             _auction = new AuctionSession(lotIndex, lot, rng, Math.Max(rivalMax, lot.startPrice));
             _auction.Add(Auctions.RivalName(rng, null), lot.startPrice, false);
             NotifyChanged();
@@ -409,7 +409,7 @@ namespace SaatOyunu.Core
             if (a == null || a.Finished) return ActionResult.Fail("Süren bir mezat yok.");
             if (a.PlayerLeads) return ActionResult.Fail("En yüksek teklif zaten senin.");
             long bid = a.NextBid;
-            var check = CanBuyWatch(bid);
+            var check = a.Lot.IsBox ? CanAfford(bid) : CanBuyWatch(bid);
             if (!check.Ok) return check;
             a.Add(Auctions.PlayerName, bid, true);
             NotifyChanged();
@@ -442,7 +442,7 @@ namespace SaatOyunu.Core
 
             if (a.PlayerLeads)
             {
-                var check = Phase == DayPhase.Evening ? CheckBusinessHours() : CanBuyWatch(a.Price);
+                var check = Phase == DayPhase.Evening ? CheckBusinessHours() : lot.IsBox ? CanAfford(a.Price) : CanBuyWatch(a.Price);
                 if (!check.Ok)
                 {
                     lot.result = 2;
@@ -455,6 +455,7 @@ namespace SaatOyunu.Core
                 }
 
                 long price = a.Price;
+                if (lot.IsBox) return OpenBox(a, lot, price);
                 var model = lot.Model;
                 State.money -= price;
                 State.inventory.Add(new WatchItem
@@ -483,6 +484,79 @@ namespace SaatOyunu.Core
             lot.finalPrice = a.Price;
             lot.winner = a.Leader;
             a.ResultText = "Mezatı " + a.Leader + " " + Money.Format(a.Price) + " ile kazandı.";
+            NotifyChanged();
+            return ActionResult.Success(a.ResultText);
+        }
+
+        /// <summary>Mezat lotuna bu fiyatı verebilir mi? (Kutuda vitrin yeri gerekmez.)</summary>
+        public ActionResult CanBidOn(AuctionLot lot, long price) => lot != null && lot.IsBox ? CanAfford(price) : CanBuyWatch(price);
+
+        private ActionResult CanAfford(long price)
+        {
+            var hours = CheckBusinessHours();
+            if (!hours.Ok) return hours;
+            if (State.money < price) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(price) + ").");
+            return ActionResult.Success();
+        }
+
+        /// <summary>
+        /// Kazanılan kutuyu aç: saatler vitrine (yer yoksa hurdaya), malzemeler atölyeye, hurda parçalar nakde.
+        /// Ödenen para, saatlerin maliyetine değerleri oranında paylaştırılır.
+        /// </summary>
+        private ActionResult OpenBox(AuctionSession a, AuctionLot lot, long price)
+        {
+            var box = MysteryBoxes.Open(lot.box, lot.boxTier, lot.boxSeed);
+            State.money -= price;
+            State.today.spent += price;
+            State.money += box.Scrap;
+            State.today.revenue += box.Scrap;
+
+            foreach (int slot in box.SupplySlots)
+                if (slot >= 0 && slot < State.supplies.Length) State.supplies[slot]++;
+
+            long watchValue = 0;
+            foreach (var w in box.Watches) watchValue += w.Value;
+            long remaining = price;
+            int scrapped = 0;
+            // Önce en değerliler vitrine girer
+            var ordered = new List<BoxWatch>(box.Watches);
+            ordered.Sort((x, y) => y.Value.CompareTo(x.Value));
+            for (int i = 0; i < ordered.Count; i++)
+            {
+                var w = ordered[i];
+                if (InventoryFull)
+                {
+                    long scrap = Money.RoundNice(w.Value * 0.3);
+                    State.money += scrap;
+                    State.today.revenue += scrap;
+                    box.Scrap += scrap;
+                    scrapped++;
+                    continue;
+                }
+                long share = watchValue > 0 ? Math.Min(remaining, (long)Math.Round((double)price * w.Value / watchValue)) : 0;
+                remaining -= share;
+                State.inventory.Add(new WatchItem
+                {
+                    id = State.nextWatchId++,
+                    modelId = w.ModelId,
+                    condition = (int)w.Condition,
+                    defects = w.Defects,
+                    purchasePrice = share,
+                    listPrice = Money.RoundNice(Catalog.MarketValue(w.Model, w.Condition) * DefaultMarkup),
+                    acquiredDay = State.day,
+                });
+                State.today.bought++;
+                State.stats.watchesBought++;
+            }
+
+            lot.result = 1;
+            lot.finalPrice = price;
+            lot.winner = Auctions.PlayerName;
+            a.PlayerWon = true;
+            a.Opened = box;
+            a.Scrapped = scrapped;
+            a.ResultText = box.Jackpot ? "İnanılmaz! Kutudan nadir bir mekanizma çıktı!"
+                : box.Value >= price ? "Kutu kârlı çıktı!" : "Kutudan çoğunlukla hurda çıktı...";
             NotifyChanged();
             return ActionResult.Success(a.ResultText);
         }

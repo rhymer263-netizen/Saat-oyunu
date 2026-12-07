@@ -201,10 +201,19 @@ namespace SaatOyunu.Core
         public int result;       // 0: bekliyor, 1: sen aldın, 2: başkası aldı
         public long finalPrice;
         public string winner;
+        public int box;          // MysteryBoxes: 0 saat, 1 saatçi çekmecesi, 2 miras kutusu
+        public int boxTier;      // kutunun sınıfı (semtin en yüksek saat sınıfı)
+        public int boxSeed;      // içeriği belirleyen tohum
 
-        public WatchModel Model => Catalog.Get(modelId);
+        public bool IsBox => box != MysteryBoxes.None;
+        public WatchModel Model => IsBox ? null : Catalog.Get(modelId);
         public WatchCondition Condition => (WatchCondition)condition;
-        public long MarketValue => Catalog.MarketValue(Model, Condition, defects);
+
+        /// <summary>Saatin piyasa değeri; kutuda tahmini (ortalama) değer.</summary>
+        public long MarketValue => IsBox ? MysteryBoxes.Estimate(box, boxTier) : Catalog.MarketValue(Model, Condition, defects);
+
+        /// <summary>Listede görünen ad.</summary>
+        public string Title => IsBox ? MysteryBoxes.Name(box) : Model?.FullName ?? "";
         public bool Done => result != 0;
     }
 
@@ -314,8 +323,8 @@ namespace SaatOyunu.Core
             if (bankDebt < 0) bankDebt = 0;
             if (bankSavings < 0) bankSavings = 0;
             if (auctionLots == null) auctionLots = new List<AuctionLot>();
-            foreach (var l in auctionLots) if (l != null) l.modelId = Catalog.UpgradeId(l.modelId);
-            auctionLots.RemoveAll(l => l == null || Catalog.Get(l.modelId) == null);
+            foreach (var l in auctionLots) if (l != null && !l.IsBox) l.modelId = Catalog.UpgradeId(l.modelId);
+            auctionLots.RemoveAll(l => l == null || (l.IsBox ? l.box > MysteryBoxes.Heirloom : Catalog.Get(l.modelId) == null));
 
             if (today == null) today = new DayReport { day = day, moneyStart = money, reputationStart = reputation };
             if (lastReport == null) lastReport = new DayReport();
