@@ -125,7 +125,7 @@ Her gün üç bölümden oluşur:
 
 1. **Sabah:** Dükkan kapalıdır. Vitrini düzenler, toptancıdan saat alır, geliştirme yapar,
    hangi dükkanında çalışacağını seçersin. Hazır olunca **DÜKKANI AÇ**.
-2. **Dükkan açık:** Müşteriler tek tek gelir. Gelen müşteri sayısı semte, reklama ve itibarına göre değişir.
+2. **Dükkan açık:** Müşteriler tek tek gelir. Gelen müşteri sayısı her gün değişir: semt, reklam, eşyalar ve itibarın yanında haftanın günü (hafta sonu kalabalık, pazartesi sakin) ve günün olayı da etkiler. Sabah panelinde bugün kaç müşteri beklendiği aralık olarak yazar.
 3. **Akşam:** Gün sonu raporu: satışlar, alışlar, kira, şube gelirleri, kasa ve itibar değişimi.
    **YENİ GÜNE BAŞLA** ile ertesi sabaha geçilir.
 
@@ -158,7 +158,7 @@ ama tutar olarak büyür.
 | **Dükkân** | Dükkânın içi: sabah hazırlığı, tezgâhta müşterilerle pazarlık, akşam gün sonu fişi |
 | **Vitrin** | Camlı dolaptaki saatlerin. Bir saate dokun: alttan açılan sayfada etiketini − / + ile ayarla. Sağ üstteki **Etiketler** ile hepsini birden ayarla (piyasa, +%15, +%30, +%50). Boş rafa dokunmak Toptancı'ya, kilitli rafa dokunmak Geliştir'e götürür |
 | **Toptancı** | Her sabah yenilenen sıfır saat teklifleri (pazarlıksız) |
-| **Geliştir** | Aktif dükkânın geliştirmeleri |
+| **Geliştir** | İki bölüm: **Eşya Mağazası** (dükkâna tablo, dış vitrin, koltuk... al) ve **Geliştirmeler** (vitrin, reklam, güvenlik) |
 | **Semtler** | İstanbul haritası: bir raptiyeye dokun, semtin bilgilerini gör, dükkân aç ya da o gün hangi dükkânında çalışacağını seç |
 
 ### Geliştirmeler (her dükkan için ayrı)
@@ -166,9 +166,46 @@ ama tutar olarak büyür.
 | Geliştirme | Etkisi |
 |---|---|
 | **Vitrin** | Daha fazla saat sergileyebilirsin (başta 4, seviye başına +2) |
-| **Dekorasyon** | Alıcılar daha cömert olur, daha pahalı saat arayan zengin müşteri gelme şansı artar |
 | **Reklam** | Günde daha fazla müşteri gelir |
 | **Güvenlik** | Premium ve Lüks saat müşterileri ancak güvenlikli dükkana gelir |
+
+### Eşya mağazası (her dükkan için ayrı)
+
+Eski "Dekorasyon" geliştirmesinin yerini aldı. Her eşya bir kez alınır, dükkânın içinde görünür ve kalıcı bir etki
+verir. Pahalı semtlerde eşyalar da pahalıdır (geliştirmelerle aynı çarpan). Eşyalar şube gelirini de biraz artırır.
+
+| Eşya | Fiyat (Mahalle) | Etkisi |
+|---|---|---|
+| Saksı Bitkisi | 400 TL | Anlaşmalarda %10 ihtimalle +1 itibar |
+| Çay Semaveri | 800 TL | Satıcılar %4 daha ucuza verir |
+| Manzara Tablosu | 1.200 TL | Alıcılar %4 daha cömert (daha pahalıya satarsın) |
+| Deri Koltuk | 1.500 TL | Pazarlıkta müşteri +1 tur sabreder |
+| Dış Vitrin | 2.500 TL | Günde +2 müşteri |
+| El Dokuma Halı | 3.000 TL | Zengin müşteri gelme şansı +%8 |
+| Gramofon | 3.500 TL | Pazarlıkta +1 tur sabır |
+| Ekspertiz Masası | 4.000 TL | Satıcılar %6 daha ucuza verir |
+| Sertifika Duvarı | 5.000 TL | Anlaşmalarda %20 ihtimalle +1 itibar |
+| Işıklı Tabela | 6.000 TL | Günde +2 müşteri |
+| Klasik Portre | 9.000 TL | Alıcılar %8 daha cömert |
+| Kristal Avize | 15.000 TL | Zengin müşteri gelme şansı +%15 |
+
+Eski kayıtlar otomatik taşınır: Dekorasyon'a harcadığın para kasana geri eklenir.
+
+### Günler ve olaylar
+
+Her gün aynı sayıda müşteri gelmez. Müşteri sayısı ortalamanın ±%25'i kadar oynar; haftanın günü çarpanı vardır
+(cumartesi en kalabalık, pazartesi en sakin) ve bazı günler bir olay olur. Olay, sabah duvardaki notta yazar:
+
+| Olay | Etkisi |
+|---|---|
+| Sağanak yağmur | Daha az müşteri |
+| Maaş günü | Alıcılar cömert, biraz daha kalabalık |
+| Turist kafilesi | Çok kalabalık, zengin müşteri şansı yüksek |
+| Durgun piyasa | Az ve pinti alıcı, satıcılar artar |
+| Koleksiyoncu buluşması | Saatini satmak isteyen çok |
+| Hediye sezonu | Kalabalık, alıcılar çoğalır |
+| Derbi akşamı | Sokaklar boş |
+| Sokak festivali | Dükkâna akın var |
 
 ### Semtler ve şubeler
 
@@ -248,6 +285,8 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Saat modelleri, marka adları, fiyatlar | `Core/Catalog.cs` |
 | Semtler, kira, açılış bedeli, müşteri profili | `Core/Districts.cs` |
 | Geliştirme fiyatları ve etkileri | `Core/Upgrades.cs` |
+| Eşya mağazası: eşyalar, fiyatları, etkileri | `Core/Furniture.cs` (dükkândaki yerleri: `Views/Screens/ScreenView.cs` ve `Tools/ArtGen/art.js`) |
+| Haftanın günleri ve günlük olaylar | `Core/DayEvents.cs` |
 | Başlangıç parası, pazarlık davranışı, itibar kuralları | `Core/ShopGame.cs` |
 | Müşteri isimleri ve konuşmaları | `Core/Dialogue.cs` |
 | Renkler ve yazı boyutları | `Views/Theme.cs` |
@@ -330,7 +369,7 @@ Bu araç NuGet'ten Unity'nin referans kütüphanelerini indirir (ilk seferde int
 - Saat tamiri ve bakım: hasarlı saati ucuza alıp onararak değerlendirmek
 - Tezgâhtar / çalışan tutma, şubelerin yönetimi
 - Farklı müşteri tipleri: koleksiyoncu, turist, acil parası olan satıcı
-- Özel günler ve kampanyalar (bayram, sevgililer günü, indirim günleri)
+- Oyuncunun kendisinin başlattığı kampanyalar (indirim günü, ilan)
 - Ses efektleri ve müzik, daha fazla animasyon (müşterinin kapıdan girişi, para sayma)
-- Dükkân geliştirmelerinin görüntüye yansıması (dekorasyon arttıkça dükkânın içi değişsin)
+- Eşyaları dükkânda istediğin yere taşıyabilmek, eşya seviyeleri
 - Oyunun ileri aşamaları için yeni hedefler: prestij, koleksiyon, yatırım, başarımlar

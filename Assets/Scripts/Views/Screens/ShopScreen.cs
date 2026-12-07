@@ -25,6 +25,8 @@ namespace SaatOyunu.Views
             "Adil fiyata alış yaptıkça ve satış yaptıkça itibarın artar. Sabrı tükenen müşteri itibarını düşürür.",
             "Toptancı her sabah yeni saatler getirir. Sıfır saat pahalıdır ama vitrinin boş kalmaz.",
             "Pahalı semtlerde zengin müşteriler var ama kira da yüksek.",
+            "Eşya mağazasındaki tablolar alıcıları cömertleştirir, dış vitrin ve tabela müşteri getirir.",
+            "Hafta sonları çarşı kalabalık olur. Sabah panelinde günün olayına göz at!",
             "Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir.",
             "Başka semtte dükkân açınca eski dükkânın şube olarak para kazandırmaya devam eder.",
             "Aradığını bulamayan alıcının bütçesine bak: vitrinine ne koyman gerektiğini söyler.",
@@ -80,13 +82,59 @@ namespace SaatOyunu.Views
         // ------------------------------------------------------------------
 
         /// <summary>Arka plan, tezgâh ve tezgâhın arkası/önü için iki grup (müşteri arkada, saat önde).</summary>
-        private static void Scene(ScreenHost host, out RectTransform back, out RectTransform front)
+        private void Scene(ScreenHost host, out RectTransform back, out RectTransform front, Negotiation n = null)
         {
-            ShopBackdrop(host.Root);
+            ShopBackdrop(host.Root, Game.ActiveShop);
             back = StageGroup(host, "StageBack");
             var counter = UIKit.MakeArt(host.Root, "Shop/counter", "Counter");
             UIKit.PlaceBottom(counter.rectTransform, 0f, PanelHeight, 1080f, CounterHeight);
+
+            // Tezgâhın camlı bölmesinde vitrindeki saatlerimiz (yastıktaki saat hariç), üstünde cam.
+            int hiddenId = n != null && n.Customer.Watch != null ? n.Customer.Watch.id : 0;
+            CounterDisplay(host.Root, hiddenId);
+            var glass = UIKit.MakeArt(host.Root, "Shop/counter_glass", "CounterGlass");
+            glass.raycastTarget = false;
+            UIKit.PlaceBottom(glass.rectTransform, 0f, PanelHeight, 1080f, CounterHeight);
+
             front = StageGroup(host, "StageFront");
+        }
+
+        // Tezgâh camının içi (tezgâh resminde x 36..1044, üstten 74..224)
+        private const float GlassLeft = 36f;
+        private const float GlassWidth = 1008f;
+        private const float GlassBottom = PanelHeight + CounterHeight - 224f;
+        private const float GlassHeight = 150f;
+        private const int GlassSlots = 8;
+
+        private void CounterDisplay(RectTransform root, int hiddenId)
+        {
+            var shown = new List<WatchItem>();
+            foreach (var w in Game.State.inventory)
+            {
+                if (w.id == hiddenId || w.Model == null) continue;
+                shown.Add(w);
+                if (shown.Count >= GlassSlots) break;
+            }
+            if (shown.Count == 0) return;
+
+            const float width = 86f;
+            float step = GlassWidth / GlassSlots;
+            // Saatler ortadan dağılsın: az saat varken tezgâhın ortasında dursun.
+            float start = GlassLeft + (GlassWidth - step * shown.Count) / 2f;
+            for (int i = 0; i < shown.Count; i++)
+            {
+                float cx = start + step * (i + 0.5f);
+                var shadow = UIKit.MakeArt(root, "UI/shadow", "DisplayShadow");
+                shadow.color = new Color(1f, 1f, 1f, 0.6f);
+                shadow.raycastTarget = false;
+                UIKit.PlaceBottom(shadow.rectTransform, cx - 540f, GlassBottom + 2f, width + 24f, 26f);
+
+                var watch = WatchIcon.Create(root, shown[i].Model, width);
+                UIKit.PlaceBottom(watch, cx - 540f, GlassBottom + (GlassHeight - width * WatchIcon.Aspect) / 2f + 2f,
+                    width, width * WatchIcon.Aspect);
+                watch.localRotation = Quaternion.Euler(0f, 0f, i % 2 == 0 ? -6f : 6f);
+                foreach (var g in watch.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+            }
         }
 
         private static RectTransform StageGroup(ScreenHost host, string name)
@@ -246,7 +294,7 @@ namespace SaatOyunu.Views
         {
             var customer = n.Customer;
             RectTransform back, front;
-            Scene(host, out back, out front);
+            Scene(host, out back, out front, n);
 
             int mood = MoodLevel(n);
             PlaceCustomer(back, customer, MoodExpression(mood));
@@ -496,7 +544,7 @@ namespace SaatOyunu.Views
             var g = Game;
             var customer = n.Customer;
             RectTransform back, front;
-            Scene(host, out back, out front);
+            Scene(host, out back, out front, n);
 
             PlaceCustomer(back, customer, OutcomeExpression(n.State));
             if (!string.IsNullOrEmpty(n.Line)) SpeechBubble(back, customer.Name, n.Line, 0);
@@ -605,7 +653,7 @@ namespace SaatOyunu.Views
             // Kapalı tabelası ve ipucu notu
             var sign = UIKit.MakeArt(back, "Shop/sign_closed", "Sign");
             UIKit.PlaceBottom(sign.rectTransform, -190f, 330f, 380f, 300f);
-            Note(back, Tips[(Mathf.Max(1, g.State.day) - 1) % Tips.Length]);
+            MorningNote(back, g);
             WatchOnCounter(front, null);
 
             var panel = UIKit.MakeBottomPanel(host.Root, 0f, PanelHeight, 36, 20);
@@ -613,14 +661,17 @@ namespace SaatOyunu.Views
             var header = UIKit.MakeRow(panel, 20f);
             UIKit.MakeIcon(header, "sun", 72f, Theme.Gold);
             var col = UIKit.MakeColumn(header, 0f);
-            UIKit.MakeBold(col, "GÜN " + g.State.day + "  ·  SABAH", 28, Theme.Gold);
+            UIKit.MakeBold(col, "GÜN " + g.State.day + "  ·  " + UIKit.UpperTr(g.WeekdayName) + "  ·  SABAH", 28, Theme.Gold);
             var name = UIKit.MakeLabel(col, district.Name, 48, Theme.TextWarm, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIKit.AddShadow(name);
 
             var tiles = UIKit.MakeRow(panel, 14f, true);
             UIKit.MakeTile(tiles, "cabinet", Theme.TextSoft, g.StockCount + "/" + g.DisplayCapacity, "vitrindeki saat",
                 124f, 40, g.InventoryFull ? Theme.Warning : Theme.Text);
-            UIKit.MakeTile(tiles, "people", Theme.TextSoft, "~" + g.ExpectedCustomers, "beklenen müşteri");
+            string range = g.TodayCustomersMin == g.TodayCustomersMax
+                ? g.TodayCustomersMin.ToString()
+                : g.TodayCustomersMin + "-" + g.TodayCustomersMax;
+            UIKit.MakeTile(tiles, "people", Theme.TextSoft, range, "beklenen müşteri");
             UIKit.MakeTile(tiles, "coin", null, "-" + Money.Digits(g.TotalDailyRent), "günlük kira", 124f, 40, Theme.NegativeText);
             if (g.State.shops.Count > 1)
                 UIKit.MakeTile(tiles, "arrowup", Theme.PositiveText, "+" + Money.Digits(g.TotalBranchIncome), "şubelerden",
@@ -645,8 +696,28 @@ namespace SaatOyunu.Views
             UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Gold, Act(g.StartDay), "shop", Theme.ButtonHeight, 52);
         }
 
+        /// <summary>
+        /// Duvardaki not: günün olayı varsa onu (yağmur, maaş günü, turist kafilesi, hafta sonu kalabalığı...),
+        /// yoksa bir ipucu yazar.
+        /// </summary>
+        private static void MorningNote(RectTransform back, ShopGame g)
+        {
+            var e = g.TodayEvent;
+            bool weekend = DayEvents.IsWeekend(g.State.day);
+            if (e.IsQuiet && !weekend)
+            {
+                Note(back, "İPUCU", Tips[(Mathf.Max(1, g.State.day) - 1) % Tips.Length], Theme.Hex(0xB23A2E));
+                return;
+            }
+
+            string title = e.IsQuiet ? "HAFTA SONU" : UIKit.UpperTr(e.Name);
+            string text = e.IsQuiet ? "Çarşı kalabalık, bugün daha çok müşteri gelir." : e.Description;
+            if (!e.IsQuiet && weekend) text += " Hafta sonu kalabalığı da var.";
+            Note(back, "BUGÜN: " + title, text, e.IsQuiet || e.Good ? Theme.Hex(0x2E7D46) : Theme.Hex(0xB23A2E));
+        }
+
         /// <summary>Duvara iğnelenmiş ipucu notu.</summary>
-        private static void Note(RectTransform back, string tip)
+        private static void Note(RectTransform back, string title, string body, Color titleColor)
         {
             var note = UIKit.MakeArt(back, "Shop/note", "Note");
             UIKit.PlaceBottom(note.rectTransform, 250f, 250f, 480f, 320f);
@@ -656,8 +727,8 @@ namespace SaatOyunu.Views
             UIKit.Stretch(text, 44f, 40f, 66f, 24f);
             var v = UIKit.VStack(text.gameObject, 6f, 0, TextAnchor.UpperLeft);
             v.childForceExpandHeight = false;
-            UIKit.MakeBold(text, "İPUCU", 26, Theme.Hex(0xB23A2E));
-            UIKit.MakeLabel(text, tip, 27, Theme.Ink);
+            UIKit.MakeBold(text, title, 26, titleColor);
+            UIKit.MakeLabel(text, body, 27, Theme.Ink);
         }
 
         // ------------------------------------------------------------------
@@ -668,7 +739,7 @@ namespace SaatOyunu.Views
         {
             var g = Game;
             var r = g.State.today;
-            ShopBackdrop(host.Root, 0.45f);
+            ShopBackdrop(host.Root, Game.ActiveShop, 0.45f);
 
             var list = host.MakeScroll(host.HudBottom + 30f, 380f, 20f, 70);
             var paper = UIKit.MakePaper(list, 40, 8);

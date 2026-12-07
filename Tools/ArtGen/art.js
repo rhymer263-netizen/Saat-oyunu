@@ -372,120 +372,368 @@
   // ------------------------------------------------------------------
   //  Dükkân: arka duvar (alta hizalı; üstte fazladan duvar payı var), tezgâh, yastık, tabela, not kâğıdı
   // ------------------------------------------------------------------
-  const WOOD = { wall: '#24443E', stripe: '#2C5249', wood: '#6B4226', woodLight: '#8C5A33', woodDark: '#4A2C18', brass: '#C9A24A' };
+  // ------------------------------------------------------------------
+  //  Dükkân içi: her semtin kendi duvarı (duvarlarda saat yok; eşyalar ayrı çizilir)
+  //  Koordinatlar: asıl sahne alttaki 1240 piksel (y=0 sahnenin tepesi). Tezgâhın üst kenarı y=420'de,
+  //  alt panel y=680'den aşağısını kapatır; telefon uzadıkça y<0 tarafında daha çok duvar görünür.
+  // ------------------------------------------------------------------
+  const THEMES = {
+    mahalle: { wall: '#24443E', wall2: '#2C5249', panel: '#6B4226', panelLight: '#8C5A33', panelDark: '#4A2C18', trim: '#C9A24A', glow: '#FFE7A8', pattern: 'stripe' },
+    carsi: { wall: '#B98A5A', wall2: '#A9784A', panel: '#2F5D7C', panelLight: '#3F7898', panelDark: '#1E3E55', trim: '#E0B65A', glow: '#FFD89A', pattern: 'stone' },
+    kadikoy: { wall: '#8C4A36', wall2: '#7A3E2C', panel: '#23403F', panelLight: '#2F5553', panelDark: '#152928', trim: '#B9C2C0', glow: '#FFE2B0', pattern: 'brick' },
+    bagdat: { wall: '#E6DCCB', wall2: '#D9CDB8', panel: '#CFC8BE', panelLight: '#EDE8E1', panelDark: '#9C9286', trim: '#B8954A', glow: '#FFF4D6', pattern: 'panels' },
+    nisantasi: { wall: '#1C2233', wall2: '#242C40', panel: '#14161C', panelLight: '#2A2D36', panelDark: '#08090C', trim: '#D4AF37', glow: '#FFE9B8', pattern: 'molding' },
+  };
+
+  function wallPattern(t) {
+    switch (t.pattern) {
+      case 'stone':
+        return `<pattern id="wallp" width="160" height="80" patternUnits="userSpaceOnUse">
+          <rect width="160" height="80" fill="${t.wall}"/>
+          <rect x="3" y="3" width="74" height="34" rx="5" fill="${t.wall2}"/><rect x="83" y="3" width="74" height="34" rx="5" fill="${shade(t.wall, 0.06)}"/>
+          <rect x="-37" y="43" width="74" height="34" rx="5" fill="${shade(t.wall, 0.04)}"/><rect x="43" y="43" width="74" height="34" rx="5" fill="${t.wall2}"/>
+          <rect x="123" y="43" width="74" height="34" rx="5" fill="${shade(t.wall, 0.04)}"/></pattern>`;
+      case 'brick':
+        return `<pattern id="wallp" width="120" height="60" patternUnits="userSpaceOnUse">
+          <rect width="120" height="60" fill="${shade(t.wall, -0.35)}"/>
+          <rect x="2" y="2" width="56" height="26" rx="2" fill="${t.wall}"/><rect x="62" y="2" width="56" height="26" rx="2" fill="${t.wall2}"/>
+          <rect x="-28" y="32" width="56" height="26" rx="2" fill="${t.wall2}"/><rect x="32" y="32" width="56" height="26" rx="2" fill="${shade(t.wall, 0.06)}"/>
+          <rect x="92" y="32" width="56" height="26" rx="2" fill="${t.wall2}"/></pattern>`;
+      case 'panels':
+        return `<pattern id="wallp" width="180" height="240" patternUnits="userSpaceOnUse">
+          <rect width="180" height="240" fill="${t.wall}"/>
+          <rect x="18" y="20" width="144" height="200" rx="4" fill="none" stroke="${t.wall2}" stroke-width="6"/>
+          <rect x="30" y="32" width="120" height="176" rx="3" fill="none" stroke="${shade(t.wall, 0.4)}" stroke-width="2"/></pattern>`;
+      case 'molding':
+        return `<pattern id="wallp" width="200" height="300" patternUnits="userSpaceOnUse">
+          <rect width="200" height="300" fill="${t.wall}"/>
+          <rect x="20" y="24" width="160" height="252" rx="6" fill="${t.wall2}"/>
+          <rect x="20" y="24" width="160" height="252" rx="6" fill="none" stroke="${t.trim}" stroke-width="3" opacity="0.55"/>
+          <path d="M100 120 l10 30 l-10 30 l-10 -30 Z" fill="${t.trim}" opacity="0.18"/></pattern>`;
+      default:
+        return `<pattern id="wallp" width="80" height="80" patternUnits="userSpaceOnUse">
+          <rect width="80" height="80" fill="${t.wall}"/><rect x="0" y="0" width="34" height="80" fill="${t.wall2}" opacity="0.5"/>
+          <path d="M57 26 q6 10 0 20 q-6 -10 0 -20 Z" fill="${t.wall2}" opacity="0.9"/></pattern>`;
+    }
+  }
+
+  /** Semte özgü duvar süsü (saat değil): kemerler, boru, pencere şeritleri... */
+  function districtAccent(id, t) {
+    let b = '';
+    if (id === 'carsi') {
+      // Çini bordürlü iki kemer niş
+      for (const cx of [300, 780]) {
+        const arch = `M${cx - 150} 200 L${cx - 150} -380 Q${cx - 150} -560 ${cx} -560 Q${cx + 150} -560 ${cx + 150} -380 L${cx + 150} 200 Z`;
+        b += `<path d="${arch}" fill="${shade(t.wall, -0.22)}"/>`;
+        b += `<path d="${arch}" fill="none" stroke="${t.panelLight}" stroke-width="18"/>`;
+        b += `<path d="${arch}" fill="none" stroke="#F2EBDD" stroke-width="5" stroke-dasharray="14 10"/>`;
+      }
+      b += `<rect x="0" y="-640" width="1080" height="40" fill="${t.panel}"/>`;
+      for (let x = 10; x < 1080; x += 60) b += `<path d="M${x} -620 l20 -14 l20 14 l-20 14 Z" fill="#F2EBDD" opacity="0.85"/><circle cx="${x + 20}" cy="-620" r="5" fill="#C0392B"/>`;
+    } else if (id === 'kadikoy') {
+      // Duvarda boru hattı ve beton kiriş
+      b += `<rect x="0" y="-700" width="1080" height="70" fill="#5F6766"/><rect x="0" y="-636" width="1080" height="8" fill="#3E4544"/>`;
+      b += `<path d="M0 -560 L1080 -560" stroke="#3E4544" stroke-width="20"/><path d="M0 -560 L1080 -560" stroke="#6F7877" stroke-width="12"/>`;
+      for (const x of [200, 560, 920]) b += `<rect x="${x - 14}" y="-578" width="28" height="36" rx="4" fill="#4A5251"/>`;
+      b += `<path d="M1040 -560 L1040 200" stroke="#3E4544" stroke-width="20"/><path d="M1040 -560 L1040 200" stroke="#6F7877" stroke-width="12"/>`;
+    } else if (id === 'bagdat') {
+      // Pirinç şeritli uzun pervaz ve tavan silmesi
+      b += `<rect x="0" y="-700" width="1080" height="56" fill="${shade(t.wall, 0.4)}"/><rect x="0" y="-648" width="1080" height="6" fill="${t.trim}"/>`;
+      for (const x of [240, 540, 840]) b += `<rect x="${x - 3}" y="-640" width="6" height="840" fill="${t.trim}" opacity="0.5"/>`;
+    } else if (id === 'nisantasi') {
+      // Altın çıta ve yumuşak tavan ışığı şeridi
+      b += `<rect x="0" y="-720" width="1080" height="60" fill="#0E1018"/><rect x="0" y="-664" width="1080" height="6" fill="${t.trim}"/>`;
+      b += `<rect x="0" y="-656" width="1080" height="40" fill="${t.glow}" opacity="0.12"/>`;
+    } else {
+      // Mahalle: sade bir takvim yaprağı ve iki askılı lamba
+      b += `<rect x="0" y="-700" width="1080" height="40" fill="${t.panelDark}"/><rect x="0" y="-662" width="1080" height="8" fill="${t.panelLight}"/>`;
+    }
+    return b;
+  }
 
   /** H: resmin yüksekliği. Asıl sahne alttaki 1240 piksellik kısımdır; telefon uzadıkça üstteki duvar görünür. */
-  function shopBackground(H) {
+  function shopBackground(H, districtId) {
     H = H || 1240;
-    const t = WOOD, dy = H - 1240;
-    const defs = `
-      <pattern id="paper" width="80" height="80" patternUnits="userSpaceOnUse">
-        <rect width="80" height="80" fill="${t.wall}"/><rect x="0" y="0" width="34" height="80" fill="${t.stripe}" opacity="0.5"/>
-        <path d="M57 26 q6 10 0 20 q-6 -10 0 -20 Z" fill="${t.stripe}" opacity="0.9"/></pattern>
+    const id = THEMES[districtId] ? districtId : 'mahalle';
+    const t = THEMES[id], dy = H - 1240;
+    const dark = lum(t.wall) < 0.5;
+    const defs = wallPattern(t) + `
       <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-        <stop offset="0" stop-color="#FFE7A8" stop-opacity="0.42"/><stop offset="1" stop-color="#FFE7A8" stop-opacity="0"/></radialGradient>
-      <linearGradient id="brass" x1="0" x2="1"><stop offset="0" stop-color="${shade(t.brass, -0.3)}"/><stop offset="0.5" stop-color="${shade(t.brass, 0.3)}"/><stop offset="1" stop-color="${shade(t.brass, -0.3)}"/></linearGradient>
-      <linearGradient id="woodV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.woodLight}"/><stop offset="1" stop-color="${t.wood}"/></linearGradient>
-      <radialGradient id="vignette" gradientUnits="userSpaceOnUse" cx="540" cy="${dy + 560}" r="${Math.max(900, H * 0.62)}">
-        <stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.55"/></radialGradient>`;
-    let b = `<rect width="1080" height="${H}" fill="url(#paper)"/>`;
-    b += `<rect x="0" y="0" width="1080" height="38" fill="${t.woodDark}"/><rect x="0" y="38" width="1080" height="8" fill="${t.woodLight}"/>`;
+        <stop offset="0" stop-color="${t.glow}" stop-opacity="${dark ? 0.4 : 0.3}"/><stop offset="1" stop-color="${t.glow}" stop-opacity="0"/></radialGradient>
+      <linearGradient id="brass" x1="0" x2="1"><stop offset="0" stop-color="${shade(t.trim, -0.3)}"/><stop offset="0.5" stop-color="${shade(t.trim, 0.3)}"/><stop offset="1" stop-color="${shade(t.trim, -0.3)}"/></linearGradient>
+      <linearGradient id="rail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.panelLight}"/><stop offset="1" stop-color="${t.panel}"/></linearGradient>
+      <radialGradient id="vignette" gradientUnits="userSpaceOnUse" cx="540" cy="${dy + 200}" r="${Math.max(900, H * 0.6)}">
+        <stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${dark ? 0.55 : 0.4}"/></radialGradient>`;
+    let b = `<rect width="1080" height="${H}" fill="url(#wallp)"/>`;
     b += `<g transform="translate(0 ${dy})">`;
-    b += wallClock(178, 300, 96, t, 140, 225);
-    b += pendulumClock(930, 150, t);
-    b += shelf(36, 600, 330, t);
-    b += `<rect x="66" y="534" width="78" height="66" rx="6" fill="#8E2B36"/><rect x="66" y="534" width="78" height="14" rx="5" fill="#A83A46"/>` +
-         `<rect x="156" y="548" width="92" height="52" rx="6" fill="#1F4E8C"/><rect x="156" y="548" width="92" height="12" rx="5" fill="#2D63A8"/>` +
-         `<path d="M262 600 L262 532 Q290 500 318 532 L318 600 Z" fill="${t.woodLight}"/><circle cx="290" cy="550" r="17" fill="#F3EAD2"/>` +
-         `<path d="M290 550 L290 539 M290 550 L298 554" stroke="#333" stroke-width="3" stroke-linecap="round"/>`;
-    b += shelf(744, 700, 300, t);
-    b += `<path d="M786 700 L792 650 L846 650 L852 700 Z" fill="#B8643A"/><rect x="784" y="646" width="70" height="12" rx="4" fill="#C9744A"/>` +
-         `<ellipse cx="804" cy="616" rx="16" ry="34" fill="#3E8E57" transform="rotate(-24 804 616)"/>` +
-         `<ellipse cx="836" cy="612" rx="16" ry="36" fill="#4FA368" transform="rotate(20 836 612)"/>` +
-         `<ellipse cx="820" cy="602" rx="14" ry="40" fill="#46995F"/>` +
-         `<ellipse cx="946" cy="696" rx="58" ry="8" fill="#000" opacity="0.25"/>` +
-         `<path d="M898 696 L898 628 Q898 590 946 586 Q994 590 994 628 L994 696 Z" fill="#CFE6F0" opacity="0.28"/>` +
-         `<path d="M912 690 L912 632" stroke="#FFF" stroke-width="5" opacity="0.4" stroke-linecap="round"/>` +
-         `<circle cx="946" cy="652" r="22" fill="${t.brass}"/><circle cx="946" cy="652" r="16" fill="#1A1A1A"/>` +
-         `<rect x="886" y="692" width="120" height="10" rx="3" fill="${t.woodDark}"/>`;
-    for (const x of [300, 780]) b += `<circle cx="${x}" cy="210" r="250" fill="url(#glow)"/>`;
-    b += `</g>`;
-    for (const x of [300, 780]) {
-      b += `<path d="M${x} 46 L${x} ${120 + dy}" stroke="#1E1E1E" stroke-width="4"/>`;
-      b += `<path d="M${x - 24} ${120 + dy} L${x + 24} ${120 + dy} L${x + 56} ${168 + dy} L${x - 56} ${168 + dy} Z" fill="url(#brass)"/>`;
-      b += `<ellipse cx="${x}" cy="${170 + dy}" rx="40" ry="10" fill="#FFF4C8"/>`;
+    b += districtAccent(id, t);
+    // Tavandan sarkan iki lamba (yüksekte) ve duvara düşen ışık
+    for (const x of [270, 810]) {
+      b += `<path d="M${x} ${-dy} L${x} -760" stroke="#1E1E1E" stroke-width="4"/>`;
+      b += `<path d="M${x - 24} -760 L${x + 24} -760 L${x + 56} -712 L${x - 56} -712 Z" fill="url(#brass)"/>`;
+      b += `<ellipse cx="${x}" cy="-710" rx="40" ry="10" fill="#FFF4C8"/>`;
+      b += `<ellipse cx="${x}" cy="-420" rx="330" ry="420" fill="url(#glow)"/>`;
     }
-    b += `<g transform="translate(0 ${dy})">`;
-    b += `<rect x="0" y="800" width="1080" height="440" fill="${t.wood}"/>`;
-    b += `<rect x="0" y="790" width="1080" height="24" fill="url(#woodV)"/><rect x="0" y="812" width="1080" height="5" fill="${t.woodDark}"/>`;
+    // Alt lambri (tezgâhın arkasında kalan duvar)
+    b += `<rect x="0" y="200" width="1080" height="1040" fill="${t.panel}"/>`;
+    b += `<rect x="0" y="188" width="1080" height="26" fill="url(#rail)"/><rect x="0" y="212" width="1080" height="5" fill="${t.panelDark}"/>`;
     for (let i = 0; i < 4; i++) {
       const x = 28 + i * 262;
-      b += `<rect x="${x}" y="846" width="236" height="380" rx="6" fill="${shade(t.wood, 0.06)}" stroke="${t.woodDark}" stroke-width="5"/>`;
-      b += `<rect x="${x + 18}" y="864" width="200" height="344" rx="4" fill="none" stroke="${shade(t.wood, 0.2)}" stroke-width="3" opacity="0.6"/>`;
+      b += `<rect x="${x}" y="244" width="236" height="400" rx="6" fill="${shade(t.panel, 0.06)}" stroke="${t.panelDark}" stroke-width="5"/>`;
+      b += `<rect x="${x + 18}" y="262" width="200" height="364" rx="4" fill="none" stroke="${shade(t.panel, 0.22)}" stroke-width="3" opacity="0.6"/>`;
     }
     b += `</g>`;
     b += `<rect width="1080" height="${H}" fill="url(#vignette)"/>`;
     return svg(1080, H, b, defs);
   }
 
-  function wallClock(cx, cy, r, t, minuteAngle, hourAngle) {
-    let b = `<circle cx="${cx + 6}" cy="${cy + 8}" r="${r}" fill="#000" opacity="0.25"/>`;
-    b += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${t.woodDark}"/><circle cx="${cx}" cy="${cy}" r="${r - 10}" fill="url(#brass)"/>`;
-    b += `<circle cx="${cx}" cy="${cy}" r="${r - 18}" fill="#F4ECD6"/>`;
-    for (let h = 0; h < 12; h++) {
-      const q = h % 3 === 0;
-      b += `<rect x="${cx - (q ? 3 : 1.5)}" y="${cy - r + 24}" width="${q ? 6 : 3}" height="${q ? 16 : 10}" fill="#2B2B2B" transform="rotate(${h * 30} ${cx} ${cy})"/>`;
-    }
-    b += `<rect x="${cx - 4}" y="${cy - 44}" width="8" height="48" rx="3" fill="#2B2B2B" transform="rotate(${hourAngle} ${cx} ${cy})"/>`;
-    b += `<rect x="${cx - 3}" y="${cy - 62}" width="6" height="66" rx="3" fill="#2B2B2B" transform="rotate(${minuteAngle} ${cx} ${cy})"/>`;
-    b += `<circle cx="${cx}" cy="${cy}" r="7" fill="#B23A2E"/>`;
-    return b;
-  }
-
-  function pendulumClock(cx, top, t) {
-    const body = `M${cx - 64} ${top + 420} L${cx - 64} ${top + 70} Q${cx - 64} ${top} ${cx} ${top} Q${cx + 64} ${top} ${cx + 64} ${top + 70} L${cx + 64} ${top + 420} Z`;
-    let b = `<rect x="${cx - 62}" y="${top + 6}" width="132" height="420" rx="18" fill="#000" opacity="0.25"/>`;
-    b += `<path d="${body}" fill="${t.woodLight}"/><path d="${body}" fill="none" stroke="${t.woodDark}" stroke-width="6"/>`;
-    b += `<circle cx="${cx}" cy="${top + 78}" r="46" fill="url(#brass)"/><circle cx="${cx}" cy="${top + 78}" r="38" fill="#F4ECD6"/>`;
-    for (let h = 0; h < 12; h++) b += `<rect x="${cx - 1.5}" y="${top + 44}" width="3" height="8" fill="#2B2B2B" transform="rotate(${h * 30} ${cx} ${top + 78})"/>`;
-    b += `<rect x="${cx - 3}" y="${top + 52}" width="6" height="28" rx="2" fill="#2B2B2B" transform="rotate(20 ${cx} ${top + 78})"/>`;
-    b += `<rect x="${cx - 2}" y="${top + 46}" width="4" height="34" rx="2" fill="#2B2B2B" transform="rotate(250 ${cx} ${top + 78})"/>`;
-    b += `<rect x="${cx - 40}" y="${top + 146}" width="80" height="250" rx="10" fill="#1D1410" opacity="0.85"/>`;
-    b += `<path d="M${cx} ${top + 150} L${cx + 14} ${top + 330}" stroke="url(#brass)" stroke-width="5"/>`;
-    b += `<circle cx="${cx + 15}" cy="${top + 346}" r="22" fill="url(#brass)"/>`;
-    b += `<path d="M${cx - 30} ${top + 160} L${cx - 30} ${top + 380}" stroke="#FFFFFF" stroke-width="5" opacity="0.12"/>`;
-    return b;
-  }
-
-  function shelf(x, y, w, t) {
-    return `<rect x="${x + 6}" y="${y + 8}" width="${w}" height="22" fill="#000" opacity="0.25"/>` +
-      `<rect x="${x}" y="${y}" width="${w}" height="20" rx="3" fill="url(#woodV)"/>` +
-      `<path d="M${x + 30} ${y + 20} L${x + 30} ${y + 60} L${x + 50} ${y + 20} Z M${x + w - 30} ${y + 20} L${x + w - 30} ${y + 60} L${x + w - 50} ${y + 20} Z" fill="${t.woodDark}"/>`;
-  }
-
-  /** Ön tezgâh (müşterinin önü), 1080 x 260 */
+  /** Ön tezgâh (müşterinin önü), 1080 x 260. Camlı bölmenin içi boş: oyuncunun saatleri Unity'de konur. */
   function counter() {
     const t = { wood: '#7A4A28', woodLight: '#A76B3C', woodDark: '#4A2C18', velvet: '#4A1C2A' };
     const defs = `
       <linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(t.woodLight, 0.15)}"/><stop offset="1" stop-color="${t.woodLight}"/></linearGradient>
-      <linearGradient id="velvet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(t.velvet, -0.3)}"/><stop offset="1" stop-color="${t.velvet}"/></linearGradient>
-      <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.02"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.1"/></linearGradient>`;
+      <linearGradient id="velvet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(t.velvet, -0.3)}"/><stop offset="1" stop-color="${t.velvet}"/></linearGradient>`;
     let b = `<rect x="0" y="0" width="1080" height="54" fill="url(#top)"/>`;
     b += `<rect x="0" y="0" width="1080" height="6" fill="${shade(t.woodLight, 0.35)}"/><rect x="0" y="48" width="1080" height="8" fill="${t.woodDark}"/>`;
     b += `<rect x="0" y="56" width="1080" height="204" fill="${t.wood}"/>`;
     b += `<rect x="36" y="74" width="1008" height="150" rx="8" fill="url(#velvet)"/>`;
-    for (const [x, c] of [[150, '#D4AF37'], [330, '#B8BEC6'], [510, '#C9897A'], [700, '#B8BEC6'], [880, '#D4AF37']]) {
-      b += `<ellipse cx="${x}" cy="186" rx="62" ry="10" fill="#000" opacity="0.3"/>`;
-      b += `<rect x="${x - 54}" y="160" width="108" height="20" rx="8" fill="${shade(c, -0.35)}"/>`;
-      b += `<circle cx="${x}" cy="166" r="30" fill="${c}"/><circle cx="${x}" cy="166" r="23" fill="#F5F2EA"/>`;
-      b += `<path d="M${x} 166 L${x - 10} 156 M${x} 166 L${x + 12} 158" stroke="#222" stroke-width="3" stroke-linecap="round"/>`;
-    }
-    b += `<rect x="36" y="74" width="1008" height="150" rx="8" fill="url(#glass)"/>`;
-    for (const x of [120, 470, 820]) b += `<path d="M${x} 80 L${x + 60} 80 L${x - 30} 220 L${x - 90} 220 Z" fill="#FFFFFF" opacity="0.07"/>`;
-    b += `<rect x="36" y="74" width="1008" height="150" rx="8" fill="none" stroke="${t.woodDark}" stroke-width="6"/>`;
+    b += `<rect x="36" y="74" width="1008" height="22" rx="8" fill="#000" opacity="0.25"/>`;
     b += `<rect x="0" y="236" width="1080" height="24" fill="${t.woodDark}"/>`;
     return svg(1080, 260, b, defs);
   }
+
+  /** Tezgâh camı: saatlerin üstüne biner (yansıma + çerçeve), 1080 x 260 */
+  function counterGlass() {
+    const defs = `<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.18"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.03"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.12"/></linearGradient>`;
+    let b = `<rect x="36" y="74" width="1008" height="150" rx="8" fill="url(#glass)"/>`;
+    for (const x of [120, 470, 820]) b += `<path d="M${x} 80 L${x + 60} 80 L${x - 30} 220 L${x - 90} 220 Z" fill="#FFFFFF" opacity="0.08"/>`;
+    b += `<rect x="36" y="74" width="1008" height="150" rx="8" fill="none" stroke="#4A2C18" stroke-width="6"/>`;
+    return svg(1080, 260, b, defs);
+  }
+
+  // ------------------------------------------------------------------
+  //  Eşya mağazası: her eşya kendi tuvalinde (dükkândaki yerinin boyutunda) çizilir
+  // ------------------------------------------------------------------
+  /** Eşyaların sahnedeki yeri: [x, y (sahnenin tepesinden, 1240'lık kısım), genişlik, yükseklik]. Unity de bunu kullanır. */
+  const FURNITURE_SLOTS = {
+    dis_vitrin: [0, -330, 230, 520],
+    tabela: [890, -650, 170, 330],
+    avize: [600, -700, 220, 300],
+    manzara: [250, -580, 300, 210],
+    sertifika: [250, -320, 220, 150],
+    hali: [490, -340, 320, 230],
+    portre: [830, -280, 210, 260],
+    gramofon: [200, 90, 190, 340],
+    ekspertiz: [395, 150, 240, 280],
+    semaver: [620, 130, 150, 300],
+    koltuk: [770, 150, 310, 280],
+    bitki: [10, 180, 160, 250],
+  };
+
+  const GOLD = '#D4AF37';
+  const goldDefs = `<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3D77A"/><stop offset="0.5" stop-color="${GOLD}"/><stop offset="1" stop-color="#8E6B1F"/></linearGradient>`;
+
+  function frame(x, y, w, h, inner, th) {
+    th = th || 18;
+    return `<rect x="${x + 6}" y="${y + 8}" width="${w}" height="${h}" rx="4" fill="#000" opacity="0.3"/>` +
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="url(#gold)"/>` +
+      `<rect x="${x + th / 2}" y="${y + th / 2}" width="${w - th}" height="${h - th}" rx="2" fill="none" stroke="#7A5A18" stroke-width="2"/>` +
+      `<g>${inner}</g>` +
+      `<rect x="${x + th}" y="${y + th}" width="${w - 2 * th}" height="${h - 2 * th}" fill="none" stroke="#5E4410" stroke-width="3"/>`;
+  }
+
+  const FURNITURE_ART = {
+    dis_vitrin() {
+      const defs = goldDefs + `<linearGradient id="street" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FD0E8"/><stop offset="0.7" stop-color="#E8F1F2"/><stop offset="1" stop-color="#B9B2A4"/></linearGradient>
+        <linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF" stop-opacity="0.35"/><stop offset="0.5" stop-color="#FFF" stop-opacity="0.04"/><stop offset="1" stop-color="#FFF" stop-opacity="0.2"/></linearGradient>`;
+      let b = `<rect x="0" y="0" width="226" height="520" fill="#3B2414"/>`;
+      b += `<rect x="16" y="16" width="194" height="488" fill="url(#street)"/>`;
+      // karşı binalar
+      b += `<path d="M16 200 L60 200 L60 150 L110 150 L110 210 L150 210 L150 170 L210 170 L210 330 L16 330 Z" fill="#C9B9A0" opacity="0.8"/>`;
+      for (const [x, y] of [[28, 220], [76, 170], [124, 230], [170, 190], [170, 250], [76, 250]]) b += `<rect x="${x}" y="${y}" width="22" height="30" fill="#8FB5C9"/>`;
+      // tente
+      b += `<path d="M0 0 L226 0 L226 70 L0 70 Z" fill="#B23A2E"/>`;
+      for (let x = 0; x < 226; x += 56) b += `<rect x="${x + 28}" y="0" width="28" height="70" fill="#F2EBDD"/>`;
+      for (let x = 0; x < 226; x += 28) b += `<path d="M${x} 70 Q${x + 14} 92 ${x + 28} 70 Z" fill="${(x / 28) % 2 ? '#F2EBDD' : '#B23A2E'}"/>`;
+      // vitrin rafları ve saatler
+      for (const [y, n] of [[330, 3], [420, 3]]) {
+        b += `<rect x="16" y="${y + 50}" width="194" height="12" fill="#6B4226"/>`;
+        for (let i = 0; i < n; i++) {
+          const cx = 50 + i * 62, c = ['#D4AF37', '#B8BEC6', '#C9897A'][(i + y / 10) % 3];
+          b += `<rect x="${cx - 7}" y="${y + 4}" width="14" height="48" rx="4" fill="#2B2B2B"/>`;
+          b += `<circle cx="${cx}" cy="${y + 26}" r="19" fill="${c}"/><circle cx="${cx}" cy="${y + 26}" r="14" fill="#F5F2EA"/>`;
+          b += `<path d="M${cx} ${y + 26} l-5 -6 M${cx} ${y + 26} l7 -3" stroke="#222" stroke-width="2" stroke-linecap="round"/>`;
+        }
+      }
+      b += `<rect x="16" y="16" width="194" height="488" fill="url(#gl)"/>`;
+      b += `<path d="M40 110 L80 110 L30 300 L16 300 L16 200 Z" fill="#FFF" opacity="0.18"/>`;
+      b += `<rect x="16" y="16" width="194" height="488" fill="none" stroke="#2A180C" stroke-width="6"/>`;
+      b += `<rect x="70" y="282" width="90" height="34" rx="6" fill="#F7E9C4"/><text x="115" y="306" text-anchor="middle" ${FONT} font-size="20" font-weight="bold" fill="#7A2A20">SAAT</text>`;
+      return svg(230, 520, b, defs);
+    },
+    tabela() {
+      const defs = `<filter id="neon" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+      let b = `<rect x="66" y="0" width="8" height="30" fill="#222"/><rect x="96" y="0" width="8" height="30" fill="#222"/>`;
+      b += `<rect x="20" y="26" width="130" height="296" rx="18" fill="#141821"/><rect x="20" y="26" width="130" height="296" rx="18" fill="none" stroke="#2E3546" stroke-width="6"/>`;
+      b += `<rect x="34" y="40" width="102" height="268" rx="12" fill="none" stroke="#FF5FA8" stroke-width="5" filter="url(#neon)"/>`;
+      ['S', 'A', 'A', 'T'].forEach((ch, i) => {
+        b += `<text x="85" y="${100 + i * 62}" text-anchor="middle" ${FONT} font-size="58" font-weight="bold" fill="#FFF6D0" stroke="#FFB238" stroke-width="3" filter="url(#neon)">${ch}</text>`;
+      });
+      return svg(170, 330, b, defs);
+    },
+    avize() {
+      const defs = goldDefs + `<radialGradient id="cry" cx="0.4" cy="0.3" r="0.7"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#BFE3F5" stop-opacity="0.7"/></radialGradient>
+        <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFF4C8" stop-opacity="0.55"/><stop offset="1" stop-color="#FFF4C8" stop-opacity="0"/></radialGradient>`;
+      let b = `<ellipse cx="110" cy="170" rx="110" ry="110" fill="url(#halo)"/>`;
+      b += `<rect x="106" y="0" width="8" height="90" fill="url(#gold)"/>`;
+      b += `<ellipse cx="110" cy="96" rx="26" ry="14" fill="url(#gold)"/>`;
+      b += `<path d="M30 160 Q110 230 190 160" stroke="url(#gold)" stroke-width="10" fill="none"/>`;
+      b += `<path d="M60 130 Q110 175 160 130" stroke="url(#gold)" stroke-width="8" fill="none"/>`;
+      b += `<path d="M110 100 L110 200" stroke="url(#gold)" stroke-width="10"/>`;
+      for (const x of [30, 60, 110, 160, 190]) {
+        const y = x === 110 ? 120 : (x === 30 || x === 190 ? 150 : 122);
+        b += `<rect x="${x - 7}" y="${y - 30}" width="14" height="30" rx="3" fill="#FFF8E6"/><path d="M${x} ${y - 46} q8 10 0 16 q-8 -6 0 -16 Z" fill="#FFC94A"/>`;
+        b += `<rect x="${x - 12}" y="${y - 2}" width="24" height="8" rx="3" fill="url(#gold)"/>`;
+      }
+      for (let i = 0; i < 9; i++) {
+        const x = 40 + i * 17.5, y = 180 + Math.sin(i / 8 * Math.PI) * 50;
+        b += `<path d="M${x} ${y} L${x + 7} ${y + 22} L${x} ${y + 40} L${x - 7} ${y + 22} Z" fill="url(#cry)" stroke="#9CC7DD" stroke-width="1.5"/>`;
+      }
+      b += `<path d="M110 200 L122 236 L110 290 L98 236 Z" fill="url(#cry)" stroke="#9CC7DD" stroke-width="2"/>`;
+      return svg(220, 300, b, defs);
+    },
+    manzara() {
+      const defs = goldDefs + `<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6B26B"/><stop offset="1" stop-color="#FCE3B0"/></linearGradient>`;
+      let inner = `<rect x="18" y="18" width="264" height="174" fill="url(#sky)"/>`;
+      inner += `<circle cx="200" cy="80" r="26" fill="#FFF1C2"/>`;
+      inner += `<path d="M18 130 Q80 96 140 122 Q200 100 282 118 L282 192 L18 192 Z" fill="#6E8E7A"/>`;
+      inner += `<rect x="18" y="140" width="264" height="52" fill="#3E7CA6"/>`;
+      inner += `<path d="M18 140 Q60 132 100 140 L100 146 L18 146 Z" fill="#5C7A66"/>`;
+      inner += `<path d="M40 128 L46 98 L52 128 Z M120 126 L124 106 L128 126 Z" fill="#4A6455"/>`;
+      inner += `<path d="M60 128 Q80 110 100 128 Z" fill="#4A6455"/>`;
+      for (let i = 0; i < 5; i++) inner += `<path d="M${40 + i * 50} ${160 + (i % 2) * 12} q10 -5 20 0" stroke="#D9ECF5" stroke-width="3" fill="none" opacity="0.8"/>`;
+      inner += `<path d="M180 170 L220 170 L214 180 L186 180 Z" fill="#F2EBDD"/><path d="M200 150 L200 170 L214 168 Z" fill="#FFF"/>`;
+      return svg(300, 210, frame(0, 0, 300, 210 - 6, inner, 18), defs);
+    },
+    sertifika() {
+      const defs = goldDefs;
+      let b = '';
+      for (const [x, ribbon] of [[0, '#B23A2E'], [114, '#2D63A8']]) {
+        let inner = `<rect x="${x + 12}" y="12" width="82" height="116" fill="#FBF6E8"/>`;
+        inner += `<rect x="${x + 22}" y="26" width="62" height="6" fill="#7A5A18"/>`;
+        for (let i = 0; i < 4; i++) inner += `<rect x="${x + 22}" y="${44 + i * 12}" width="${i === 3 ? 40 : 62}" height="4" fill="#9A8F78"/>`;
+        inner += `<circle cx="${x + 70}" cy="104" r="13" fill="${ribbon}"/><circle cx="${x + 70}" cy="104" r="8" fill="url(#gold)"/>`;
+        inner += `<path d="M${x + 64} 114 l-6 14 l8 -4 l4 8 Z" fill="${ribbon}"/>`;
+        b += frame(x, 0, 106, 140, inner, 12);
+      }
+      return svg(220, 150, b, defs);
+    },
+    hali() {
+      const c = { red: '#9E2B2B', dark: '#5A1A1A', cream: '#F2E3C2', blue: '#2E4F7A', gold: '#D9A441' };
+      let b = `<rect x="0" y="6" width="320" height="10" rx="5" fill="#5A3A1E"/><circle cx="6" cy="11" r="9" fill="#C9A24A"/><circle cx="314" cy="11" r="9" fill="#C9A24A"/>`;
+      b += `<rect x="20" y="14" width="280" height="190" fill="${c.red}"/>`;
+      b += `<rect x="32" y="26" width="256" height="166" fill="none" stroke="${c.cream}" stroke-width="8"/>`;
+      b += `<rect x="44" y="38" width="232" height="142" fill="${c.dark}"/>`;
+      for (const x of [100, 160, 220]) {
+        b += `<path d="M${x} 52 L${x + 34} 109 L${x} 166 L${x - 34} 109 Z" fill="${c.gold}"/>`;
+        b += `<path d="M${x} 72 L${x + 20} 109 L${x} 146 L${x - 20} 109 Z" fill="${c.blue}"/>`;
+        b += `<path d="M${x} 94 L${x + 8} 109 L${x} 124 L${x - 8} 109 Z" fill="${c.cream}"/>`;
+      }
+      for (let x = 44; x < 276; x += 16) b += `<path d="M${x} 38 l8 8 l8 -8 Z M${x} 180 l8 -8 l8 8 Z" fill="${c.red}"/>`;
+      for (let x = 24; x < 300; x += 8) b += `<rect x="${x}" y="204" width="3" height="22" fill="${c.cream}"/>`;
+      return svg(320, 230, b, '');
+    },
+    portre() {
+      const defs = goldDefs + `<radialGradient id="bgp" cx="0.5" cy="0.4" r="0.7"><stop offset="0" stop-color="#5B4A36"/><stop offset="1" stop-color="#1E1712"/></radialGradient>`;
+      let inner = `<rect x="22" y="22" width="166" height="216" fill="url(#bgp)"/>`;
+      inner += `<path d="M40 238 Q48 170 105 162 Q162 170 170 238 Z" fill="#1F2633"/>`;
+      inner += `<path d="M92 166 L105 200 L118 166 Z" fill="#F2EBDD"/><path d="M101 176 L105 206 L109 176 Z" fill="#7A2030"/>`;
+      inner += `<rect x="94" y="132" width="22" height="34" fill="#C98E6A"/>`;
+      inner += `<ellipse cx="105" cy="112" rx="34" ry="42" fill="#D9A07A"/>`;
+      inner += `<path d="M71 104 Q74 64 105 62 Q138 64 139 104 Q132 80 105 80 Q80 80 71 104 Z" fill="#E7E3DA"/>`;
+      inner += `<path d="M86 128 Q105 118 124 128 Q114 136 105 130 Q96 136 86 128 Z" fill="#E7E3DA"/>`;
+      inner += `<circle cx="92" cy="106" r="4" fill="#2B1E16"/><circle cx="118" cy="106" r="4" fill="#2B1E16"/>`;
+      inner += `<path d="M84 98 l14 -3 M112 95 l14 3" stroke="#B9B4A8" stroke-width="4" stroke-linecap="round"/>`;
+      let b = frame(0, 0, 204, 254, inner, 22);
+      b += `<rect x="72" y="226" width="60" height="18" rx="3" fill="#E9D27C"/>`;
+      return svg(210, 260, b, defs);
+    },
+    gramofon() {
+      const defs = goldDefs + `<radialGradient id="horn" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#5A1E14"/><stop offset="0.7" stop-color="#B8643A"/><stop offset="1" stop-color="#E8A060"/></radialGradient>`;
+      let b = `<rect x="20" y="170" width="150" height="170" fill="#6B4226"/><rect x="14" y="160" width="162" height="18" rx="4" fill="#8C5A33"/>`;
+      b += `<rect x="34" y="196" width="122" height="120" rx="6" fill="#5A361E" stroke="#3B2414" stroke-width="4"/>`;
+      b += `<circle cx="95" cy="256" r="8" fill="url(#gold)"/>`;
+      b += `<rect x="40" y="128" width="110" height="34" rx="4" fill="#4A2C18"/><ellipse cx="95" cy="128" rx="52" ry="10" fill="#1A1A1A"/><ellipse cx="95" cy="127" rx="14" ry="3" fill="#B23A2E"/>`;
+      b += `<path d="M128 128 L128 96 Q128 80 112 74" stroke="url(#gold)" stroke-width="8" fill="none" stroke-linecap="round"/>`;
+      b += `<path d="M112 74 L60 40 Q20 70 10 30 Q30 -6 74 4 L100 64 Z" fill="url(#horn)"/>`;
+      b += `<ellipse cx="42" cy="22" rx="34" ry="26" fill="#3A140C" transform="rotate(-30 42 22)"/>`;
+      b += `<ellipse cx="42" cy="22" rx="34" ry="26" fill="none" stroke="#E8A060" stroke-width="5" transform="rotate(-30 42 22)"/>`;
+      // nota
+      b += `<path d="M150 40 l0 -26 l16 -4 l0 24" stroke="#F2EBDD" stroke-width="4" fill="none"/><circle cx="146" cy="40" r="6" fill="#F2EBDD"/><circle cx="162" cy="34" r="6" fill="#F2EBDD"/>`;
+      return svg(190, 340, b, defs);
+    },
+    ekspertiz() {
+      const defs = goldDefs;
+      let b = `<rect x="10" y="120" width="220" height="22" rx="4" fill="#8C5A33"/><rect x="10" y="138" width="220" height="10" fill="#4A2C18"/>`;
+      b += `<rect x="24" y="148" width="16" height="132" fill="#5A361E"/><rect x="200" y="148" width="16" height="132" fill="#5A361E"/>`;
+      b += `<rect x="40" y="148" width="160" height="50" fill="#6B4226"/><rect x="104" y="166" width="32" height="8" rx="4" fill="url(#gold)"/>`;
+      b += `<rect x="30" y="112" width="180" height="10" rx="3" fill="#2E6B4A"/>`;
+      // lamba
+      b += `<path d="M44 112 L44 60 L90 24" stroke="#2B2B2B" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+      b += `<path d="M76 10 L126 30 L110 52 L64 30 Z" fill="#2E6B4A"/><ellipse cx="92" cy="44" rx="18" ry="6" fill="#FFF4C8" transform="rotate(25 92 44)"/>`;
+      b += `<path d="M86 48 L130 112 L60 112 Z" fill="#FFF4C8" opacity="0.18"/>`;
+      // büyüteç
+      b += `<circle cx="170" cy="84" r="22" fill="#CFE6F0" opacity="0.6" stroke="#2B2B2B" stroke-width="6"/><path d="M186 100 L206 112" stroke="#6B4226" stroke-width="8" stroke-linecap="round"/>`;
+      // açık saat
+      b += `<circle cx="104" cy="104" r="12" fill="#B8BEC6"/><circle cx="104" cy="104" r="7" fill="#D4AF37"/>`;
+      // terazi
+      b += `<rect x="146" y="104" width="34" height="8" fill="#2B2B2B"/>`;
+      return svg(240, 280, b, defs);
+    },
+    semaver() {
+      const defs = goldDefs + `<linearGradient id="cop" x1="0" x2="1"><stop offset="0" stop-color="#8E4A26"/><stop offset="0.45" stop-color="#E7A06A"/><stop offset="1" stop-color="#7A3A1C"/></linearGradient>`;
+      let b = `<rect x="10" y="150" width="130" height="16" rx="4" fill="#8C5A33"/><rect x="20" y="166" width="12" height="134" fill="#5A361E"/><rect x="118" y="166" width="12" height="134" fill="#5A361E"/>`;
+      b += `<rect x="20" y="240" width="110" height="10" fill="#6B4226"/>`;
+      b += `<path d="M50 150 L56 138 L94 138 L100 150 Z" fill="url(#cop)"/>`;
+      b += `<path d="M46 138 Q40 80 56 54 L94 54 Q110 80 104 138 Z" fill="url(#cop)"/>`;
+      b += `<rect x="58" y="40" width="34" height="16" rx="4" fill="url(#cop)"/>`;
+      b += `<path d="M60 40 Q58 14 75 10 Q92 14 90 40 Z" fill="#F2EBDD"/><path d="M60 40 Q58 14 75 10 Q92 14 90 40 Z" fill="none" stroke="#2E4F7A" stroke-width="3"/>`;
+      b += `<path d="M64 30 l22 0" stroke="#2E4F7A" stroke-width="3"/>`;
+      b += `<path d="M44 76 Q30 76 32 96" stroke="url(#gold)" stroke-width="5" fill="none"/><path d="M106 76 Q120 76 118 96" stroke="url(#gold)" stroke-width="5" fill="none"/>`;
+      b += `<path d="M98 112 L118 118 L118 124 L100 122 Z" fill="url(#gold)"/>`;
+      // ince belli çay bardağı
+      for (const x of [16, 122]) {
+        b += `<path d="M${x - 8} 124 Q${x - 2} 136 ${x - 6} 148 L${x + 6} 148 Q${x + 2} 136 ${x + 8} 124 Z" fill="#B3261E" opacity="0.85"/>`;
+        b += `<ellipse cx="${x}" cy="150" rx="12" ry="3" fill="#F2EBDD"/>`;
+      }
+      b += `<path d="M70 4 q6 -8 0 -14 M82 6 q6 -8 0 -14" stroke="#FFF" stroke-width="3" fill="none" opacity="0.5"/>`;
+      return svg(150, 300, b, defs);
+    },
+    koltuk() {
+      const defs = `<linearGradient id="lea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9A4A2A"/><stop offset="1" stop-color="#5E2814"/></linearGradient>`;
+      let b = `<ellipse cx="155" cy="270" rx="150" ry="10" fill="#000" opacity="0.3"/>`;
+      b += `<rect x="50" y="20" width="210" height="160" rx="30" fill="url(#lea)"/>`;
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) b += `<circle cx="${86 + i * 46}" cy="${56 + j * 40}" r="5" fill="#3E1A0C"/>`;
+      b += `<rect x="40" y="160" width="230" height="70" rx="20" fill="url(#lea)"/><rect x="60" y="160" width="190" height="20" rx="10" fill="#A85A36"/>`;
+      b += `<rect x="6" y="96" width="70" height="150" rx="32" fill="url(#lea)"/><rect x="234" y="96" width="70" height="150" rx="32" fill="url(#lea)"/>`;
+      b += `<ellipse cx="41" cy="104" rx="34" ry="14" fill="#B4643E"/><ellipse cx="269" cy="104" rx="34" ry="14" fill="#B4643E"/>`;
+      b += `<rect x="30" y="240" width="18" height="40" rx="4" fill="#2B1A0E"/><rect x="262" y="240" width="18" height="40" rx="4" fill="#2B1A0E"/>`;
+      b += `<path d="M70 40 Q150 24 240 40" stroke="#FFF" stroke-width="6" opacity="0.15" fill="none"/>`;
+      return svg(310, 280, b, defs);
+    },
+    bitki() {
+      let b = `<path d="M40 170 L50 250 L110 250 L120 170 Z" fill="#B8643A"/><rect x="34" y="160" width="92" height="20" rx="6" fill="#C9744A"/>`;
+      const leaves = [[80, 160, 0, 90, '#46995F'], [80, 160, -38, 80, '#3E8E57'], [80, 160, 36, 84, '#4FA368'], [80, 160, -70, 66, '#3A8250'],
+        [80, 160, 70, 70, '#46995F'], [80, 160, -14, 60, '#5BB476'], [80, 160, 18, 72, '#3E8E57']];
+      for (const [x, y, a, l, c] of leaves) {
+        b += `<g transform="rotate(${a} ${x} ${y})"><path d="M${x} ${y} L${x} ${y - l}" stroke="#2F6B41" stroke-width="4"/>` +
+          `<ellipse cx="${x}" cy="${y - l - 26}" rx="22" ry="38" fill="${c}"/><path d="M${x} ${y - l + 8} L${x} ${y - l - 58}" stroke="#2F6B41" stroke-width="2" opacity="0.6"/></g>`;
+      }
+      return svg(160, 250, b, '');
+    },
+  };
+
+  function furniture(id) { return FURNITURE_ART[id](); }
 
   /** Saatin üstünde durduğu kadife yastık, 280 x 90 */
   function pillow() {
@@ -752,8 +1000,14 @@
   function jobs(catalog) {
     const J = [];
     const add = (file, fn, args, w, h, opt) => J.push(Object.assign({ file, fn, args, w, h, scale: 1, trim: false }, opt || {}));
-    add('Shop/background', 'shopBackground', [2340], 1080, 2340); // uzun ekranlar için; Unity alttan hizalar, üstü kırpılır
+    // Uzun ekranlar için 2340 yüksek; Unity alttan hizalar, üstü kırpılır. Her semtin kendi dükkân içi var.
+    for (const id of Object.keys(THEMES)) add('Shop/background_' + id, 'shopBackground', [2340, id], 1080, 2340);
     add('Shop/counter', 'counter', [], 1080, 260);
+    add('Shop/counter_glass', 'counterGlass', [], 1080, 260);
+    for (const id of Object.keys(FURNITURE_SLOTS)) {
+      const s = FURNITURE_SLOTS[id];
+      add('Furniture/' + id, 'furniture', [id], s[2], s[3]);
+    }
     add('Shop/pillow', 'pillow', [], 280, 90);
     add('Shop/sign_closed', 'sign', ['KAPALI', '#B23A2E'], 380, 300);
     add('Shop/sign_open', 'sign', ['AÇIK', '#2E8B4E'], 380, 300);
@@ -782,7 +1036,7 @@
   }
 
   global.Art = {
-    customerParts, customerPart, watch, shopBackground, counter, pillow, sign, note,
+    customerParts, customerPart, watch, shopBackground, counter, counterGlass, furniture, FURNITURE_SLOTS, THEMES, pillow, sign, note,
     cabCrown, cabFrame, cabVelvet, cabSpot, cabShelf, cabBase, cabGlass,
     istanbulMap, pin, icon, iconBody, moodFace, knob, bubbleTail, dashed, softShadow, glow, zigzag,
     jobs, EXPRESSIONS, shade, lum,

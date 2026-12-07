@@ -51,7 +51,7 @@ namespace SaatOyunu.Views
         public override void Build(ScreenHost host)
         {
             var g = Game;
-            ShopBackdrop(host.Root, 0.42f);
+            ShopBackdrop(host.Root, Game.ActiveShop, 0.42f);
 
             var watches = new List<WatchItem>(g.State.inventory);
             watches.Sort((a, b) =>

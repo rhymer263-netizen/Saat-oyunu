@@ -36,6 +36,7 @@ namespace SaatOyunu.Core
     {
         public string districtId;
         public int[] upgrades = new int[Upgrades.Count];
+        public List<string> furniture = new List<string>(); // eşya mağazasından alınanlar (FurnitureDef.Id)
         public int openedDay;
 
         public District District => Districts.Get(districtId);
@@ -45,6 +46,8 @@ namespace SaatOyunu.Core
             int i = (int)type;
             return upgrades != null && i < upgrades.Length ? upgrades[i] : 0;
         }
+
+        public bool HasFurniture(string id) => furniture != null && furniture.Contains(id);
 
         public int TotalLevels
         {
@@ -72,6 +75,27 @@ namespace SaatOyunu.Core
                 if (upgrades[i] < 0) upgrades[i] = 0;
                 if (upgrades[i] > max) upgrades[i] = max;
             }
+
+            if (furniture == null) furniture = new List<string>();
+            var seen = new HashSet<string>();
+            furniture.RemoveAll(id => id == null || Furniture.Get(id) == null || !seen.Add(id));
+        }
+
+        /// <summary>
+        /// Sürüm 1 kaydı: geliştirmeler [Vitrin, Dekorasyon, Reklam, Güvenlik] sırasındaydı. Dekorasyon kalktı;
+        /// diğerleri yeni yerlerine taşınır, Dekorasyon'a ödenen para geri verilir.
+        /// </summary>
+        public long MigrateFromVersion1()
+        {
+            if (upgrades == null || upgrades.Length != 4) return 0;
+            int decor = Math.Max(0, Math.Min(upgrades[1], Upgrades.LegacyDecorCosts.Length));
+            upgrades = new[] { upgrades[0], upgrades[2], upgrades[3] };
+
+            var district = District;
+            double multiplier = district != null ? district.UpgradeCostMultiplier : 1.0;
+            long refund = 0;
+            for (int i = 0; i < decor; i++) refund += Money.RoundNice(Upgrades.LegacyDecorCosts[i] * multiplier);
+            return refund;
         }
     }
 
@@ -128,7 +152,7 @@ namespace SaatOyunu.Core
     [Serializable]
     public class GameState
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
         public int saveVersion = CurrentVersion;
         public int seed;
@@ -162,6 +186,8 @@ namespace SaatOyunu.Core
             if (shops == null) shops = new List<ShopState>();
             shops.RemoveAll(s => s == null || Districts.Get(s.districtId) == null);
             if (shops.Count == 0) shops.Add(new ShopState { districtId = Districts.StartId, openedDay = day });
+            if (saveVersion < 2)
+                foreach (var shop in shops) money += shop.MigrateFromVersion1();
             foreach (var shop in shops) shop.Normalize();
             if (activeShop < 0 || activeShop >= shops.Count) activeShop = 0;
 

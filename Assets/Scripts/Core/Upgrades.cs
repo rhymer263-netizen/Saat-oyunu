@@ -6,9 +6,9 @@ namespace SaatOyunu.Core
     public enum UpgradeType
     {
         Vitrin = 0,     // kaç saat sergileyebildiğin (stok kapasitesi)
-        Dekorasyon = 1, // müşteriler daha cömert + zengin müşteri şansı
-        Reklam = 2,     // günlük ekstra müşteri
-        Guvenlik = 3,   // Premium ve Lüks saatler için şart
+        Reklam = 1,     // günlük ekstra müşteri
+        Guvenlik = 2,   // Premium ve Lüks saatler için şart
+        // Eski "Dekorasyon" geliştirmesinin yerini eşya mağazası aldı (bkz. Furniture.cs).
     }
 
     public sealed class UpgradeDef
@@ -31,7 +31,7 @@ namespace SaatOyunu.Core
 
     public static class Upgrades
     {
-        public const int Count = 4;
+        public const int Count = 3;
         public const int BaseDisplayCapacity = 4;
         public const int DisplayPerLevel = 2;
 
@@ -40,9 +40,6 @@ namespace SaatOyunu.Core
             new UpgradeDef(UpgradeType.Vitrin, "Vitrin",
                 "Daha fazla saat sergile. Vitrin doluysa müşteriden saat alamazsın.",
                 new long[] { 600, 1_500, 4_000, 10_000, 25_000, 60_000 }),
-            new UpgradeDef(UpgradeType.Dekorasyon, "Dekorasyon",
-                "Şık bir dükkan müşteriyi daha cömert yapar ve zengin müşteri çeker.",
-                new long[] { 1_000, 3_000, 8_000, 20_000, 50_000 }),
             new UpgradeDef(UpgradeType.Reklam, "Reklam",
                 "Tabela, broşür, sosyal medya... Her seviye günde +1 müşteri getirir.",
                 new long[] { 800, 2_500, 6_000, 15_000, 40_000 }),
@@ -51,9 +48,14 @@ namespace SaatOyunu.Core
                 new long[] { 30_000, 200_000 }),
         };
 
+        /// <summary>Eski kayıtlarda (sürüm 1) Dekorasyon'un bedelleri; kayıt taşınırken parası iade edilir.</summary>
+        public static readonly long[] LegacyDecorCosts = { 1_000, 3_000, 8_000, 20_000, 50_000 };
+
         public static UpgradeDef Get(UpgradeType type)
         {
-            return All[(int)type];
+            foreach (var def in All)
+                if (def.Type == type) return def;
+            return null;
         }
 
         /// <summary>Şu anki seviyeden bir sonrakine geçiş bedeli (semte göre pahalanır).</summary>
@@ -70,16 +72,6 @@ namespace SaatOyunu.Core
         public static int DisplayCapacity(int vitrinLevel)
         {
             return BaseDisplayCapacity + DisplayPerLevel * vitrinLevel;
-        }
-
-        public static double WillingnessBonus(int decorLevel)
-        {
-            return 0.04 * decorLevel;
-        }
-
-        public static double TierBumpChance(int decorLevel)
-        {
-            return 0.05 * decorLevel;
         }
 
         public static int ExtraCustomers(int adLevel)
@@ -100,11 +92,6 @@ namespace SaatOyunu.Core
             {
                 case UpgradeType.Vitrin:
                     return "Vitrin kapasitesi: " + DisplayCapacity(level) + " saat";
-                case UpgradeType.Dekorasyon:
-                    return level == 0
-                        ? "Sade dükkan"
-                        : "Müşteriler %" + (int)(WillingnessBonus(level) * 100 + 0.5) + " daha cömert, zengin müşteri şansı +%"
-                          + (int)(TierBumpChance(level) * 100 + 0.5);
                 case UpgradeType.Reklam:
                     return level == 0 ? "Reklam yok" : "Günde +" + ExtraCustomers(level) + " müşteri";
                 case UpgradeType.Guvenlik:

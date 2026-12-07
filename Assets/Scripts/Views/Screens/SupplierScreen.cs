@@ -17,7 +17,7 @@ namespace SaatOyunu.Views
         public override void Build(ScreenHost host)
         {
             var g = Game;
-            ShopBackdrop(host.Root, 0.35f);
+            ShopBackdrop(host.Root, Game.ActiveShop, 0.35f);
             var list = host.MakeScroll(host.HudBottom + 26f);
 
             var header = HeaderCard(list, "truck", "Toptancı",

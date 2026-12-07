@@ -36,6 +36,8 @@ namespace SaatOyunu.Core
         public const int MinCustomersPerDay = 3;
         public const double BranchIncomePerLevel = 0.15;
         public const double FairPurchaseRatio = 0.7; // piyasa değerinin %70'i ve üstü "adil" alış sayılır
+        public const double CustomerSpread = 0.25;   // günlük müşteri sayısı ortalamanın ±%25'i kadar oynar
+        public const double FurnitureBranchLevels = 0.5; // şube gelirinde her eşya yarım geliştirme sayılır
 
         // Deterministik rastgelelik için "amaç" anahtarları
         private const int SaltDayPlan = 1;
@@ -97,10 +99,27 @@ namespace SaatOyunu.Core
 
         public int ReputationCustomerBonus => Math.Min(5, Math.Max(0, State.reputation) / 60);
 
+        /// <summary>Sıradan bir günde beklenen müşteri (semt + reklam + eşya + itibar).</summary>
         public int ExpectedCustomers =>
             ActiveDistrict.BaseCustomers
             + Upgrades.ExtraCustomers(ActiveShop.Level(UpgradeType.Reklam))
+            + FurnitureCustomers
             + ReputationCustomerBonus;
+
+        public int FurnitureCustomers => (int)Math.Round(Furniture.Total(ActiveShop, FurnitureEffect.Customers));
+
+        /// <summary>Bugünün olayı (yağmur, maaş günü, turist kafilesi...).</summary>
+        public DayEvent TodayEvent => DayEvents.For(State.seed, State.day);
+
+        public string WeekdayName => DayEvents.WeekdayName(State.day);
+
+        /// <summary>Haftanın günü ve günün olayı hesaba katılmış ortalama müşteri sayısı.</summary>
+        public double TodayCustomerAverage =>
+            ExpectedCustomers * DayEvents.WeekdayFactor(State.day) * TodayEvent.CustomerFactor;
+
+        /// <summary>Bugün gelebilecek en az / en çok müşteri (sabah panelinde gösterilir).</summary>
+        public int TodayCustomersMin => Math.Max(MinCustomersPerDay, (int)Math.Round(TodayCustomerAverage * (1 - CustomerSpread)));
+        public int TodayCustomersMax => Math.Max(TodayCustomersMin, (int)Math.Round(TodayCustomerAverage * (1 + CustomerSpread)));
 
         public long TotalDailyRent
         {
@@ -115,7 +134,9 @@ namespace SaatOyunu.Core
         /// <summary>Sen başka dükkandayken bu şubenin kazandırdığı günlük gelir.</summary>
         public long BranchIncomeOf(ShopState shop)
         {
-            return Money.RoundNice(shop.District.BranchIncome * (1.0 + BranchIncomePerLevel * shop.TotalLevels));
+            int furniture = shop.furniture != null ? shop.furniture.Count : 0;
+            double levels = shop.TotalLevels + FurnitureBranchLevels * furniture;
+            return Money.RoundNice(shop.District.BranchIncome * (1.0 + BranchIncomePerLevel * levels));
         }
 
         public long TotalBranchIncome
@@ -187,7 +208,11 @@ namespace SaatOyunu.Core
             if (Phase != DayPhase.Morning) return ActionResult.Fail("Dükkan zaten açık.");
 
             var rng = Rng.For(State.seed, State.day, SaltDayPlan);
-            State.customersToday = Math.Max(MinCustomersPerDay, ExpectedCustomers + rng.NextInt(-1, 2));
+            int min = TodayCustomersMin, max = TodayCustomersMax;
+            // İki zarın ortalaması: uçlar daha seyrek, ortalamaya yakın günler daha sık.
+            double roll = (rng.NextDouble() + rng.NextDouble()) / 2.0;
+            State.customersToday = Math.Max(MinCustomersPerDay, min + (int)Math.Floor(roll * (max - min + 1)));
+            if (State.customersToday > max) State.customersToday = max;
             State.customerIndex = 0;
             State.phase = (int)DayPhase.Open;
             BeginCurrentCustomer();
@@ -355,25 +380,28 @@ namespace SaatOyunu.Core
             customer.Name = Dialogue.Address(Dialogue.RandomName(rng, customer.Female), customer.Female, district.Address);
             customer.Look = rng.NextInt(0, int.MaxValue);
 
+            var dayEvent = TodayEvent;
             int tier = rng.WeightedIndex(district.TierWeights);
-            if (tier < district.MaxTier && rng.Chance(Upgrades.TierBumpChance(shop.Level(UpgradeType.Dekorasyon))))
+            double richChance = Furniture.Total(shop, FurnitureEffect.RichCustomers) + dayEvent.RichChance;
+            if (tier < district.MaxTier && rng.Chance(richChance))
                 tier++;
             tier = Math.Min(tier, MaxTradeTier);
             customer.Tier = (WatchTier)tier;
 
             // Vitrin boşalınca satıcı, dolunca alıcı daha sık gelir.
             double fill = DisplayCapacity > 0 ? (double)State.inventory.Count / DisplayCapacity : 1.0;
-            double sellerChance = 0.42;
+            double sellerChance = 0.42 + dayEvent.SellerChance;
             if (fill < 0.25) sellerChance += 0.15;
             else if (fill >= 1.0) sellerChance -= 0.15;
+            sellerChance = Math.Max(0.1, Math.Min(0.85, sellerChance));
             customer.Kind = rng.Chance(sellerChance) ? CustomerKind.Seller : CustomerKind.Buyer;
 
             return customer.Kind == CustomerKind.Seller
-                ? CreateSellerDeal(customer, rng)
-                : CreateBuyerDeal(customer, rng, district, shop);
+                ? CreateSellerDeal(customer, rng, shop)
+                : CreateBuyerDeal(customer, rng, district, shop, dayEvent);
         }
 
-        private Negotiation CreateSellerDeal(Customer customer, Rng rng)
+        private Negotiation CreateSellerDeal(Customer customer, Rng rng, ShopState shop)
         {
             var model = rng.Pick(Catalog.ModelsOfTier(customer.Tier));
             var condition = (WatchCondition)rng.WeightedIndex(Catalog.SellerConditionWeights);
@@ -383,8 +411,15 @@ namespace SaatOyunu.Core
             double k = MarketKnowledge(customer.Tier);
             long ask = Money.RoundNice(value * rng.NextRange(Lerp(0.75, 0.85, k), 1.1));
             long floor = Money.RoundNice(value * rng.NextRange(Lerp(0.45, 0.65, k), Lerp(0.8, 0.9, k)));
+            // Çay ikramı, ekspertiz masası gibi eşyalar satıcıyı yumuşatır.
+            double discount = Math.Min(0.3, Furniture.Total(shop, FurnitureEffect.BuyDiscount));
+            if (discount > 0)
+            {
+                ask = Money.RoundNice(ask * (1 - discount));
+                floor = Money.RoundNice(floor * (1 - discount));
+            }
             if (floor > ask) floor = ask;
-            int patience = rng.NextInt(2, 5);
+            int patience = rng.NextInt(2, 5) + FurniturePatience(shop);
 
             customer.Watch = new WatchItem
             {
@@ -399,7 +434,7 @@ namespace SaatOyunu.Core
             return n;
         }
 
-        private Negotiation CreateBuyerDeal(Customer customer, Rng rng, District district, ShopState shop)
+        private Negotiation CreateBuyerDeal(Customer customer, Rng rng, District district, ShopState shop, DayEvent dayEvent)
         {
             int tier = (int)customer.Tier;
             customer.Budget = Money.RoundNice(
@@ -407,9 +442,10 @@ namespace SaatOyunu.Core
             // Pahalı saat alıcıları piyasayı daha iyi bilir: fazladan ödemeye daha az isteklidir.
             double k = MarketKnowledge(customer.Tier);
             double willingness = rng.NextRange(Lerp(0.95, 0.9, k), Lerp(1.35, 1.2, k))
-                                 + Upgrades.WillingnessBonus(shop.Level(UpgradeType.Dekorasyon));
+                                 + Furniture.Total(shop, FurnitureEffect.SellPrice)
+                                 + dayEvent.Willingness;
             bool haggler = rng.Chance(0.55);
-            int patience = rng.NextInt(2, 5);
+            int patience = rng.NextInt(2, 5) + FurniturePatience(shop);
 
             // Vitrinden kendi sınıfına (ya da bir alt/üst sınıfa) ve bütçesine uyan saati seçer.
             WatchItem best = null;
@@ -503,9 +539,22 @@ namespace SaatOyunu.Core
                 n.ResultText = model.FullName + " " + Money.Format(price) + "'ye satıldı. Kâr: " + Money.FormatSigned(profit);
             }
 
+            // Sertifika duvarı, saksı bitkisi gibi eşyalar: anlaşmadan sonra fazladan itibar şansı.
+            double repChance = Furniture.Total(ActiveShop, FurnitureEffect.Reputation);
+            if (repChance > 0 && n.Rng.Chance(Math.Min(1.0, repChance)))
+            {
+                AddReputation(1);
+                n.ResultText += " (+1 itibar)";
+            }
+
             Resolve(n);
             NotifyChanged();
             return ActionResult.Success();
+        }
+
+        private static int FurniturePatience(ShopState shop)
+        {
+            return (int)Math.Round(Furniture.Total(shop, FurnitureEffect.Patience));
         }
 
         private ActionResult Walkout(Negotiation n)
@@ -637,6 +686,26 @@ namespace SaatOyunu.Core
             shop.upgrades[(int)type] = level + 1;
             NotifyChanged();
             return ActionResult.Success(def.Name + " seviye " + (level + 1) + " oldu!");
+        }
+
+        public long FurnitureCost(FurnitureDef def) => Furniture.Cost(def, ActiveDistrict);
+
+        /// <summary>Eşya mağazasından aktif dükkâna eşya al.</summary>
+        public ActionResult BuyFurniture(string id)
+        {
+            var def = Furniture.Get(id);
+            if (def == null) return ActionResult.Fail("Böyle bir eşya yok.");
+            var shop = ActiveShop;
+            if (shop.HasFurniture(id)) return ActionResult.Fail(def.Name + " bu dükkânda zaten var.");
+
+            long cost = FurnitureCost(def);
+            if (State.money < cost) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(cost) + ").");
+
+            State.money -= cost;
+            State.today.invested += cost;
+            shop.furniture.Add(id);
+            NotifyChanged();
+            return ActionResult.Success(def.Name + " dükkâna yerleşti!");
         }
 
         /// <summary>Yeni bir semtte dükkan aç.</summary>

@@ -4,27 +4,121 @@ using UnityEngine.UI;
 
 namespace SaatOyunu.Views
 {
-    /// <summary>Aktif dükkânın geliştirmeleri: vitrin, dekorasyon, reklam, güvenlik.</summary>
+    /// <summary>
+    /// Aktif dükkânı geliştirme: iki bölüm. Eşya mağazası (tablo, dış vitrin, koltuk... her biri bir etki verir ve
+    /// dükkânda görünür) ve geliştirmeler (vitrin, reklam, güvenlik).
+    /// </summary>
     public sealed class UpgradesScreen : ScreenView
     {
         private static readonly Color SegmentOff = new Color(0f, 0f, 0f, 0.35f);
+
+        private bool _store = true; // true: eşya mağazası, false: geliştirmeler
 
         public UpgradesScreen(GameUI ui) : base(ui)
         {
         }
 
-        public override string StateKey => "gelistir|" + Game.State.activeShop;
+        public override string StateKey => "gelistir|" + Game.State.activeShop + "|" + _store;
 
         public override void Build(ScreenHost host)
         {
             var g = Game;
-            ShopBackdrop(host.Root, 0.35f);
+            ShopBackdrop(host.Root, Game.ActiveShop, 0.35f);
             var list = host.MakeScroll(host.HudBottom + 26f);
 
-            HeaderCard(list, "hammer", g.ActiveDistrict.Name + " dükkânı",
-                "Geliştirmeler sadece bu dükkân için geçerlidir. Pahalı semtlerde geliştirmeler de pahalıdır.");
+            Segments(list);
+            if (_store)
+            {
+                HeaderCard(list, "sparkle", "Eşya Mağazası",
+                    "Aldığın eşyalar " + g.ActiveDistrict.Name + " dükkânına yerleşir ve hemen etki eder. "
+                    + "Pahalı semtlerde eşyalar da pahalıdır.");
+                BonusSummary(list);
+                foreach (var def in Furniture.All) FurnitureCard(list, def);
+            }
+            else
+            {
+                HeaderCard(list, "hammer", g.ActiveDistrict.Name + " dükkânı",
+                    "Geliştirmeler sadece bu dükkân için geçerlidir. Pahalı semtlerde geliştirmeler de pahalıdır.");
+                foreach (var def in Upgrades.All) UpgradeCard(list, def);
+            }
+        }
 
-            foreach (var def in Upgrades.All) UpgradeCard(list, def);
+        /// <summary>Üstteki iki bölmeli seçici.</summary>
+        private void Segments(RectTransform list)
+        {
+            var row = UIKit.MakeRow(list, 14f, true);
+            SegmentButton(row, "EŞYA MAĞAZASI", "sparkle", true);
+            SegmentButton(row, "GELİŞTİRMELER", "hammer", false);
+        }
+
+        private void SegmentButton(RectTransform row, string label, string icon, bool store)
+        {
+            bool on = _store == store;
+            var b = UIKit.MakeButton(row, label, on ? ButtonStyle.Gold : ButtonStyle.Dark, () =>
+            {
+                if (_store == store) return;
+                _store = store;
+                Ui.RefreshNow();
+            }, icon, 104f, 32);
+            UIKit.EqualWidth(b);
+        }
+
+        /// <summary>Bu dükkândaki eşyaların toplam etkisi.</summary>
+        private void BonusSummary(RectTransform list)
+        {
+            var shop = Game.ActiveShop;
+            if (shop.furniture.Count == 0) return;
+
+            var card = UIKit.MakeCard(list, null, 28, 10);
+            UIKit.MakeBold(card, "BU DÜKKÂNDAKİ ETKİLER  ·  " + shop.furniture.Count + "/" + Furniture.All.Count + " EŞYA",
+                24, Theme.TextDim);
+            foreach (FurnitureEffect effect in System.Enum.GetValues(typeof(FurnitureEffect)))
+            {
+                double total = Furniture.Total(shop, effect);
+                if (total <= 0) continue;
+                var row = UIKit.MakeRow(card, 12f);
+                UIKit.MakeIcon(row, "check", 34f, Theme.PositiveText);
+                UIKit.MakeLabel(row, Furniture.EffectText(effect, total), 30, Theme.PositiveText, TextAnchor.MiddleLeft, FontStyle.Bold);
+            }
+        }
+
+        private void FurnitureCard(RectTransform list, FurnitureDef def)
+        {
+            var g = Game;
+            bool owned = g.ActiveShop.HasFurniture(def.Id);
+            var card = UIKit.MakeCard(list, null, 28, 14);
+
+            var head = UIKit.MakeRow(card, 24f);
+            // Eşyanın resmi, oranı korunarak kutuya sığdırılır
+            var frame = UIKit.MakePanel(head, Theme.Shade, 24f, "Picture");
+            UIKit.FixedSize(frame.gameObject, 190f, 190f);
+            var size = FurnitureSize(def.Id);
+            float k = 166f / Mathf.Max(size.x, size.y);
+            var pic = UIKit.MakeArt(frame.transform, "Furniture/" + def.Id, "Art");
+            pic.preserveAspect = true;
+            UIKit.Place(pic.rectTransform, size.x * k, size.y * k);
+
+            var col = UIKit.MakeColumn(head, 6f);
+            var name = UIKit.MakeLabel(col, def.Name, Theme.FontLarge, Theme.TextWarm, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIKit.AddShadow(name);
+            var tagRow = UIKit.MakeRow(col, 0f);
+            var effect = UIKit.MakeTag(tagRow, Furniture.EffectText(def), Theme.WithAlpha(Theme.Positive, 0.22f),
+                Theme.PositiveText, 26, 50f);
+            var desc = UIKit.MakeLabel(col, def.Description, Theme.FontTiny, Theme.TextMuted);
+            desc.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            if (owned)
+            {
+                var done = UIKit.MakeButton(card, "DÜKKÂNDA", ButtonStyle.Green, null, "check", 104f, 36);
+                UIKit.SetInteractable(done, false);
+                return;
+            }
+
+            long cost = g.FurnitureCost(def);
+            string id = def.Id;
+            var buy = UIKit.MakeButton(card, "SATIN AL  ·  " + Money.Format(cost), ButtonStyle.Gold,
+                Act(() => g.BuyFurniture(id)), "coin", 104f, 36);
+            UIKit.SetInteractable(buy, g.State.money >= cost);
         }
 
         private static string IconOf(UpgradeType type)
@@ -32,7 +126,6 @@ namespace SaatOyunu.Views
             switch (type)
             {
                 case UpgradeType.Vitrin: return "cabinet";
-                case UpgradeType.Dekorasyon: return "sparkle";
                 case UpgradeType.Reklam: return "megaphone";
                 default: return "shield";
             }

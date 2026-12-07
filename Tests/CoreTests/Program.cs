@@ -94,6 +94,9 @@ namespace SaatOyunu.Tests
             TestCounterPrices();
             TestShopsAndUpgrades();
             TestNormalize();
+            TestFurniture();
+            TestDayVariety();
+            TestMigrationFromVersion1();
         }
 
         private static void TestMoney()
@@ -504,6 +507,132 @@ namespace SaatOyunu.Tests
             Check(shop.upgrades.Length == Upgrades.Count, "Geliştirme dizisi boyutu");
             Check(shop.upgrades[0] == Upgrades.Get(UpgradeType.Vitrin).MaxLevel && shop.upgrades[1] == 0, "Seviyeler sınırlanmalı");
         }
+
+        private static void TestFurniture()
+        {
+            var g = ShopGame.NewGame(21);
+            var manzara = Furniture.Get("manzara");
+            Check(manzara != null && manzara.Effect == FurnitureEffect.SellPrice, "Tablo satış fiyatını artırır");
+            Check(Furniture.All.Select(f => f.Id).Distinct().Count() == Furniture.All.Count, "Eşya kimlikleri benzersiz");
+            Check(!g.BuyFurniture("yok").Ok, "Olmayan eşya alınamaz");
+
+            g.DebugAddMoney(1_000_000);
+            int expected = g.ExpectedCustomers;
+            long money = g.State.money;
+            long cost = g.FurnitureCost(Furniture.Get("dis_vitrin"));
+            Check(g.BuyFurniture("dis_vitrin").Ok, "Dış vitrin alınmalı");
+            Check(g.State.money == money - cost && g.State.today.invested == cost, "Eşya bedeli düşülmeli");
+            Check(g.ExpectedCustomers == expected + 2, "Dış vitrin müşteri getirmeli");
+            Check(!g.BuyFurniture("dis_vitrin").Ok, "Aynı eşya iki kez alınmaz");
+
+            long branchBefore = g.BranchIncomeOf(g.ActiveShop);
+            g.BuyFurniture("manzara");
+            Check(g.BranchIncomeOf(g.ActiveShop) >= branchBefore, "Eşya şube gelirini düşürmemeli");
+
+            // Pahalı semtte eşya daha pahalı
+            var carsi = new ShopState { districtId = "carsi" };
+            Check(Furniture.Cost(manzara, carsi.District) > Furniture.Cost(manzara, Districts.Get("mahalle")), "Semt çarpanı");
+
+            // Tablolar alıcıları cömertleştirir: aynı tohumla tablosuz/tablolu alıcı tavanı karşılaştır
+            long plain = 0, decorated = 0;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                plain += SumBuyerCeilings(seed, false);
+                decorated += SumBuyerCeilings(seed, true);
+            }
+            Check(decorated > plain, $"Tablolar satış fiyatını artırmalı ({decorated} > {plain})");
+
+            // Normalize: bilinmeyen ve tekrar eden eşyalar silinir
+            var shop = new ShopState { districtId = "mahalle", furniture = new List<string> { "manzara", "manzara", "yok", null } };
+            shop.Normalize();
+            Check(shop.furniture.Count == 1 && shop.furniture[0] == "manzara", "Eşya listesi düzeltilmeli");
+        }
+
+        private static long SumBuyerCeilings(int seed, bool paintings)
+        {
+            var g = ShopGame.NewGame(seed);
+            g.DebugAddMoney(100_000);
+            if (paintings)
+            {
+                g.BuyFurniture("manzara");
+                g.BuyFurniture("portre");
+            }
+            g.StartDay();
+            long sum = 0;
+            int guard = 0;
+            while (g.Phase == DayPhase.Open && guard++ < 100)
+            {
+                var n = g.Current;
+                if (n == null) { g.CloseDay(); break; }
+                if (n.IsOpen)
+                {
+                    if (!n.PlayerBuys) sum += n.Reservation;
+                    g.Reject();
+                }
+                else g.NextCustomer();
+            }
+            return sum;
+        }
+
+        private static void TestDayVariety()
+        {
+            Check(DayEvents.WeekdayName(1) == "Pazartesi" && DayEvents.WeekdayName(7) == "Pazar"
+                  && DayEvents.WeekdayName(8) == "Pazartesi", "Haftanın günleri");
+            Check(DayEvents.For(5, 1).IsQuiet, "İlk gün sakin");
+            Check(DayEvents.For(5, 17).Id == DayEvents.For(5, 17).Id, "Olay deterministik");
+
+            var counts = new HashSet<int>();
+            var events = new HashSet<string>();
+            var g = ShopGame.NewGame(77);
+            for (int day = 0; day < 60; day++)
+            {
+                int min = g.TodayCustomersMin, max = g.TodayCustomersMax;
+                Check(min >= ShopGame.MinCustomersPerDay && max >= min, "Müşteri aralığı geçerli");
+                events.Add(g.TodayEvent.Id);
+                g.StartDay();
+                counts.Add(g.State.customersToday);
+                Check(g.State.customersToday >= min && g.State.customersToday <= max,
+                    $"Müşteri sayısı aralıkta olmalı ({min}-{max}: {g.State.customersToday})");
+                int guard = 0;
+                while (g.Phase == DayPhase.Open && guard++ < 200)
+                {
+                    var n = g.Current;
+                    if (n == null) { g.CloseDay(); break; }
+                    if (n.IsOpen) g.Reject(); else g.NextCustomer();
+                }
+                g.AdvanceToNextDay();
+            }
+            Check(counts.Count >= 5, $"Müşteri sayısı günden güne değişmeli ({counts.Count} farklı değer)");
+            Check(events.Count >= 5, $"Farklı günlük olaylar çıkmalı ({events.Count})");
+        }
+
+        private static void TestMigrationFromVersion1()
+        {
+            // Sürüm 1: [Vitrin, Dekorasyon, Reklam, Güvenlik]
+            var s = new GameState
+            {
+                saveVersion = 1,
+                money = 1_000,
+                shops = new List<ShopState>
+                {
+                    new ShopState { districtId = "mahalle", upgrades = new[] { 2, 2, 1, 0 } },
+                    new ShopState { districtId = "carsi", upgrades = new[] { 1, 1, 0, 1 }, furniture = null },
+                },
+            };
+            var g = new ShopGame(s);
+            var a = g.State.shops[0];
+            var b = g.State.shops[1];
+            Check(a.Level(UpgradeType.Vitrin) == 2 && a.Level(UpgradeType.Reklam) == 1 && a.Level(UpgradeType.Guvenlik) == 0,
+                "Mahalle geliştirmeleri taşınmalı");
+            Check(b.Level(UpgradeType.Vitrin) == 1 && b.Level(UpgradeType.Reklam) == 0 && b.Level(UpgradeType.Guvenlik) == 1,
+                "Çarşı geliştirmeleri taşınmalı");
+            long refund = 1_000 + 3_000 + Money.RoundNice(1_000 * 1.5);
+            Check(g.State.money == 1_000 + refund, $"Dekorasyon parası iade edilmeli ({g.State.money})");
+            Check(g.State.saveVersion == GameState.CurrentVersion && b.furniture != null, "Sürüm güncellenmeli");
+
+            var again = new ShopGame(g.State);
+            Check(again.State.money == 1_000 + refund, "İade bir kez yapılmalı");
+        }
     }
 
     /// <summary>Makul oynayan basit bir bot (ekonomi dengesini ölçmek için).</summary>
@@ -529,12 +658,18 @@ namespace SaatOyunu.Tests
             if (g.SecurityLimitsCustomers) order.Add(UpgradeType.Guvenlik);
             order.Add(UpgradeType.Vitrin);
             order.Add(UpgradeType.Reklam);
-            order.Add(UpgradeType.Dekorasyon);
             foreach (var t in order)
             {
                 if (g.IsMaxed(t)) continue;
                 double share = t == UpgradeType.Guvenlik ? 0.6 : 0.35;
                 if (g.UpgradeCost(t) <= g.State.money * share) g.BuyUpgrade(t);
+            }
+
+            // 2b) Eşya mağazası: ucuzdan pahalıya, paranın küçük bir kısmıyla
+            foreach (var f in Furniture.All)
+            {
+                if (g.ActiveShop.HasFurniture(f.Id)) continue;
+                if (g.FurnitureCost(f) <= g.State.money * 0.2) g.BuyFurniture(f.Id);
             }
 
             // 3) Toptancıdan semte uygun saat al (bir boş yer bırak)
