@@ -35,10 +35,28 @@ namespace SaatOyunu.Core
 
         private static readonly string[] SellerCounter =
         {
-            "Olmaz, {0} altına vermem.",
+            "Olmaz, o fiyata vermem. {0} diyelim.",
             "Biraz daha yukarı çıkın. {0} olursa anlaşırız.",
-            "Hadi orta yolu bulalım: {0}.",
-            "Bu saat daha fazlasını eder. {0} son sözüm.",
+            "Hadi biraz ineyim: {0}.",
+            "Bu saat daha fazlasını eder. {0}'ye ancak bırakırım.",
+            "Kayışı bile o kadar etmez! Peki, {0}.",
+            "Aynısını internette görün bakın kaça... Neyse, {0} olsun.",
+            "Siz de haklısınız, ben de. {0}'de buluşalım.",
+            "Bir daha düşündüm, {0} veririm ama daha aşağısı zor.",
+        };
+
+        private static readonly string[] SellerInsulted =
+        {
+            "Dalga mı geçiyorsunuz? Hurdacıya mı geldim? {0}!",
+            "Ayıp oluyor ama! Bu fiyata çakmak bile alınmaz. {0} diyorum.",
+            "Bir daha böyle bir rakam duyarsam çıkıp giderim. {0}.",
+        };
+
+        private static readonly string[] SellerHalfway =
+        {
+            "Hmm, yaklaştık. Ortası olsun: {0}, tamam mı?",
+            "Neredeyse... {0} derseniz el sıkışırız.",
+            "O fiyatı da ben düşünürüm ama {0} daha iyi olur.",
         };
 
         private static readonly string[] SellerFloor =
@@ -105,10 +123,27 @@ namespace SaatOyunu.Core
 
         private static readonly string[] BuyerCounter =
         {
-            "En fazla {0} verebilirim.",
-            "{0}, daha fazla çıkamam.",
-            "Peki, {0} olsun. Ama bu son.",
+            "Biraz pahalı geldi. {0} verebilirim.",
+            "{0} diyeyim, biraz daha zorlarım.",
+            "Peki, biraz çıkayım: {0}.",
             "Gelin {0}'de anlaşalım.",
+            "Karşıdaki dükkanda daha ucuzunu gördüm. {0} olur mu?",
+            "Eşime ne diyeceğim sonra... Neyse, {0}.",
+            "Kutusu bile yok ama! {0} veririm.",
+        };
+
+        private static readonly string[] BuyerInsulted =
+        {
+            "O fiyata saat değil, araba alırım! {0}.",
+            "Şaka yapıyorsunuz herhalde. {0} veririm, o kadar.",
+            "Beni turist mi sandınız? {0}.",
+        };
+
+        private static readonly string[] BuyerHalfway =
+        {
+            "Yaklaştık! Ortası olsun: {0}, ne dersiniz?",
+            "Bir hatır için {0} yapalım, hemen alayım.",
+            "O fiyat da olur ama {0} derseniz kalbimi kazanırsınız.",
         };
 
         private static readonly string[] BuyerCeiling =
@@ -171,6 +206,10 @@ namespace SaatOyunu.Core
         public static string SellerOpeningLine(Rng rng, long price) => Say(rng, SellerOpening, price);
         public static string SellerCounterLine(Rng rng, long price) => Say(rng, SellerCounter, price);
         public static string SellerFloorLine(Rng rng, long price) => Say(rng, SellerFloor, price);
+        public static string SellerInsultedLine(Rng rng, long price) => Say(rng, SellerInsulted, price);
+        public static string SellerHalfwayLine(Rng rng, long price) => Say(rng, SellerHalfway, price);
+        public static string BuyerInsultedLine(Rng rng, long price) => Say(rng, BuyerInsulted, price);
+        public static string BuyerHalfwayLine(Rng rng, long price) => Say(rng, BuyerHalfway, price);
         public static string SellerDealLine(Rng rng) => rng.Pick(SellerDeal);
         public static string SellerLeavesLine(Rng rng) => rng.Pick(SellerLeaves);
         public static string SellerRejectedLine(Rng rng) => rng.Pick(SellerRejected);

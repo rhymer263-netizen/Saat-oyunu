@@ -41,6 +41,14 @@ namespace SaatOyunu.Core
     ///  - Alıcı müşteri: Reservation üstüne çıkmaz (etiket fiyatının üstüne de asla).
     /// Her başarısız karşı teklif sabrı 1 azaltır; sabır biterse müşteri gider.
     /// </summary>
+    /// <summary>Pazarlıkta söylenen bir fiyat.</summary>
+    public readonly struct PriceMove
+    {
+        public readonly bool ByPlayer;
+        public readonly long Price;
+        public PriceMove(bool byPlayer, long price) { ByPlayer = byPlayer; Price = price; }
+    }
+
     public sealed class Negotiation
     {
         private static readonly double[] BuyCounterFactors = { 0.9, 0.8, 0.65 };
@@ -79,6 +87,9 @@ namespace SaatOyunu.Core
         public DealState State { get; internal set; }
         public long FinalPrice { get; internal set; }
 
+        /// <summary>Söylenen fiyatlar sırayla: (oyuncu mu söyledi, fiyat). İlk kayıt müşterinin açılış fiyatı.</summary>
+        public List<PriceMove> History { get; } = new List<PriceMove>();
+
         /// <summary>Müşterinin son söylediği.</summary>
         public string Line { get; internal set; }
 
@@ -101,6 +112,7 @@ namespace SaatOyunu.Core
             MaxPatience = patience;
             ListPrice = listPrice;
             State = DealState.Negotiating;
+            History.Add(new PriceMove(false, offer));
         }
 
         /// <summary>

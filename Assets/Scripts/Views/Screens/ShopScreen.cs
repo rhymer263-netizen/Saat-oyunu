@@ -234,7 +234,23 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>Konuşma balonu: üstte isim etiketi, müşterinin sözü ve (varsa) büyük fiyat.</summary>
-        private static void SpeechBubble(RectTransform back, string name, string line, long price)
+        /// <summary>Son söylenen fiyatlar: "Sen 900 · O 1.300 · Sen 1.000 · O 1.200".</summary>
+        private static string HistoryText(Negotiation n)
+        {
+            var h = n.History;
+            if (h.Count < 2) return null;
+            var sb = new System.Text.StringBuilder();
+            int from = Math.Max(0, h.Count - 5);
+            for (int i = from; i < h.Count - 1; i++) // sonuncusu balonda büyük yazılı
+            {
+                if (sb.Length > 0) sb.Append("  ›  ");
+                sb.Append(h[i].ByPlayer ? "<color=#3E7C4A>Sen " : "<color=#8A5A2B>O ");
+                sb.Append(Money.Digits(h[i].Price)).Append("</color>");
+            }
+            return sb.ToString();
+        }
+
+        private static void SpeechBubble(RectTransform back, string name, string line, long price, string history = null)
         {
             var tail = UIKit.MakeArt(back, "UI/bubble_tail", "BubbleTail");
             tail.color = Theme.Bubble;
@@ -253,6 +269,11 @@ namespace SaatOyunu.Views
                 var ask = UIKit.MakeLabel(bubble.transform, UIKit.BigMoney(price, 40, Theme.InkMuted), 66, AskColor,
                     TextAnchor.MiddleLeft, FontStyle.Bold);
                 ask.horizontalOverflow = HorizontalWrapMode.Overflow;
+            }
+            if (!string.IsNullOrEmpty(history))
+            {
+                var trail = UIKit.MakeLabel(bubble.transform, history, 26, Theme.InkMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
+                trail.supportRichText = true;
             }
 
             var who = UIKit.MakeTag(bubble.transform, name, Theme.NameTag, Theme.Text, 30, 56f);
@@ -346,7 +367,7 @@ namespace SaatOyunu.Views
             int mood = MoodLevel(n);
             PlaceCustomer(back, customer, MoodExpression(mood));
             MoodChip(back, n);
-            SpeechBubble(back, customer.Name, n.Line, n.Offer);
+            SpeechBubble(back, customer.Name, n.Line, n.Offer, HistoryText(n));
 
             WatchOnCounter(front, customer.Watch, n);
             InfoCard(front, customer.Watch, n.PlayerBuys ? 0 : n.ListPrice);

@@ -26,6 +26,12 @@ namespace SaatOyunu.Core
         public readonly double UpgradeCostMultiplier;
         public readonly AddressStyle Address;
 
+        /// <summary>
+        /// Dükkânın hazır gelen güvenlik seviyesi: lüks semtlerde binada kasa, alarm ve özel güvenlik zaten vardır
+        /// (yoksa premium ve lüks müşteriler gelmez, dükkân orta segmente sıkışır).
+        /// </summary>
+        public int BuiltInSecurity => Id == "nisantasi" ? 2 : Id == "bagdat" ? 1 : 0;
+
         public District(string id, string name, string description, long openCost, int requiredReputation,
             long dailyRent, int baseCustomers, int[] tierWeights, double budgetMultiplier, long branchIncome,
             double upgradeCostMultiplier, AddressStyle address)
@@ -96,13 +102,13 @@ namespace SaatOyunu.Core
             new District("bagdat", "Bağdat Caddesi",
                 "Şık vitrinler, premium markalar ve seçici müşteriler.",
                 openCost: 750_000, requiredReputation: 400, dailyRent: 6_000, baseCustomers: 8,
-                tierWeights: new[] { 0, 10, 35, 40, 15 }, budgetMultiplier: 1.2,
+                tierWeights: new[] { 0, 5, 30, 45, 20 }, budgetMultiplier: 1.2,
                 branchIncome: 20_000, upgradeCostMultiplier: 4.0, address: AddressStyle.Kibar),
 
             new District("nisantasi", "Nişantaşı",
                 "Lüks butikler sokağı. Koleksiyonerler ve seçkin müşteriler burada.",
                 openCost: 5_000_000, requiredReputation: 900, dailyRent: 20_000, baseCustomers: 8,
-                tierWeights: new[] { 0, 5, 20, 40, 35 }, budgetMultiplier: 1.3,
+                tierWeights: new[] { 0, 0, 15, 40, 45 }, budgetMultiplier: 1.3,
                 branchIncome: 70_000, upgradeCostMultiplier: 6.0, address: AddressStyle.Kibar),
         };
 

@@ -109,6 +109,7 @@ namespace SaatOyunu.Tests
             TestAuctionNoDoubleSale();
             TestTools();
             TestFakes();
+            TestLuxuryDistrictSecurity();
         }
 
         private static void TestMoney()
@@ -718,6 +719,29 @@ namespace SaatOyunu.Tests
             g4.Repair(m.id, WatchDefect.KayisEski, 1.0);
             Check(m.craft == Repairs.MaxCraft, "Ustalık bonusu sınırlı");
             Check(Reload(g4).State.inventory[0].craft == Repairs.MaxCraft, "Ustalık kayıtta kalır");
+        }
+
+        /// <summary>Lüks semtte açılan dükkânda güvenlik hazır gelir: premium/lüks müşteriler orta segmente düşmez.</summary>
+        private static void TestLuxuryDistrictSecurity()
+        {
+            var g = ShopGame.NewGame(41);
+            g.DebugAddMoney(10_000_000);
+            g.State.reputation = 5000;
+            Check(g.OpenNewShop("nisantasi").Ok, "Nişantaşı açıldı");
+            Check(g.SwitchActiveShop(g.State.shops.Count - 1).Ok, "Nişantaşı'na geç");
+            Check(g.MaxTradeTier == (int)WatchTier.Luks && !g.SecurityLimitsCustomers, "Nişantaşı'nda lüks müşteri gelir");
+            var old = new ShopState { districtId = "bagdat", openedDay = 1 };
+            old.Normalize();
+            Check(old.Level(UpgradeType.Guvenlik) == 1, "Eski Bağdat dükkânına güvenlik");
+            int luxury = 0, total = 0;
+            g.StartDay();
+            while (g.Phase == DayPhase.Open)
+            {
+                var n = g.Current;
+                if (n != null && n.IsOpen) { total++; if (n.Customer.Tier >= WatchTier.Premium) luxury++; g.Reject(); }
+                else if (!g.NextCustomer().Ok) break;
+            }
+            Check(total == 0 || luxury * 2 >= total, $"Nişantaşı müşterilerinin çoğu premium/lüks ({luxury}/{total})");
         }
 
         private static void GiveAllTools(ShopGame g)

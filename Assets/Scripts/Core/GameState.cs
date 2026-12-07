@@ -90,6 +90,12 @@ namespace SaatOyunu.Core
                 if (upgrades[i] > max) upgrades[i] = max;
             }
 
+            // Lüks semtlerde güvenlik hazır gelir.
+            var district = District;
+            int security = (int)UpgradeType.Guvenlik;
+            if (district != null && security < upgrades.Length && upgrades[security] < district.BuiltInSecurity)
+                upgrades[security] = Math.Min(district.BuiltInSecurity, Upgrades.All[security].MaxLevel);
+
             if (furniture == null) furniture = new List<string>();
             var seen = new HashSet<string>();
             furniture.RemoveAll(id => id == null || Furniture.Get(id) == null || !seen.Add(id));

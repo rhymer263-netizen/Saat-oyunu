@@ -325,44 +325,115 @@ namespace SaatOyunu.Core
 
             n.Rounds++;
             n.LastPlayerPrice = price;
+            n.History.Add(new PriceMove(true, price));
 
             if (n.PlayerBuys)
             {
                 // Satıcı müşteri: fiyatın onun alt sınırına ulaştı mı?
-                if (price >= n.Reservation) return CloseDeal(n, Math.Min(price, n.Offer));
+                if (price >= n.Reservation)
+                {
+                    // Sınırın içinde ama ilk pazarlıkta hemen "tamam" demez: ortada buluşmayı dener.
+                    if (WillAccept(n, price, n.Offer)) return CloseDeal(n, Math.Min(price, n.Offer));
+                    n.Offer = MeetHalfway(n.Offer, price, n.Reservation, true);
+                    n.History.Add(new PriceMove(false, n.Offer));
+                    n.Line = Dialogue.SellerHalfwayLine(n.Rng, n.Offer);
+                    NotifyChanged();
+                    return ActionResult.Success();
+                }
 
-                n.Patience--;
+                bool insult = price < n.Offer * InsultRatio;
+                n.Patience -= insult ? 2 : 1;
                 if (n.Patience <= 0) return Walkout(n);
 
-                long next = Money.RoundNice((n.Offer + price) / 2.0);
-                if (next > n.Offer) next = n.Offer;
-                if (next < n.Reservation) next = n.Reservation;
-                if (next >= n.Offer) next = n.Reservation; // her turda biraz insin
+                long next = Concede(n, n.Offer, Math.Max(price, n.Reservation), true);
                 n.Offer = next;
-                n.Line = next == n.Reservation
-                    ? Dialogue.SellerFloorLine(n.Rng, next)
+                n.History.Add(new PriceMove(false, next));
+                n.Line = insult ? Dialogue.SellerInsultedLine(n.Rng, next)
+                    : next == n.Reservation ? Dialogue.SellerFloorLine(n.Rng, next)
                     : Dialogue.SellerCounterLine(n.Rng, next);
             }
             else
             {
                 // Alıcı müşteri: istediğin fiyat onun üst sınırının altında mı?
-                if (price <= n.Reservation) return CloseDeal(n, Math.Max(price, n.Offer));
+                if (price <= n.Reservation)
+                {
+                    if (WillAccept(n, n.Offer, price)) return CloseDeal(n, Math.Max(price, n.Offer));
+                    n.Offer = MeetHalfway(n.Offer, price, n.Reservation, false);
+                    n.History.Add(new PriceMove(false, n.Offer));
+                    n.Line = Dialogue.BuyerHalfwayLine(n.Rng, n.Offer);
+                    NotifyChanged();
+                    return ActionResult.Success();
+                }
 
-                n.Patience--;
+                bool insult = price > n.Offer / InsultRatio;
+                n.Patience -= insult ? 2 : 1;
                 if (n.Patience <= 0) return Walkout(n);
 
-                long next = Money.RoundNice((n.Offer + price) / 2.0);
-                if (next < n.Offer) next = n.Offer;
-                if (next > n.Reservation) next = n.Reservation;
-                if (next <= n.Offer) next = n.Reservation; // her turda biraz çıksın
+                long next = Concede(n, n.Offer, Math.Min(price, n.Reservation), false);
                 n.Offer = next;
-                n.Line = next == n.Reservation
-                    ? Dialogue.BuyerCeilingLine(n.Rng, next)
+                n.History.Add(new PriceMove(false, next));
+                n.Line = insult ? Dialogue.BuyerInsultedLine(n.Rng, next)
+                    : next == n.Reservation ? Dialogue.BuyerCeilingLine(n.Rng, next)
                     : Dialogue.BuyerCounterLine(n.Rng, next);
             }
 
             NotifyChanged();
             return ActionResult.Success();
+        }
+
+        /// <summary>Müşterinin fiyatından bu kadar uzak (ve sınırının dışındaki) teklif onu kızdırır: sabrı iki kat azalır.</summary>
+        private const double InsultRatio = 0.75;
+
+        /// <summary>
+        /// Oyuncunun fiyatı müşterinin sınırı içinde: hemen kabul mü, yoksa bir tur daha pazarlık mı?
+        /// low/high: alıştan satışa iki fiyat (low &lt;= high). Fiyatlar birbirine yakınsa ya da pazarlık uzadıysa kabul eder.
+        /// </summary>
+        private static bool WillAccept(Negotiation n, long high, long low)
+        {
+            if (high <= 0) return true;
+            double gap = (double)(high - low) / high;
+            if (gap <= 0.05 || n.Rounds >= 4) return true;
+            return n.Rng.Chance(0.3 + 0.15 * n.Rounds);
+        }
+
+        /// <summary>"Ortada buluşalım": müşterinin fiyatı ile oyuncunun fiyatının ortası (sınırı aşmadan).</summary>
+        private static long MeetHalfway(long offer, long price, long reservation, bool playerBuys)
+        {
+            long mid = Money.RoundNice((offer + price) / 2.0);
+            if (playerBuys)
+            {
+                if (mid >= offer) mid = offer - Money.StepFor(offer);
+                if (mid < price) mid = price;
+            }
+            else
+            {
+                if (mid <= offer) mid = offer + Money.StepFor(offer);
+                if (mid > price) mid = price;
+            }
+            return mid;
+        }
+
+        /// <summary>
+        /// Müşteri biraz geri adım atar: kendi fiyatından oyuncunun fiyatına doğru (sınırını geçmeden) yaklaşık
+        /// %20-45 yaklaşır. Sabrı azaldıkça daha büyük adım atar. Her turda en az bir kademe yer değiştirir.
+        /// </summary>
+        private static long Concede(Negotiation n, long offer, long toward, bool playerBuys)
+        {
+            double tired = n.MaxPatience > 0 ? 1.0 - (double)n.Patience / n.MaxPatience : 0;
+            double c = n.Rng.NextRange(0.2, 0.4) + 0.25 * tired;
+            long next = Money.RoundNice(offer + (toward - offer) * c);
+            long step = Money.StepFor(offer);
+            if (playerBuys)
+            {
+                if (next >= offer) next = offer - step;
+                if (next < n.Reservation) next = n.Reservation;
+            }
+            else
+            {
+                if (next <= offer) next = offer + step;
+                if (next > n.Reservation) next = n.Reservation;
+            }
+            return next;
         }
 
         /// <summary>Teklifi reddet: müşteri gider (itibar kaybı yok).</summary>
@@ -536,7 +607,7 @@ namespace SaatOyunu.Core
                 floor = Money.RoundNice(floor * (1 - discount));
             }
             if (floor > ask) floor = ask;
-            int patience = rng.NextInt(2, 5) + FurniturePatience(shop);
+            int patience = rng.NextInt(4, 8) + FurniturePatience(shop);
 
             customer.Watch = new WatchItem
             {
@@ -566,7 +637,7 @@ namespace SaatOyunu.Core
                                  + Furniture.Total(shop, FurnitureEffect.SellPrice)
                                  + dayEvent.Willingness;
             bool haggler = rng.Chance(0.55);
-            int patience = rng.NextInt(2, 5) + FurniturePatience(shop);
+            int patience = rng.NextInt(4, 8) + FurniturePatience(shop);
 
             // Vitrinden kendi sınıfına (ya da bir alt/üst sınıfa) ve bütçesine uyan saati seçer.
             WatchItem best = null;
@@ -893,9 +964,14 @@ namespace SaatOyunu.Core
 
             State.money -= district.OpenCost;
             State.today.invested += district.OpenCost;
-            State.shops.Add(new ShopState { districtId = district.Id, openedDay = State.day });
+            var shop = new ShopState { districtId = district.Id, openedDay = State.day };
+            shop.Normalize(); // lüks semtte güvenlik hazır gelir
+            State.shops.Add(shop);
             NotifyChanged();
-            return ActionResult.Success(district.Name + " dükkanı açıldı! İstediğin sabah orada çalışabilirsin.");
+            string security = district.BuiltInSecurity > 0
+                ? " Binada güvenlik hazır: premium" + (district.BuiltInSecurity >= 2 ? " ve lüks" : "") + " müşteriler hemen gelir."
+                : "";
+            return ActionResult.Success(district.Name + " dükkanı açıldı! İstediğin sabah orada çalışabilirsin." + security);
         }
 
         /// <summary>Bugün hangi dükkanda çalışacağını seç (sadece sabah).</summary>
