@@ -25,9 +25,21 @@ namespace SaatOyunu.Views
 
         private const float Scale = 1f;
 
-        public static Watch3D Build(WatchModel model, int defects, int seed, Transform parent, int layer)
+        private bool _sweep;
+        private string _dialText;
+        private string _serial;
+
+        /// <summary>
+        /// dialText: kadrandaki marka yazısı (taklitte hatalı olabilir); sweep: saniye akıcı mı (otomatik) yoksa tik tak mı;
+        /// serial: arka kapağa kazınan seri numarası. Boş bırakılırsa modelin orijinal değerleri kullanılır.
+        /// </summary>
+        public static Watch3D Build(WatchModel model, int defects, int seed, Transform parent, int layer,
+            string dialText = null, bool? sweep = null, string serial = null)
         {
             var w = new Watch3D();
+            w._sweep = sweep ?? Fakes.IsAutomatic(model);
+            w._dialText = dialText ?? (string.IsNullOrEmpty(model.Brand) ? "" : UpperTr(model.Brand));
+            w._serial = serial;
             w.Create(model, defects, seed, parent, layer);
             return w;
         }
@@ -145,8 +157,8 @@ namespace SaatOyunu.Views
                 var lcdMat = Mat(new Color(0.62f, 0.68f, 0.56f), 0f, 0.5f);
                 Box("LCD", lcdMat, new Vector3(1.0f, 0.01f, 0.55f), new Vector3(0f, dialTop + 0.006f, 0f));
                 _lcd = Label("10:08", new Vector3(0f, dialTop + 0.015f, 0f), 0.09f, new Color(0.1f, 0.12f, 0.1f));
-                if (!string.IsNullOrEmpty(model.Brand))
-                    Label(UpperTr(model.Brand), new Vector3(0f, dialTop + 0.005f, 0.48f), 0.035f, inkColor);
+                if (!string.IsNullOrEmpty(_dialText))
+                    Label(_dialText, new Vector3(0f, dialTop + 0.005f, 0.48f), 0.035f, inkColor);
             }
             else
             {
@@ -159,8 +171,9 @@ namespace SaatOyunu.Views
                     var m = Box("Index", inkMat, size, Polar(dialR * 0.82f, dialTop + 0.01f, a));
                     m.localRotation = Quaternion.Euler(0f, a, 0f);
                 }
-                if (!string.IsNullOrEmpty(model.Brand))
-                    Label(UpperTr(model.Brand), new Vector3(0f, dialTop + 0.005f, 0.33f), 0.045f, inkColor);
+                if (!string.IsNullOrEmpty(_dialText))
+                    Label(_dialText, new Vector3(0f, dialTop + 0.005f, 0.33f), 0.045f, inkColor);
+                Label(Fakes.IsAutomatic(model) ? "AUTOMATIC" : "QUARTZ", new Vector3(0f, dialTop + 0.005f, 0.22f), 0.022f, inkColor);
                 if (diver) Label("200m", new Vector3(0f, dialTop + 0.005f, -0.3f), 0.028f, Theme.Hex(0xD9503F));
 
                 if (Has("chrono"))
@@ -222,6 +235,12 @@ namespace SaatOyunu.Views
                 Disc("Cap", handMat, 0.05f, new Vector3(0f, dialTop + 0.07f, 0f));
             }
 
+            // Arka kapak yazısı: marka ve seri numarası (saat çevrilince okunur)
+            var engrave = Color.Lerp(caseColor, Color.black, 0.55f);
+            if (!string.IsNullOrEmpty(_dialText)) BackLabel(_dialText, new Vector3(0f, -0.312f, 0.2f), 0.05f, engrave);
+            if (!string.IsNullOrEmpty(_serial)) BackLabel("SN " + _serial, new Vector3(0f, -0.312f, -0.05f), 0.035f, engrave);
+            BackLabel(Fakes.IsAutomatic(model) ? "AUTOMATIC" : "QUARTZ", new Vector3(0f, -0.312f, -0.25f), 0.03f, engrave);
+
             // Kurma kolu
             bool pilot = Has("pilot");
             float crownR = 0.98f * (square ? 0.92f : 1f);
@@ -275,7 +294,8 @@ namespace SaatOyunu.Views
             }
             if (_hour != null) _hour.localRotation = Quaternion.Euler(0f, (float)(h * 30.0), 0f);
             if (_minute != null) _minute.localRotation = Quaternion.Euler(0f, (float)(m * 6.0), 0f);
-            if (_second != null) _second.localRotation = Quaternion.Euler(0f, (float)(Math.Floor(s) * 6.0), 0f);
+            // Otomatik makinede saniye akıcı süzülür, pilli makinede saniyede bir atlar.
+            if (_second != null) _second.localRotation = Quaternion.Euler(0f, (float)((_sweep ? s : Math.Floor(s)) * 6.0), 0f);
             if (_gmt != null) _gmt.localRotation = Quaternion.Euler(0f, (float)((now.Hour + m / 60.0) * 15.0), 0f);
             if (_tourbillon != null && !_stopped) _tourbillon.Rotate(0f, 60f * dt, 0f, Space.Self);
             if (_lcd != null) _lcd.text = _stopped ? "" : now.ToString("HH:mm");
@@ -427,6 +447,14 @@ namespace SaatOyunu.Views
             var mr = go.GetComponent<MeshRenderer>();
             mr.sharedMaterial = font.material;
             return tm;
+        }
+
+        private void BackLabel(string text, Vector3 pos, float height, Color color)
+        {
+            var tm = Label(text, pos, height, color);
+            if (tm == null) return;
+            // Alta bakar (arka kapak), yazının üstü saat 12 yönünde: saat ters çevrilince düz okunur.
+            tm.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f) * Quaternion.Euler(0f, 0f, 180f);
         }
 
         private Transform Box(string name, Material mat, Vector3 size, Vector3 pos, Transform parent = null)

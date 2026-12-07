@@ -31,7 +31,11 @@ namespace SaatOyunu.Views
             "Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir. Güvenlik şirketi haritada.",
             "Başka semtte dükkân açınca eski dükkânın şube olarak para kazandırmaya devam eder.",
             "Aradığını bulamayan alıcının bütçesine bak: vitrinine ne koyman gerektiğini söyler.",
-            "Kirli ya da bozuk saati ucuza al, vitrinde BAKIM'a basıp temizlet, tamir ettir: değeri katlanır!",
+            "Kirli saati ucuza al, vitrinde BAKIM'a basıp temizle: değeri artar!",
+            "Polisaj, kayış değişimi ve tamir için atölye aleti gerekir. İtibarın yükseldikçe aletler satışa çıkar.",
+            "Pahalı markalı saat çok ucuza mı geliyor? İNCELE'ye bas: kadran yazısı, saniyenin hareketi, seri numarası.",
+            "Otomatik saatin saniyesi akıcı süzülür. Tik tak atlıyorsa içinde ucuz pilli makine var: taklit olabilir!",
+            "Fark etmeden aldığın taklidi alıcı yakalar ve itibarın düşer. Şüphelendiğin saati vitrinde ekspertize gönder.",
             "Telefondaki Saatgram'da her gün bir saatini paylaş. Takipçilerin müşteri olarak dükkânına gelir.",
             "Canlı Mezat'ta her gün açık artırma var. Rakipler pes edene kadar teklif ver, süre bitince saat senin.",
             "Para mı lazım? Telefondaki Zaman Bank'tan kredi çekebilirsin; ama borca her gün %1 faiz işler.",
@@ -261,7 +265,7 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>Tezgâhın üstünde yastık ve saat.</summary>
-        private void WatchOnCounter(RectTransform front, WatchItem item)
+        private void WatchOnCounter(RectTransform front, WatchItem item, Negotiation deal = null)
         {
             var model = item != null ? item.Model : null;
             var shadow = UIKit.MakeArt(front, "UI/shadow", "WatchShadow");
@@ -276,16 +280,25 @@ namespace SaatOyunu.Views
                 if (img != null)
                 {
                     img.raycastTarget = true;
-                    UIKit.AddButton(img, () => Watch3DViewer.Open(Ui.OverlayLayer, item));
+                    UIKit.AddButton(img, () => Inspect(item, deal));
                 }
             }
             var pillow = UIKit.MakeArt(front, "Shop/pillow", "Pillow");
             UIKit.PlaceBottom(pillow.rectTransform, 277f, -42f, 272f, 88f);
             if (model != null)
             {
-                var inspect = UIKit.MakeButton(front, "3D", ButtonStyle.Gold, () => Watch3DViewer.Open(Ui.OverlayLayer, item), "search", 64f, 26);
-                UIKit.PlaceBottom((RectTransform)inspect.transform, 400f, 300f, 124f, 64f);
+                bool selling = deal != null && deal.IsOpen && deal.PlayerBuys;
+                var inspect = UIKit.MakeButton(front, selling ? "İNCELE" : "3D", ButtonStyle.Gold, () => Inspect(item, deal),
+                    selling ? "search" : "watch", 64f, 26);
+                UIKit.PlaceBottom((RectTransform)inspect.transform, selling ? 385f : 400f, 300f, selling ? 170f : 124f, 64f);
             }
+        }
+
+        /// <summary>Satıcının getirdiği saat: sahte mi diye incele (büyüteç, kapak, seri no). Diğerleri: 3D bak.</summary>
+        private void Inspect(WatchItem item, Negotiation deal)
+        {
+            if (deal != null && deal.IsOpen && deal.PlayerBuys) FakeInspector.OpenForDeal(Ui);
+            else Watch3DViewer.Open(Ui.OverlayLayer, item);
         }
 
         /// <summary>Tezgâhta duran küçük kâğıt kart: marka, model, durum yıldızları (ve etiket fiyatı).</summary>
@@ -335,7 +348,7 @@ namespace SaatOyunu.Views
             MoodChip(back, n);
             SpeechBubble(back, customer.Name, n.Line, n.Offer);
 
-            WatchOnCounter(front, customer.Watch);
+            WatchOnCounter(front, customer.Watch, n);
             InfoCard(front, customer.Watch, n.PlayerBuys ? 0 : n.ListPrice);
 
             DistrictChips(host, n);

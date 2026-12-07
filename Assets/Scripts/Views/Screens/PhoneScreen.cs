@@ -988,6 +988,8 @@ namespace SaatOyunu.Views
             _saleResult = result.gameObject;
             var sold = UIKit.MakeBold(result, "SATILDI!", 52, Theme.PositiveText, TextAnchor.MiddleCenter);
             UIKit.AddShadow(sold);
+            if (sale.Fake)
+                UIKit.MakeWarning(result, "Mezat ekspertizi: saat SAHTE çıktı! Ancak taklit fiyatına alıcı buldu.", Theme.NegativeText);
             UIKit.MakeInfoRow(result, "Satış fiyatı", Money.Format(sale.FinalPrice), null, 28);
             UIKit.MakeInfoRow(result, "Mezat komisyonu", "-" + Money.Format(sale.Commission), Theme.NegativeText, 28);
             UIKit.MakeInfoRow(result, "Kasana giren", Money.Format(sale.Net), Theme.PositiveText, 30);

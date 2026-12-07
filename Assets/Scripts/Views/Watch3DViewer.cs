@@ -44,10 +44,12 @@ namespace SaatOyunu.Views
         public static void Open(Transform layer, WatchItem watch)
         {
             if (watch == null || watch.Model == null) return;
-            Open(layer, watch.Model, watch.Condition, watch.defects, watch.id);
+            Open(layer, watch.Model, watch.Condition, watch.defects, watch.id, Fakes.DialText(watch), Fakes.Sweeps(watch),
+                Fakes.SerialOf(watch), watch.MarketValue);
         }
 
-        public static void Open(Transform layer, WatchModel model, WatchCondition condition, int defects, int seed)
+        public static void Open(Transform layer, WatchModel model, WatchCondition condition, int defects, int seed,
+            string dialText = null, bool? sweep = null, string serial = null, long value = -1)
         {
             var root = UIKit.MakeRect("Watch3DViewer", layer);
             UIKit.Stretch(root);
@@ -63,7 +65,8 @@ namespace SaatOyunu.Views
             var name = UIKit.MakeLabel(root, model.Name, 58, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.AddShadow(name);
             UIKit.PlaceTop(name.rectTransform, 0f, 176f, 1000f, 72f);
-            string info = Catalog.ConditionName(condition) + "  ·  piyasa " + Money.Format(Catalog.MarketValue(model, condition, defects));
+            if (value < 0) value = Catalog.MarketValue(model, condition, defects);
+            string info = Catalog.ConditionName(condition) + "  ·  piyasa " + Money.Format(value);
             var sub = UIKit.MakeLabel(root, info, 30, Theme.TextMuted, TextAnchor.MiddleCenter);
             UIKit.PlaceTop(sub.rectTransform, 0f, 250f, 1000f, 44f);
 
@@ -86,13 +89,13 @@ namespace SaatOyunu.Views
 
             var viewer = view.AddComponent<Watch3DViewer>();
             viewer._root = root.gameObject;
-            viewer.CreateRig(model, defects, seed);
+            viewer.CreateRig(model, defects, seed, dialText, sweep, serial);
             raw.texture = viewer._texture;
 
             // Kusur açıklaması
             string hint = defects != 0
                 ? "Kusurlar: " + Repairs.Names(defects) + DefectHint(defects)
-                : "Kusursuz. Kaydırarak çevir, arkasına da bak.";
+                : "Kaydırarak çevir: kadran yazısına, saniyenin hareketine ve arka kapaktaki seri numarasına bak.";
             var h = UIKit.MakeLabel(root, hint, 28, defects != 0 ? Theme.NegativeText : Theme.TextSoft, TextAnchor.MiddleCenter);
             h.horizontalOverflow = HorizontalWrapMode.Wrap;
             UIKit.PlaceBottom(h.rectTransform, 0f, 330f, 980f, 90f);
@@ -135,7 +138,7 @@ namespace SaatOyunu.Views
         //  3D sahne
         // ------------------------------------------------------------------
 
-        private void CreateRig(WatchModel model, int defects, int seed)
+        private void CreateRig(WatchModel model, int defects, int seed, string dialText, bool? sweep, string serial)
         {
             // Ana kamera 3D katmanı görmesin.
             var main = Camera.main;
@@ -146,7 +149,7 @@ namespace SaatOyunu.Views
 
             _pivot = new GameObject("Pivot").transform;
             _pivot.SetParent(_rig.transform, false);
-            _watch = Watch3D.Build(model, defects, seed, _pivot, Layer);
+            _watch = Watch3D.Build(model, defects, seed, _pivot, Layer, dialText, sweep, serial);
             _watch.Root.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f); // kadran kameraya, 12 yukarı
             _watch.Root.transform.localPosition = new Vector3(0f, 0f, -0.85f);      // kayış arkaya kıvrılır: dönme merkezi ortada olsun
 

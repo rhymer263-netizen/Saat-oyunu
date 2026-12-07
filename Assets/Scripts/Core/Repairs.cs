@@ -23,6 +23,29 @@ namespace SaatOyunu.Core
         Perfect = 3, // kusursuz iş: değer +%4
     }
 
+    /// <summary>Atölye aleti: bir bakımı yapabilmek için gerekir (temizlik için alet gerekmez).</summary>
+    public sealed class ToolDef
+    {
+        public readonly string Id;
+        public readonly WatchDefect Defect;   // hangi bakımı açar
+        public readonly string Name;
+        public readonly string Icon;
+        public readonly string Description;
+        public readonly long Cost;
+        public readonly int MinReputation;    // prestij: bu itibardan önce satılmaz
+
+        public ToolDef(string id, WatchDefect defect, string name, string icon, string description, long cost, int minReputation)
+        {
+            Id = id;
+            Defect = defect;
+            Name = name;
+            Icon = icon;
+            Description = description;
+            Cost = cost;
+            MinReputation = minReputation;
+        }
+    }
+
     /// <summary>Bir kusuru gideren bakım işlemi.</summary>
     public sealed class RepairDef
     {
@@ -66,6 +89,35 @@ namespace SaatOyunu.Core
             new RepairDef(WatchDefect.Bozuk, "Bozuk", "Tamir", "hammer",
                 "Makine açılır, arızalı parça değişir, ayarı yapılır. Bozuk saati kimse almaz!", 0.12, 30, 0.45),
         };
+
+        /// <summary>
+        /// Atölye aletleri. Başta yalnızca temizlik yapılabilir; diğer bakımlar için aleti alman gerekir. Aletler
+        /// itibar (prestij) yükseldikçe satışa çıkar ve bütün dükkânlarında geçerlidir.
+        /// </summary>
+        public static readonly IReadOnlyList<ToolDef> Tools = new List<ToolDef>
+        {
+            new ToolDef("kayis_seti", WatchDefect.KayisEski, "Kayış Pim Seti", "watch",
+                "Yay pimi çubuğu ve kayış takımı: eskiyen kayışları değiştirirsin.", 600, 30),
+            new ToolDef("polisaj", WatchDefect.Cizik, "Polisaj Motoru", "sun",
+                "Pasta, keçe ve motor: kasa ve camdaki çizikleri giderirsin.", 2_500, 120),
+            new ToolDef("saatci_tezgahi", WatchDefect.Bozuk, "Saatçi Tezgâhı", "hammer",
+                "Kapak açacağı, ince tornavidalar, cımbız, yedek parça: bozuk saatleri tamir edersin.", 9_000, 350),
+        };
+
+        /// <summary>Bu bakımı açan alet (temizlikte null: alet gerekmez).</summary>
+        public static ToolDef ToolFor(WatchDefect defect)
+        {
+            foreach (var t in Tools)
+                if (t.Defect == defect) return t;
+            return null;
+        }
+
+        public static ToolDef GetTool(string id)
+        {
+            foreach (var t in Tools)
+                if (t.Id == id) return t;
+            return null;
+        }
 
         public static RepairDef Get(WatchDefect defect)
         {

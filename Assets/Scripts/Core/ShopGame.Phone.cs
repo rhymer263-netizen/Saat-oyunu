@@ -43,6 +43,63 @@ namespace SaatOyunu.Core
             return sum;
         }
 
+        // ---- Atölye aletleri ----
+
+        public bool HasTool(string toolId) => State.tools.Contains(toolId);
+
+        /// <summary>Bu bakımı yapabilir misin? (Temizlik hep açık; diğerleri için aletin olmalı.)</summary>
+        public bool CanDoRepair(WatchDefect defect)
+        {
+            var tool = Repairs.ToolFor(defect);
+            return tool == null || HasTool(tool.Id);
+        }
+
+        /// <summary>Aleti alabilir misin? (itibar = prestij şartı ve para)</summary>
+        public ActionResult CanBuyTool(string toolId)
+        {
+            var tool = Repairs.GetTool(toolId);
+            if (tool == null) return ActionResult.Fail("Böyle bir alet yok.");
+            if (HasTool(toolId)) return ActionResult.Fail("Bu alet zaten atölyende.");
+            if (State.reputation < tool.MinReputation)
+                return ActionResult.Fail(tool.Name + " için itibarın en az " + tool.MinReputation + " olmalı (şu an " + State.reputation + ").");
+            if (State.money < tool.Cost) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(tool.Cost) + ").");
+            return ActionResult.Success();
+        }
+
+        public ActionResult BuyTool(string toolId)
+        {
+            var hours = CheckBusinessHours();
+            if (!hours.Ok) return hours;
+            var check = CanBuyTool(toolId);
+            if (!check.Ok) return check;
+            var tool = Repairs.GetTool(toolId);
+            State.money -= tool.Cost;
+            State.today.invested += tool.Cost;
+            State.tools.Add(tool.Id);
+            NotifyChanged();
+            return ActionResult.Success(tool.Name + " atölyene geldi! Artık " + Repairs.Get(tool.Defect).Name.ToLowerInvariant() +
+                                        " yapabilirsin.");
+        }
+
+        /// <summary>Saatin şu an yapılabilen (aleti olan) kusurları.</summary>
+        public int RepairableMask(WatchItem watch)
+        {
+            int mask = 0;
+            foreach (var r in Repairs.All)
+                if (watch.HasDefect(r.Defect) && CanDoRepair(r.Defect)) mask |= (int)r.Defect;
+            return mask;
+        }
+
+        /// <summary>Yapılabilen bakımların toplam bedeli.</summary>
+        public long RepairableCost(WatchItem watch)
+        {
+            long sum = 0;
+            int mask = RepairableMask(watch);
+            foreach (var r in Repairs.All)
+                if (Repairs.Has(mask, r.Defect)) sum += Repairs.Cost(r, watch.Model);
+            return sum;
+        }
+
         /// <summary>Bakıma başlanabilir mi? (Mini oyunu açmadan önce sorulur: para, mesai, müşteri.)</summary>
         public ActionResult CanRepair(int watchId, WatchDefect defect)
         {
@@ -52,6 +109,8 @@ namespace SaatOyunu.Core
             if (watch == null) return ActionResult.Fail("Saat bulunamadı.");
             var def = Repairs.Get(defect);
             if (def == null || !watch.HasDefect(defect)) return ActionResult.Fail("Bu saatin öyle bir derdi yok.");
+            if (!CanDoRepair(defect))
+                return ActionResult.Fail(def.Name + " için atölyende " + Repairs.ToolFor(defect).Name + " olmalı.");
             if (IsInNegotiation(watch)) return ActionResult.Fail("Müşteri şu an bu saate bakıyor.");
             long cost = Repairs.Cost(def, watch.Model);
             if (State.money < cost) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(cost) + ").");
@@ -73,13 +132,16 @@ namespace SaatOyunu.Core
             return DoRepair(watch, (int)defect, Repairs.Cost(def, watch.Model), message, grade);
         }
 
-        /// <summary>Saatin bütün kusurlarını ustaya verip bir seferde gider (bonussuz).</summary>
+        /// <summary>Saatin aleti olan bütün kusurlarını ustaya verip bir seferde gider (bonussuz).</summary>
         public ActionResult RepairAll(int watchId)
         {
             var watch = FindWatch(watchId);
             if (watch == null) return ActionResult.Fail("Saat bulunamadı.");
             if (watch.defects == 0) return ActionResult.Fail("Saat zaten tertemiz.");
-            return DoRepair(watch, watch.defects, RepairAllCost(watch), "Bakım bitti, saat ilk günkü gibi!", RepairGrade.Ok);
+            int mask = RepairableMask(watch);
+            if (mask == 0) return ActionResult.Fail("Bu kusurlar için atölyende alet yok.");
+            string message = mask == watch.defects ? "Bakım bitti, saat ilk günkü gibi!" : "Aletin olan bakımlar bitti.";
+            return DoRepair(watch, mask, RepairableCost(watch), message, RepairGrade.Ok);
         }
 
         private ActionResult DoRepair(WatchItem watch, int mask, long cost, string message, RepairGrade grade)
@@ -393,7 +455,7 @@ namespace SaatOyunu.Core
             if (IsInNegotiation(watch)) return ActionResult.Fail("Müşteri şu an bu saate bakıyor.");
 
             var rng = Rng.For(State.seed, State.day, SaltAuctionSell);
-            long value = watch.MarketValue;
+            long value = watch.TrueValue; // mezat ekspertizi taklidi her zaman yakalar
             long final = Math.Max(10, Money.RoundNice(value * rng.NextRange(0.75, 1.35)));
             long price = Math.Max(10, Money.RoundNice(value * rng.NextRange(0.3, 0.45)));
             if (price >= final) price = Math.Max(10, final / 2);
@@ -417,6 +479,12 @@ namespace SaatOyunu.Core
             sale.Net = final - sale.Commission;
             sale.Profit = sale.Net - watch.purchasePrice;
             sale.Winner = last;
+            if (watch.fake)
+            {
+                sale.Fake = true;
+                if (!watch.fakeKnown) AddReputation(-1); // sahteyi mezata koydun
+                watch.fakeKnown = true;
+            }
 
             State.money += sale.Net;
             State.inventory.Remove(watch);

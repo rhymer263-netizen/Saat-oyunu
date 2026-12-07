@@ -180,6 +180,19 @@ Vitrin dolabında kusurlu saatin rafında anahtar rozeti olur. Saate dokun, **BA
 Bakımdan sonra saatin değeri ve etiketi yükselir; bakım bedeli saatin maliyetine eklenir (kâr doğru hesaplanır).
 Ucuz bir saati tamir etmek her zaman kârlı değildir: hesabını yap, gerekirse mezatta sat.
 
+**Atölye aletleri ve prestij.** Başta yalnızca **temizlik** yapabilirsin. Diğer bakımlar için atölyene alet almalısın;
+aletler itibarın (prestij) yeterince yükselince satışa çıkar ve bütün dükkânlarında geçerlidir. Bakım Atölyesi
+penceresinde aleti olmayan bakımın yanında **ALETİ AL** kutusu çıkar (itibar yetmiyorsa kilitli).
+
+| Alet | Açtığı bakım | Fiyatı | Gereken itibar |
+|---|---|---|---|
+| Kayış Pim Seti | Kayış Değişimi | 600 TL | 30 |
+| Polisaj Motoru | Pasta-Polisaj | 2.500 TL | 120 |
+| Saatçi Tezgâhı | Tamir | 9.000 TL | 350 |
+
+Aleti olmayan bozuk saati tamir edemezsin: ya ucuza al ve mezatta sat ya da hiç alma. (Eski kayıtlarda itibarın yettiği
+aletler hediye edilir. Ayarlar: `Repairs.Tools`.)
+
 Her bakımı iki şekilde yaptırabilirsin:
 
 - **USTAYA VER**: anında biter, bonus yok.
@@ -194,6 +207,25 @@ Hızlı ve hatasız iş yıldız getirir: **3 yıldız (kusursuz iş) değer +%4
 Ustalık bonusu bir saatte en fazla **+%10** olur ve kayıtta kalır. Tamirde süre biterse ya da 4 hata yaparsan
 **tamir tutmaz**: parça parası gider, saat bozuk kalır; tekrar deneyebilirsin. (Ayarlar: `Repairs.Grade`,
 `Repairs.CraftBonus`, `Repairs.MaxCraft`; oyunlar: `Views/RepairMinigame.cs`.)
+
+### Sahte saatler
+
+Satıcılar bazen markalı pahalı saatlerin (orta segment, premium, lüks) **çok iyi taklitlerini** getirir: temiz görünür,
+fiyatı da cazip (piyasanın %72-92'si). Tezgâhta saatin yanındaki **İNCELE** düğmesine bas; üç kontrol var:
+
+- **Büyüteç: kadran yazısı.** Taklitte markada küçük bir harf hatası olabilir: `ROLLER`, `R0LER`, `ROELR`...
+- **Arka kapak: makine.** Otomatik (mekanik) saatin saniyesi akıcı süzülür; taklitlerde çoğu zaman ucuz pilli (quartz)
+  makine vardır ve saniye **tik tak** atlar. Modelin makinesi pencerede yazar.
+- **Seri numarası.** Arka kapaktaki numara marka kayıtlarında sorgulanır. (İyi taklitler gerçek bir numarayı kopyalar.)
+
+Her taklitte bu izlerden en az biri vardır; çok iyi taklitlerde yalnızca biri. Arka kapağı açmak ve seri sorgulamak
+satıcıyı biraz sabırsızlandırır. Emin olunca **SAHTE!** de: haklıysan **itibar +2**; orijinale sahte dersen **itibar -2**
+ve satıcı kırılıp gider. Aynı ipuçları 3 boyutlu incelemede de var (kadran yazısı, saniyenin hareketi, arka kapakta seri no).
+
+**Yakalayamazsan zarara girersin:** taklit vitrinde orijinal gibi görünür ama gerçek değeri modelin sıfır fiyatının
+yalnızca %4'üdür. Onu almak isteyen alıcı sahteyi anlar: **itibar -3**, saat "SAHTE" olarak işaretlenir ve artık
+müşteriye satılmaz. Mezattaki ekspertiz de yakalar; saat ancak taklit fiyatına satılır. Şüphelendiğin saati vitrinde
+**İNCELE → EKSPERTİZ** ile (değerinin %2'si) kesin olarak kontrol ettirebilirsin. (Ayarlar: `Core/Fakes.cs`.)
 
 ### 3 boyutlu inceleme
 

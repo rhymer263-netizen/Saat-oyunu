@@ -193,6 +193,7 @@ namespace SaatOyunu.Core
         public long Net;
         public long Profit;
         public string Winner;
+        public bool Fake; // ekspertizde sahte çıktı: taklit fiyatına satıldı
     }
 
     /// <summary>

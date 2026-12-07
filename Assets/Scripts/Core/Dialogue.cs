@@ -67,6 +67,27 @@ namespace SaatOyunu.Core
             "Anladım, belki başka zaman.",
         };
 
+        private static readonly string[] FakeCaught =
+        {
+            "Ee... şey... ben de bilmiyordum, bana da öyle sattılar! Ben kaçar.",
+            "Tamam tamam, bağırma! Gidiyorum zaten.",
+            "Anlaşıldı, bu dükkânda iş yok. Hoşça kal!",
+        };
+
+        private static readonly string[] FalseAccused =
+        {
+            "Ne?! Babamdan kalma orijinal saat bu! Bir daha gelmem buraya.",
+            "Sahte mi? Faturası evde duruyor! Ayıp ettin.",
+            "Bu saatin kutusu, belgesi var. Hakaret ediyorsun!",
+        };
+
+        private static readonly string[] BuyerSpotsFake =
+        {
+            "Dur bir dakika... Bu {1} sahte! Kadranına, makinesine bak. Beni mi kandıracaktın?",
+            "Ben bu işten anlarım: bu {1} çakma. Böyle dükkân mı olur!",
+            "Seri numarasını sorgulattım, bu {1} taklit çıktı. Herkese anlatacağım!",
+        };
+
         // ---- Alıcı müşteri (sen satıyorsun) ----
         private static readonly string[] BuyerFullPrice =
         {
@@ -161,6 +182,9 @@ namespace SaatOyunu.Core
         public static string BuyerDealLine(Rng rng) => rng.Pick(BuyerDeal);
         public static string BuyerLeavesLine(Rng rng) => rng.Pick(BuyerLeaves);
         public static string BuyerRejectedLine(Rng rng) => rng.Pick(BuyerRejected);
+        public static string FakeCaughtLine(Rng rng) => rng.Pick(FakeCaught);
+        public static string FalseAccusedLine(Rng rng) => rng.Pick(FalseAccused);
+        public static string BuyerSpotsFakeLine(Rng rng, string watch) => Say(rng, BuyerSpotsFake, 0, watch);
         public static string BuyerNoMatchLine(Rng rng, bool shopEmpty) => rng.Pick(shopEmpty ? BuyerEmptyShop : BuyerNoMatch);
 
         private static string Say(Rng rng, IReadOnlyList<string> lines, long price, string watch = "")

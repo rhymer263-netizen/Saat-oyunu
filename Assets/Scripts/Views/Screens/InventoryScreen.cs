@@ -200,6 +200,12 @@ namespace SaatOyunu.Views
             var pillow = UIKit.MakeArt(cab, "Shop/pillow", "Pillow");
             UIKit.PlaceTL(pillow.rectTransform, x0 + (ColumnWidth - 160f) * 0.5f, y0 + RowHeight - 76f, 160f, 50f);
             if (watch.defects != 0) DefectBadge(cab, watch, x0 + ColumnWidth - 74f, y0 + 22f);
+            if (watch.KnownFake)
+            {
+                var fake = UIKit.MakeTag(cab, "SAHTE", Theme.Negative);
+                UIKit.PlaceTL(fake, x0 + 14f, y0 + 24f, 110f, 44f);
+                fake.localRotation = Quaternion.Euler(0f, 0f, 8f);
+            }
 
             PriceTag(cab, watch.listPrice, x0 + 30f, y0 + RowHeight - 30f, ColumnWidth - 60f);
 
@@ -274,9 +280,11 @@ namespace SaatOyunu.Views
 
             var icon = WatchIcon.Create(sheet, model, 230f, watch.defects);
             UIKit.PlaceTL(icon, 36f, -70f, 230f, 230f * WatchIcon.Aspect);
-            var inspect = UIKit.MakeButton(sheet, "3D", ButtonStyle.Gold, () => Watch3DViewer.Open(Ui.OverlayLayer, Game.FindWatch(watch.id)),
-                "search", 68f, 28);
-            UIKit.PlaceTL((RectTransform)inspect.transform, 150f, 192f, 136f, 68f);
+            var view3d = UIKit.MakeButton(sheet, "3D", ButtonStyle.Gold, () => Watch3DViewer.Open(Ui.OverlayLayer, Game.FindWatch(watch.id)),
+                "watch", 68f, 28);
+            UIKit.PlaceTL((RectTransform)view3d.transform, 150f, 192f, 136f, 68f);
+            var inspect = UIKit.MakeButton(sheet, "İNCELE", ButtonStyle.Dark, () => FakeInspector.OpenOwned(Ui, watch.id), "search", 68f, 26);
+            UIKit.PlaceTL((RectTransform)inspect.transform, 20f, 192f, 124f, 68f);
 
             var brandRow = UIKit.MakeRow(sheet, 16f);
             UIKit.PlaceTL(brandRow, 290f, 40f, 754f, 48f);
@@ -287,7 +295,11 @@ namespace SaatOyunu.Views
             UIKit.AddShadow(name);
             var stars = UIKit.MakeStars(sheet, Stars(watch.Condition), 5, 40f);
             UIKit.PlaceTL(stars, 292f, 170f, 220f, 40f);
-            var cond = UIKit.MakeBold(sheet, Catalog.ConditionName(watch.Condition), 28, Theme.TextMuted);
+            string condText = Catalog.ConditionName(watch.Condition);
+            if (watch.KnownFake) condText += "  ·  <color=#FF8E84>SAHTE</color>";
+            else if (watch.verified) condText += "  ·  <color=#7CE09D>orijinal belgeli</color>";
+            var cond = UIKit.MakeBold(sheet, condText, 28, Theme.TextMuted);
+            cond.supportRichText = true;
             UIKit.PlaceTL(cond.rectTransform, 530f, 170f, 400f, 40f);
 
             var buy = UIKit.MakeTile(sheet, "truck", Theme.TextSoft, Money.Format(watch.purchasePrice), "alış fiyatın", 96f, 36);
@@ -365,6 +377,12 @@ namespace SaatOyunu.Views
                 var d = UIKit.MakeLabel(c, r.Description, 22, Theme.TextMuted);
                 d.horizontalOverflow = HorizontalWrapMode.Wrap;
 
+                if (!g.CanDoRepair(defect))
+                {
+                    ToolOffer(card, modal, watchId, Repairs.ToolFor(defect));
+                    continue;
+                }
+
                 var buttons = UIKit.MakeRow(card, 16f, true);
                 var self = UIKit.MakeButton(buttons, "KENDİN YAP", ButtonStyle.Gold, () => StartMinigame(modal, watchId, defect),
                     "hammer", 80f, 28, "iyi iş = değer bonusu");
@@ -376,14 +394,44 @@ namespace SaatOyunu.Views
                 UIKit.SetInteractable(master, afford);
             }
 
-            if (Repairs.Names(watch.defects).Contains(","))
+            if (Repairs.Names(g.RepairableMask(watch)).Contains(","))
             {
-                long all = ShopGame.RepairAllCost(watch);
+                long all = g.RepairableCost(watch);
                 var b = UIKit.MakeButton(modal.Body, "HEPSİNİ USTAYA VER  ·  " + Money.Format(all), ButtonStyle.Green,
                     () => DoRepair(modal, watchId, () => g.RepairAll(watchId)), "sparkle", 96f, 32);
                 UIKit.SetInteractable(b, g.State.money >= all);
             }
             UIKit.MakeButton(modal.Body, "Kapat", ButtonStyle.Dark, modal.Close, "x", 96f, 34);
+        }
+
+        /// <summary>Aleti olmayan bakım: aleti satın alma kutusu (prestij yetmiyorsa kilitli).</summary>
+        private void ToolOffer(RectTransform card, Modal modal, int watchId, ToolDef tool)
+        {
+            var g = Game;
+            bool prestige = g.State.reputation >= tool.MinReputation;
+            var box = UIKit.MakePanel(card, Theme.WithAlpha(prestige ? Theme.Warning : Theme.Negative, 0.16f), 20f, "Tool");
+            var h = UIKit.HStack(box.gameObject, 14f, 0, TextAnchor.MiddleLeft);
+            h.padding = new RectOffset(18, 12, 12, 12);
+            h.childControlHeight = true;
+            h.childForceExpandHeight = false;
+            h.childForceExpandWidth = false;
+            UIKit.MakeIcon(box.transform, prestige ? tool.Icon : "lock", 48f, prestige ? Theme.Warning : Theme.NegativeText);
+            string text = "<b>Alet gerekli: " + tool.Name + "</b>  ·  " + Money.Format(tool.Cost) + "\n" +
+                          (prestige ? tool.Description
+                                    : "Prestij yetmiyor: itibarın en az " + tool.MinReputation + " olmalı (şu an " + g.State.reputation + ").");
+            var t = UIKit.MakeLabel(box.transform, text, 24, Theme.TextSoft);
+            t.supportRichText = true;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            UIKit.SetLayout(t.gameObject, flexibleWidth: 1f);
+            if (!prestige) return;
+            var buy = UIKit.MakeButton(box.transform, "ALETİ AL", ButtonStyle.Gold, () =>
+            {
+                modal.Close();
+                Ui.Report(g.BuyTool(tool.Id));
+                OpenRepairs(watchId);
+            }, null, 76f, 28);
+            UIKit.SetLayout(buy.gameObject, minWidth: 190f, preferredWidth: 190f, minHeight: 76f, preferredHeight: 76f);
+            UIKit.SetInteractable(buy, g.CanBuyTool(tool.Id).Ok);
         }
 
         private void DoRepair(Modal modal, int watchId, Func<ActionResult> action)

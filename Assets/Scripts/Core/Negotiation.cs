@@ -71,6 +71,11 @@ namespace SaatOyunu.Core
         public long LastPlayerPrice { get; internal set; }
 
         public int Rounds { get; internal set; }
+
+        /// <summary>Yapılan kontroller (FakeCheck bitleri): büyüteç, arka kapak, seri no.</summary>
+        public int Checks { get; internal set; }
+
+        public bool Checked(FakeCheck check) => (Checks & (1 << (int)check)) != 0;
         public DealState State { get; internal set; }
         public long FinalPrice { get; internal set; }
 

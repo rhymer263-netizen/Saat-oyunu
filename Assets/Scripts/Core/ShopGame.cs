@@ -379,6 +379,90 @@ namespace SaatOyunu.Core
             return ActionResult.Success();
         }
 
+        // =====================================================================
+        //  Sahte saatler: inceleme, suçlama, ekspertiz
+        // =====================================================================
+
+        /// <summary>
+        /// Pazarlıktaki saate bir kontrol yap (büyüteç, arka kapak, seri no). Satıcının önünde kapağı açmak ve kayıt
+        /// sorgulamak onu biraz sabırsızlandırır (ama sırf bu yüzden gitmez).
+        /// </summary>
+        public ActionResult InspectCurrent(FakeCheck check)
+        {
+            var n = _current;
+            if (Phase != DayPhase.Open || n == null || !n.IsOpen) return ActionResult.Fail("İncelenecek saat yok.");
+            int bit = 1 << (int)check;
+            if ((n.Checks & bit) != 0) return ActionResult.Success();
+            n.Checks |= bit;
+            if (n.PlayerBuys && check != FakeCheck.Dial && n.Patience > 1) n.Patience--;
+            NotifyChanged();
+            return ActionResult.Success();
+        }
+
+        /// <summary>Satıcıya "bu saat sahte" de. Haklıysan itibar kazanırsın; orijinale sahte dersen itibar kaybedersin.</summary>
+        public ActionResult AccuseFake()
+        {
+            var n = _current;
+            if (Phase != DayPhase.Open || n == null || !n.IsOpen || !n.PlayerBuys)
+                return ActionResult.Fail("Şu an saat satan bir müşteri yok.");
+            var watch = n.Customer.Watch;
+            if (watch.fake)
+            {
+                n.State = DealState.Rejected;
+                n.Line = Dialogue.FakeCaughtLine(n.Rng);
+                n.ResultText = "Sahteciyi yakaladın! " + watch.Model.FullName + " taklitti. İtibar +" + Fakes.CatchReputation;
+                AddReputation(Fakes.CatchReputation);
+                State.stats.fakesCaught++;
+            }
+            else
+            {
+                n.State = DealState.Left;
+                n.Line = Dialogue.FalseAccusedLine(n.Rng);
+                n.ResultText = "Saat orijinaldi! Satıcı kırıldı ve gitti. İtibar -" + Fakes.FalseAccuseReputation;
+                AddReputation(-Fakes.FalseAccuseReputation);
+            }
+            Resolve(n);
+            NotifyChanged();
+            return ActionResult.Success(n.ResultText);
+        }
+
+        /// <summary>Vitrindeki saati ekspertize gönder (ücretli): sahteyse ortaya çıkar, orijinalse belgesi gelir.</summary>
+        public ActionResult Appraise(int watchId)
+        {
+            if (Phase == DayPhase.Evening) return ActionResult.Fail("Mesai bitti. Yarın sabah devam edebilirsin.");
+            var watch = FindWatch(watchId);
+            if (watch == null) return ActionResult.Fail("Saat bulunamadı.");
+            if (watch.KnownFake) return ActionResult.Fail("Bu saatin sahte olduğu zaten belli.");
+            if (watch.verified) return ActionResult.Fail("Bu saatin orijinal belgesi zaten var.");
+            if (_current != null && _current.IsOpen && _current.Customer.Watch != null && _current.Customer.Watch.id == watch.id)
+                return ActionResult.Fail("Müşteri şu an bu saate bakıyor.");
+            long cost = Fakes.AppraisalCost(watch);
+            if (State.money < cost) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(cost) + ").");
+
+            State.money -= cost;
+            State.today.repairs += cost;
+            watch.purchasePrice += cost;
+            if (watch.fake)
+            {
+                long before = watch.MarketValue;
+                RevealFake(watch);
+                NotifyChanged();
+                return ActionResult.Fail("Ekspertiz: SAHTE! Değeri " + Money.Format(before) + " değil, " + Money.Format(watch.MarketValue) +
+                                         ". En azından müşteriye satıp adını kötüye çıkarmadın.");
+            }
+            watch.verified = true;
+            NotifyChanged();
+            return ActionResult.Success("Ekspertiz: orijinal! Saatin belgesi hazır.");
+        }
+
+        /// <summary>Taklit ortaya çıktı: değeri taklit fiyatına iner, etiketi de ona göre ayarlanır.</summary>
+        private void RevealFake(WatchItem watch)
+        {
+            if (watch.fakeKnown) return;
+            watch.fakeKnown = true;
+            watch.listPrice = Math.Max(PriceStep(watch), Money.RoundNice(watch.MarketValue * DefaultMarkup));
+        }
+
         private void BeginCurrentCustomer()
         {
             _current = null;
@@ -428,14 +512,22 @@ namespace SaatOyunu.Core
         private Negotiation CreateSellerDeal(Customer customer, Rng rng, ShopState shop)
         {
             var model = rng.Pick(Catalog.ModelsOfTier(customer.Tier));
-            var condition = (WatchCondition)rng.WeightedIndex(Catalog.SellerConditionWeights);
-            int defects = Repairs.Roll(rng, condition); // kirli, çizik, kayışı eski ya da bozuk olabilir
-            long value = Catalog.MarketValue(model, condition, defects);
+            // Markalı pahalı saatlerde bazen çok iyi bir taklit gelir: temiz görünür, fiyatı da cazip.
+            bool fake = Fakes.CanBeFaked(model) && rng.Chance(Fakes.Chance(model.Tier));
+            var condition = fake
+                ? (WatchCondition)rng.NextInt((int)WatchCondition.Iyi, (int)WatchCondition.Sifir + 1)
+                : (WatchCondition)rng.WeightedIndex(Catalog.SellerConditionWeights);
+            int defects = fake ? 0 : Repairs.Roll(rng, condition); // kirli, çizik, kayışı eski ya da bozuk olabilir
+            long value = Catalog.MarketValue(model, condition, defects); // taklitte: orijinal sanılan değer
 
             // Pahalı saat sahipleri saatlerinin değerini daha iyi bilir: daha az iner.
             double k = MarketKnowledge(customer.Tier);
-            long ask = Money.RoundNice(value * rng.NextRange(Lerp(0.75, 0.85, k), 1.1));
-            long floor = Money.RoundNice(value * rng.NextRange(Lerp(0.45, 0.65, k), Lerp(0.8, 0.9, k)));
+            long ask = fake
+                ? Money.RoundNice(value * rng.NextRange(0.72, 0.92))
+                : Money.RoundNice(value * rng.NextRange(Lerp(0.75, 0.85, k), 1.1));
+            long floor = fake
+                ? Money.RoundNice(value * rng.NextRange(0.45, 0.62))
+                : Money.RoundNice(value * rng.NextRange(Lerp(0.45, 0.65, k), Lerp(0.8, 0.9, k)));
             // Çay ikramı, ekspertiz masası gibi eşyalar satıcıyı yumuşatır.
             double discount = Math.Min(0.3, Furniture.Total(shop, FurnitureEffect.BuyDiscount));
             if (discount > 0)
@@ -452,6 +544,9 @@ namespace SaatOyunu.Core
                 condition = (int)condition,
                 defects = defects,
                 acquiredDay = State.day,
+                fake = fake,
+                fakeTells = fake ? Fakes.RollTells(rng) : 0,
+                serial = Fakes.MakeSerial(model, rng),
             };
             customer.MarketValue = value;
 
@@ -479,6 +574,7 @@ namespace SaatOyunu.Core
             foreach (var item in State.inventory)
             {
                 if (item.IsBroken) continue; // çalışmayan saati kimse almaz
+                if (item.KnownFake) continue; // sahte olduğu bilinen saati de
                 int diff = (int)item.Model.Tier - tier;
                 if (diff < -1 || diff > 1) continue;
                 if (item.listPrice > customer.Budget * 1.3) continue;
@@ -499,6 +595,21 @@ namespace SaatOyunu.Core
                 none.Line = Dialogue.BuyerNoMatchLine(rng, State.inventory.Count == 0);
                 none.ResultText = "Aradığını bulamadı, eli boş gitti.";
                 return none;
+            }
+
+            if (best.fake)
+            {
+                // Alıcı saati inceler ve taklit olduğunu anlar: dükkânın adı kötüye çıkar.
+                RevealFake(best);
+                AddReputation(-Fakes.SoldFakeReputation);
+                customer.Watch = best;
+                customer.MarketValue = best.MarketValue;
+                var caught = new Negotiation(customer, rng, 0, 0, 0, 0);
+                caught.State = DealState.NoMatch;
+                caught.Line = Dialogue.BuyerSpotsFakeLine(rng, best.Model.FullName);
+                caught.ResultText = "Müşteri vitrindeki " + best.Model.FullName + " saatinin sahte olduğunu anladı! İtibar -" +
+                                    Fakes.SoldFakeReputation + ". Saat artık taklit fiyatında (" + Money.Format(best.MarketValue) + ").";
+                return caught;
             }
 
             customer.Watch = best;
@@ -541,6 +652,7 @@ namespace SaatOyunu.Core
                 State.today.bought++;
                 State.today.spent += price;
                 State.stats.watchesBought++;
+                if (watch.fake) State.stats.fakesBought++;
                 // Satıcıya adil fiyat verdiysen adın iyiye çıkar; kazık fiyata alırsan itibar kazanmazsın.
                 if (price >= customer.MarketValue * FairPurchaseRatio) AddReputation(1);
 

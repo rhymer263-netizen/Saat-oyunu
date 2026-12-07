@@ -107,6 +107,8 @@ namespace SaatOyunu.Tests
             TestBank();
             TestAuctions();
             TestAuctionNoDoubleSale();
+            TestTools();
+            TestFakes();
         }
 
         private static void TestMoney()
@@ -660,6 +662,7 @@ namespace SaatOyunu.Tests
             // Bakım: para düşer, değer ve etiket artar, maliyete eklenir, rapora yazılır.
             var game = ShopGame.NewGame(5);
             game.DebugAddMoney(10_000);
+            GiveAllTools(game);
             var w = game.State.inventory[0];
             w.defects = (int)(WatchDefect.Kirli | WatchDefect.Cizik);
             long value = w.MarketValue, list = w.listPrice, buy = w.purchasePrice, money = game.State.money;
@@ -700,6 +703,7 @@ namespace SaatOyunu.Tests
             Check(Repairs.Grade(WatchDefect.Cizik, 0.95) == RepairGrade.Perfect, "Kusursuz iş");
             var g4 = ShopGame.NewGame(8);
             g4.DebugAddMoney(50_000);
+            GiveAllTools(g4);
             var m = g4.State.inventory[0];
             m.defects = (int)(WatchDefect.Kirli | WatchDefect.Bozuk);
             long clean = Catalog.MarketValue(m.Model, m.Condition);
@@ -714,6 +718,149 @@ namespace SaatOyunu.Tests
             g4.Repair(m.id, WatchDefect.KayisEski, 1.0);
             Check(m.craft == Repairs.MaxCraft, "Ustalık bonusu sınırlı");
             Check(Reload(g4).State.inventory[0].craft == Repairs.MaxCraft, "Ustalık kayıtta kalır");
+        }
+
+        private static void GiveAllTools(ShopGame g)
+        {
+            foreach (var t in Repairs.Tools)
+                if (!g.State.tools.Contains(t.Id)) g.State.tools.Add(t.Id);
+        }
+
+        /// <summary>Başta yalnızca temizlik; diğer bakımlar alet ve itibar (prestij) ister.</summary>
+        private static void TestTools()
+        {
+            var g = ShopGame.NewGame(31);
+            g.DebugAddMoney(100_000);
+            var w = g.State.inventory[0];
+            w.defects = Repairs.AllMask;
+            Check(g.State.tools.Count == 0, "Yeni oyunda alet yok");
+            Check(g.CanDoRepair(WatchDefect.Kirli) && !g.CanDoRepair(WatchDefect.Bozuk), "Sadece temizlik açık");
+            Check(!g.Repair(w.id, WatchDefect.Cizik).Ok && w.HasDefect(WatchDefect.Cizik), "Aletsiz polisaj olmaz");
+            Check(g.RepairableMask(w) == (int)WatchDefect.Kirli, "Yapılabilen: temizlik");
+            long money = g.State.money;
+            Check(g.RepairAll(w.id).Ok && w.defects == Repairs.AllMask - (int)WatchDefect.Kirli, "Hepsini yap: sadece aleti olanlar");
+            Check(g.State.money == money - ShopGame.RepairCost(w, WatchDefect.Kirli), "Sadece temizlik ödenir");
+            Check(!g.RepairAll(w.id).Ok, "Aleti olmayan kusurlar kalır");
+
+            var tool = Repairs.ToolFor(WatchDefect.Cizik);
+            g.State.reputation = tool.MinReputation - 1;
+            Check(!g.BuyTool(tool.Id).Ok, "Prestij yetmezse alet alınmaz");
+            g.State.reputation = tool.MinReputation;
+            money = g.State.money;
+            long invested = g.State.today.invested;
+            Check(g.BuyTool(tool.Id).Ok && g.HasTool(tool.Id), "Alet alındı");
+            Check(g.State.money == money - tool.Cost && g.State.today.invested == invested + tool.Cost, "Alet parası yatırım");
+            Check(!g.BuyTool(tool.Id).Ok, "Aynı alet iki kez alınmaz");
+            Check(g.Repair(w.id, WatchDefect.Cizik).Ok, "Aletle polisaj");
+            Check(Reload(g).State.tools.Contains(tool.Id), "Alet kayıtta kalır");
+
+            // Eski kayıt: itibarı yeten aletler hediye
+            var old = new GameState { seed = 3, day = 5, money = 1000, reputation = 200, saveVersion = 4 };
+            old.shops.Add(new ShopState { districtId = Districts.StartId, openedDay = 1 });
+            old.Normalize();
+            Check(old.tools.Contains("kayis_seti") && old.tools.Contains("polisaj") && !old.tools.Contains("saatci_tezgahi"),
+                "Eski kayda itibara göre aletler");
+        }
+
+        /// <summary>Taklit saatler: izler, kontroller, suçlama, alıcının yakalaması, mezat ekspertizi.</summary>
+        private static void TestFakes()
+        {
+            // İzler ve kontrol sonuçları
+            var model = Catalog.Models.First(m => m.Tier == WatchTier.Luks);
+            for (int i = 0; i < 300; i++)
+            {
+                var rng = Rng.For(i, 1, 99);
+                int tells = Fakes.RollTells(rng);
+                Check(tells != 0 && (tells & ~7) == 0, "En az bir iz");
+                var f = new WatchItem { id = i + 1, modelId = model.Id, condition = 3, fake = true, fakeTells = tells,
+                    serial = Fakes.MakeSerial(model, rng) };
+                var real = new WatchItem { id = i + 1, modelId = model.Id, condition = 3, serial = f.serial };
+                Check((Fakes.DialText(f) != Fakes.DialText(real)) == Fakes.Has(tells, FakeTell.Dial), "Kadran izi");
+                Check(Fakes.Sweeps(real) && Fakes.Sweeps(f) == !Fakes.Has(tells, FakeTell.Movement), "Makine izi");
+                Check(Fakes.SerialRegistered(real) && Fakes.SerialRegistered(f) == !Fakes.Has(tells, FakeTell.Serial), "Seri izi");
+                Check(f.MarketValue == real.MarketValue && f.TrueValue < real.MarketValue / 10, "Taklit gizli değer");
+            }
+            Check(!Fakes.CanBeFaked(Catalog.Models.First(m => m.Tier == WatchTier.Markasiz)), "Markasız saat taklit edilmez");
+
+            // Satıcılar arada taklit getirir; suçlama
+            int fakes = 0, sellers = 0, caught = 0, wrong = 0;
+            for (int seed = 1; seed <= 60 && (caught == 0 || wrong == 0); seed++)
+            {
+                var g = ShopGame.NewGame(seed);
+                g.DebugAddMoney(5_000_000);
+                g.State.reputation = 5000;
+                g.State.shops[0].districtId = Districts.All[Districts.All.Count - 1].Id;
+                g.State.shops[0].upgrades[(int)UpgradeType.Guvenlik] = 3;
+                for (int d = 0; d < 6; d++)
+                {
+                    if (g.Phase == DayPhase.Morning) g.StartDay();
+                    while (g.Phase == DayPhase.Open)
+                    {
+                        var n = g.Current;
+                        if (n != null && n.IsOpen && n.PlayerBuys)
+                        {
+                            sellers++;
+                            var w = n.Customer.Watch;
+                            if (w.fake) fakes++;
+                            Check(!w.fake || (w.Model.Tier >= WatchTier.OrtaSegment && w.defects == 0), "Taklit: markalı, temiz");
+                            if (w.fake || (w.Model.Tier >= WatchTier.OrtaSegment && wrong == 0))
+                            {
+                                int rep = g.State.reputation;
+                                Check(g.InspectCurrent(FakeCheck.Movement).Ok && n.Checked(FakeCheck.Movement), "Kontrol");
+                                Check(g.AccuseFake().Ok && !n.IsOpen, "Suçlama");
+                                if (w.fake) { caught++; Check(g.State.reputation == rep + Fakes.CatchReputation, "Yakaladın +itibar"); }
+                                else { wrong++; Check(g.State.reputation == rep - Fakes.FalseAccuseReputation, "Haksız suçlama -itibar"); }
+                                continue;
+                            }
+                        }
+                        if (n != null && n.IsOpen) g.Reject();
+                        else if (!g.NextCustomer().Ok) break;
+                    }
+                    if (g.Phase == DayPhase.Evening) g.AdvanceToNextDay();
+                }
+            }
+            Check(caught > 0 && wrong > 0, $"Suçlama iki yönlü denendi ({caught}/{wrong}, {fakes}/{sellers} taklit)");
+
+            // Fark edilmeyen taklit: alıcı yakalar, itibar düşer, saat artık satılmaz
+            var g2 = ShopGame.NewGame(77);
+            var t = g2.State.inventory[0];
+            t.fake = true;
+            t.fakeTells = (int)FakeTell.Serial;
+            long apparent = t.MarketValue;
+            g2.State.reputation = 50;
+            g2.StartDay();
+            bool spotted = false;
+            while (g2.Phase == DayPhase.Open)
+            {
+                var n = g2.Current;
+                if (n != null && n.State == DealState.NoMatch && n.Customer.Watch == t) spotted = true;
+                if (n != null && n.IsOpen && !n.PlayerBuys) Check(n.Customer.Watch != t, "Taklidi alıcı almaz");
+                if (n != null && n.IsOpen) g2.Reject(); else if (!g2.NextCustomer().Ok) break;
+            }
+            if (spotted)
+                Check(t.KnownFake && t.MarketValue < apparent && g2.State.reputation <= 50 - Fakes.SoldFakeReputation + 5, "Alıcı sahteyi yakalar");
+
+            // Ekspertiz
+            var g3 = ShopGame.NewGame(78);
+            g3.DebugAddMoney(10_000);
+            var a = g3.State.inventory[0];
+            var b = g3.State.inventory[1];
+            a.fake = true;
+            a.fakeTells = 1;
+            long cash = g3.State.money, fee = Fakes.AppraisalCost(a);
+            Check(!g3.Appraise(a.id).Ok && a.KnownFake && g3.State.money == cash - fee, "Ekspertiz sahteyi bulur");
+            Check(a.listPrice <= Money.RoundNice(Fakes.FakeValue(a.Model) * 2), "Etiket taklit fiyatına iner");
+            Check(g3.Appraise(b.id).Ok && b.verified && !b.KnownFake, "Orijinal belgesi");
+            Check(Reload(g3).State.inventory[0].KnownFake, "Sahtelik kayıtta kalır");
+
+            // Mezat ekspertizi taklidi gerçek değerinden satar
+            var g4 = ShopGame.NewGame(79);
+            var m = g4.State.inventory[0];
+            m.fake = true;
+            m.fakeTells = 2;
+            AuctionSale sale;
+            Check(g4.SellAtAuction(m.id, out sale).Ok && sale.Fake, "Mezatta sahte çıktı");
+            Check(sale.FinalPrice <= Money.RoundNice(Fakes.FakeValue(m.Model) * 1.6), "Taklit fiyatına satılır");
         }
 
         private static void TestSocial()
@@ -1018,17 +1165,22 @@ namespace SaatOyunu.Tests
                 if (o.price <= g.State.money * 0.3) g.BuySupplierOffer(i);
             }
 
-            // 4) Bakım: değeri masraftan çok artıracaksa yaptır
+            // 4) Bakım: önce prestij yettikçe atölye aletleri, sonra değeri masraftan çok artıracak bakımlar
+            foreach (var t in Repairs.Tools)
+                if (!g.HasTool(t.Id) && t.Cost <= g.State.money * 0.25) g.BuyTool(t.Id);
             foreach (var w in g.State.inventory.ToList())
             {
-                if (w.defects == 0) continue;
-                long cost = ShopGame.RepairAllCost(w);
-                long gain = Catalog.MarketValue(w.Model, w.Condition) - w.MarketValue;
+                if (w.defects == 0 || w.KnownFake) continue;
+                int mask = g.RepairableMask(w);
+                if (mask == 0) continue;
+                long cost = g.RepairableCost(w);
+                long gain = Catalog.MarketValue(w.Model, w.Condition, w.defects & ~mask) - w.MarketValue;
                 if (gain > cost && cost <= g.State.money * 0.3) g.RepairAll(w.id);
             }
 
-            // 4b) Tamire değmeyen bozuk saati mezatta elden çıkar
-            var junk = g.State.inventory.Where(w => w.IsBroken).OrderBy(w => w.MarketValue).FirstOrDefault();
+            // 4b) Sahte çıkan ya da tamire değmeyen bozuk saati mezatta elden çıkar
+            var junk = g.State.inventory.Where(w => w.KnownFake).FirstOrDefault()
+                       ?? g.State.inventory.Where(w => w.IsBroken).OrderBy(w => w.MarketValue).FirstOrDefault();
             // Vitrin tıkandıysa bu semtte alıcısı olmayan en ucuz saati de mezatta sat
             if (junk == null && g.State.inventory.Count >= g.DisplayCapacity)
                 junk = g.State.inventory.OrderBy(w => (int)w.Model.Tier).ThenBy(w => w.MarketValue).First();
@@ -1060,9 +1212,33 @@ namespace SaatOyunu.Tests
             }
         }
 
+        private readonly Random _eye = new Random(12345);
+
+        /// <summary>Bot pahalı saatleri inceler; izleri çoğu zaman (her biri %75) fark eder.</summary>
+        private bool SpotsFake(ShopGame g, Negotiation n)
+        {
+            var w = n.Customer.Watch;
+            if (!Fakes.CanBeFaked(w.Model)) return false;
+            bool spotted = false;
+            foreach (FakeCheck c in new[] { FakeCheck.Dial, FakeCheck.Movement, FakeCheck.Serial })
+            {
+                g.InspectCurrent(c);
+                bool tell = c == FakeCheck.Dial ? Fakes.DialText(w) != Fakes.DialText(new WatchItem { modelId = w.modelId })
+                    : c == FakeCheck.Movement ? Fakes.Sweeps(w) != Fakes.IsAutomatic(w.Model)
+                    : !Fakes.SerialRegistered(w);
+                if (tell && _eye.NextDouble() < 0.75) spotted = true;
+            }
+            return spotted;
+        }
+
         public void Negotiate(ShopGame g, Negotiation n)
         {
             var opts = n.CounterOptions();
+            if (n.PlayerBuys && n.Rounds == 0 && n.Checks == 0 && SpotsFake(g, n))
+            {
+                g.AccuseFake();
+                return;
+            }
             if (n.PlayerBuys)
             {
                 double value = n.Customer.MarketValue;

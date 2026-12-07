@@ -26,10 +26,20 @@ namespace SaatOyunu.Core
         public int acquiredDay;
         public int defects;         // WatchDefect bayrakları (kirli, çizik, eski kayış, bozuk)
         public int craft;           // bakımda gösterilen ustalık: değere yüzde bonus (en fazla Repairs.MaxCraft)
+        public string serial;       // arka kapaktaki seri numarası (boşsa kimlikten türetilir)
+        public bool fake;           // taklit mi (oyuncu bilmez!)
+        public int fakeTells;       // taklidi ele veren izler (FakeTell)
+        public bool fakeKnown;      // sahte olduğu ortaya çıktı
+        public bool verified;       // ekspertizden orijinal belgesi aldı
 
         public WatchModel Model => Catalog.Get(modelId);
         public WatchCondition Condition => (WatchCondition)condition;
-        public long MarketValue => Repairs.WithCraft(Catalog.MarketValue(Model, Condition, defects), craft);
+        /// <summary>Görünen piyasa değeri (sahteliği ortaya çıkmamış taklitte orijinal sanılan değer).</summary>
+        public long MarketValue => fake && fakeKnown ? Fakes.FakeValue(Model) : ApparentValue;
+        /// <summary>Gerçek değer (taklitte taklit fiyatı).</summary>
+        public long TrueValue => fake ? Fakes.FakeValue(Model) : ApparentValue;
+        private long ApparentValue => Repairs.WithCraft(Catalog.MarketValue(Model, Condition, defects), craft);
+        public bool KnownFake => fake && fakeKnown;
         public bool HasDefect(WatchDefect d) => Repairs.Has(defects, d);
         public bool IsBroken => HasDefect(WatchDefect.Bozuk);
     }
@@ -201,13 +211,15 @@ namespace SaatOyunu.Core
         public long totalRevenue;
         public long totalProfit;
         public long bestSale;
+        public int fakesCaught;    // yakalanan sahteciler
+        public int fakesBought;    // fark etmeden alınan taklitler
     }
 
     /// <summary>Oyunun kaydedilen tüm durumu.</summary>
     [Serializable]
     public class GameState
     {
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 5;
 
         public int saveVersion = CurrentVersion;
         public int seed;
@@ -233,6 +245,7 @@ namespace SaatOyunu.Core
         public int followers;
         public int lastPostDay;          // en son gönderi günü (günde bir gönderi)
         public List<SocialPost> posts = new List<SocialPost>();
+        public List<string> tools = new List<string>(); // alınan atölye aletleri (ToolDef.Id)
 
         // Telefon: banka
         public long bankDebt;            // kredi borcu
@@ -276,6 +289,11 @@ namespace SaatOyunu.Core
             if (posts == null) posts = new List<SocialPost>();
             foreach (var p in posts) if (p != null) p.modelId = Catalog.UpgradeId(p.modelId);
             posts.RemoveAll(p => p == null || Catalog.Get(p.modelId) == null);
+            if (tools == null) tools = new List<string>();
+            tools.RemoveAll(t => Repairs.GetTool(t) == null);
+            if (saveVersion < 5) // eski sürümde bütün bakımlar açıktı: itibarı yetenlere aletleri hediye
+                foreach (var t in Repairs.Tools)
+                    if (reputation >= t.MinReputation && !tools.Contains(t.Id)) tools.Add(t.Id);
             if (saveVersion < 4) // eski sürümde takipçiler paylaşınca hemen eklenirdi
                 foreach (var p in posts) p.revealed = p.seen = true;
             if (bankDebt < 0) bankDebt = 0;
