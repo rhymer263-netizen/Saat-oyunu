@@ -782,6 +782,13 @@ namespace SaatOyunu.Core
             if (Phase != DayPhase.Morning) return ActionResult.Fail("Dükkan değiştirmek için sabahı beklemelisin.");
 
             State.activeShop = shopIndex;
+            // Toptancı ve mezat o günün dükkânına (semtin müşterilerine) göre mal getirir.
+            if (!State.supplierOffers.Exists(o => o.sold)) GenerateSupplierOffers();
+            if (_auction == null && !State.auctionLots.Exists(l => l.Done))
+            {
+                State.auctionDay = 0;
+                EnsureAuctionLots();
+            }
             NotifyChanged();
             string message = "Bugün " + ActiveDistrict.Name + " dükkanındasın.";
             if (State.inventory.Count > DisplayCapacity)

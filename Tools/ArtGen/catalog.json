@@ -9,7 +9,10 @@
       "dialColor": "#9DB39A",
       "strapColor": "#222222",
       "square": true,
-      "digital": true
+      "digital": true,
+      "features": "",
+      "bezel": "",
+      "bezel2": ""
     }
   },
   {
@@ -22,7 +25,10 @@
       "dialColor": "#F5F5F0",
       "strapColor": "#6B3E1F",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "",
+      "bezel": "",
+      "bezel2": ""
     }
   },
   {
@@ -35,7 +41,10 @@
       "dialColor": "#F5F5F0",
       "strapColor": "#2E86DE",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "",
+      "bezel": "",
+      "bezel2": ""
     }
   },
   {
@@ -48,7 +57,10 @@
       "dialColor": "#1A1A1A",
       "strapColor": "#A0A6AD",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "",
+      "bezel": "",
+      "bezel2": ""
     }
   },
   {
@@ -61,319 +73,714 @@
       "dialColor": "#E8D7A9",
       "strapColor": "#D4AF37",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "",
+      "bezel": "",
+      "bezel2": ""
     }
   },
   {
-    "id": "t1_tiktak_spor",
-    "brand": "Tiktak",
-    "name": "Spor",
+    "id": "t1_kasi_retro",
+    "brand": "Kasi",
+    "name": "Retro Altın",
     "tier": 1,
     "style": {
-      "caseColor": "#1A1A1A",
-      "dialColor": "#1A1A1A",
-      "strapColor": "#B03A2E",
-      "square": false,
-      "digital": false
+      "caseColor": "#D4AF37",
+      "dialColor": "#9DB39A",
+      "strapColor": "#D4AF37",
+      "square": true,
+      "digital": true,
+      "features": "",
+      "bezel": "",
+      "bezel2": ""
     }
   },
   {
-    "id": "t1_tiktak_klasik",
-    "brand": "Tiktak",
-    "name": "Klasik",
+    "id": "t1_kasi_gdarbe",
+    "brand": "Kasi",
+    "name": "G-Darbe",
+    "tier": 1,
+    "style": {
+      "caseColor": "#2B2B2B",
+      "dialColor": "#9DB39A",
+      "strapColor": "#B03A2E",
+      "square": true,
+      "digital": true,
+      "features": "",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_kasi_dalgic",
+    "brand": "Kasi",
+    "name": "Dalgıç",
+    "tier": 1,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#222222",
+      "square": false,
+      "digital": false,
+      "features": "diver,date",
+      "bezel": "#161616",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_kasi_edifis",
+    "brand": "Kasi",
+    "name": "Edifis Krono",
+    "tier": 1,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "chrono,bracelet",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_people_ekoisik",
+    "brand": "People",
+    "name": "Eko Işık",
     "tier": 1,
     "style": {
       "caseColor": "#B8BEC6",
       "dialColor": "#F5F5F0",
-      "strapColor": "#3B2A1E",
+      "strapColor": "#6B3E1F",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "date",
+      "bezel": "",
+      "bezel2": ""
     }
   },
   {
-    "id": "t1_zamanix_dijital",
-    "brand": "Zamanix",
-    "name": "Dijital Pro",
+    "id": "t1_people_pilot",
+    "brand": "People",
+    "name": "Radyo Pilot",
     "tier": 1,
     "style": {
       "caseColor": "#3A3F44",
-      "dialColor": "#9DB39A",
-      "strapColor": "#3A3F44",
-      "square": true,
-      "digital": true
+      "dialColor": "#1A1A1A",
+      "strapColor": "#6B3E1F",
+      "square": false,
+      "digital": false,
+      "features": "pilot,date",
+      "bezel": "",
+      "bezel2": ""
     }
   },
   {
-    "id": "t1_zamanix_krono",
-    "brand": "Zamanix",
-    "name": "Krono",
+    "id": "t1_sekio_besli",
+    "brand": "Sekio",
+    "name": "Beşli Spor",
     "tier": 1,
     "style": {
       "caseColor": "#B8BEC6",
       "dialColor": "#1F4E8C",
       "strapColor": "#B8BEC6",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "date,bracelet",
+      "bezel": "",
+      "bezel2": ""
     }
   },
   {
-    "id": "t1_akrep_zarif",
-    "brand": "Akrep",
-    "name": "Zarif",
+    "id": "t1_lorien_bambi",
+    "brand": "Lorien",
+    "name": "Bambi Klasik",
+    "tier": 1,
+    "style": {
+      "caseColor": "#D4AF37",
+      "dialColor": "#EFE6CF",
+      "strapColor": "#3B2A1E",
+      "square": false,
+      "digital": false,
+      "features": "leather",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_lorien_kamakura",
+    "brand": "Lorien",
+    "name": "Kamakura Dalgıç",
+    "tier": 1,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1E5631",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "diver,date,bracelet",
+      "bezel": "#1E6B3A",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_lorien_gunesay",
+    "brand": "Lorien",
+    "name": "Güneş Ay",
     "tier": 1,
     "style": {
       "caseColor": "#C9897A",
       "dialColor": "#F5F5F0",
       "strapColor": "#8C5A3C",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "moon,leather",
+      "bezel": "",
+      "bezel2": ""
     }
   },
   {
-    "id": "t1_akrep_celik",
-    "brand": "Akrep",
-    "name": "Çelik",
-    "tier": 1,
-    "style": {
-      "caseColor": "#B8BEC6",
-      "dialColor": "#1A1A1A",
-      "strapColor": "#B8BEC6",
-      "square": false,
-      "digital": false
-    }
-  },
-  {
-    "id": "t2_kadran_otomatik",
-    "brand": "Kadran",
-    "name": "Otomatik",
+    "id": "t2_people_promaster",
+    "brand": "People",
+    "name": "Pro Dalgıç",
     "tier": 2,
     "style": {
       "caseColor": "#B8BEC6",
-      "dialColor": "#F5F5F0",
-      "strapColor": "#6B3E1F",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#222222",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "diver,date",
+      "bezel": "#161616",
+      "bezel2": ""
     }
   },
   {
-    "id": "t2_kadran_dalgic",
-    "brand": "Kadran",
-    "name": "Dalgıç 200",
+    "id": "t2_sekio_kaplumbaga",
+    "brand": "Sekio",
+    "name": "Kaplumbağa Dalgıç",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#222222",
+      "square": false,
+      "digital": false,
+      "features": "diver,date",
+      "bezel": "#1F4E9C",
+      "bezel2": "#B3262E"
+    }
+  },
+  {
+    "id": "t2_sekio_kokteyl",
+    "brand": "Sekio",
+    "name": "Kokteyl Otomatik",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#BFDDEB",
+      "strapColor": "#6B3E1F",
+      "square": false,
+      "digital": false,
+      "features": "date,stripes",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t2_sekio_dagci",
+    "brand": "Sekio",
+    "name": "Dağcı",
     "tier": 2,
     "style": {
       "caseColor": "#B8BEC6",
       "dialColor": "#1E5631",
-      "strapColor": "#222222",
+      "strapColor": "#8C5A3C",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "date,leather",
+      "bezel": "",
+      "bezel2": ""
     }
   },
   {
-    "id": "t2_meridyen_klasik",
-    "brand": "Meridyen",
-    "name": "Klasik",
+    "id": "t2_kissot_lokle",
+    "brand": "Kissot",
+    "name": "Lökle Otomatik",
     "tier": 2,
     "style": {
-      "caseColor": "#D4AF37",
+      "caseColor": "#B8BEC6",
       "dialColor": "#F5F5F0",
-      "strapColor": "#1A1A1A",
+      "strapColor": "#3B2A1E",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "date,leather",
+      "bezel": "",
+      "bezel2": ""
     }
   },
   {
-    "id": "t2_meridyen_krono",
-    "brand": "Meridyen",
-    "name": "Kronograf",
+    "id": "t2_kissot_prx",
+    "brand": "Kissot",
+    "name": "PRX Çelik",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1F4E8C",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "date,bracelet,stripes",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t2_kissot_denizyildizi",
+    "brand": "Kissot",
+    "name": "Deniz Yıldızı Dalgıç",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1F4E8C",
+      "strapColor": "#222222",
+      "square": false,
+      "digital": false,
+      "features": "diver,date",
+      "bezel": "#1F4E9C",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t2_kissot_centilmen",
+    "brand": "Kissot",
+    "name": "Centilmen",
     "tier": 2,
     "style": {
       "caseColor": "#B8BEC6",
       "dialColor": "#D8D8D8",
       "strapColor": "#B8BEC6",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "date,bracelet",
+      "bezel": "",
+      "bezel2": ""
     }
   },
   {
-    "id": "t2_vega_pilot",
-    "brand": "Vega",
-    "name": "Pilot",
+    "id": "t2_mango_buyukkron",
+    "brand": "Mango",
+    "name": "Büyük Kron Pilot",
     "tier": 2,
     "style": {
-      "caseColor": "#8C9196",
+      "caseColor": "#A97142",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#8C5A3C",
+      "square": false,
+      "digital": false,
+      "features": "pilot,leather",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t2_mango_dalgic65",
+    "brand": "Mango",
+    "name": "Dalgıç 65",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
       "dialColor": "#1A1A1A",
       "strapColor": "#6B3E1F",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "diver,leather",
+      "bezel": "#161616",
+      "bezel2": ""
     }
   },
   {
-    "id": "t2_vega_titanyum",
-    "brand": "Vega",
-    "name": "Titanyum",
+    "id": "t2_mango_akuis",
+    "brand": "Mango",
+    "name": "Akuis Dalgıç",
     "tier": 2,
-    "style": {
-      "caseColor": "#8C9196",
-      "dialColor": "#1F4E8C",
-      "strapColor": "#8C9196",
-      "square": false,
-      "digital": false
-    }
-  },
-  {
-    "id": "t3_monteva_okyanus",
-    "brand": "Monteva",
-    "name": "Okyanus 300",
-    "tier": 3,
     "style": {
       "caseColor": "#B8BEC6",
       "dialColor": "#1F4E8C",
       "strapColor": "#B8BEC6",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "diver,date,bracelet",
+      "bezel": "#1F4E9C",
+      "bezel2": ""
     }
   },
   {
-    "id": "t3_monteva_hiz",
-    "brand": "Monteva",
-    "name": "Hız Krono",
+    "id": "t3_tagg_formul",
+    "brand": "Tagg",
+    "name": "Formül Yarış",
     "tier": 3,
     "style": {
       "caseColor": "#B8BEC6",
       "dialColor": "#1A1A1A",
       "strapColor": "#222222",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "chrono",
+      "bezel": "#161616",
+      "bezel2": ""
     }
   },
   {
-    "id": "t3_valtore_yaris",
-    "brand": "Valtore",
-    "name": "Yarış",
+    "id": "t3_shortines_hidro",
+    "brand": "Shortines",
+    "name": "Hidro Fetih Dalgıç",
     "tier": 3,
     "style": {
       "caseColor": "#B8BEC6",
-      "dialColor": "#F5F5F0",
-      "strapColor": "#B03A2E",
+      "dialColor": "#1F4E8C",
+      "strapColor": "#B8BEC6",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "diver,date,bracelet",
+      "bezel": "#1F4E9C",
+      "bezel2": ""
     }
   },
   {
-    "id": "t3_valtore_miras",
-    "brand": "Valtore",
-    "name": "Miras",
+    "id": "t3_shortines_ruh",
+    "brand": "Shortines",
+    "name": "Ruh Pilot",
     "tier": 3,
     "style": {
-      "caseColor": "#C9897A",
-      "dialColor": "#E8D7A9",
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
       "strapColor": "#6B3E1F",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "pilot,date,leather",
+      "bezel": "",
+      "bezel2": ""
     }
   },
   {
-    "id": "t3_lunaris_gmt",
-    "brand": "Lunaris",
+    "id": "t3_sekio_kar",
+    "brand": "Sekio",
+    "name": "Kar Kadranı",
+    "tier": 3,
+    "style": {
+      "caseColor": "#8C9196",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#8C9196",
+      "square": false,
+      "digital": false,
+      "features": "date,bracelet,stripes",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t3_tagg_suyarisci",
+    "brand": "Tagg",
+    "name": "Su Yarışçısı Dalgıç",
+    "tier": 3,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1F4E8C",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "diver,date,bracelet",
+      "bezel": "#1F4E9C",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t3_shortines_fetih",
+    "brand": "Shortines",
+    "name": "Fetih Klasik",
+    "tier": 3,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "date,bracelet",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t3_tagg_karera",
+    "brand": "Tagg",
+    "name": "Karera Krono",
+    "tier": 3,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#6B3E1F",
+      "square": false,
+      "digital": false,
+      "features": "chrono,leather",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t3_shortines_ayfazi",
+    "brand": "Shortines",
+    "name": "Usta Ay Fazı",
+    "tier": 3,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#D8D8D8",
+      "strapColor": "#3B2A1E",
+      "square": false,
+      "digital": false,
+      "features": "moon,leather",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t3_psi_sutoprak",
+    "brand": "Psi",
+    "name": "Su Toprak",
+    "tier": 3,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1F4E8C",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "date,bracelet,stripes",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t3_psi_denizusta",
+    "brand": "Psi",
+    "name": "Deniz Ustası Dalgıç",
+    "tier": 3,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#15315E",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "diver,date,bracelet,stripes",
+      "bezel": "#1F4E9C",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t3_tagg_monako",
+    "brand": "Tagg",
+    "name": "Monako Kare Krono",
+    "tier": 3,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1F4E8C",
+      "strapColor": "#6B3E1F",
+      "square": true,
+      "digital": false,
+      "features": "chrono,leather",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t3_psi_hizusta",
+    "brand": "Psi",
+    "name": "Hız Ustası Krono",
+    "tier": 3,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "chrono,bracelet",
+      "bezel": "#161616",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t3_psi_takimyildiz",
+    "brand": "Psi",
+    "name": "Takımyıldız",
+    "tier": 3,
+    "style": {
+      "caseColor": "#D4AF37",
+      "dialColor": "#E8D7A9",
+      "strapColor": "#D4AF37",
+      "square": false,
+      "digital": false,
+      "features": "date,bracelet",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t4_roler_tarihci",
+    "brand": "Roler",
+    "name": "Tarihçi",
+    "tier": 4,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1F4E8C",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "date,bracelet,fluted",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t4_roler_denizalti",
+    "brand": "Roler",
+    "name": "Denizaltı Dalgıç",
+    "tier": 4,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "diver,date,bracelet",
+      "bezel": "#161616",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t4_roler_gmt",
+    "brand": "Roler",
     "name": "Seyyah GMT",
-    "tier": 3,
-    "style": {
-      "caseColor": "#B8BEC6",
-      "dialColor": "#1A1A1A",
-      "strapColor": "#B8BEC6",
-      "square": false,
-      "digital": false
-    }
-  },
-  {
-    "id": "t3_lunaris_tarih",
-    "brand": "Lunaris",
-    "name": "Büyük Tarih",
-    "tier": 3,
-    "style": {
-      "caseColor": "#D4AF37",
-      "dialColor": "#1F4E8C",
-      "strapColor": "#1A1A1A",
-      "square": false,
-      "digital": false
-    }
-  },
-  {
-    "id": "t4_regalis_kraliyet",
-    "brand": "Regalis",
-    "name": "Kraliyet",
     "tier": 4,
     "style": {
       "caseColor": "#B8BEC6",
       "dialColor": "#1A1A1A",
       "strapColor": "#B8BEC6",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "gmt,date,bracelet",
+      "bezel": "#B3262E",
+      "bezel2": "#1F4E9C"
     }
   },
   {
-    "id": "t4_regalis_altin",
-    "brand": "Regalis",
-    "name": "Altın Kadran",
+    "id": "t4_roler_kozmograf",
+    "brand": "Roler",
+    "name": "Kozmograf Krono",
+    "tier": 4,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "chrono,bracelet",
+      "bezel": "#161616",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t4_roler_gunluk",
+    "brand": "Roler",
+    "name": "Günlük Tarih",
     "tier": 4,
     "style": {
       "caseColor": "#D4AF37",
       "dialColor": "#E8D7A9",
       "strapColor": "#D4AF37",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "date,bracelet,fluted",
+      "bezel": "",
+      "bezel2": ""
     }
   },
   {
-    "id": "t4_imperia_ayfazi",
-    "brand": "Imperia",
-    "name": "Ay Fazı",
-    "tier": 4,
-    "style": {
-      "caseColor": "#E5E4E2",
-      "dialColor": "#1F4E8C",
-      "strapColor": "#1A1A1A",
-      "square": false,
-      "digital": false
-    }
-  },
-  {
-    "id": "t4_imperia_tourbillon",
-    "brand": "Imperia",
-    "name": "Tourbillon",
-    "tier": 4,
-    "style": {
-      "caseColor": "#C9897A",
-      "dialColor": "#F5F5F0",
-      "strapColor": "#6B3E1F",
-      "square": false,
-      "digital": false
-    }
-  },
-  {
-    "id": "t4_aurelius_platin",
-    "brand": "Aurelius",
-    "name": "Platin",
-    "tier": 4,
-    "style": {
-      "caseColor": "#E5E4E2",
-      "dialColor": "#BFDDEB",
-      "strapColor": "#E5E4E2",
-      "square": false,
-      "digital": false
-    }
-  },
-  {
-    "id": "t4_aurelius_elmas",
-    "brand": "Aurelius",
-    "name": "Elmaslı",
+    "id": "t4_petek_kalatrava",
+    "brand": "Petek",
+    "name": "Kalatrava Klasik",
     "tier": 4,
     "style": {
       "caseColor": "#D4AF37",
       "dialColor": "#F5F5F0",
-      "strapColor": "#D4AF37",
+      "strapColor": "#3B2A1E",
       "square": false,
-      "digital": false
+      "digital": false,
+      "features": "leather",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t4_petek_gezgin",
+    "brand": "Petek",
+    "name": "Su Gezgini",
+    "tier": 4,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#222222",
+      "square": false,
+      "digital": false,
+      "features": "date,stripes",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t4_petek_kabuk",
+    "brand": "Petek",
+    "name": "Deniz Kabuğu",
+    "tier": 4,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1F4E8C",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "date,bracelet,stripes",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t4_petek_ayfazi",
+    "brand": "Petek",
+    "name": "Büyük Ay Fazı",
+    "tier": 4,
+    "style": {
+      "caseColor": "#E5E4E2",
+      "dialColor": "#1F4E8C",
+      "strapColor": "#1F2D4A",
+      "square": false,
+      "digital": false,
+      "features": "moon,leather",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t4_petek_tourbillon",
+    "brand": "Petek",
+    "name": "Büyük Komplikasyon",
+    "tier": 4,
+    "style": {
+      "caseColor": "#C9897A",
+      "dialColor": "#E9B49A",
+      "strapColor": "#6B3E1F",
+      "square": false,
+      "digital": false,
+      "features": "tourbillon,moon,leather",
+      "bezel": "",
+      "bezel2": ""
     }
   }
 ]

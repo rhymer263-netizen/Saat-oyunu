@@ -32,14 +32,14 @@ namespace SaatOyunu.Core
     public static class Upgrades
     {
         public const int Count = 3;
-        public const int BaseDisplayCapacity = 4;
-        public const int DisplayPerLevel = 2;
+        public const int BaseDisplayCapacity = 6;
+        public const int DisplayPerLevel = 1;
 
         public static readonly IReadOnlyList<UpgradeDef> All = new List<UpgradeDef>
         {
             new UpgradeDef(UpgradeType.Vitrin, "Vitrin Dolabı",
-                "Daha büyük camlı dolap, daha çok saat. Vitrin doluysa müşteriden saat alamazsın.",
-                new long[] { 600, 1_500, 4_000, 10_000, 25_000, 60_000 }),
+                "Daha büyük camlı dolap: her seviye +1 saat yeri. Vitrin doluysa müşteriden saat alamazsın.",
+                new long[] { 400, 900, 1_800, 3_500, 6_500, 12_000, 22_000, 40_000, 70_000, 120_000 }),
             new UpgradeDef(UpgradeType.Reklam, "Kalıcı Reklam",
                 "Afiş, sosyal medya hesabı, yol tabelası... Her seviye her gün +1 müşteri getirir.",
                 new long[] { 800, 2_500, 6_000, 15_000, 40_000 }),

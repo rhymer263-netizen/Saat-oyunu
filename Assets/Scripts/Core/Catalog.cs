@@ -29,7 +29,12 @@ namespace SaatOyunu.Core
         Square = 1,
     }
 
-    /// <summary>Saat ikonunun prosedürel çizimi için renkler (0xRRGGBB).</summary>
+    /// <summary>
+    /// Saatin görünüşü (0xRRGGBB renkler). Çizim üretici (Tools/ArtGen) bunlarla saat resmini çizer.
+    /// Features: virgülle ayrılmış özellikler: diver, chrono, gmt, date, moon, pilot, tourbillon, fluted (tırtıklı
+    /// çerçeve), stripes (çizgili kadran), bracelet / leather (kayış türü).
+    /// Bezel / Bezel2: renkli dönen çerçeve (ikinci renk varsa iki renkli, ör. kırmızı-mavi GMT).
+    /// </summary>
     public sealed class WatchStyle
     {
         public readonly uint CaseColor;
@@ -37,15 +42,21 @@ namespace SaatOyunu.Core
         public readonly uint StrapColor;
         public readonly CaseShape Shape;
         public readonly bool Digital;
+        public readonly string Features;
+        public readonly uint Bezel;
+        public readonly uint Bezel2;
 
         public WatchStyle(uint caseColor, uint dialColor, uint strapColor,
-            CaseShape shape = CaseShape.Round, bool digital = false)
+            CaseShape shape = CaseShape.Round, bool digital = false, string features = "", uint bezel = 0, uint bezel2 = 0)
         {
             CaseColor = caseColor;
             DialColor = dialColor;
             StrapColor = strapColor;
             Shape = shape;
             Digital = digital;
+            Features = features ?? "";
+            Bezel = bezel;
+            Bezel2 = bezel2;
         }
     }
 
@@ -75,9 +86,8 @@ namespace SaatOyunu.Core
     }
 
     /// <summary>
-    /// Tüm saat modelleri. Markalar HAYALİDİR: gerçek marka adları (Rolex vb.) mağazada
-    /// marka/telif sorunu çıkarabileceği için kullanılmadı. Yeni saat eklemek için
-    /// aşağıdaki listeye bir satır eklemek yeterli.
+    /// Tüm saat modelleri. En ucuzlar markasızdır; diğerleri oyunun kendi (sevilen saatlerden esinlenen) markalarıdır.
+    /// Yeni saat eklemek için listeye bir satır eklemek yeterli (sonra çizimleri yeniden üret, bkz. README).
     /// </summary>
     public static class Catalog
     {
@@ -85,11 +95,13 @@ namespace SaatOyunu.Core
 
         // Sık kullanılan renkler
         private const uint Steel = 0xB8BEC6, Gold = 0xD4AF37, RoseGold = 0xC9897A, Titanium = 0x8C9196,
-            Platinum = 0xE5E4E2, BlackPlastic = 0x2B2B2B, Gunmetal = 0x3A3F44, Mesh = 0xA0A6AD;
+            Platinum = 0xE5E4E2, BlackPlastic = 0x2B2B2B, Gunmetal = 0x3A3F44, Mesh = 0xA0A6AD, Bronze = 0xA97142;
         private const uint White = 0xF5F5F0, Black = 0x1A1A1A, Blue = 0x1F4E8C, Green = 0x1E5631,
-            Champagne = 0xE8D7A9, IceBlue = 0xBFDDEB, Lcd = 0x9DB39A, Silver = 0xD8D8D8;
+            Champagne = 0xE8D7A9, IceBlue = 0xBFDDEB, Lcd = 0x9DB39A, Silver = 0xD8D8D8, Salmon = 0xE9B49A,
+            Teal = 0x1F7A7A, Cream = 0xEFE6CF, DeepBlue = 0x15315E;
         private const uint Rubber = 0x222222, Leather = 0x6B3E1F, DarkLeather = 0x3B2A1E, Red = 0xB03A2E,
-            Silicone = 0x2E86DE, Tan = 0x8C5A3C;
+            Silicone = 0x2E86DE, Tan = 0x8C5A3C, NavyStrap = 0x1F2D4A;
+        private const uint BezelBlack = 0x161616, BezelBlue = 0x1F4E9C, BezelRed = 0xB3262E, BezelGreen = 0x1E6B3A;
 
         private static readonly string[] TierNames = { "Markasız", "Ekonomik", "Orta Segment", "Premium", "Lüks" };
         private static readonly uint[] TierColors = { 0x9AA4B2, 0x4CAF7A, 0x4A90E2, 0x9C6ADE, 0xE8B830 };
@@ -100,76 +112,117 @@ namespace SaatOyunu.Core
         /// <summary>Müşterilerin satmaya getirdiği saatlerin durum dağılımı.</summary>
         public static readonly int[] SellerConditionWeights = { 8, 22, 38, 24, 8 };
 
+        private static WatchModel M(string id, string brand, string name, WatchTier tier, long price, WatchStyle style)
+        {
+            return new WatchModel(id, brand, name, tier, price, style);
+        }
+
+        private static WatchStyle S(uint caseColor, uint dial, uint strap, string features = "", uint bezel = 0, uint bezel2 = 0,
+            CaseShape shape = CaseShape.Round)
+        {
+            return new WatchStyle(caseColor, dial, strap, shape, false, features, bezel, bezel2);
+        }
+
+        private static WatchStyle Digital(uint caseColor, uint strap)
+        {
+            return new WatchStyle(caseColor, Lcd, strap, CaseShape.Square, true);
+        }
+
         public static readonly IReadOnlyList<WatchModel> Models = new List<WatchModel>
         {
             // ---------------- Markasız ----------------
-            new WatchModel("t0_dijital", "", "Dijital Spor Saat", WatchTier.Markasiz, 250,
-                new WatchStyle(BlackPlastic, Lcd, Rubber, CaseShape.Square, digital: true)),
-            new WatchModel("t0_klasik", "", "Klasik Kol Saati", WatchTier.Markasiz, 350,
-                new WatchStyle(Steel, White, Leather)),
-            new WatchModel("t0_silikon", "", "Renkli Silikon Saat", WatchTier.Markasiz, 200,
-                new WatchStyle(Silicone, White, Silicone)),
-            new WatchModel("t0_hasir", "", "Hasır Kordon Saat", WatchTier.Markasiz, 450,
-                new WatchStyle(Mesh, Black, Mesh)),
-            new WatchModel("t0_altin", "", "Altın Görünümlü Saat", WatchTier.Markasiz, 600,
-                new WatchStyle(Gold, Champagne, Gold)),
+            M("t0_dijital", "", "Dijital Spor Saat", WatchTier.Markasiz, 250, Digital(BlackPlastic, Rubber)),
+            M("t0_klasik", "", "Klasik Kol Saati", WatchTier.Markasiz, 350, S(Steel, White, Leather)),
+            M("t0_silikon", "", "Renkli Silikon Saat", WatchTier.Markasiz, 200, S(Silicone, White, Silicone)),
+            M("t0_hasir", "", "Hasır Kordon Saat", WatchTier.Markasiz, 450, S(Mesh, Black, Mesh)),
+            M("t0_altin", "", "Altın Görünümlü Saat", WatchTier.Markasiz, 600, S(Gold, Champagne, Gold)),
 
             // ---------------- Ekonomik ----------------
-            new WatchModel("t1_tiktak_spor", "Tiktak", "Spor", WatchTier.Ekonomik, 1_200,
-                new WatchStyle(Black, Black, Red)),
-            new WatchModel("t1_tiktak_klasik", "Tiktak", "Klasik", WatchTier.Ekonomik, 1_600,
-                new WatchStyle(Steel, White, DarkLeather)),
-            new WatchModel("t1_zamanix_dijital", "Zamanix", "Dijital Pro", WatchTier.Ekonomik, 1_900,
-                new WatchStyle(Gunmetal, Lcd, Gunmetal, CaseShape.Square, digital: true)),
-            new WatchModel("t1_zamanix_krono", "Zamanix", "Krono", WatchTier.Ekonomik, 2_800,
-                new WatchStyle(Steel, Blue, Steel)),
-            new WatchModel("t1_akrep_zarif", "Akrep", "Zarif", WatchTier.Ekonomik, 2_300,
-                new WatchStyle(RoseGold, White, Tan)),
-            new WatchModel("t1_akrep_celik", "Akrep", "Çelik", WatchTier.Ekonomik, 3_600,
-                new WatchStyle(Steel, Black, Steel)),
+            M("t1_kasi_retro", "Kasi", "Retro Altın", WatchTier.Ekonomik, 900, Digital(Gold, Gold)),
+            M("t1_kasi_gdarbe", "Kasi", "G-Darbe", WatchTier.Ekonomik, 1_100, Digital(BlackPlastic, Red)),
+            M("t1_kasi_dalgic", "Kasi", "Dalgıç", WatchTier.Ekonomik, 1_500, S(Steel, Black, Rubber, "diver,date", BezelBlack)),
+            M("t1_kasi_edifis", "Kasi", "Edifis Krono", WatchTier.Ekonomik, 2_400, S(Steel, Black, Steel, "chrono,bracelet")),
+            M("t1_people_ekoisik", "People", "Eko Işık", WatchTier.Ekonomik, 2_200, S(Steel, White, Leather, "date")),
+            M("t1_people_pilot", "People", "Radyo Pilot", WatchTier.Ekonomik, 3_300, S(Gunmetal, Black, Leather, "pilot,date")),
+            M("t1_sekio_besli", "Sekio", "Beşli Spor", WatchTier.Ekonomik, 2_900, S(Steel, Blue, Steel, "date,bracelet")),
+            M("t1_lorien_bambi", "Lorien", "Bambi Klasik", WatchTier.Ekonomik, 2_700, S(Gold, Cream, DarkLeather, "leather")),
+            M("t1_lorien_kamakura", "Lorien", "Kamakura Dalgıç", WatchTier.Ekonomik, 3_400,
+                S(Steel, Green, Steel, "diver,date,bracelet", BezelGreen)),
+            M("t1_lorien_gunesay", "Lorien", "Güneş Ay", WatchTier.Ekonomik, 3_800, S(RoseGold, White, Tan, "moon,leather")),
 
             // ---------------- Orta Segment ----------------
-            new WatchModel("t2_kadran_otomatik", "Kadran", "Otomatik", WatchTier.OrtaSegment, 6_500,
-                new WatchStyle(Steel, White, Leather)),
-            new WatchModel("t2_kadran_dalgic", "Kadran", "Dalgıç 200", WatchTier.OrtaSegment, 9_500,
-                new WatchStyle(Steel, Green, Rubber)),
-            new WatchModel("t2_meridyen_klasik", "Meridyen", "Klasik", WatchTier.OrtaSegment, 8_000,
-                new WatchStyle(Gold, White, Black)),
-            new WatchModel("t2_meridyen_krono", "Meridyen", "Kronograf", WatchTier.OrtaSegment, 14_000,
-                new WatchStyle(Steel, Silver, Steel)),
-            new WatchModel("t2_vega_pilot", "Vega", "Pilot", WatchTier.OrtaSegment, 11_500,
-                new WatchStyle(Titanium, Black, Leather)),
-            new WatchModel("t2_vega_titanyum", "Vega", "Titanyum", WatchTier.OrtaSegment, 18_000,
-                new WatchStyle(Titanium, Blue, Titanium)),
+            M("t2_people_promaster", "People", "Pro Dalgıç", WatchTier.OrtaSegment, 6_200, S(Steel, Black, Rubber, "diver,date", BezelBlack)),
+            M("t2_sekio_kaplumbaga", "Sekio", "Kaplumbağa Dalgıç", WatchTier.OrtaSegment, 7_500,
+                S(Steel, Black, Rubber, "diver,date", BezelBlue, BezelRed)),
+            M("t2_sekio_kokteyl", "Sekio", "Kokteyl Otomatik", WatchTier.OrtaSegment, 9_000, S(Steel, IceBlue, Leather, "date,stripes")),
+            M("t2_sekio_dagci", "Sekio", "Dağcı", WatchTier.OrtaSegment, 11_000, S(Steel, Green, Tan, "date,leather")),
+            M("t2_kissot_lokle", "Kissot", "Lökle Otomatik", WatchTier.OrtaSegment, 7_800, S(Steel, White, DarkLeather, "date,leather")),
+            M("t2_kissot_prx", "Kissot", "PRX Çelik", WatchTier.OrtaSegment, 8_500, S(Steel, Blue, Steel, "date,bracelet,stripes")),
+            M("t2_kissot_denizyildizi", "Kissot", "Deniz Yıldızı Dalgıç", WatchTier.OrtaSegment, 9_500,
+                S(Steel, Blue, Rubber, "diver,date", BezelBlue)),
+            M("t2_kissot_centilmen", "Kissot", "Centilmen", WatchTier.OrtaSegment, 10_500, S(Steel, Silver, Steel, "date,bracelet")),
+            M("t2_mango_buyukkron", "Mango", "Büyük Kron Pilot", WatchTier.OrtaSegment, 15_000, S(Bronze, Black, Tan, "pilot,leather")),
+            M("t2_mango_dalgic65", "Mango", "Dalgıç 65", WatchTier.OrtaSegment, 17_000, S(Steel, Black, Leather, "diver,leather", BezelBlack)),
+            M("t2_mango_akuis", "Mango", "Akuis Dalgıç", WatchTier.OrtaSegment, 19_000,
+                S(Steel, Blue, Steel, "diver,date,bracelet", BezelBlue)),
 
             // ---------------- Premium ----------------
-            new WatchModel("t3_monteva_okyanus", "Monteva", "Okyanus 300", WatchTier.Premium, 45_000,
-                new WatchStyle(Steel, Blue, Steel)),
-            new WatchModel("t3_monteva_hiz", "Monteva", "Hız Krono", WatchTier.Premium, 68_000,
-                new WatchStyle(Steel, Black, Rubber)),
-            new WatchModel("t3_valtore_yaris", "Valtore", "Yarış", WatchTier.Premium, 58_000,
-                new WatchStyle(Steel, White, Red)),
-            new WatchModel("t3_valtore_miras", "Valtore", "Miras", WatchTier.Premium, 88_000,
-                new WatchStyle(RoseGold, Champagne, Leather)),
-            new WatchModel("t3_lunaris_gmt", "Lunaris", "Seyyah GMT", WatchTier.Premium, 105_000,
-                new WatchStyle(Steel, Black, Steel)),
-            new WatchModel("t3_lunaris_tarih", "Lunaris", "Büyük Tarih", WatchTier.Premium, 140_000,
-                new WatchStyle(Gold, Blue, Black)),
+            M("t3_tagg_formul", "Tagg", "Formül Yarış", WatchTier.Premium, 36_000, S(Steel, Black, Rubber, "chrono", BezelBlack)),
+            M("t3_shortines_hidro", "Shortines", "Hidro Fetih Dalgıç", WatchTier.Premium, 40_000,
+                S(Steel, Blue, Steel, "diver,date,bracelet", BezelBlue)),
+            M("t3_shortines_ruh", "Shortines", "Ruh Pilot", WatchTier.Premium, 46_000, S(Steel, Black, Leather, "pilot,date,leather")),
+            M("t3_sekio_kar", "Sekio", "Kar Kadranı", WatchTier.Premium, 48_000, S(Titanium, White, Titanium, "date,bracelet,stripes")),
+            M("t3_tagg_suyarisci", "Tagg", "Su Yarışçısı Dalgıç", WatchTier.Premium, 50_000,
+                S(Steel, Blue, Steel, "diver,date,bracelet", BezelBlue)),
+            M("t3_shortines_fetih", "Shortines", "Fetih Klasik", WatchTier.Premium, 52_000, S(Steel, Black, Steel, "date,bracelet")),
+            M("t3_tagg_karera", "Tagg", "Karera Krono", WatchTier.Premium, 68_000, S(Steel, Black, Leather, "chrono,leather")),
+            M("t3_shortines_ayfazi", "Shortines", "Usta Ay Fazı", WatchTier.Premium, 72_000, S(Steel, Silver, DarkLeather, "moon,leather")),
+            M("t3_psi_sutoprak", "Psi", "Su Toprak", WatchTier.Premium, 85_000, S(Steel, Blue, Steel, "date,bracelet,stripes")),
+            M("t3_psi_denizusta", "Psi", "Deniz Ustası Dalgıç", WatchTier.Premium, 92_000,
+                S(Steel, DeepBlue, Steel, "diver,date,bracelet,stripes", BezelBlue)),
+            M("t3_tagg_monako", "Tagg", "Monako Kare Krono", WatchTier.Premium, 95_000,
+                S(Steel, Blue, Leather, "chrono,leather", 0, 0, CaseShape.Square)),
+            M("t3_psi_hizusta", "Psi", "Hız Ustası Krono", WatchTier.Premium, 105_000, S(Steel, Black, Steel, "chrono,bracelet", BezelBlack)),
+            M("t3_psi_takimyildiz", "Psi", "Takımyıldız", WatchTier.Premium, 120_000, S(Gold, Champagne, Gold, "date,bracelet")),
 
             // ---------------- Lüks ----------------
-            new WatchModel("t4_regalis_kraliyet", "Regalis", "Kraliyet", WatchTier.Luks, 420_000,
-                new WatchStyle(Steel, Black, Steel)),
-            new WatchModel("t4_regalis_altin", "Regalis", "Altın Kadran", WatchTier.Luks, 780_000,
-                new WatchStyle(Gold, Champagne, Gold)),
-            new WatchModel("t4_imperia_ayfazi", "Imperia", "Ay Fazı", WatchTier.Luks, 650_000,
-                new WatchStyle(Platinum, Blue, Black)),
-            new WatchModel("t4_imperia_tourbillon", "Imperia", "Tourbillon", WatchTier.Luks, 1_400_000,
-                new WatchStyle(RoseGold, White, Leather)),
-            new WatchModel("t4_aurelius_platin", "Aurelius", "Platin", WatchTier.Luks, 980_000,
-                new WatchStyle(Platinum, IceBlue, Platinum)),
-            new WatchModel("t4_aurelius_elmas", "Aurelius", "Elmaslı", WatchTier.Luks, 1_900_000,
-                new WatchStyle(Gold, White, Gold)),
+            M("t4_roler_tarihci", "Roler", "Tarihçi", WatchTier.Luks, 380_000, S(Steel, Blue, Steel, "date,bracelet,fluted")),
+            M("t4_roler_denizalti", "Roler", "Denizaltı Dalgıç", WatchTier.Luks, 480_000,
+                S(Steel, Black, Steel, "diver,date,bracelet", BezelBlack)),
+            M("t4_roler_gmt", "Roler", "Seyyah GMT", WatchTier.Luks, 650_000, S(Steel, Black, Steel, "gmt,date,bracelet", BezelRed, BezelBlue)),
+            M("t4_roler_kozmograf", "Roler", "Kozmograf Krono", WatchTier.Luks, 950_000, S(Steel, White, Steel, "chrono,bracelet", BezelBlack)),
+            M("t4_roler_gunluk", "Roler", "Günlük Tarih", WatchTier.Luks, 1_250_000, S(Gold, Champagne, Gold, "date,bracelet,fluted")),
+            M("t4_petek_kalatrava", "Petek", "Kalatrava Klasik", WatchTier.Luks, 1_500_000, S(Gold, White, DarkLeather, "leather")),
+            M("t4_petek_gezgin", "Petek", "Su Gezgini", WatchTier.Luks, 2_400_000, S(Steel, Black, Rubber, "date,stripes")),
+            M("t4_petek_kabuk", "Petek", "Deniz Kabuğu", WatchTier.Luks, 3_800_000, S(Steel, Blue, Steel, "date,bracelet,stripes")),
+            M("t4_petek_ayfazi", "Petek", "Büyük Ay Fazı", WatchTier.Luks, 5_500_000, S(Platinum, Blue, NavyStrap, "moon,leather")),
+            M("t4_petek_tourbillon", "Petek", "Büyük Komplikasyon", WatchTier.Luks, 9_500_000,
+                S(RoseGold, Salmon, Leather, "tourbillon,moon,leather")),
         };
+
+        /// <summary>Eski sürümlerdeki modellerin yeni karşılıkları (kayıttaki saatler kaybolmasın).</summary>
+        private static readonly Dictionary<string, string> LegacyIds = new Dictionary<string, string>
+        {
+            { "t1_tiktak_spor", "t1_kasi_gdarbe" }, { "t1_tiktak_klasik", "t1_people_ekoisik" },
+            { "t1_zamanix_dijital", "t1_kasi_retro" }, { "t1_zamanix_krono", "t1_kasi_edifis" },
+            { "t1_akrep_zarif", "t1_lorien_bambi" }, { "t1_akrep_celik", "t1_sekio_besli" },
+            { "t2_kadran_otomatik", "t2_kissot_lokle" }, { "t2_kadran_dalgic", "t2_sekio_kaplumbaga" },
+            { "t2_meridyen_klasik", "t2_kissot_centilmen" }, { "t2_meridyen_krono", "t2_sekio_dagci" },
+            { "t2_vega_pilot", "t2_mango_buyukkron" }, { "t2_vega_titanyum", "t2_mango_akuis" },
+            { "t3_monteva_okyanus", "t3_psi_denizusta" }, { "t3_monteva_hiz", "t3_psi_hizusta" },
+            { "t3_valtore_yaris", "t3_tagg_karera" }, { "t3_valtore_miras", "t3_shortines_ayfazi" },
+            { "t3_lunaris_gmt", "t3_tagg_monako" }, { "t3_lunaris_tarih", "t3_psi_takimyildiz" },
+            { "t4_regalis_kraliyet", "t4_roler_tarihci" }, { "t4_regalis_altin", "t4_roler_gunluk" },
+            { "t4_imperia_ayfazi", "t4_petek_kalatrava" }, { "t4_imperia_tourbillon", "t4_petek_gezgin" },
+            { "t4_aurelius_platin", "t4_roler_kozmograf" }, { "t4_aurelius_elmas", "t4_petek_kabuk" },
+        };
+
+        /// <summary>Eski bir model kimliğini günceline çevirir (değişmediyse aynısı).</summary>
+        public static string UpgradeId(string id)
+        {
+            string current;
+            return id != null && LegacyIds.TryGetValue(id, out current) ? current : id;
+        }
 
         private static readonly Dictionary<string, WatchModel> ById = new Dictionary<string, WatchModel>();
         private static readonly List<WatchModel>[] ByTier = new List<WatchModel>[TierCount];

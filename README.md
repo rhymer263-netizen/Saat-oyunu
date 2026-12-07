@@ -146,7 +146,18 @@ Her gün üç bölümden oluşur:
 
 ### Saatler
 
-Beş sınıf vardır: **Markasız → Ekonomik → Orta Segment → Premium → Lüks**.
+Beş sınıf vardır: **Markasız → Ekonomik → Orta Segment → Premium → Lüks**. En ucuzlar dışında hepsi markalıdır:
+
+| Sınıf | Markalar (fiyat aralığı, sıfır) |
+|---|---|
+| Markasız | Dijital, klasik, silikon, hasır, altın görünümlü (200 – 600 TL) |
+| Ekonomik | Kasi, People, Sekio, Lorien (900 – 3.800 TL) |
+| Orta Segment | People, Sekio, Kissot, Mango (6.200 – 19.000 TL) |
+| Premium | Tagg, Shortines, Sekio, Psi (36.000 – 120.000 TL) |
+| Lüks | Roler, Petek (380.000 – 9.500.000 TL) |
+
+Her markanın 3-5 modeli var (dalgıç, kronograf, pilot, GMT, ay fazı, tourbillon...); toplam 49 model.
+Toptancı ve Canlı Mezat, o gün çalıştığın dükkânın semtine uygun saatler getirir: Nişantaşı'nda markasız saat çıkmaz.
 Saatin değeri modeline ve durumuna bağlıdır (Hasarlı, Yıpranmış, İyi, Çok İyi, Sıfır).
 Pahalı saatlerde müşteriler piyasayı daha iyi bilir, bu yüzden kâr marjı yüzde olarak daralır
 ama tutar olarak büyür.
@@ -208,7 +219,7 @@ Mekânlarda aldığın her şey o gün çalıştığın dükkâna gider. Pahalı
 
 | Geliştirme | Nereden? | Etkisi |
 |---|---|---|
-| **Vitrin Dolabı** | Mobilyacı | Daha fazla saat sergileyebilirsin (başta 4, seviye başına +2) |
+| **Vitrin Dolabı** | Mobilyacı | Daha fazla saat sergileyebilirsin (başta 6, her seviye +1, en fazla 16) |
 | **Kalıcı Reklam** | Reklam Ajansı | Her gün daha fazla müşteri gelir |
 | **Güvenlik** | Güvenlik şirketi | Premium ve Lüks saat müşterileri ancak güvenlikli dükkana gelir |
 
@@ -283,10 +294,11 @@ Her dükkanın günlük kirası vardır; kasa eksiye düşerse saat satarak topa
 
 ### Markalar hakkında
 
-Oyundaki markalar (Tiktak, Zamanix, Akrep, Kadran, Meridyen, Vega, Monteva, Valtore, Lunaris, Regalis,
-Imperia, Aurelius) **hayalidir**. Rolex gibi gerçek markalar tescilli olduğu için mağazada yayınlanacak bir
-oyunda izinsiz kullanılmamalıdır. Bütün isimler ve fiyatlar `Assets/Scripts/Core/Catalog.cs` içinde,
-istediğin gibi değiştirebilirsin.
+Oyundaki markalar (Kasi, Sekio, People, Lorien, Psi, Tagg, Shortines, Mango, Kissot, Roler, Petek) gerçek
+markalara gönderme yapan **oyun içi isimlerdir**; modeller de sevilen saatlerden esinlenip yeniden adlandırıldı.
+Oyunu bir mağazada yayınlamayı düşünürsen gerçek markalara bu kadar yakın isimler hukuki sorun çıkarabilir;
+yayından önce gözden geçir. Bütün isimler ve fiyatlar `Assets/Scripts/Core/Catalog.cs` içinde, istediğin gibi
+değiştirebilirsin (eski kayıtlardaki saatler yeni modellere otomatik taşınır).
 
 ### Geliştirici tuşları
 

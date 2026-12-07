@@ -199,17 +199,23 @@
   function watch(m) {
     const st = m.style, nm = m.name || '';
     const caseC = st.caseColor, dial = st.dialColor, strap = st.strapColor;
+    const feat = (st.features || '').split(',').map(x => x.trim()).filter(Boolean);
+    const has = k => feat.includes(k);
     const f = {
-      chrono: /Krono/.test(nm),
-      diver: /Okyanus|Dalgıç/.test(nm),
-      gmt: /GMT/.test(nm),
+      chrono: has('chrono') || /Krono/.test(nm),
+      diver: has('diver') || /Okyanus|Dalgıç/.test(nm),
+      gmt: has('gmt') || /GMT/.test(nm),
       bigdate: /Büyük Tarih/.test(nm),
-      moon: /Ay Fazı/.test(nm),
-      tourbillon: /Tourbillon/.test(nm),
+      moon: has('moon') || /Ay Fazı/.test(nm),
+      tourbillon: has('tourbillon') || /Tourbillon/.test(nm),
       diamonds: /Elmaslı/.test(nm),
-      pilot: /Pilot/.test(nm),
-      date: /Otomatik|Titanyum|Klasik|Miras|Kraliyet|Platin|Çelik/.test(nm),
-      bracelet: strap.toLowerCase() === caseC.toLowerCase() && m.id !== 't0_hasir' && m.id !== 't0_silikon',
+      pilot: has('pilot') || /Pilot/.test(nm),
+      date: has('date') || (!feat.length && /Otomatik|Titanyum|Klasik|Miras|Kraliyet|Platin|Çelik/.test(nm)),
+      fluted: has('fluted'),
+      stripes: has('stripes'),
+      square: !!st.square,
+      bezel: st.bezel || '', bezel2: st.bezel2 || '',
+      bracelet: has('bracelet') || (!has('leather') && strap.toLowerCase() === caseC.toLowerCase() && m.id !== 't0_hasir' && m.id !== 't0_silikon'),
       mesh: m.id === 't0_hasir',
       rubber: ['#222222', '#2E86DE'].includes(strap.toUpperCase()) || m.id === 't0_silikon',
       luxury: m.tier >= 4,
@@ -226,6 +232,7 @@
         <stop offset="0" stop-color="${shade(dial, 0.2)}"/><stop offset="1" stop-color="${shade(dial, -0.25)}"/></radialGradient>
       <linearGradient id="strapG" x1="0" x2="1">
         <stop offset="0" stop-color="${shade(strap, -0.3)}"/><stop offset="0.5" stop-color="${shade(strap, 0.1)}"/><stop offset="1" stop-color="${shade(strap, -0.3)}"/></linearGradient>
+ <clipPath id="dialClip">${st.square ? '<rect x="104" y="184" width="192" height="192" rx="26"/>' : '<circle cx="200" cy="280" r="114"/>'}</clipPath>
       <pattern id="mesh" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <rect width="9" height="9" fill="${shade(strap, 0.1)}"/><path d="M0 0 L0 9" stroke="${shade(strap, -0.35)}" stroke-width="3"/></pattern>`;
     if (st.digital) return svg(400, 560, digitalWatch(m), defs);
@@ -243,9 +250,33 @@
     for (let i = 0; i < 4; i++) b += `<path d="M${341 + i * 6} 266 L${341 + i * 6} 294" stroke="${shade(caseC, -0.45)}" stroke-width="2" opacity="0.6"/>`;
 
     // Kasa ve çerçeve
-    b += `<circle cx="200" cy="280" r="142" fill="url(#metal)"/>`;
-    b += `<circle cx="200" cy="280" r="140" fill="none" stroke="${shade(caseC, 0.55)}" stroke-width="3" opacity="0.7"/>`;
-    if (f.diver) {
+    if (f.square) {
+      b += `<rect x="70" y="150" width="260" height="260" rx="46" fill="url(#metal)"/>`;
+      b += `<rect x="72" y="152" width="256" height="256" rx="44" fill="none" stroke="${shade(caseC, 0.55)}" stroke-width="3" opacity="0.7"/>`;
+      b += `<rect x="88" y="168" width="224" height="224" rx="34" fill="${shade(caseC, -0.12)}"/>`;
+    } else {
+      b += `<circle cx="200" cy="280" r="142" fill="url(#metal)"/>`;
+      b += `<circle cx="200" cy="280" r="140" fill="none" stroke="${shade(caseC, 0.55)}" stroke-width="3" opacity="0.7"/>`;
+    }
+    if (f.square) {
+      // kare kasa: çerçeve yukarıda çizildi
+    } else if (f.bezel) {
+      // Renkli dönen çerçeve (iki renkliyse üst yarı / alt yarı)
+      const c1 = f.bezel, c2 = f.bezel2 || f.bezel;
+      b += `<path d="M70 280 A130 130 0 0 1 330 280 Z" fill="${c1}"/><path d="M70 280 A130 130 0 0 0 330 280 Z" fill="${c2}"/>`;
+      b += `<circle cx="200" cy="280" r="130" fill="none" stroke="${shade(caseC, 0.3)}" stroke-width="2"/>`;
+      for (let i = 0; i < 60; i++) {
+        const big = i % 5 === 0;
+        if (f.gmt && i % 5 !== 0) continue;
+        b += `<rect x="198.5" y="${152 + (big ? 0 : 3)}" width="${big ? 4 : 2}" height="${big ? 14 : 8}" fill="#EDEDED" transform="rotate(${i * 6} 200 280)" opacity="${big ? 0.95 : 0.6}"/>`;
+      }
+      b += `<path d="M190 151 L210 151 L200 166 Z" fill="#F7E9A8"/>`;
+    } else if (f.fluted) {
+      b += `<circle cx="200" cy="280" r="130" fill="${shade(caseC, 0.15)}"/>`;
+      for (let i = 0; i < 72; i++)
+        b += `<rect x="198" y="150" width="4" height="16" rx="2" fill="${i % 2 ? shade(caseC, 0.55) : shade(caseC, -0.25)}" transform="rotate(${i * 5} 200 280)"/>`;
+      b += `<circle cx="200" cy="280" r="116" fill="${shade(caseC, -0.2)}"/>`;
+    } else if (f.diver) {
       b += `<circle cx="200" cy="280" r="130" fill="${shade(dial, -0.45)}"/>`;
       for (let i = 0; i < 60; i++) {
         const big = i % 5 === 0;
@@ -265,9 +296,19 @@
     }
 
     // Kadran
-    const dr = f.diver || f.diamonds ? 108 : 114;
-    b += `<circle cx="200" cy="280" r="${dr}" fill="url(#dialG)"/>`;
-    b += `<circle cx="200" cy="280" r="${dr}" fill="none" stroke="${shade(dial, -0.45)}" stroke-width="4" opacity="0.6"/>`;
+    const dr = f.square ? 100 : f.diver || f.diamonds || f.bezel ? 108 : 114;
+    if (f.square) {
+      b += `<rect x="104" y="184" width="192" height="192" rx="26" fill="url(#dialG)"/>`;
+      b += `<rect x="104" y="184" width="192" height="192" rx="26" fill="none" stroke="${shade(dial, -0.45)}" stroke-width="4" opacity="0.6"/>`;
+    } else {
+      b += `<circle cx="200" cy="280" r="${dr}" fill="url(#dialG)"/>`;
+      b += `<circle cx="200" cy="280" r="${dr}" fill="none" stroke="${shade(dial, -0.45)}" stroke-width="4" opacity="0.6"/>`;
+    }
+    if (f.stripes) {
+      let lines = '';
+      for (let y = 160; y < 400; y += 9) lines += `<rect x="60" y="${y}" width="280" height="3.5" fill="${lum(dial) < 0.5 ? '#FFFFFF' : '#000000'}" opacity="0.09"/>`;
+      b += `<g clip-path="url(#dialClip)">${lines}</g>`;
+    }
     for (let i = 0; i < 60; i++) {
       if (i % 5 === 0) continue;
       b += `<rect x="199.2" y="${280 - dr + 4}" width="1.6" height="6" fill="${idx}" opacity="0.55" transform="rotate(${i * 6} 200 280)"/>`;

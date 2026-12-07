@@ -66,6 +66,9 @@ namespace SaatOyunu.Tests
                     strapColor = Hex(m.Style.StrapColor),
                     square = m.Style.Shape == CaseShape.Square,
                     digital = m.Style.Digital,
+                    features = m.Style.Features,
+                    bezel = m.Style.Bezel != 0 ? Hex(m.Style.Bezel) : "",
+                    bezel2 = m.Style.Bezel2 != 0 ? Hex(m.Style.Bezel2) : "",
                 },
             });
             return JsonSerializer.Serialize(models, new JsonSerializerOptions
@@ -97,6 +100,7 @@ namespace SaatOyunu.Tests
             TestFurniture();
             TestDayVariety();
             TestMigrationFromVersion1();
+            TestSwitchShopOffers();
             TestCampaigns();
             TestRepairs();
             TestSocial();
@@ -188,7 +192,9 @@ namespace SaatOyunu.Tests
             Check(g.State.supplierOffers.Count == ShopGame.SupplierOfferCount, "Toptancı teklif sayısı");
             Check(g.State.supplierOffers.All(o => (int)o.Model.Tier <= 1), "Mahallede toptancı en fazla Ekonomik getirir");
             Check(g.State.shops.Count == 1 && g.ActiveDistrict.Id == Districts.StartId, "Mahalle dükkanı");
-            Check(g.DisplayCapacity == 4, "Vitrin kapasitesi 4");
+            foreach (var m in Catalog.Models)
+                Check(m.Tier == WatchTier.Markasiz ? !m.IsBranded : m.IsBranded, "Sadece en ucuzlar markasız: " + m.Id);
+            Check(g.DisplayCapacity == 6, "Vitrin kapasitesi 6");
             Check(g.State.inventory.Select(w => w.id).Distinct().Count() == 3, "Saat kimlikleri benzersiz");
         }
 
@@ -704,9 +710,9 @@ namespace SaatOyunu.Tests
             Check(SocialMedia.Feed(1, 4, 6)[2].Text == feed[2].Text, "Akış deterministik");
 
             // Kusurlu saatin gönderisi daha az takipçi getirir (aynı zar).
-            var clean = new WatchItem { modelId = "t2_kadran_dalgic", condition = (int)WatchCondition.Iyi };
-            var dirty = new WatchItem { modelId = "t2_kadran_dalgic", condition = (int)WatchCondition.Iyi, defects = 1 };
-            if (Catalog.Get("t2_kadran_dalgic") != null)
+            var clean = new WatchItem { modelId = "t2_sekio_kaplumbaga", condition = (int)WatchCondition.Iyi };
+            var dirty = new WatchItem { modelId = "t2_sekio_kaplumbaga", condition = (int)WatchCondition.Iyi, defects = 1 };
+            if (Catalog.Get("t2_sekio_kaplumbaga") != null)
                 Check(SocialMedia.PostGain(Rng.For(1, 1, 1), dirty, 0) < SocialMedia.PostGain(Rng.For(1, 1, 1), clean, 0),
                     "Kirli saatin gönderisi az beğenilmeli");
         }
@@ -829,6 +835,17 @@ namespace SaatOyunu.Tests
             Check(!g.BuyCampaign("ilan").Ok, "Dükkân açıkken kampanya alınamaz");
         }
 
+        private static void TestSwitchShopOffers()
+        {
+            var g = ShopGame.NewGame(44);
+            g.DebugAddMoney(10_000_000);
+            g.DebugAddReputation(2_000);
+            Check(g.OpenNewShop("nisantasi").Ok, "Nişantaşı açılmalı");
+            Check(g.SwitchActiveShop(g.IndexOfShop("nisantasi")).Ok, "Nişantaşı'na geç");
+            Check(g.State.supplierOffers.All(o => o.Model.Tier != WatchTier.Markasiz), "Nişantaşı toptancısı markasız getirmemeli");
+            Check(g.State.auctionLots.All(l => l.Model.Tier != WatchTier.Markasiz), "Nişantaşı mezatında markasız olmamalı");
+        }
+
         private static void TestMigrationFromVersion1()
         {
             // Sürüm 1: [Vitrin, Dekorasyon, Reklam, Güvenlik]
@@ -855,6 +872,18 @@ namespace SaatOyunu.Tests
 
             var again = new ShopGame(g.State);
             Check(again.State.money == 1_000 + refund, "İade bir kez yapılmalı");
+            Check(a.Level(UpgradeType.Vitrin) == 2 && g.DisplayCapacity >= 8, "Vitrin kapasitesi azalmamalı");
+
+            // Sürüm 2: vitrin 4 + 2/seviye idi; eski modeller yeni markalara taşınır.
+            var s2 = new GameState
+            {
+                saveVersion = 2,
+                shops = new List<ShopState> { new ShopState { districtId = "mahalle", upgrades = new[] { 4, 0, 0 } } },
+                inventory = new List<WatchItem> { new WatchItem { id = 1, modelId = "t4_regalis_altin", condition = 4 } },
+            };
+            var g2 = new ShopGame(s2);
+            Check(g2.DisplayCapacity >= 12, "Eski vitrin (12) korunmalı: " + g2.DisplayCapacity);
+            Check(g2.State.inventory.Count == 1 && g2.State.inventory[0].modelId == "t4_roler_gunluk", "Eski model taşınmalı");
         }
     }
 
@@ -916,6 +945,9 @@ namespace SaatOyunu.Tests
 
             // 4b) Tamire değmeyen bozuk saati mezatta elden çıkar
             var junk = g.State.inventory.Where(w => w.IsBroken).OrderBy(w => w.MarketValue).FirstOrDefault();
+            // Vitrin tıkandıysa bu semtte alıcısı olmayan en ucuz saati de mezatta sat
+            if (junk == null && g.State.inventory.Count >= g.DisplayCapacity)
+                junk = g.State.inventory.OrderBy(w => (int)w.Model.Tier).ThenBy(w => w.MarketValue).First();
             if (junk != null) g.SellAtAuction(junk.id, out _);
 
             // 5) Sosyal medya: en değerli saati paylaş

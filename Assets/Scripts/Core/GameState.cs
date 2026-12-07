@@ -85,6 +85,19 @@ namespace SaatOyunu.Core
         }
 
         /// <summary>
+        /// Sürüm 2 kaydı: vitrin 4 saatle başlayıp her seviyede +2 artıyordu; şimdi 6 ile başlayıp +1 artıyor.
+        /// Seviye, kapasite azalmayacak şekilde yeniden hesaplanır.
+        /// </summary>
+        public void MigrateFromVersion2()
+        {
+            if (upgrades == null || upgrades.Length == 0) return;
+            int level = upgrades[(int)UpgradeType.Vitrin];
+            int oldCapacity = 4 + 2 * level;
+            int needed = Math.Max(level, oldCapacity - Upgrades.BaseDisplayCapacity);
+            upgrades[(int)UpgradeType.Vitrin] = Math.Min(needed, Upgrades.Get(UpgradeType.Vitrin).MaxLevel);
+        }
+
+        /// <summary>
         /// Sürüm 1 kaydı: geliştirmeler [Vitrin, Dekorasyon, Reklam, Güvenlik] sırasındaydı. Dekorasyon kalktı;
         /// diğerleri yeni yerlerine taşınır, Dekorasyon'a ödenen para geri verilir.
         /// </summary>
@@ -191,7 +204,7 @@ namespace SaatOyunu.Core
     [Serializable]
     public class GameState
     {
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
 
         public int saveVersion = CurrentVersion;
         public int seed;
@@ -238,6 +251,7 @@ namespace SaatOyunu.Core
             if (phase < (int)DayPhase.Morning || phase > (int)DayPhase.Evening) phase = (int)DayPhase.Morning;
 
             if (inventory == null) inventory = new List<WatchItem>();
+            foreach (var w in inventory) if (w != null) w.modelId = Catalog.UpgradeId(w.modelId);
             inventory.RemoveAll(w => w == null || Catalog.Get(w.modelId) == null);
 
             if (shops == null) shops = new List<ShopState>();
@@ -245,19 +259,24 @@ namespace SaatOyunu.Core
             if (shops.Count == 0) shops.Add(new ShopState { districtId = Districts.StartId, openedDay = day });
             if (saveVersion < 2)
                 foreach (var shop in shops) money += shop.MigrateFromVersion1();
+            if (saveVersion < 3)
+                foreach (var shop in shops) shop.MigrateFromVersion2();
             foreach (var shop in shops) shop.Normalize();
             if (activeShop < 0 || activeShop >= shops.Count) activeShop = 0;
 
             if (supplierOffers == null) supplierOffers = new List<SupplierOffer>();
+            foreach (var o in supplierOffers) if (o != null) o.modelId = Catalog.UpgradeId(o.modelId);
             supplierOffers.RemoveAll(o => o == null || Catalog.Get(o.modelId) == null);
 
             foreach (var w in inventory) w.defects &= Repairs.AllMask;
             if (followers < 0) followers = 0;
             if (posts == null) posts = new List<SocialPost>();
+            foreach (var p in posts) if (p != null) p.modelId = Catalog.UpgradeId(p.modelId);
             posts.RemoveAll(p => p == null || Catalog.Get(p.modelId) == null);
             if (bankDebt < 0) bankDebt = 0;
             if (bankSavings < 0) bankSavings = 0;
             if (auctionLots == null) auctionLots = new List<AuctionLot>();
+            foreach (var l in auctionLots) if (l != null) l.modelId = Catalog.UpgradeId(l.modelId);
             auctionLots.RemoveAll(l => l == null || Catalog.Get(l.modelId) == null);
 
             if (today == null) today = new DayReport { day = day, moneyStart = money, reputationStart = reputation };
