@@ -63,10 +63,6 @@ namespace SaatOyunu.Views
 
             Bubble(root, top + BubbleTop, VendorName, Greeting());
 
-            var row = MiniRowLeft(host);
-            BackChip(row, "Harita", () => Ui.GoTo(GameUI.Place.Map));
-            MiniChip(host, true, Icon, Title, Theme.Gold);
-
             // Liste paneli
             var panel = UIKit.MakeImage(root, null, Theme.Brass, "ListPanel");
             UIKit.Stretch(panel.rectTransform, 0f, 0f, top + ListTop - 20f, 0f);
@@ -74,9 +70,16 @@ namespace SaatOyunu.Views
             UIKit.Stretch(body.rectTransform, 0f, 0f, 6f, 0f);
             UIKit.MakeShadeOverlay(body.transform, new Color(0f, 0f, 0f, 0.42f));
 
-            var list = host.MakeScroll(top + ListTop);
+            // Liste sadece alttaki panelin içinde kayar (sahnenin ve üstteki çiplerin üstüne çıkmaz).
+            var list = host.MakeScroll(28f);
+            UIKit.Stretch((RectTransform)host.Scroll.transform, 0f, 0f, top + ListTop - 14f, 0f);
             ForShopLine(list);
             BuildList(list);
+
+            // Çipler en son: dokunmaları başka bir katman yutmasın.
+            var row = MiniRowLeft(host);
+            BackChip(row, "Harita", () => Ui.GoTo(GameUI.Place.Map));
+            MiniChip(host, true, Icon, Title, Theme.Gold);
         }
 
         /// <summary>Alınanların hangi dükkâna gideceği.</summary>
