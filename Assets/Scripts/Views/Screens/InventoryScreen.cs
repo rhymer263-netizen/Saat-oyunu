@@ -274,6 +274,9 @@ namespace SaatOyunu.Views
 
             var icon = WatchIcon.Create(sheet, model, 230f, watch.defects);
             UIKit.PlaceTL(icon, 36f, -70f, 230f, 230f * WatchIcon.Aspect);
+            var inspect = UIKit.MakeButton(sheet, "3D", ButtonStyle.Gold, () => Watch3DViewer.Open(Ui.OverlayLayer, Game.FindWatch(watch.id)),
+                "search", 68f, 28);
+            UIKit.PlaceTL((RectTransform)inspect.transform, 150f, 192f, 136f, 68f);
 
             var brandRow = UIKit.MakeRow(sheet, 16f);
             UIKit.PlaceTL(brandRow, 290f, 40f, 754f, 48f);

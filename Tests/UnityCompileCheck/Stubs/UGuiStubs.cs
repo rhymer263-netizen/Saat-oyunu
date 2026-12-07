@@ -31,6 +31,7 @@ namespace UnityEngine.EventSystems
         public Vector2 position { get; set; }
         public Vector2 delta { get; set; }
         public Camera pressEventCamera { get { return null; } }
+        public int pointerId { get; set; }
     }
 
     public interface IEventSystemHandler { }
@@ -66,6 +67,12 @@ namespace UnityEngine.UI
     public abstract class MaskableGraphic : Graphic
     {
         public bool maskable { get; set; }
+    }
+
+    public class RawImage : MaskableGraphic
+    {
+        public Texture texture { get; set; }
+        public Rect uvRect { get; set; }
     }
 
     public class Image : MaskableGraphic, ILayoutElement

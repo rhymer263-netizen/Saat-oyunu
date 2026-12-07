@@ -195,6 +195,22 @@ Ustalık bonusu bir saatte en fazla **+%10** olur ve kayıtta kalır. Tamirde s�
 **tamir tutmaz**: parça parası gider, saat bozuk kalır; tekrar deneyebilirsin. (Ayarlar: `Repairs.Grade`,
 `Repairs.CraftBonus`, `Repairs.MaxCraft`; oyunlar: `Views/RepairMinigame.cs`.)
 
+### 3 boyutlu inceleme
+
+Tezgâhtaki saate dokun (ya da yanındaki **3D** düğmesine bas), vitrinde de saatin sayfasındaki **3D** düğmesine bas:
+saat 3 boyutlu açılır. Parmağınla kaydırarak çevir (arkasına, yanına bak), iki parmakla ya da **+/−** ile yakınlaştır;
+**Ön / Yan / Arka** düğmeleri hazır açılara götürür. Saat gerçek saati gösterir (saniye ilerler).
+
+Model koddan kurulur (`Views/Watch3D.cs`): kasa (yuvarlak ya da kare), bezel (dalgıç işaretleri, iki renkli GMT,
+tırtıklı), kadran (çizgili, kronograf alt kadranları, tarih penceresi, ay fazı, tourbillon kafesi, dijital ekran),
+marka yazısı, kurma kolu, kulplar ve kayış (deri, delikli ve tokalı; ya da çelik bilezik). Kusurlar da görünür:
+kirli saatte lekeler, çizikte camda/bezelde çizgiler, eski kayışta aşınma ve kopuk uç, bozuk saatte çatlak cam ve
+duran akrep-yelkovan. Satıcının getirdiği saati almadan önce incelemek için idealdir.
+
+Teknik: saat ayrı bir kamerayla (katman 31, sahnenin uzak bir köşesinde) bir RenderTexture'a çizilir ve arayüzde
+gösterilir. Malzeme `Resources/Materials/Watch3D.mat` (Unity'nin Standard shader'ı; oyunda shader'ın
+derlemeye girmesini de bu dosya sağlar).
+
 ### Telefon
 
 Üçüncü sekme **Telefon**. Ana ekranda saat, günün bildirimleri ve üç uygulama var:

@@ -261,7 +261,7 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>Tezgâhın üstünde yastık ve saat.</summary>
-        private static void WatchOnCounter(RectTransform front, WatchItem item)
+        private void WatchOnCounter(RectTransform front, WatchItem item)
         {
             var model = item != null ? item.Model : null;
             var shadow = UIKit.MakeArt(front, "UI/shadow", "WatchShadow");
@@ -271,9 +271,21 @@ namespace SaatOyunu.Views
             {
                 var watch = WatchIcon.Create(front, model, 290f, item.defects);
                 UIKit.PlaceBottom(watch, 275f, -14f, 290f, 290f * WatchIcon.Aspect);
+                // Saate dokununca (ya da 3D düğmesine) 3 boyutlu inceleme açılır.
+                var img = watch.GetComponent<Image>();
+                if (img != null)
+                {
+                    img.raycastTarget = true;
+                    UIKit.AddButton(img, () => Watch3DViewer.Open(Ui.OverlayLayer, item));
+                }
             }
             var pillow = UIKit.MakeArt(front, "Shop/pillow", "Pillow");
             UIKit.PlaceBottom(pillow.rectTransform, 277f, -42f, 272f, 88f);
+            if (model != null)
+            {
+                var inspect = UIKit.MakeButton(front, "3D", ButtonStyle.Gold, () => Watch3DViewer.Open(Ui.OverlayLayer, item), "search", 64f, 26);
+                UIKit.PlaceBottom((RectTransform)inspect.transform, 400f, 300f, 124f, 64f);
+            }
         }
 
         /// <summary>Tezgâhta duran küçük kâğıt kart: marka, model, durum yıldızları (ve etiket fiyatı).</summary>
