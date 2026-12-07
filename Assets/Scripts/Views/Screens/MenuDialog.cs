@@ -1,5 +1,6 @@
 using SaatOyunu.Core;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace SaatOyunu.Views
 {
@@ -26,6 +27,14 @@ namespace SaatOyunu.Views
                 Theme.SignColor(stats.totalProfit));
 
             UIKit.MakeSpacer(modal.Body, 4f);
+            Button sound = null;
+            sound = UIKit.MakeButton(modal.Body, Sfx.Muted ? "SES: KAPALI" : "SES: AÇIK", ButtonStyle.Blue, () =>
+            {
+                Sfx.Muted = !Sfx.Muted;
+                var label = sound.GetComponentInChildren<Text>();
+                if (label != null) label.text = Sfx.Muted ? "SES: KAPALI" : "SES: AÇIK";
+                Sfx.Play(Sfx.Kind.Pop);
+            }, "megaphone", 96f, 34);
             UIKit.MakeButton(modal.Body, "YENİ OYUN", ButtonStyle.Red, () =>
             {
                 modal.Close();

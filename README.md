@@ -139,8 +139,12 @@ Her gün üç bölümden oluşur:
   **TEKLİF VER**'e basarsın. Çubuğun altında müşterinin teklifi, saatin piyasa değeri ve (satarken) etiket fiyatı
   işaretlidir; büyük rakamın altında alırken piyasa değerinin yüzde kaçını önerdiğin, satarken kârın yazar.
   Çubuk müşterinin kabul edebileceği aralıkla sınırlıdır ve önceki teklifinden geri adım attırmaz.
-- Her müşterinin **sabrı** vardır (yüzünün yanındaki yeşil noktalar). Çok pazarlık edersen yüzü asılır,
-  sabrı biterse kızıp gider ve itibarın düşer.
+- Her müşterinin **sabrı** vardır (yüzünün yanındaki yeşil noktalar, 4-7 tur). Pazarlık karşılıklıdır: her
+  karşı teklifinde müşteri kendi fiyatından **biraz** geri adım atar (yorgunlaştıkça daha çok). Fiyatın onun sınırına
+  girse bile ilk turlarda hemen "tamam" demeyip **ortada buluşmayı** önerebilir. Konuşma balonunun altında o ana kadar
+  söylenen fiyatlar sırayla yazar ("Sen 900 › O 1.300 › Sen 1.000 …").
+- Müşterinin fiyatından çok uzak (%25'ten fazla) bir teklif onu **kızdırır**: sabrı bir değil iki azalır.
+  Sabrı biterse kızıp gider ve itibarın düşer.
 - Aradığını vitrinde bulamayan alıcı eli boş döner. Sonuç ekranında ne aradığını ve bütçesini görürsün:
   vitrine ne koyman gerektiğini buradan anlarsın.
 
@@ -195,17 +199,33 @@ aletler hediye edilir. Ayarlar: `Repairs.Tools`.)
 
 Her bakımı iki şekilde yaptırabilirsin:
 
-- **USTAYA VER**: anında biter, bonus yok.
-- **KENDİN YAP**: mini oyun açılır (bedel aynı, iş bitince ödenir; vazgeçersen para gitmez).
+- **USTAYA VER**: anında biter, bonus yok; bedeli (yukarıdaki tablo) kasadan ödenir.
+- **KENDİN YAP**: mini oyun açılır; para yerine atölyedeki **malzemeden 1 adet** harcanır (vazgeçersen gitmez).
+
+**Atölye malzemesi (toptancıdan).** Haritadaki **Toptancı**'da **ATÖLYE MALZEMESİ** sekmesi var: aletler ve
+bakım malzemeleri burada satılır (1'li ve 5'li paket). Her bakımın kendi malzemesi vardır: *Temizlik Solüsyonu*,
+*Polisaj Pastası*, *Yedek Kayış*, *Yedek Parça Kiti*. Malzemenin kalitesi saatin sınıfına uymalıdır: markasız saate
+**Basit**, ekonomiğe **Standart**, orta segmente **Kaliteli**, premiuma **Premium**, lükse **Lüks** malzeme. Malzeme,
+ustaya vereceğin paranın yaklaşık **%60**'ına gelir. Yeni oyunda atölyede 3 basit ve 2 standart temizlik solüsyonu
+hazırdır. Bakım penceresinde malzeme yoksa **MALZEME YOK** düğmesi seni doğrudan toptancıya götürür.
+(Ayarlar: `Repairs.SupplyPrice`, `Repairs.SupplyDiscount`.)
+
+Mini oyunlar:
   - *Temizlik*: saatin üstündeki lekeleri parmağınla ovarak sil.
   - *Pasta-Polisaj*: çiziklerin üstünde ovala; sağdaki ısı göstergesi yeşilde kalsın. Fazla hızlı ovalarsan kasa ısınır, puan düşer.
   - *Kayış Değişimi*: eski kayışları sürükleyip at, yenilerini tak: tokalı parça üste, delikli parça alta.
   - *Tamir*: makine açılır; büyük çark, küçük çark, balans ve vidayı gölgelerine bakarak yuvalarına yerleştir.
-    Yanlış yuvaya koymak hata sayılır.
+    Yanlış yuvaya koymak hata sayılır. Sonra **ayar** aşaması: gidip gelen iğne yeşil bölgedeyken dokun (3 tur,
+    bölge her turda daralır). İsabetli ayar puanı yükseltir.
+
+Her oyun **3-2-1** geri sayımla başlar; üstte "3 yıldız için kalan süre" yazar. Silinen lekede parıltı ve köpük,
+polisajda kıvılcım (ısınınca duman), takılan kayışta "Tık!", art arda temizlenen lekelerde **kombo** (küçük ek puan)
+vardır. Sesler kodla üretilir; menüden **SES: AÇIK/KAPALI** yapılabilir. Sonuçta yıldızlar sırayla yanar,
+3 yıldızda konfeti yağar.
 
 Hızlı ve hatasız iş yıldız getirir: **3 yıldız (kusursuz iş) değer +%4**, **2 yıldız (temiz iş) +%2**, 1 yıldız bonussuz.
 Ustalık bonusu bir saatte en fazla **+%10** olur ve kayıtta kalır. Tamirde süre biterse ya da 4 hata yaparsan
-**tamir tutmaz**: parça parası gider, saat bozuk kalır; tekrar deneyebilirsin. (Ayarlar: `Repairs.Grade`,
+**tamir tutmaz**: parça kiti (ustada parça parası) gider, saat bozuk kalır; tekrar deneyebilirsin. (Ayarlar: `Repairs.Grade`,
 `Repairs.CraftBonus`, `Repairs.MaxCraft`; oyunlar: `Views/RepairMinigame.cs`.)
 
 ### Sahte saatler
@@ -258,6 +278,13 @@ derlemeye girmesini de bu dosya sağlar).
   - *Saat al*: her gün 3 saat mezata çıkar (çoğu bakım ister). **Mezata katıl**'a bas: rakipler açılış fiyatını
     verir, sen **Teklif ver** ile artırırsın, rakipler birkaç saniye içinde karşılık verir. Her teklifte süre yenilenir;
     süre bittiğinde en yüksek teklif kazanır. Rakiplerin gizli bir üst sınırı vardır, sabırlı ol!
+  - *Gizemli kutular*: çoğu gün listeye bir de içi görünmeyen lot düşer: **Eski Saatçi Çekmecesi** (bol hurda, malzeme,
+    birkaç yıpranmış ucuz saat) ya da **Miras Kutusu** (daha az ama daha iyi parça). Listede yalnızca "ortalama içerik"
+    değeri yazar. Çoğu kutu ortalamanın altında, yani zararına çıkar; ama içinden **nadir bir mekanizma** (bozuk,
+    hasarlı bir premium ya da lüks saat; çekmecede %5, mirasta %8) çıkabilir. Kazanınca kutu hemen açılır: saatler
+    vitrine (yer yoksa hurdaya, değerinin %30'u), malzemeler atölyeye, hurda parçalar nakde döner; ödenen para saatlerin
+    maliyetine paylaştırılır. Kutu için vitrinde yer gerekmez. (Ayarlar: `Core/MysteryBoxes.cs`; kutu değerlerini görmek
+    için `dotnet run -c Release -- kutular`.)
   - *Saatini sat*: günde bir saatini mezata koy; teklifler canlı olarak gelir, en yüksek teklife satılır
     (%10 komisyon). Bozuk ve satılmayan saatleri elden çıkarmanın yolu.
 
@@ -347,6 +374,9 @@ Her gün aynı sayıda müşteri gelmez. Müşteri sayısı ortalamanın ±%25'i
 | Bağdat Caddesi | 750.000 TL | 400 | Premium ağırlıklı, lüks başlıyor |
 | Nişantaşı | 5.000.000 TL | 900 | Premium ve lüks |
 
+Bağdat Caddesi ve Nişantaşı dükkânları **hazır güvenlikle** açılır (Bağdat 1, Nişantaşı 2. seviye): bu semtlerin
+zengin müşterileri ilk günden gelir, orta segmentte takılı kalmazsın.
+
 Yeni bir semtte dükkan açınca eski dükkanın kapanmaz: **şube** olarak her gün sen yokken de para kazandırır
 (geliştirmeleri arttıkça daha çok). Her sabah hangi dükkanda çalışacağını **Semtler** sekmesinden seçebilirsin.
 Her dükkanın günlük kirası vardır; kasa eksiye düşerse saat satarak toparlanman gerekir.
@@ -382,7 +412,8 @@ Assets/Scripts/
     Upgrades.cs      Geliştirmeler ve maliyetleri
     ShopGame.cs      Oyunun beyni: gün döngüsü, müşteri üretimi, pazarlık, alım-satım
     ShopGame.Phone.cs Bakım (temizlik, tamir...), sosyal medya, banka, canlı mezat eylemleri
-    Repairs.cs       Saat kusurları ve bakım bedelleri
+    Repairs.cs       Saat kusurları, bakım bedelleri, aletler ve atölye malzemesi
+    MysteryBoxes.cs  Mezattaki gizemli kutular (çekmece, miras kutusu) ve içerikleri
     Phone.cs         Telefon uygulamalarının kuralları (SocialMedia, Bank, Auctions)
     Negotiation.cs   Pazarlık durumu (teklif, sabır, sonuç)
     Dialogue.cs      Müşteri isimleri ve konuşmaları
@@ -422,7 +453,8 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Eşya mağazası: eşyalar, fiyatları, etkileri | `Core/Furniture.cs` (dükkândaki yerleri: `Views/Screens/ScreenView.cs` ve `Tools/ArtGen/art.js`) |
 | Haftanın günleri ve günlük olaylar | `Core/DayEvents.cs` |
 | Reklam kampanyaları | `Core/Campaigns.cs` |
-| Saat kusurları, bakım bedelleri, kusur olasılıkları | `Core/Repairs.cs` |
+| Saat kusurları, bakım bedelleri, kusur olasılıkları, malzeme fiyatları | `Core/Repairs.cs` |
+| Gizemli kutuların içeriği ve ikramiye olasılığı | `Core/MysteryBoxes.cs` |
 | Saatgram, banka faizleri ve kredi limiti, mezat kuralları | `Core/Phone.cs` |
 | Haritadaki mekânların yeri | `Views/Screens/DistrictsScreen.cs` |
 | Başlangıç parası, pazarlık davranışı, itibar kuralları | `Core/ShopGame.cs` |
