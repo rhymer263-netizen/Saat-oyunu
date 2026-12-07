@@ -63,5 +63,39 @@ namespace SaatOyunu.Core
             if (value < 1_000_000) return 5_000;
             return 10_000;
         }
+
+        // ------------------------------------------------------------------
+        //  Sayılara gelen Türkçe ek
+        // ------------------------------------------------------------------
+
+        // Okunuşun son kelimesine göre 3. tekil iyelik eki.
+        // Birler: bir-i, iki-si, üç-ü, dört-ü, beş-i, altı-sı, yedi-si, sekiz-i, dokuz-u
+        private static readonly string[] UnitSuffix = { "", "i", "si", "ü", "ü", "i", "sı", "si", "i", "u" };
+
+        // Onlar: on-u, yirmi-si, otuz-u, kırk-ı, elli-si, altmış-ı, yetmiş-i, seksen-i, doksan-ı
+        private static readonly string[] TenSuffix = { "", "u", "si", "u", "ı", "si", "ı", "i", "i", "ı" };
+
+        /// <summary>
+        /// Sayının okunuşuna göre 3. tekil iyelik eki: 2 -> "si" (ikisi), 3 -> "ü" (üçü), 60 -> "ı" (altmışı),
+        /// 100 -> "ü" (yüzü). Rakamla yazımda kesme işaretiyle kullanılır: "%62'si".
+        /// </summary>
+        public static string PossessiveSuffix(long number)
+        {
+            if (number == long.MinValue) return "ı";
+            long n = Math.Abs(number);
+            if (n == 0) return "ı";                              // sıfırı
+            if (n % 10 != 0) return UnitSuffix[n % 10];
+            if (n % 100 != 0) return TenSuffix[n / 10 % 10];
+            if (n % 1_000 != 0) return "ü";                      // yüzü
+            if (n % 1_000_000 != 0) return "i";                  // bini
+            if (n % 1_000_000_000 != 0) return "u";              // milyonu
+            return "ı";                                           // milyarı
+        }
+
+        /// <summary>Yüzde ve iyelik eki: 62 -> "%62'si", 93 -> "%93'ü", 70 -> "%70'i".</summary>
+        public static string PercentPossessive(long percent)
+        {
+            return "%" + percent + "'" + PossessiveSuffix(percent);
+        }
     }
 }

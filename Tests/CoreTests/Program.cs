@@ -72,6 +72,19 @@ namespace SaatOyunu.Tests
             Check(Money.RoundNice(3) == 10, "RoundNice(3)");
             Check(Money.RoundNice(0) == 0, "RoundNice(0)");
             Check(Money.RoundNice(1_234_567) == 1_230_000, "RoundNice(1234567) = " + Money.RoundNice(1_234_567));
+
+            // Sayıya gelen iyelik eki (okunuşa göre)
+            var suffixes = new (long n, string s)[]
+            {
+                (0, "ı"), (1, "i"), (2, "si"), (3, "ü"), (4, "ü"), (5, "i"), (6, "sı"), (7, "si"), (8, "i"), (9, "u"),
+                (10, "u"), (20, "si"), (30, "u"), (40, "ı"), (50, "si"), (60, "ı"), (70, "i"), (80, "i"), (90, "ı"),
+                (62, "si"), (93, "ü"), (85, "i"), (76, "sı"), (59, "u"), (41, "i"), (100, "ü"), (110, "u"),
+                (120, "si"), (300, "ü"), (1_000, "i"), (2_500, "ü"), (1_000_000, "u"), (3_000_000_000, "ı"), (-4, "ü"),
+            };
+            foreach (var (n, s) in suffixes)
+                Check(Money.PossessiveSuffix(n) == s, "PossessiveSuffix(" + n + ") = " + Money.PossessiveSuffix(n) + ", beklenen " + s);
+            Check(Money.PercentPossessive(62) == "%62'si", "PercentPossessive(62)");
+            Check(Money.PercentPossessive(93) == "%93'ü", "PercentPossessive(93)");
         }
 
         private static void TestRng()

@@ -124,7 +124,8 @@ namespace SaatOyunu.Views
             if (n.PlayerBuys)
             {
                 int pct = customer.MarketValue > 0 ? (int)System.Math.Round(100.0 * n.Offer / customer.MarketValue) : 0;
-                UIKit.MakeLabel(offerCard, "Piyasa değerinin %" + pct + "'i", Theme.FontSmall, Theme.TextMuted, TextAnchor.MiddleCenter);
+                UIKit.MakeLabel(offerCard, "Piyasa değerinin " + Money.PercentPossessive(pct), Theme.FontSmall, Theme.TextMuted,
+                    TextAnchor.MiddleCenter);
             }
             else
             {
