@@ -108,6 +108,7 @@ namespace SaatOyunu.Tests
             TestAuctions();
             TestAuctionNoDoubleSale();
             TestTools();
+            TestSupplies();
             TestFakes();
             TestLuxuryDistrictSecurity();
         }
@@ -695,7 +696,9 @@ namespace SaatOyunu.Tests
             var g3 = ShopGame.NewGame(6);
             g3.DebugAddMoney(-g3.State.money);
             g3.State.inventory[0].defects = (int)WatchDefect.Bozuk;
-            Check(!g3.CanRepair(g3.State.inventory[0].id, WatchDefect.Bozuk).Ok, "Parasız mini oyun açılmaz");
+            Check(!g3.CanRepair(g3.State.inventory[0].id, WatchDefect.Bozuk).Ok, "Parasız ustaya verilmez");
+            GiveAllTools(g3);
+            Check(!g3.CanRepair(g3.State.inventory[0].id, WatchDefect.Bozuk, true).Ok, "Malzemesiz mini oyun açılmaz");
 
             // Mini oyun puanları: kusursuz iş değere bonus ekler, kötü tamir tutmaz.
             Check(Repairs.Grade(WatchDefect.Kirli, Repairs.MasterScore) == RepairGrade.Ok, "Usta bonussuz");
@@ -708,13 +711,25 @@ namespace SaatOyunu.Tests
             var m = g4.State.inventory[0];
             m.defects = (int)(WatchDefect.Kirli | WatchDefect.Bozuk);
             long clean = Catalog.MarketValue(m.Model, m.Condition);
-            long cash = g4.State.money, tamir = ShopGame.RepairCost(m, WatchDefect.Bozuk);
+            int sg = Repairs.SupplyGrade(m.Model);
+            long kit = Repairs.SupplyPrice(WatchDefect.Bozuk, sg);
+            Check(g4.BuySupply(WatchDefect.Bozuk, sg, 2).Ok, "Parça kiti alınır");
+            Check(g4.State.today.repairs == kit * 2, "Malzeme parası bakım giderine yazılır");
+            long cash = g4.State.money, buyCost = m.purchasePrice;
             Check(!g4.Repair(m.id, WatchDefect.Bozuk, 0.2).Ok, "Başarısız tamir hata döner");
-            Check(m.IsBroken && g4.State.money == cash - tamir && g4.State.today.repairs == tamir, "Başarısız tamirde para gider");
+            Check(m.IsBroken && g4.State.money == cash && g4.SupplyCount(WatchDefect.Bozuk, sg) == 1 &&
+                  m.purchasePrice == buyCost + kit, "Başarısız tamirde malzeme gider");
             Check(g4.Repair(m.id, WatchDefect.Bozuk, 0.95).Ok && !m.IsBroken && m.craft == 4, "Kusursuz tamir +%4");
+            Check(g4.SupplyCount(WatchDefect.Bozuk, sg) == 0 && !g4.CanRepair(m.id, WatchDefect.Kirli, true).Ok == (g4.SuppliesFor(m, WatchDefect.Kirli) == 0),
+                "Malzeme biter");
+            if (g4.SuppliesFor(m, WatchDefect.Kirli) == 0) g4.BuySupply(WatchDefect.Kirli, sg, 1);
             Check(g4.Repair(m.id, WatchDefect.Kirli, 0.8).Ok && m.craft == 6, "Temiz iş +%2");
             Check(m.MarketValue == Repairs.WithCraft(clean, 6) && m.MarketValue > clean, "Ustalık değere yansır");
             m.defects = (int)(WatchDefect.Cizik | WatchDefect.KayisEski);
+            g4.BuySupply(WatchDefect.Cizik, sg, 1);
+            g4.BuySupply(WatchDefect.KayisEski, sg, 1);
+            long master = ShopGame.RepairCost(m, WatchDefect.Cizik);
+            Check(Repairs.SupplyPrice(WatchDefect.Cizik, sg) < master || master <= 20, "Malzeme ustadan ucuz");
             g4.Repair(m.id, WatchDefect.Cizik, 1.0);
             g4.Repair(m.id, WatchDefect.KayisEski, 1.0);
             Check(m.craft == Repairs.MaxCraft, "Ustalık bonusu sınırlı");
@@ -742,6 +757,27 @@ namespace SaatOyunu.Tests
                 else if (!g.NextCustomer().Ok) break;
             }
             Check(total == 0 || luxury * 2 >= total, $"Nişantaşı müşterilerinin çoğu premium/lüks ({luxury}/{total})");
+        }
+
+        /// <summary>Yeni oyunda başlangıç temizlik malzemesi; eski kayıtlara da verilir.</summary>
+        private static void TestSupplies()
+        {
+            var g = ShopGame.NewGame(77);
+            Check(g.SupplyCount(WatchDefect.Kirli, 0) == 3 && g.SupplyCount(WatchDefect.Kirli, 1) == 2, "Başlangıç temizlik malzemesi");
+            Check(Reload(g).SupplyCount(WatchDefect.Kirli, 0) == 3, "Malzeme kayıtta kalır");
+            var old = new GameState { seed = 3, money = 100, saveVersion = 5 };
+            old.Normalize();
+            Check(old.supplies != null && old.supplies.Length == Repairs.SupplySlots && old.supplies[Repairs.SupplySlot(WatchDefect.Kirli, 0)] == 3,
+                "Eski kayda malzeme");
+            for (int d = 0; d < Repairs.SupplyKinds; d++)
+                for (int gr = 1; gr < Repairs.SupplyGrades; gr++)
+                {
+                    var def = Repairs.All[d].Defect;
+                    Check(Repairs.SupplyPrice(def, gr) >= Repairs.SupplyPrice(def, gr - 1), "Kaliteli malzeme daha pahalı");
+                }
+            g.DebugAddMoney(-g.State.money);
+            Check(!g.BuySupply(WatchDefect.Kirli, 0, 1).Ok, "Parasız malzeme alınmaz");
+            Check(!g.BuySupply(WatchDefect.Kirli, 9, 1).Ok, "Geçersiz kalite");
         }
 
         private static void GiveAllTools(ShopGame g)

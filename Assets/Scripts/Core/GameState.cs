@@ -225,7 +225,7 @@ namespace SaatOyunu.Core
     [Serializable]
     public class GameState
     {
-        public const int CurrentVersion = 5;
+        public const int CurrentVersion = 6;
 
         public int saveVersion = CurrentVersion;
         public int seed;
@@ -252,6 +252,7 @@ namespace SaatOyunu.Core
         public int lastPostDay;          // en son gönderi günü (günde bir gönderi)
         public List<SocialPost> posts = new List<SocialPost>();
         public List<string> tools = new List<string>(); // alınan atölye aletleri (ToolDef.Id)
+        public int[] supplies;           // atölye malzemesi stoku: Repairs.SupplySlot(kusur, kalite) -> adet
 
         // Telefon: banka
         public long bankDebt;            // kredi borcu
@@ -300,6 +301,14 @@ namespace SaatOyunu.Core
             if (saveVersion < 5) // eski sürümde bütün bakımlar açıktı: itibarı yetenlere aletleri hediye
                 foreach (var t in Repairs.Tools)
                     if (reputation >= t.MinReputation && !tools.Contains(t.Id)) tools.Add(t.Id);
+            if (supplies == null || supplies.Length != Repairs.SupplySlots)
+            {
+                var old = supplies;
+                supplies = new int[Repairs.SupplySlots];
+                if (old != null) Array.Copy(old, supplies, Math.Min(old.Length, supplies.Length));
+            }
+            for (int i = 0; i < supplies.Length; i++) if (supplies[i] < 0) supplies[i] = 0;
+            if (saveVersion < 6) Repairs.GiveStarterSupplies(supplies);
             if (saveVersion < 4) // eski sürümde takipçiler paylaşınca hemen eklenirdi
                 foreach (var p in posts) p.revealed = p.seen = true;
             if (bankDebt < 0) bankDebt = 0;

@@ -104,6 +104,69 @@ namespace SaatOyunu.Core
                 "Kapak açacağı, ince tornavidalar, cımbız, yedek parça: bozuk saatleri tamir edersin.", 9_000, 350),
         };
 
+        // ------------------------------------------------------------------
+        //  Atölye malzemesi: bakımı kendin yaparken (mini oyun) stoktan bir adet harcanır.
+        //  Toptancıdan toplu alınır; ustaya vermekten ucuzdur. Saatin sınıfına göre kalitesi değişir.
+        // ------------------------------------------------------------------
+
+        /// <summary>Malzeme kalitesi sayısı (saat sınıfı başına bir kalite: Markasız..Lüks).</summary>
+        public const int SupplyGrades = 5;
+        public const int SupplyKinds = 4;
+        public const int SupplySlots = SupplyGrades * SupplyKinds;
+
+        /// <summary>Malzeme ustanın aldığının bu oranına gelir (toptan alış).</summary>
+        public const double SupplyDiscount = 0.6;
+
+        private static readonly string[] GradeNames = { "Basit", "Standart", "Kaliteli", "Premium", "Lüks" };
+        private static readonly long[] GradeRefPrice = { 400, 2_700, 10_000, 60_000, 1_500_000 };
+
+        public static string SupplyGradeName(int grade) => GradeNames[Math.Max(0, Math.Min(SupplyGrades - 1, grade))];
+
+        public static string SupplyName(WatchDefect defect)
+        {
+            switch (defect)
+            {
+                case WatchDefect.Kirli: return "Temizlik Solüsyonu";
+                case WatchDefect.Cizik: return "Polisaj Pastası";
+                case WatchDefect.KayisEski: return "Yedek Kayış";
+                case WatchDefect.Bozuk: return "Yedek Parça Kiti";
+                default: return "Malzeme";
+            }
+        }
+
+        public static string SupplyIcon(WatchDefect defect) => Get(defect)?.Icon ?? "wrench";
+
+        /// <summary>Saat için gereken malzeme kalitesi (sınıfına göre).</summary>
+        public static int SupplyGrade(WatchModel model) => model == null ? 0 : Math.Max(0, Math.Min(SupplyGrades - 1, (int)model.Tier));
+
+        public static int KindIndex(WatchDefect defect)
+        {
+            for (int i = 0; i < All.Count; i++)
+                if (All[i].Defect == defect) return i;
+            return -1;
+        }
+
+        public static int SupplySlot(WatchDefect defect, int grade) => KindIndex(defect) * SupplyGrades + grade;
+
+        /// <summary>Bir adet malzemenin toptancı fiyatı.</summary>
+        public static long SupplyPrice(WatchDefect defect, int grade)
+        {
+            var def = Get(defect);
+            if (def == null) return 0;
+            grade = Math.Max(0, Math.Min(SupplyGrades - 1, grade));
+            return Math.Max(5, Money.RoundNice(Math.Max(def.MinCost, GradeRefPrice[grade] * def.CostRate) * SupplyDiscount));
+        }
+
+        /// <summary>Toptancı paketleri: bir seferde kaç adet alınır.</summary>
+        public static readonly int[] PackSizes = { 1, 5 };
+
+        /// <summary>Yeni oyunda atölyede hazır malzeme: biraz temizlik solüsyonu.</summary>
+        public static void GiveStarterSupplies(int[] supplies)
+        {
+            supplies[SupplySlot(WatchDefect.Kirli, 0)] += 3;
+            supplies[SupplySlot(WatchDefect.Kirli, 1)] += 2;
+        }
+
         /// <summary>Bu bakımı açan alet (temizlikte null: alet gerekmez).</summary>
         public static ToolDef ToolFor(WatchDefect defect)
         {

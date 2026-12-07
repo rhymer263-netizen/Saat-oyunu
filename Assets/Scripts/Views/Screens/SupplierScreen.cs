@@ -8,9 +8,14 @@ namespace SaatOyunu.Views
     {
         private static readonly Color Velvet = Theme.Hex(0x3A1424);
 
+        /// <summary>Atölye sekmesi açık mı (malzeme ve aletler)? Bakım penceresinden gelince açılır.</summary>
+        public static bool ShowWorkshop;
+
         public SupplierScreen(GameUI ui) : base(ui)
         {
         }
+
+        public override string StateKey => base.StateKey + (ShowWorkshop ? "|atolye" : "|saat");
 
         protected override string VenueId => "toptanci";
         protected override string Title => "Toptancı";
@@ -21,6 +26,8 @@ namespace SaatOyunu.Views
         protected override string Greeting()
         {
             var g = Game;
+            if (ShowWorkshop)
+                return "Kendi bakımını kendin yapana malzeme toptan! Ustaya verdiğin paranın yarısına gelir.";
             bool any = false;
             foreach (var o in g.State.supplierOffers)
                 if (!o.sold && o.Model != null) any = true;
@@ -30,6 +37,112 @@ namespace SaatOyunu.Views
         }
 
         protected override void BuildList(RectTransform list)
+        {
+            var tabs = UIKit.MakeRow(list, 16f, true);
+            var watches = UIKit.MakeButton(tabs, "SAATLER", ShowWorkshop ? ButtonStyle.Dark : ButtonStyle.Gold,
+                () => SetTab(false), "watch", 88f, 30);
+            UIKit.EqualWidth(watches);
+            var shop = UIKit.MakeButton(tabs, "ATÖLYE MALZEMESİ", ShowWorkshop ? ButtonStyle.Gold : ButtonStyle.Dark,
+                () => SetTab(true), "wrench", 88f, 30);
+            UIKit.EqualWidth(shop);
+
+            if (ShowWorkshop) BuildWorkshop(list);
+            else BuildWatches(list);
+        }
+
+        private void SetTab(bool workshop)
+        {
+            if (ShowWorkshop == workshop) return;
+            ShowWorkshop = workshop;
+            Ui.RefreshNow();
+        }
+
+        // ------------------------------------------------------------------
+        //  Atölye: aletler ve bakım malzemesi
+        // ------------------------------------------------------------------
+
+        private void BuildWorkshop(RectTransform list)
+        {
+            var g = Game;
+            var tiles = UIKit.MakeRow(list, 14f, true);
+            UIKit.MakeTile(tiles, "coin", null, Money.Format(g.State.money), "kasan", 112f, 38,
+                g.State.money < 0 ? Theme.NegativeText : Theme.Text);
+            int total = 0;
+            foreach (int c in g.State.supplies) total += c;
+            UIKit.MakeTile(tiles, "wrench", Theme.TextSoft, total.ToString(), "malzeme stokta", 112f, 38, Theme.Text);
+
+            UIKit.MakeWarning(list, "Bakımı KENDİN YAP'arken saatin sınıfına uygun bir malzeme harcanır " +
+                                    "(markasız saate basit, lükse lüks malzeme). Ustaya verince malzeme gerekmez ama pahalıdır.",
+                Theme.TextSoft, "info");
+
+            Section(list, "Aletler");
+            foreach (var tool in Repairs.Tools) ToolCard(list, tool);
+
+            Section(list, "Bakım malzemesi");
+            foreach (var r in Repairs.All) SupplyCard(list, r);
+        }
+
+        private void ToolCard(RectTransform list, ToolDef tool)
+        {
+            var g = Game;
+            bool owned = g.HasTool(tool.Id);
+            bool prestige = g.State.reputation >= tool.MinReputation;
+            var card = UIKit.MakeCard(list, null, 24, 10);
+            var row = UIKit.MakeRow(card, 18f);
+            UIKit.MakeIcon(row, prestige || owned ? tool.Icon : "lock", 64f, owned ? Theme.Positive : prestige ? Theme.GoldLight : Theme.NegativeText);
+            var col = UIKit.MakeColumn(row, 2f, 1f);
+            UIKit.MakeBold(col, tool.Name, 34, Theme.Text);
+            var d = UIKit.MakeLabel(col, owned ? "Atölyende. " + Repairs.Get(tool.Defect).Name + " yapabilirsin."
+                : prestige ? tool.Description
+                : "Prestij yetmiyor: itibarın en az " + tool.MinReputation + " olmalı (şu an " + g.State.reputation + ").",
+                24, prestige || owned ? Theme.TextMuted : Theme.NegativeText);
+            d.horizontalOverflow = HorizontalWrapMode.Wrap;
+            if (owned) return;
+            var buy = UIKit.MakeButton(card, "ALETİ AL  ·  " + Money.Format(tool.Cost), ButtonStyle.Gold,
+                Act(() => g.BuyTool(tool.Id)), "coin", 88f, 32);
+            UIKit.SetInteractable(buy, g.CanBuyTool(tool.Id).Ok);
+        }
+
+        private void SupplyCard(RectTransform list, RepairDef r)
+        {
+            var g = Game;
+            var defect = r.Defect;
+            var card = UIKit.MakeCard(list, null, 24, 10);
+            var head = UIKit.MakeRow(card, 16f);
+            UIKit.MakeIcon(head, r.Icon, 56f, Theme.GoldLight);
+            var col = UIKit.MakeColumn(head, 0f, 1f);
+            UIKit.MakeBold(col, Repairs.SupplyName(defect), 34, Theme.Text);
+            var tool = Repairs.ToolFor(defect);
+            bool usable = g.CanDoRepair(defect);
+            UIKit.MakeLabel(col, usable ? r.Name + " için, her bakımda 1 adet." : "Kullanmak için " + tool.Name + " gerekir.",
+                24, usable ? Theme.TextMuted : Theme.Warning);
+
+            for (int grade = 0; grade < Repairs.SupplyGrades; grade++)
+            {
+                int gr = grade;
+                long price = Repairs.SupplyPrice(defect, grade);
+                int stock = g.SupplyCount(defect, grade);
+                var row = UIKit.MakeRow(card, 12f, true);
+                var info = UIKit.MakeColumn(row, 0f, 1f);
+                UIKit.MakeBold(info, Repairs.SupplyGradeName(grade) + "  ·  stok " + stock, 28,
+                    stock > 0 ? Theme.Text : Theme.TextMuted);
+                UIKit.MakeLabel(info, Catalog.TierName((WatchTier)grade) + " saatler  ·  " + Money.Format(price) + " / adet", 22, Theme.TextMuted);
+                foreach (int pack in Repairs.PackSizes)
+                {
+                    int n = pack;
+                    var b = UIKit.MakeButton(row, "+" + n, ButtonStyle.Gold, Act(() => g.BuySupply(defect, gr, n)), null, 72f, 28,
+                        Money.Format(price * n));
+                    UIKit.SetLayout(b.gameObject, minWidth: 200f, preferredWidth: 200f);
+                    UIKit.SetInteractable(b, g.CanBuySupply(defect, gr, n).Ok);
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------
+        //  Saatler
+        // ------------------------------------------------------------------
+
+        private void BuildWatches(RectTransform list)
         {
             var g = Game;
             var tiles = UIKit.MakeRow(list, 14f, true);

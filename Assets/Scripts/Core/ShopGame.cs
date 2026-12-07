@@ -69,7 +69,9 @@ namespace SaatOyunu.Core
                 money = StartingMoney,
                 reputation = 0,
                 phase = (int)DayPhase.Morning,
+                supplies = new int[Repairs.SupplySlots],
             };
+            Repairs.GiveStarterSupplies(state.supplies);
             state.shops.Add(new ShopState { districtId = Districts.StartId, openedDay = 1 });
 
             var game = new ShopGame(state);

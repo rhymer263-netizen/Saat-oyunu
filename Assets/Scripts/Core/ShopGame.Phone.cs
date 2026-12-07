@@ -100,8 +100,47 @@ namespace SaatOyunu.Core
             return sum;
         }
 
-        /// <summary>Bakıma başlanabilir mi? (Mini oyunu açmadan önce sorulur: para, mesai, müşteri.)</summary>
-        public ActionResult CanRepair(int watchId, WatchDefect defect)
+        // ---------------------------------------------------------------------
+        //  Atölye malzemesi (toptancıdan)
+        // ---------------------------------------------------------------------
+
+        public int SupplyCount(WatchDefect defect, int grade)
+        {
+            int slot = Repairs.SupplySlot(defect, grade);
+            return slot < 0 || slot >= State.supplies.Length ? 0 : State.supplies[slot];
+        }
+
+        /// <summary>Bu saatin bu bakımı için stokta kaç malzeme var (saatin sınıfına uygun kalitede).</summary>
+        public int SuppliesFor(WatchItem watch, WatchDefect defect) => SupplyCount(defect, Repairs.SupplyGrade(watch.Model));
+
+        public ActionResult CanBuySupply(WatchDefect defect, int grade, int count)
+        {
+            if (Repairs.KindIndex(defect) < 0 || grade < 0 || grade >= Repairs.SupplyGrades || count <= 0)
+                return ActionResult.Fail("Böyle bir malzeme yok.");
+            long cost = Repairs.SupplyPrice(defect, grade) * count;
+            if (State.money < cost) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(cost) + ").");
+            return ActionResult.Success();
+        }
+
+        /// <summary>Toptancıdan malzeme al (parası günün bakım giderine yazılır).</summary>
+        public ActionResult BuySupply(WatchDefect defect, int grade, int count)
+        {
+            var check = CanBuySupply(defect, grade, count);
+            if (!check.Ok) return check;
+            long cost = Repairs.SupplyPrice(defect, grade) * count;
+            State.money -= cost;
+            State.today.repairs += cost;
+            State.supplies[Repairs.SupplySlot(defect, grade)] += count;
+            NotifyChanged();
+            return ActionResult.Success(count + " adet " + Repairs.SupplyGradeName(grade).ToLowerInvariant() + " " +
+                                        Repairs.SupplyName(defect).ToLowerInvariant() + " atölyene geldi.");
+        }
+
+        /// <summary>
+        /// Bakıma başlanabilir mi? selfMade: kendin yapacaksın (mini oyun): malzeme gerekir. Değilse ustaya
+        /// verilir: para gerekir.
+        /// </summary>
+        public ActionResult CanRepair(int watchId, WatchDefect defect, bool selfMade = false)
         {
             var hours = CheckBusinessHours();
             if (!hours.Ok) return hours;
@@ -112,23 +151,38 @@ namespace SaatOyunu.Core
             if (!CanDoRepair(defect))
                 return ActionResult.Fail(def.Name + " için atölyende " + Repairs.ToolFor(defect).Name + " olmalı.");
             if (IsInNegotiation(watch)) return ActionResult.Fail("Müşteri şu an bu saate bakıyor.");
+            if (selfMade)
+            {
+                if (SuppliesFor(watch, defect) <= 0)
+                    return ActionResult.Fail("Atölyede " + Repairs.SupplyGradeName(Repairs.SupplyGrade(watch.Model)).ToLowerInvariant() +
+                                             " " + Repairs.SupplyName(defect).ToLowerInvariant() + " kalmadı. Toptancıdan al.");
+                return ActionResult.Success();
+            }
             long cost = Repairs.Cost(def, watch.Model);
             if (State.money < cost) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(cost) + ").");
             return ActionResult.Success();
         }
 
         /// <summary>
-        /// Saatin bir kusurunu gider (ör. temizlik). score: mini oyun puanı (0-1); Repairs.MasterScore ise ustaya
-        /// verilmiştir (bonussuz). İyi iş değere ustalık bonusu ekler; bozuk saatte kötü iş tamiri tutturamaz.
+        /// Saatin bir kusurunu gider (ör. temizlik). score: mini oyun puanı (0-1): kendin yaptın, stoktan bir
+        /// malzeme harcanır. Repairs.MasterScore ise ustaya verilmiştir: parası ödenir (bonussuz). İyi iş değere
+        /// ustalık bonusu ekler; bozuk saatte kötü iş tamiri tutturamaz (malzeme yine gider).
         /// </summary>
         public ActionResult Repair(int watchId, WatchDefect defect, double score = Repairs.MasterScore)
         {
-            var check = CanRepair(watchId, defect);
+            bool selfMade = score >= 0;
+            var check = CanRepair(watchId, defect, selfMade);
             if (!check.Ok) return check;
             var watch = FindWatch(watchId);
             var def = Repairs.Get(defect);
             var grade = Repairs.Grade(defect, score);
             string message = score < 0 ? def.Name + " bitti!" : Repairs.GradeName(grade) + "!";
+            if (selfMade)
+            {
+                int g = Repairs.SupplyGrade(watch.Model);
+                State.supplies[Repairs.SupplySlot(defect, g)]--;
+                return DoRepair(watch, (int)defect, 0, message, grade, Repairs.SupplyPrice(defect, g));
+            }
             return DoRepair(watch, (int)defect, Repairs.Cost(def, watch.Model), message, grade);
         }
 
@@ -144,7 +198,7 @@ namespace SaatOyunu.Core
             return DoRepair(watch, mask, RepairableCost(watch), message, RepairGrade.Ok);
         }
 
-        private ActionResult DoRepair(WatchItem watch, int mask, long cost, string message, RepairGrade grade)
+        private ActionResult DoRepair(WatchItem watch, int mask, long cost, string message, RepairGrade grade, long supplyCost = 0)
         {
             var hours = CheckBusinessHours();
             if (!hours.Ok) return hours;
@@ -154,11 +208,14 @@ namespace SaatOyunu.Core
             long before = watch.MarketValue;
             State.money -= cost;
             State.today.repairs += cost;
-            watch.purchasePrice += cost; // bakım masrafı saatin maliyetine eklenir (kâr doğru hesaplansın)
+            // bakım masrafı (ya da harcanan malzemenin değeri) saatin maliyetine eklenir (kâr doğru hesaplansın)
+            watch.purchasePrice += cost + supplyCost;
             if (grade == RepairGrade.Failed)
             {
                 NotifyChanged();
-                return ActionResult.Fail("Tamir tutmadı, saat hâlâ çalışmıyor. Parça parası gitti, bir daha dene.");
+                return ActionResult.Fail(supplyCost > 0
+                    ? "Tamir tutmadı, saat hâlâ çalışmıyor. Parça kiti boşa gitti, bir daha dene."
+                    : "Tamir tutmadı, saat hâlâ çalışmıyor. Parça parası gitti, bir daha dene.");
             }
 
             watch.defects &= ~mask;

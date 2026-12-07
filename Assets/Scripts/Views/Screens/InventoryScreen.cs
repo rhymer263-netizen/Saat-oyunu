@@ -383,11 +383,20 @@ namespace SaatOyunu.Views
                     continue;
                 }
 
+                int stock = g.SuppliesFor(watch, defect);
+                int grade = Repairs.SupplyGrade(watch.Model);
                 var buttons = UIKit.MakeRow(card, 16f, true);
-                var self = UIKit.MakeButton(buttons, "KENDİN YAP", ButtonStyle.Gold, () => StartMinigame(modal, watchId, defect),
-                    "hammer", 80f, 28, "iyi iş = değer bonusu");
+                var self = stock > 0
+                    ? UIKit.MakeButton(buttons, "KENDİN YAP", ButtonStyle.Gold, () => StartMinigame(modal, watchId, defect),
+                        "hammer", 80f, 28, "malzeme: " + stock + " adet")
+                    : UIKit.MakeButton(buttons, "MALZEME YOK", ButtonStyle.Dark, () =>
+                        {
+                            modal.Close();
+                            SupplierScreen.ShowWorkshop = true;
+                            Ui.GoTo(GameUI.Place.Supplier);
+                        }, "truck", 80f, 28,
+                        Repairs.SupplyGradeName(grade).ToLowerInvariant() + " · toptancıya git");
                 UIKit.EqualWidth(self);
-                UIKit.SetInteractable(self, afford);
                 var master = UIKit.MakeButton(buttons, "USTAYA VER", ButtonStyle.Dark, () => DoRepair(modal, watchId,
                     () => g.Repair(watchId, defect)), "wrench", 80f, 28, "anında, bonussuz");
                 UIKit.EqualWidth(master);
@@ -447,7 +456,7 @@ namespace SaatOyunu.Views
         private void StartMinigame(Modal modal, int watchId, WatchDefect defect)
         {
             var g = Game;
-            var check = g.CanRepair(watchId, defect);
+            var check = g.CanRepair(watchId, defect, true);
             if (!check.Ok)
             {
                 Ui.Report(check);
