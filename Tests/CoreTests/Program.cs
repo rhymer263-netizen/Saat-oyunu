@@ -691,7 +691,29 @@ namespace SaatOyunu.Tests
             var g3 = ShopGame.NewGame(6);
             g3.DebugAddMoney(-g3.State.money);
             g3.State.inventory[0].defects = (int)WatchDefect.Bozuk;
-            Check(!g3.RepairAll(g3.State.inventory[0].id).Ok, "Parasız bakım olmaz");
+            Check(!g3.CanRepair(g3.State.inventory[0].id, WatchDefect.Bozuk).Ok, "Parasız mini oyun açılmaz");
+
+            // Mini oyun puanları: kusursuz iş değere bonus ekler, kötü tamir tutmaz.
+            Check(Repairs.Grade(WatchDefect.Kirli, Repairs.MasterScore) == RepairGrade.Ok, "Usta bonussuz");
+            Check(Repairs.Grade(WatchDefect.Kirli, 0.1) == RepairGrade.Ok, "Kötü temizlik yine de biter");
+            Check(Repairs.Grade(WatchDefect.Bozuk, 0.1) == RepairGrade.Failed, "Kötü tamir tutmaz");
+            Check(Repairs.Grade(WatchDefect.Cizik, 0.95) == RepairGrade.Perfect, "Kusursuz iş");
+            var g4 = ShopGame.NewGame(8);
+            g4.DebugAddMoney(50_000);
+            var m = g4.State.inventory[0];
+            m.defects = (int)(WatchDefect.Kirli | WatchDefect.Bozuk);
+            long clean = Catalog.MarketValue(m.Model, m.Condition);
+            long cash = g4.State.money, tamir = ShopGame.RepairCost(m, WatchDefect.Bozuk);
+            Check(!g4.Repair(m.id, WatchDefect.Bozuk, 0.2).Ok, "Başarısız tamir hata döner");
+            Check(m.IsBroken && g4.State.money == cash - tamir && g4.State.today.repairs == tamir, "Başarısız tamirde para gider");
+            Check(g4.Repair(m.id, WatchDefect.Bozuk, 0.95).Ok && !m.IsBroken && m.craft == 4, "Kusursuz tamir +%4");
+            Check(g4.Repair(m.id, WatchDefect.Kirli, 0.8).Ok && m.craft == 6, "Temiz iş +%2");
+            Check(m.MarketValue == Repairs.WithCraft(clean, 6) && m.MarketValue > clean, "Ustalık değere yansır");
+            m.defects = (int)(WatchDefect.Cizik | WatchDefect.KayisEski);
+            g4.Repair(m.id, WatchDefect.Cizik, 1.0);
+            g4.Repair(m.id, WatchDefect.KayisEski, 1.0);
+            Check(m.craft == Repairs.MaxCraft, "Ustalık bonusu sınırlı");
+            Check(Reload(g4).State.inventory[0].craft == Repairs.MaxCraft, "Ustalık kayıtta kalır");
         }
 
         private static void TestSocial()

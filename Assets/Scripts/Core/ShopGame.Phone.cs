@@ -43,26 +43,46 @@ namespace SaatOyunu.Core
             return sum;
         }
 
-        /// <summary>Saatin bir kusurunu gider (ör. temizlik). Değeri artar, etiketi de oranla yükselir.</summary>
-        public ActionResult Repair(int watchId, WatchDefect defect)
+        /// <summary>Bakıma başlanabilir mi? (Mini oyunu açmadan önce sorulur: para, mesai, müşteri.)</summary>
+        public ActionResult CanRepair(int watchId, WatchDefect defect)
         {
+            var hours = CheckBusinessHours();
+            if (!hours.Ok) return hours;
             var watch = FindWatch(watchId);
             if (watch == null) return ActionResult.Fail("Saat bulunamadı.");
             var def = Repairs.Get(defect);
             if (def == null || !watch.HasDefect(defect)) return ActionResult.Fail("Bu saatin öyle bir derdi yok.");
-            return DoRepair(watch, (int)defect, Repairs.Cost(def, watch.Model), def.Name + " bitti!");
+            if (IsInNegotiation(watch)) return ActionResult.Fail("Müşteri şu an bu saate bakıyor.");
+            long cost = Repairs.Cost(def, watch.Model);
+            if (State.money < cost) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(cost) + ").");
+            return ActionResult.Success();
         }
 
-        /// <summary>Saatin bütün kusurlarını bir seferde gider.</summary>
+        /// <summary>
+        /// Saatin bir kusurunu gider (ör. temizlik). score: mini oyun puanı (0-1); Repairs.MasterScore ise ustaya
+        /// verilmiştir (bonussuz). İyi iş değere ustalık bonusu ekler; bozuk saatte kötü iş tamiri tutturamaz.
+        /// </summary>
+        public ActionResult Repair(int watchId, WatchDefect defect, double score = Repairs.MasterScore)
+        {
+            var check = CanRepair(watchId, defect);
+            if (!check.Ok) return check;
+            var watch = FindWatch(watchId);
+            var def = Repairs.Get(defect);
+            var grade = Repairs.Grade(defect, score);
+            string message = score < 0 ? def.Name + " bitti!" : Repairs.GradeName(grade) + "!";
+            return DoRepair(watch, (int)defect, Repairs.Cost(def, watch.Model), message, grade);
+        }
+
+        /// <summary>Saatin bütün kusurlarını ustaya verip bir seferde gider (bonussuz).</summary>
         public ActionResult RepairAll(int watchId)
         {
             var watch = FindWatch(watchId);
             if (watch == null) return ActionResult.Fail("Saat bulunamadı.");
             if (watch.defects == 0) return ActionResult.Fail("Saat zaten tertemiz.");
-            return DoRepair(watch, watch.defects, RepairAllCost(watch), "Bakım bitti, saat ilk günkü gibi!");
+            return DoRepair(watch, watch.defects, RepairAllCost(watch), "Bakım bitti, saat ilk günkü gibi!", RepairGrade.Ok);
         }
 
-        private ActionResult DoRepair(WatchItem watch, int mask, long cost, string message)
+        private ActionResult DoRepair(WatchItem watch, int mask, long cost, string message, RepairGrade grade)
         {
             var hours = CheckBusinessHours();
             if (!hours.Ok) return hours;
@@ -72,13 +92,23 @@ namespace SaatOyunu.Core
             long before = watch.MarketValue;
             State.money -= cost;
             State.today.repairs += cost;
-            watch.defects &= ~mask;
             watch.purchasePrice += cost; // bakım masrafı saatin maliyetine eklenir (kâr doğru hesaplansın)
+            if (grade == RepairGrade.Failed)
+            {
+                NotifyChanged();
+                return ActionResult.Fail("Tamir tutmadı, saat hâlâ çalışmıyor. Parça parası gitti, bir daha dene.");
+            }
+
+            watch.defects &= ~mask;
+            int bonus = Repairs.CraftBonus(grade);
+            int craftBefore = watch.craft;
+            watch.craft = Math.Min(Repairs.MaxCraft, watch.craft + bonus);
             long after = watch.MarketValue;
             if (before > 0 && after != before)
                 watch.listPrice = Math.Max(PriceStep(watch), Money.RoundNice(watch.listPrice * (double)after / before));
 
             NotifyChanged();
+            if (watch.craft > craftBefore) message += " Ustalık bonusu +%" + (watch.craft - craftBefore) + ".";
             return ActionResult.Success(message + " Değeri " + Money.Format(before) + " → " + Money.Format(after));
         }
 

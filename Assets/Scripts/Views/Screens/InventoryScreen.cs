@@ -352,25 +352,32 @@ namespace SaatOyunu.Views
             {
                 if (!watch.HasDefect(r.Defect)) continue;
                 var defect = r.Defect;
-                var card = UIKit.MakeCard(modal.Body, Theme.Shade, 20, 6);
+                long cost = ShopGame.RepairCost(watch, defect);
+                bool afford = g.State.money >= cost;
+                var card = UIKit.MakeCard(modal.Body, Theme.Shade, 20, 10);
                 var row = UIKit.MakeRow(card, 16f);
                 UIKit.MakeIcon(row, r.Icon, 54f, Theme.GoldLight);
                 var c = UIKit.MakeColumn(row, 0f);
-                UIKit.MakeBold(c, r.Name + "  ·  " + r.DefectName, 30, Theme.Text);
+                UIKit.MakeBold(c, r.Name + "  ·  " + r.DefectName + "  ·  " + Money.Format(cost), 30, Theme.Text);
                 var d = UIKit.MakeLabel(c, r.Description, 22, Theme.TextMuted);
                 d.horizontalOverflow = HorizontalWrapMode.Wrap;
-                long cost = ShopGame.RepairCost(watch, defect);
-                var b = UIKit.MakeButton(row, Money.Format(cost), ButtonStyle.Gold, () => DoRepair(modal, watchId,
-                    () => g.Repair(watchId, defect)), null, 80f, 30);
-                UIKit.SetLayout(b.gameObject, minWidth: 210f, preferredWidth: 210f, minHeight: 80f, preferredHeight: 80f);
-                UIKit.SetInteractable(b, g.State.money >= cost);
+
+                var buttons = UIKit.MakeRow(card, 16f, true);
+                var self = UIKit.MakeButton(buttons, "KENDİN YAP", ButtonStyle.Gold, () => StartMinigame(modal, watchId, defect),
+                    "hammer", 80f, 28, "iyi iş = değer bonusu");
+                UIKit.EqualWidth(self);
+                UIKit.SetInteractable(self, afford);
+                var master = UIKit.MakeButton(buttons, "USTAYA VER", ButtonStyle.Dark, () => DoRepair(modal, watchId,
+                    () => g.Repair(watchId, defect)), "wrench", 80f, 28, "anında, bonussuz");
+                UIKit.EqualWidth(master);
+                UIKit.SetInteractable(master, afford);
             }
 
             if (Repairs.Names(watch.defects).Contains(","))
             {
                 long all = ShopGame.RepairAllCost(watch);
-                var b = UIKit.MakeButton(modal.Body, "HEPSİNİ YAP  ·  " + Money.Format(all), ButtonStyle.Green,
-                    () => DoRepair(modal, watchId, () => g.RepairAll(watchId)), "sparkle", 104f, 34);
+                var b = UIKit.MakeButton(modal.Body, "HEPSİNİ USTAYA VER  ·  " + Money.Format(all), ButtonStyle.Green,
+                    () => DoRepair(modal, watchId, () => g.RepairAll(watchId)), "sparkle", 96f, 32);
                 UIKit.SetInteractable(b, g.State.money >= all);
             }
             UIKit.MakeButton(modal.Body, "Kapat", ButtonStyle.Dark, modal.Close, "x", 96f, 34);
@@ -383,6 +390,25 @@ namespace SaatOyunu.Views
             Ui.Report(result);
             var watch = Game.FindWatch(watchId);
             if (result.Ok && watch != null && watch.defects != 0) OpenRepairs(watchId);
+        }
+
+        /// <summary>Bakımı kendin yap: mini oyun açılır, puanına göre saat değer kazanır (bozukta kötü iş tamiri tutturmaz).</summary>
+        private void StartMinigame(Modal modal, int watchId, WatchDefect defect)
+        {
+            var g = Game;
+            var check = g.CanRepair(watchId, defect);
+            if (!check.Ok)
+            {
+                Ui.Report(check);
+                return;
+            }
+            modal.Close();
+            var watch = g.FindWatch(watchId);
+            RepairMinigame.Open(Ui.OverlayLayer, watch, defect, score => g.Repair(watchId, defect, score), () =>
+            {
+                var w = Game.FindWatch(watchId);
+                if (w != null && w.defects != 0) OpenRepairs(watchId);
+            });
         }
 
         private static void ProfitBox(RectTransform sheet, long profit)

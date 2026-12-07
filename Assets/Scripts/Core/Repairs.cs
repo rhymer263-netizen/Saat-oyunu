@@ -14,6 +14,15 @@ namespace SaatOyunu.Core
         Bozuk = 8,      // çalışmıyor (makine arızası)
     }
 
+    /// <summary>Bakım mini oyununun sonucu.</summary>
+    public enum RepairGrade
+    {
+        Failed = 0,  // tamir tutmadı (yalnızca bozuk saatte): para gitti, saat hâlâ bozuk
+        Ok = 1,      // iş bitti, bonus yok (ustaya verince de böyle)
+        Good = 2,    // temiz iş: değer +%2
+        Perfect = 3, // kusursuz iş: değer +%4
+    }
+
     /// <summary>Bir kusuru gideren bakım işlemi.</summary>
     public sealed class RepairDef
     {
@@ -63,6 +72,43 @@ namespace SaatOyunu.Core
             foreach (var r in All)
                 if (r.Defect == defect) return r;
             return null;
+        }
+
+        /// <summary>Ustalık bonusunun üst sınırı (yüzde).</summary>
+        public const int MaxCraft = 10;
+
+        /// <summary>Usta: mini oyun oynanmadan, bonussuz bakım.</summary>
+        public const double MasterScore = -1;
+
+        /// <summary>Mini oyun puanından (0-1) sonuç. Puan yoksa (ustaya verildi) sonuç her zaman "Ok".</summary>
+        public static RepairGrade Grade(WatchDefect defect, double score)
+        {
+            if (score < 0) return RepairGrade.Ok;
+            if (defect == WatchDefect.Bozuk && score < 0.4) return RepairGrade.Failed;
+            if (score >= 0.9) return RepairGrade.Perfect;
+            if (score >= 0.7) return RepairGrade.Good;
+            return RepairGrade.Ok;
+        }
+
+        public static int CraftBonus(RepairGrade grade) =>
+            grade == RepairGrade.Perfect ? 4 : grade == RepairGrade.Good ? 2 : 0;
+
+        public static string GradeName(RepairGrade grade)
+        {
+            switch (grade)
+            {
+                case RepairGrade.Failed: return "Tamir tutmadı";
+                case RepairGrade.Good: return "Temiz iş";
+                case RepairGrade.Perfect: return "Kusursuz iş";
+                default: return "İş bitti";
+            }
+        }
+
+        /// <summary>Ustalık bonusunu değere uygular.</summary>
+        public static long WithCraft(long value, int craft)
+        {
+            if (craft <= 0) return value;
+            return Money.RoundNice(value * (1 + Math.Min(craft, MaxCraft) / 100.0));
         }
 
         /// <summary>Bütün kusur bayrakları.</summary>

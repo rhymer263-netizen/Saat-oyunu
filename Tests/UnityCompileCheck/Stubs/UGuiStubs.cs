@@ -23,6 +23,20 @@ namespace UnityEngine.EventSystems
     public abstract class PointerInputModule : BaseInputModule { }
     public class StandaloneInputModule : PointerInputModule { }
     public abstract class BaseRaycaster : UIBehaviour { }
+
+    public abstract class AbstractEventData { }
+    public class BaseEventData : AbstractEventData { }
+    public class PointerEventData : BaseEventData
+    {
+        public Vector2 position { get; set; }
+        public Vector2 delta { get; set; }
+        public Camera pressEventCamera { get { return null; } }
+    }
+
+    public interface IEventSystemHandler { }
+    public interface IPointerDownHandler : IEventSystemHandler { void OnPointerDown(PointerEventData eventData); }
+    public interface IPointerUpHandler : IEventSystemHandler { void OnPointerUp(PointerEventData eventData); }
+    public interface IDragHandler : IEventSystemHandler { void OnDrag(PointerEventData eventData); }
 }
 
 namespace UnityEngine.UI

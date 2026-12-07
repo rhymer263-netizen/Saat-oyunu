@@ -25,10 +25,11 @@ namespace SaatOyunu.Core
         public long listPrice;      // etiket fiyatı
         public int acquiredDay;
         public int defects;         // WatchDefect bayrakları (kirli, çizik, eski kayış, bozuk)
+        public int craft;           // bakımda gösterilen ustalık: değere yüzde bonus (en fazla Repairs.MaxCraft)
 
         public WatchModel Model => Catalog.Get(modelId);
         public WatchCondition Condition => (WatchCondition)condition;
-        public long MarketValue => Catalog.MarketValue(Model, Condition, defects);
+        public long MarketValue => Repairs.WithCraft(Catalog.MarketValue(Model, Condition, defects), craft);
         public bool HasDefect(WatchDefect d) => Repairs.Has(defects, d);
         public bool IsBroken => HasDefect(WatchDefect.Bozuk);
     }

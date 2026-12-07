@@ -180,6 +180,21 @@ Vitrin dolabında kusurlu saatin rafında anahtar rozeti olur. Saate dokun, **BA
 Bakımdan sonra saatin değeri ve etiketi yükselir; bakım bedeli saatin maliyetine eklenir (kâr doğru hesaplanır).
 Ucuz bir saati tamir etmek her zaman kârlı değildir: hesabını yap, gerekirse mezatta sat.
 
+Her bakımı iki şekilde yaptırabilirsin:
+
+- **USTAYA VER**: anında biter, bonus yok.
+- **KENDİN YAP**: mini oyun açılır (bedel aynı, iş bitince ödenir; vazgeçersen para gitmez).
+  - *Temizlik*: saatin üstündeki lekeleri parmağınla ovarak sil.
+  - *Pasta-Polisaj*: çiziklerin üstünde ovala; sağdaki ısı göstergesi yeşilde kalsın. Fazla hızlı ovalarsan kasa ısınır, puan düşer.
+  - *Kayış Değişimi*: eski kayışları sürükleyip at, yenilerini tak: tokalı parça üste, delikli parça alta.
+  - *Tamir*: makine açılır; büyük çark, küçük çark, balans ve vidayı gölgelerine bakarak yuvalarına yerleştir.
+    Yanlış yuvaya koymak hata sayılır.
+
+Hızlı ve hatasız iş yıldız getirir: **3 yıldız (kusursuz iş) değer +%4**, **2 yıldız (temiz iş) +%2**, 1 yıldız bonussuz.
+Ustalık bonusu bir saatte en fazla **+%10** olur ve kayıtta kalır. Tamirde süre biterse ya da 4 hata yaparsan
+**tamir tutmaz**: parça parası gider, saat bozuk kalır; tekrar deneyebilirsin. (Ayarlar: `Repairs.Grade`,
+`Repairs.CraftBonus`, `Repairs.MaxCraft`; oyunlar: `Views/RepairMinigame.cs`.)
+
 ### Telefon
 
 Üçüncü sekme **Telefon**. Ana ekranda saat, günün bildirimleri ve üç uygulama var:
