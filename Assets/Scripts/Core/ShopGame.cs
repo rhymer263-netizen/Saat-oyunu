@@ -28,7 +28,7 @@ namespace SaatOyunu.Core
     ///   Son müşteriden sonra NextCustomer() -> CloseDay() -> Akşam (Evening, gün sonu raporu)
     ///   Akşam -> AdvanceToNextDay() -> ertesi günün sabahı
     /// </summary>
-    public sealed class ShopGame
+    public sealed partial class ShopGame
     {
         public const long StartingMoney = 3_000;
         public const double DefaultMarkup = 1.3;     // yeni alınan saatin etiket fiyatı = piyasa x 1.3
@@ -57,6 +57,7 @@ namespace SaatOyunu.Core
             State = state ?? throw new ArgumentNullException(nameof(state));
             State.Normalize();
             if (Phase == DayPhase.Open) BeginCurrentCustomer();
+            EnsureAuctionLots();
         }
 
         public static ShopGame NewGame(int seed)
@@ -105,7 +106,11 @@ namespace SaatOyunu.Core
             + Upgrades.ExtraCustomers(ActiveShop.Level(UpgradeType.Reklam))
             + FurnitureCustomers
             + ReputationCustomerBonus
-            + CampaignCustomers;
+            + CampaignCustomers
+            + SocialCustomers;
+
+        /// <summary>Sosyal medyadaki takipçilerin getirdiği müşteri.</summary>
+        public int SocialCustomers => SocialMedia.CustomersFrom(State.followers);
 
         /// <summary>Bugün bu dükkân için alınmış kampanya (yoksa null).</summary>
         public CampaignDef TodayCampaign =>
@@ -254,6 +259,12 @@ namespace SaatOyunu.Core
             State.money += branch - rent;
 
             var report = State.today;
+            // Banka: krediye ve vadeli hesaba günlük faiz (kasadan değil, hesaplara işler).
+            report.interestPaid = Bank.LoanInterest(State.bankDebt);
+            report.interestEarned = Bank.SavingsInterest(State.bankSavings);
+            State.bankDebt += report.interestPaid;
+            State.bankSavings += report.interestEarned;
+
             report.day = State.day;
             report.rent = rent;
             report.branchIncome = branch;
@@ -277,6 +288,7 @@ namespace SaatOyunu.Core
             State.customerIndex = 0;
             ResetTodayReport();
             GenerateSupplierOffers();
+            EnsureAuctionLots();
             NotifyChanged();
             return ActionResult.Success();
         }
@@ -416,7 +428,8 @@ namespace SaatOyunu.Core
         {
             var model = rng.Pick(Catalog.ModelsOfTier(customer.Tier));
             var condition = (WatchCondition)rng.WeightedIndex(Catalog.SellerConditionWeights);
-            long value = Catalog.MarketValue(model, condition);
+            int defects = Repairs.Roll(rng, condition); // kirli, çizik, kayışı eski ya da bozuk olabilir
+            long value = Catalog.MarketValue(model, condition, defects);
 
             // Pahalı saat sahipleri saatlerinin değerini daha iyi bilir: daha az iner.
             double k = MarketKnowledge(customer.Tier);
@@ -436,12 +449,13 @@ namespace SaatOyunu.Core
             {
                 modelId = model.Id,
                 condition = (int)condition,
+                defects = defects,
                 acquiredDay = State.day,
             };
             customer.MarketValue = value;
 
             var n = new Negotiation(customer, rng, ask, floor, patience, 0);
-            n.Line = Dialogue.SellerOpeningLine(rng, ask);
+            n.Line = Dialogue.SellerOpeningLine(rng, ask) + Repairs.SellerRemark(defects);
             return n;
         }
 
@@ -463,6 +477,7 @@ namespace SaatOyunu.Core
             double bestScore = double.MinValue;
             foreach (var item in State.inventory)
             {
+                if (item.IsBroken) continue; // çalışmayan saati kimse almaz
                 int diff = (int)item.Model.Tier - tier;
                 if (diff < -1 || diff > 1) continue;
                 if (item.listPrice > customer.Budget * 1.3) continue;

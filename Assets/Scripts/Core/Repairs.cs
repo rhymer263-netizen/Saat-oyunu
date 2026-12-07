@@ -1,0 +1,127 @@
+using System;
+using System.Collections.Generic;
+
+namespace SaatOyunu.Core
+{
+    /// <summary>Saatin giderilebilir kusurları (bir saatte birden fazlası olabilir).</summary>
+    [Flags]
+    public enum WatchDefect
+    {
+        None = 0,
+        Kirli = 1,      // kir, toz, parmak izi
+        Cizik = 2,      // camda / kasada çizikler
+        KayisEski = 4,  // kayış yıpranmış ya da kopuk
+        Bozuk = 8,      // çalışmıyor (makine arızası)
+    }
+
+    /// <summary>Bir kusuru gideren bakım işlemi.</summary>
+    public sealed class RepairDef
+    {
+        public readonly WatchDefect Defect;
+        public readonly string DefectName;   // "Kirli"
+        public readonly string Name;         // "Temizlik"
+        public readonly string Icon;         // arayüz simgesi
+        public readonly string Description;
+        public readonly double CostRate;     // modelin sıfır fiyatına oranla bedel
+        public readonly long MinCost;
+        public readonly double ValueMultiplier; // kusur varken değer çarpanı
+
+        public RepairDef(WatchDefect defect, string defectName, string name, string icon, string description, double costRate,
+            long minCost, double valueMultiplier)
+        {
+            Defect = defect;
+            DefectName = defectName;
+            Name = name;
+            Icon = icon;
+            Description = description;
+            CostRate = costRate;
+            MinCost = minCost;
+            ValueMultiplier = valueMultiplier;
+        }
+    }
+
+    /// <summary>
+    /// Kusurlu saatler ve bakım: satıcılar bazen kirli, çizik, kayışı eskimiş ya da bozuk saat getirir. Kusurlu
+    /// saatin piyasa değeri düşüktür; atölyede bakımını yapınca değeri yerine gelir. Bozuk saati alıcılar almaz.
+    /// </summary>
+    public static class Repairs
+    {
+        public static readonly IReadOnlyList<RepairDef> All = new List<RepairDef>
+        {
+            new RepairDef(WatchDefect.Kirli, "Kirli", "Temizlik", "sparkle",
+                "Kasa, kayış ve cam fırçayla, ultrasonik banyoda temizlenir.", 0.02, 10, 0.88),
+            new RepairDef(WatchDefect.Cizik, "Çizik", "Pasta-Polisaj", "sun",
+                "Kasa ve cam pastayla parlatılır, çizikler kaybolur.", 0.04, 20, 0.85),
+            new RepairDef(WatchDefect.KayisEski, "Kayışı eski", "Kayış Değişimi", "watch",
+                "Yıpranmış kayış çıkarılır, yenisi takılır.", 0.04, 20, 0.9),
+            new RepairDef(WatchDefect.Bozuk, "Bozuk", "Tamir", "hammer",
+                "Makine açılır, arızalı parça değişir, ayarı yapılır. Bozuk saati kimse almaz!", 0.12, 30, 0.45),
+        };
+
+        public static RepairDef Get(WatchDefect defect)
+        {
+            foreach (var r in All)
+                if (r.Defect == defect) return r;
+            return null;
+        }
+
+        /// <summary>Bütün kusur bayrakları.</summary>
+        public const int AllMask = 15;
+
+        public static bool Has(int defects, WatchDefect defect) => (defects & (int)defect) != 0;
+
+        /// <summary>Kusurların toplam değer çarpanı (kusursuz: 1).</summary>
+        public static double ValueMultiplier(int defects)
+        {
+            double m = 1.0;
+            foreach (var r in All)
+                if (Has(defects, r.Defect)) m *= r.ValueMultiplier;
+            return m;
+        }
+
+        public static long Cost(RepairDef def, WatchModel model)
+        {
+            if (def == null || model == null) return 0;
+            return Math.Max(def.MinCost, Money.RoundNice(model.BasePrice * def.CostRate));
+        }
+
+        /// <summary>Kusurların adları: "Kirli, Bozuk" (kusursuzsa boş).</summary>
+        public static string Names(int defects)
+        {
+            var parts = new List<string>();
+            foreach (var r in All)
+                if (Has(defects, r.Defect)) parts.Add(r.DefectName);
+            return string.Join(", ", parts);
+        }
+
+        // Duruma göre kusur olasılıkları: [Kirli, Çizik, KayışEski, Bozuk]
+        private static readonly double[][] Chances =
+        {
+            new[] { 0.55, 0.6, 0.45, 0.55 }, // Hasarlı
+            new[] { 0.45, 0.45, 0.35, 0.15 }, // Yıpranmış
+            new[] { 0.3, 0.18, 0.15, 0.05 },  // İyi
+            new[] { 0.15, 0.06, 0.05, 0.02 }, // Çok İyi
+            new[] { 0.0, 0.0, 0.0, 0.0 },     // Sıfır
+        };
+
+        /// <summary>Satıcının getirdiği saatin kusurları (durumuna göre rastgele).</summary>
+        public static int Roll(Rng rng, WatchCondition condition)
+        {
+            var c = Chances[Math.Max(0, Math.Min(Chances.Length - 1, (int)condition))];
+            int defects = 0;
+            for (int i = 0; i < All.Count; i++)
+                if (rng.Chance(c[i])) defects |= (int)All[i].Defect;
+            return defects;
+        }
+
+        /// <summary>Satıcının kusur hakkında söylediği (en ağır kusura göre).</summary>
+        public static string SellerRemark(int defects)
+        {
+            if (Has(defects, WatchDefect.Bozuk)) return " Şu an çalışmıyor ama tamir edilir.";
+            if (Has(defects, WatchDefect.Cizik)) return " Camında birkaç çizik var, söyleyeyim.";
+            if (Has(defects, WatchDefect.KayisEski)) return " Kayışı biraz eskidi.";
+            if (Has(defects, WatchDefect.Kirli)) return " Biraz temizlik ister.";
+            return "";
+        }
+    }
+}

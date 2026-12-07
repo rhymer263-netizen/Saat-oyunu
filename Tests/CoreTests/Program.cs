@@ -98,6 +98,10 @@ namespace SaatOyunu.Tests
             TestDayVariety();
             TestMigrationFromVersion1();
             TestCampaigns();
+            TestRepairs();
+            TestSocial();
+            TestBank();
+            TestAuctions();
         }
 
         private static void TestMoney()
@@ -199,6 +203,10 @@ namespace SaatOyunu.Tests
                 {
                     long start = g.State.money;
                     bot.Morning(g);
+                    if (day == 3) g.Borrow(1_000);
+                    if (day == 6) g.Repay(600);
+                    if (day == 8) g.Deposit(Math.Min(500, Math.Max(0, g.State.money)));
+                    if (day == 12) g.Withdraw(200);
                     var started = g.StartDay();
                     Check(started.Ok, "StartDay");
                     int guard = 0;
@@ -217,7 +225,8 @@ namespace SaatOyunu.Tests
                     Check(g.Phase == DayPhase.Evening, "Gün akşamla bitmeli");
                     var r = g.State.today;
                     Check(r.customers == g.State.customersToday, $"Tüm müşteriler işlenmeli (seed {seed})");
-                    long expected = r.moneyStart + r.revenue - r.spent - r.invested - r.rent + r.branchIncome;
+                    long expected = r.moneyStart + r.revenue - r.spent - r.invested - r.rent + r.branchIncome
+                                    - r.repairs + r.bank;
                     Check(expected == g.State.money && r.moneyEnd == g.State.money,
                         $"Rapor kasayla tutmalı (seed {seed}, gün {g.State.day}): {expected} != {g.State.money}");
                     Check(r.moneyStart == start || day == 0, "moneyStart");
@@ -607,6 +616,193 @@ namespace SaatOyunu.Tests
             Check(events.Count >= 5, $"Farklı günlük olaylar çıkmalı ({events.Count})");
         }
 
+        private static void TestRepairs()
+        {
+            var model = Catalog.Get("t0_klasik");
+            int all = (int)(WatchDefect.Kirli | WatchDefect.Bozuk);
+            Check(Catalog.MarketValue(model, WatchCondition.Iyi, 0) == Catalog.MarketValue(model, WatchCondition.Iyi),
+                "Kusursuz saatin değeri değişmemeli");
+            Check(Catalog.MarketValue(model, WatchCondition.Iyi, all) < Catalog.MarketValue(model, WatchCondition.Iyi),
+                "Kusurlu saat ucuz olmalı");
+            Check(Repairs.Names(all) == "Kirli, Bozuk", "Kusur adları: " + Repairs.Names(all));
+
+            // Satıcılar bazen kusurlu saat getirmeli; sıfır saat kusursuz olmalı.
+            int defective = 0, sellers = 0;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var g = ShopGame.NewGame(seed);
+                g.StartDay();
+                int guard = 0;
+                while (g.Phase == DayPhase.Open && guard++ < 100)
+                {
+                    var n = g.Current;
+                    if (n == null) { g.CloseDay(); break; }
+                    if (n.IsOpen && n.PlayerBuys)
+                    {
+                        sellers++;
+                        if (n.Customer.Watch.defects != 0) defective++;
+                        if (n.Customer.Watch.Condition == WatchCondition.Sifir)
+                            Check(n.Customer.Watch.defects == 0, "Sıfır saat kusursuz olmalı");
+                        Check(n.Customer.MarketValue == n.Customer.Watch.MarketValue, "Satıcı değeri kusurları içermeli");
+                    }
+                    if (n.IsOpen) g.Reject(); else g.NextCustomer();
+                }
+            }
+            Check(defective > 0 && defective < sellers, $"Bazı satıcılar kusurlu saat getirmeli ({defective}/{sellers})");
+
+            // Bakım: para düşer, değer ve etiket artar, maliyete eklenir, rapora yazılır.
+            var game = ShopGame.NewGame(5);
+            game.DebugAddMoney(10_000);
+            var w = game.State.inventory[0];
+            w.defects = (int)(WatchDefect.Kirli | WatchDefect.Cizik);
+            long value = w.MarketValue, list = w.listPrice, buy = w.purchasePrice, money = game.State.money;
+            long cost = ShopGame.RepairCost(w, WatchDefect.Kirli);
+            Check(!game.Repair(w.id, WatchDefect.Bozuk).Ok, "Olmayan kusur tamir edilmemeli");
+            Check(game.Repair(w.id, WatchDefect.Kirli).Ok, "Temizlik yapılmalı");
+            Check(game.State.money == money - cost && game.State.today.repairs == cost, "Temizlik bedeli");
+            Check(!w.HasDefect(WatchDefect.Kirli) && w.HasDefect(WatchDefect.Cizik), "Sadece kir gitmeli");
+            Check(w.MarketValue > value && w.listPrice > list, "Değer ve etiket artmalı");
+            Check(w.purchasePrice == buy + cost, "Bakım maliyete eklenmeli");
+            Check(game.RepairAll(w.id).Ok && w.defects == 0, "Hepsini yap");
+            Check(!game.RepairAll(w.id).Ok, "Temiz saat tekrar bakıma girmemeli");
+
+            // Bozuk saati alıcılar almaz.
+            var g2 = ShopGame.NewGame(9);
+            foreach (var item in g2.State.inventory) item.defects = (int)WatchDefect.Bozuk;
+            g2.StartDay();
+            int guard2 = 0;
+            while (g2.Phase == DayPhase.Open && guard2++ < 100)
+            {
+                var n = g2.Current;
+                if (n == null) { g2.CloseDay(); break; }
+                if (n.State != DealState.NoMatch && !n.PlayerBuys)
+                    Check(!n.Customer.Watch.IsBroken, "Alıcı bozuk saati seçmemeli");
+                if (n.IsOpen) g2.Reject(); else g2.NextCustomer();
+            }
+
+            // Para yetmezse bakım yapılmaz.
+            var g3 = ShopGame.NewGame(6);
+            g3.DebugAddMoney(-g3.State.money);
+            g3.State.inventory[0].defects = (int)WatchDefect.Bozuk;
+            Check(!g3.RepairAll(g3.State.inventory[0].id).Ok, "Parasız bakım olmaz");
+        }
+
+        private static void TestSocial()
+        {
+            var g = ShopGame.NewGame(12);
+            int expected = g.ExpectedCustomers;
+            var w = g.State.inventory[0];
+            Check(g.PostWatch(w.id).Ok, "Paylaşım yapılmalı");
+            Check(g.State.followers > 0 && g.State.posts.Count == 1, "Takipçi ve gönderi");
+            Check(!g.PostWatch(w.id).Ok, "Günde bir paylaşım");
+            g.State.followers = SocialMedia.FollowersPerCustomer * 3;
+            Check(g.ExpectedCustomers == expected + 3, "Takipçiler müşteri getirmeli");
+            g.State.followers = 1_000_000;
+            Check(g.SocialCustomers == SocialMedia.MaxCustomers, "Takipçi müşterisinin üst sınırı");
+            var feed = SocialMedia.Feed(1, 4, 6);
+            Check(feed.Count == 6 && feed.All(p => Catalog.Get(p.ModelId) != null), "Akış");
+            Check(SocialMedia.Feed(1, 4, 6)[2].Text == feed[2].Text, "Akış deterministik");
+
+            // Kusurlu saatin gönderisi daha az takipçi getirir (aynı zar).
+            var clean = new WatchItem { modelId = "t2_kadran_dalgic", condition = (int)WatchCondition.Iyi };
+            var dirty = new WatchItem { modelId = "t2_kadran_dalgic", condition = (int)WatchCondition.Iyi, defects = 1 };
+            if (Catalog.Get("t2_kadran_dalgic") != null)
+                Check(SocialMedia.PostGain(Rng.For(1, 1, 1), dirty, 0) < SocialMedia.PostGain(Rng.For(1, 1, 1), clean, 0),
+                    "Kirli saatin gönderisi az beğenilmeli");
+        }
+
+        private static void TestBank()
+        {
+            var g = ShopGame.NewGame(14);
+            long money = g.State.money;
+            long limit = g.LoanLimit;
+            Check(limit >= 3_000, "Kredi limiti");
+            Check(!g.Borrow(limit + 10).Ok, "Limit aşılmamalı");
+            Check(g.Borrow(2_000).Ok && g.State.money == money + 2_000 && g.State.bankDebt == 2_000, "Kredi");
+            Check(g.Deposit(1_000).Ok && g.State.bankSavings == 1_000, "Mevduat");
+            Check(!g.Deposit(g.State.money + 1).Ok, "Olmayan para yatırılmaz");
+            g.StartDay();
+            int guard = 0;
+            while (g.Phase == DayPhase.Open && guard++ < 100)
+            {
+                var n = g.Current;
+                if (n == null) { g.CloseDay(); break; }
+                if (n.IsOpen) g.Reject(); else g.NextCustomer();
+            }
+            Check(g.State.bankDebt == 2_020 && g.State.today.interestPaid == 20, "Kredi faizi: " + g.State.bankDebt);
+            Check(g.State.bankSavings == 1_002 && g.State.today.interestEarned == 2, "Mevduat faizi: " + g.State.bankSavings);
+            Check(!g.Borrow(100).Ok, "Akşam banka işlemi yok");
+            g.AdvanceToNextDay();
+            long before = g.State.money;
+            Check(g.Repay(100_000).Ok && g.State.bankDebt == 0 && g.State.money == before - 2_020, "Borcun tamamı ödenmeli");
+            Check(!g.Repay(10).Ok, "Borç yokken ödeme olmaz");
+            Check(g.Withdraw(100_000).Ok && g.State.bankSavings == 0, "Hepsini çek");
+            Check(g.State.today.bank == -2_020 + 1_002, "Rapordaki banka akışı");
+            var copy = Reload(g);
+            Check(copy.State.bankDebt == g.State.bankDebt && copy.State.followers == g.State.followers, "Banka kaydı");
+        }
+
+        private static void TestAuctions()
+        {
+            var g = ShopGame.NewGame(21);
+            g.DebugAddMoney(50_000);
+            Check(g.State.auctionLots.Count == Auctions.LotCount && g.State.auctionDay == 1, "Mezat listesi");
+            Check(g.State.auctionLots.All(l => l.startPrice > 0 && l.startPrice < l.MarketValue), "Açılış fiyatı");
+            Check(Reload(g).State.auctionLots[1].modelId == g.State.auctionLots[1].modelId, "Mezat listesi kayıtta kalmalı");
+
+            // Satın alma: oyuncu hep artırır, rakip pes edince kazanır.
+            g.State.inventory.Clear();
+            var lot = g.State.auctionLots[0];
+            Check(g.StartAuction(0).Ok, "Mezata katıl");
+            var a = g.Auction;
+            Check(a != null && !a.PlayerLeads && a.Price == lot.startPrice, "Rakip açılışı yapar");
+            Check(!g.StartAuction(1).Ok, "Aynı anda iki mezat olmaz");
+            int guard = 0;
+            while (guard++ < 200)
+            {
+                if (!a.PlayerLeads) Check(g.AuctionBid().Ok, "Teklif ver");
+                else if (!g.AuctionRivalTurn()) break;
+            }
+            Check(a.PlayerLeads, "Sonunda oyuncu önde");
+            Check(a.Bids.Zip(a.Bids.Skip(1), (x, y) => y.Amount > x.Amount).All(b => b), "Teklifler artmalı");
+            long money = g.State.money;
+            Check(g.AuctionClose().Ok && a.PlayerWon, "Mezatı kazan");
+            Check(g.State.money == money - a.Price && g.State.inventory.Count == 1, "Saat vitrine gelmeli");
+            Check(g.State.inventory[0].defects == lot.defects && lot.result == 1, "Kusurlarıyla gelir");
+            g.AuctionDismiss();
+            Check(!g.StartAuction(0).Ok, "Biten mezata tekrar girilmez");
+
+            // Kaybetmek: oyuncu hiç teklif vermez.
+            Check(g.StartAuction(1).Ok && g.AuctionClose().Ok, "Teklifsiz mezat");
+            Check(g.State.auctionLots[1].result == 2 && !g.Auction.PlayerWon, "Rakip kazanır");
+            g.AuctionDismiss();
+
+            // Satış: günde bir, komisyonlu.
+            var w = g.State.inventory[0];
+            long before = g.State.money;
+            AuctionSale sale;
+            Check(g.SellAtAuction(w.id, out sale).Ok && sale != null, "Mezatta sat");
+            Check(sale.Bids.Count >= 4 && sale.Bids.Last().Amount == sale.FinalPrice, "Satış teklifleri");
+            Check(sale.Bids.Zip(sale.Bids.Skip(1), (x, y) => y.Amount > x.Amount).All(b => b), "Satış teklifleri artmalı");
+            Check(sale.Commission == Auctions.Commission(sale.FinalPrice) && g.State.money == before + sale.Net, "Komisyon");
+            Check(g.State.inventory.Count == 0 && g.State.today.revenue == sale.Net, "Satış rapora yazılmalı");
+            g.DebugAddMoney(0);
+            Check(!g.SellAtAuction(1, out sale).Ok, "Günde bir satış");
+
+            // Ertesi gün yeni liste.
+            g.StartDay();
+            int guard2 = 0;
+            while (g.Phase == DayPhase.Open && guard2++ < 100)
+            {
+                var n = g.Current;
+                if (n == null) { g.CloseDay(); break; }
+                if (n.IsOpen) g.Reject(); else g.NextCustomer();
+            }
+            Check(!g.StartAuction(2).Ok, "Akşam mezat yok");
+            g.AdvanceToNextDay();
+            Check(g.State.auctionDay == 2 && g.State.auctionLots.All(l => !l.Done), "Yeni günün mezatı");
+        }
+
         private static void TestCampaigns()
         {
             var g = ShopGame.NewGame(31);
@@ -707,6 +903,44 @@ namespace SaatOyunu.Tests
                 if (g.State.inventory.Count >= g.DisplayCapacity - 1) break;
                 if (g.ActiveDistrict.TierPercent((int)o.Model.Tier) < 15) continue;
                 if (o.price <= g.State.money * 0.3) g.BuySupplierOffer(i);
+            }
+
+            // 4) Bakım: değeri masraftan çok artıracaksa yaptır
+            foreach (var w in g.State.inventory.ToList())
+            {
+                if (w.defects == 0) continue;
+                long cost = ShopGame.RepairAllCost(w);
+                long gain = Catalog.MarketValue(w.Model, w.Condition) - w.MarketValue;
+                if (gain > cost && cost <= g.State.money * 0.3) g.RepairAll(w.id);
+            }
+
+            // 4b) Tamire değmeyen bozuk saati mezatta elden çıkar
+            var junk = g.State.inventory.Where(w => w.IsBroken).OrderBy(w => w.MarketValue).FirstOrDefault();
+            if (junk != null) g.SellAtAuction(junk.id, out _);
+
+            // 5) Sosyal medya: en değerli saati paylaş
+            if (g.State.inventory.Count > 0)
+                g.PostWatch(g.State.inventory.OrderByDescending(w => w.MarketValue).First().id);
+
+            // 6) Canlı mezat: değerinin %70'ine kadar teklif ver
+            for (int i = 0; i < g.State.auctionLots.Count; i++)
+            {
+                var lot = g.State.auctionLots[i];
+                if (lot.Done || g.State.inventory.Count >= g.DisplayCapacity - 1) continue;
+                if (lot.MarketValue * 0.7 > g.State.money * 0.4) continue;
+                if (!g.StartAuction(i).Ok) continue;
+                int guard = 0;
+                while (guard++ < 100)
+                {
+                    var a = g.Auction;
+                    if (!a.PlayerLeads)
+                    {
+                        if (a.NextBid > lot.MarketValue * 0.7 || !g.AuctionBid().Ok) break;
+                    }
+                    else if (!g.AuctionRivalTurn()) break;
+                }
+                g.AuctionClose();
+                g.AuctionDismiss();
             }
         }
 

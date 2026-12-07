@@ -238,6 +238,13 @@ namespace SaatOyunu.Core
             return Money.RoundNice(model.BasePrice * ConditionMultiplier(condition));
         }
 
+        /// <summary>Kusurları (kir, çizik, eski kayış, arıza) da hesaba katılmış piyasa değeri.</summary>
+        public static long MarketValue(WatchModel model, WatchCondition condition, int defects)
+        {
+            if (defects == 0) return MarketValue(model, condition);
+            return Money.RoundNice(model.BasePrice * ConditionMultiplier(condition) * Repairs.ValueMultiplier(defects));
+        }
+
         public static int ClampTier(int tier)
         {
             return tier < 0 ? 0 : tier >= TierCount ? TierCount - 1 : tier;

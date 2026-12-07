@@ -42,6 +42,14 @@ namespace SaatOyunu.Views
             Scroll = UIKit.MakeScroll(Root, out list, top, bottom, spacing, side);
             return list;
         }
+
+        /// <summary>Verilen alanın içinde kayan liste (ör. telefonun ekranı).</summary>
+        public RectTransform MakeScrollIn(Transform parent, float top, float bottom = 48f, float spacing = Theme.Gap, int side = 32)
+        {
+            RectTransform list;
+            Scroll = UIKit.MakeScroll(parent, out list, top, bottom, spacing, side);
+            return list;
+        }
     }
 
     /// <summary>Sekmelerdeki ekranların ortak tabanı ve paylaşılan çizim parçaları.</summary>
@@ -64,6 +72,11 @@ namespace SaatOyunu.Views
 
         /// <summary>Sekmeye her geçildiğinde (ve yeni oyunda) çağrılır: geçici seçimleri sıfırla.</summary>
         public virtual void OnShow()
+        {
+        }
+
+        /// <summary>Başka bir yere geçilirken çağrılır (süren bir işi bitirmek için).</summary>
+        public virtual void OnHide()
         {
         }
 

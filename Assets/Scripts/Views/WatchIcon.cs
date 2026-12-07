@@ -13,23 +13,47 @@ namespace SaatOyunu.Views
         /// <summary>Saat çiziminin yüksekliği / genişliği.</summary>
         public const float Aspect = 1.4f;
 
-        /// <summary>width genişliğinde, width*1.4 yüksekliğinde saat çizimi.</summary>
-        public static RectTransform Create(Transform parent, WatchModel model, float width)
+        // Kusurların çizim katmanları (Watches/fx_*), saatin üstüne bu sırayla biner.
+        private static readonly WatchDefect[] OverlayOrder =
+            { WatchDefect.KayisEski, WatchDefect.Kirli, WatchDefect.Cizik, WatchDefect.Bozuk };
+        private static readonly string[] OverlayArt = { "fx_strap", "fx_dirt", "fx_scratch", "fx_crack" };
+
+        /// <summary>width genişliğinde, width*1.4 yüksekliğinde saat çizimi (kusurları varsa üstünde görünür).</summary>
+        public static RectTransform Create(Transform parent, WatchModel model, float width, int defects = 0)
         {
+            RectTransform result;
             var sprite = Art.Get("Watches/" + model.Id);
             if (sprite != null)
             {
                 var img = UIKit.MakeImage(parent, sprite, Color.white, "Watch");
                 img.preserveAspect = true;
                 UIKit.FixedSize(img.gameObject, width, width * Aspect);
-                return img.rectTransform;
+                result = img.rectTransform;
             }
+            else
+            {
+                result = UIKit.MakeRect("Watch", parent);
+                UIKit.FixedSize(result.gameObject, width, width * Aspect);
+                var icon = CreateProcedural(result, model, width);
+                UIKit.Place(icon, width, width);
+            }
+            if (defects != 0) AddDefects(result, defects);
+            return result;
+        }
 
-            var root = UIKit.MakeRect("Watch", parent);
-            UIKit.FixedSize(root.gameObject, width, width * Aspect);
-            var icon = CreateProcedural(root, model, width);
-            UIKit.Place(icon, width, width);
-            return root;
+        private static void AddDefects(RectTransform watch, int defects)
+        {
+            for (int i = 0; i < OverlayOrder.Length; i++)
+            {
+                if (!Repairs.Has(defects, OverlayOrder[i])) continue;
+                var sprite = Art.Get("Watches/" + OverlayArt[i]);
+                if (sprite == null) continue;
+                var fx = UIKit.MakeImage(watch, sprite, Color.white, OverlayArt[i]);
+                fx.preserveAspect = true;
+                fx.raycastTarget = false;
+                UIKit.IgnoreLayout(fx.gameObject);
+                UIKit.Stretch(fx.rectTransform);
+            }
         }
 
         private static RectTransform CreateProcedural(Transform parent, WatchModel model, float size)

@@ -8,7 +8,7 @@ namespace SaatOyunu.Views
 {
     /// <summary>
     /// Tüm arayüzün kökü: ortadaki ekran (sahne ya da liste), üstte gün/kasa/itibar çipleri,
-    /// altta iki sekme (Dükkân, Harita), bildirimler ve pencereler.
+    /// altta üç sekme (Dükkân, Harita, Telefon), bildirimler ve pencereler.
     /// Toptancı, mobilyacı, reklam ajansı ve güvenlik şirketi haritadaki mekânlardır; vitrin dolabına
     /// dükkândaki tezgâhtan gidilir. Gidilebilen her yer bir <see cref="Place"/>'tir.
     /// Oyun durumu her değiştiğinde (ShopGame.Changed) aktif ekran baştan çizilir; bu basit yöntem
@@ -20,6 +20,7 @@ namespace SaatOyunu.Views
         {
             Dukkan = 0,
             Harita = 1,
+            Telefon = 2,
         }
 
         /// <summary>Ekranda gösterilebilen yerler.</summary>
@@ -32,10 +33,11 @@ namespace SaatOyunu.Views
             Furniture = 4, // mobilyacı: vitrin dolabı + eşyalar
             Ads = 5,       // reklam ajansı
             Security = 6,  // güvenlik şirketi
+            Phone = 7,     // telefon: Saatgram, Zaman Bank, Canlı Mezat
         }
 
-        private static readonly string[] TabNames = { "Dükkân", "Harita" };
-        private static readonly string[] TabIcons = { "shop", "map" };
+        private static readonly string[] TabNames = { "Dükkân", "Harita", "Telefon" };
+        private static readonly string[] TabIcons = { "shop", "map", "phone" };
 
         // Ölçüler (arayüz birimi; ekran 1080 birim genişliğindedir)
         public const float TabBarHeight = 150f;
@@ -75,6 +77,7 @@ namespace SaatOyunu.Views
 
         public static Tab TabOf(Place place)
         {
+            if (place == Place.Phone) return Tab.Telefon;
             return place == Place.Shop || place == Place.Cabinet ? Tab.Dukkan : Tab.Harita;
         }
 
@@ -147,6 +150,7 @@ namespace SaatOyunu.Views
                 new FurnitureStoreScreen(this), // Place.Furniture
                 new AdAgencyScreen(this),      // Place.Ads
                 new SecurityScreen(this),      // Place.Security
+                new PhoneScreen(this),         // Place.Phone
             };
 
             _fitter.Changed += OnLayoutChanged;
@@ -256,6 +260,7 @@ namespace SaatOyunu.Views
 
         private void OnGameReplaced()
         {
+            _screens[(int)_place].OnHide();
             Bind(_controller.Game);
             _place = Place.Shop;
             _lastScreenKey = null;
@@ -285,12 +290,13 @@ namespace SaatOyunu.Views
         /// <summary>Sekmeye geçer: Dükkân sekmesi dükkânın içine, Harita sekmesi haritaya götürür.</summary>
         public void SelectTab(Tab tab)
         {
-            GoTo(tab == Tab.Dukkan ? Place.Shop : Place.Map);
+            GoTo(tab == Tab.Dukkan ? Place.Shop : tab == Tab.Harita ? Place.Map : Place.Phone);
         }
 
         /// <summary>Bir yere gider (dükkân, vitrin dolabı, harita ya da haritadaki bir mekân).</summary>
         public void GoTo(Place place)
         {
+            if (place != _place) _screens[(int)_place].OnHide();
             _place = place;
             _lastScreenKey = null;
             _screens[(int)place].OnShow();

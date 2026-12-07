@@ -24,10 +24,13 @@ namespace SaatOyunu.Core
         public long purchasePrice;  // kaça aldın
         public long listPrice;      // etiket fiyatı
         public int acquiredDay;
+        public int defects;         // WatchDefect bayrakları (kirli, çizik, eski kayış, bozuk)
 
         public WatchModel Model => Catalog.Get(modelId);
         public WatchCondition Condition => (WatchCondition)condition;
-        public long MarketValue => Catalog.MarketValue(Model, Condition);
+        public long MarketValue => Catalog.MarketValue(Model, Condition, defects);
+        public bool HasDefect(WatchDefect d) => Repairs.Has(defects, d);
+        public bool IsBroken => HasDefect(WatchDefect.Bozuk);
     }
 
     /// <summary>Sahip olunan bir dükkan (şube).</summary>
@@ -130,11 +133,47 @@ namespace SaatOyunu.Core
         public long moneyEnd;
         public int reputationStart;
         public int reputationEnd;
+        public long repairs;        // temizlik, polisaj, tamir masrafı
+        public long bank;           // bankayla nakit akışı (+ kredi çekme / para çekme, - ödeme / yatırma)
+        public long interestPaid;   // krediye işleyen faiz (borca eklenir, kasadan çıkmaz)
+        public long interestEarned; // mevduata işleyen faiz (hesaba eklenir)
 
         public DayReport Clone()
         {
             return (DayReport)MemberwiseClone();
         }
+    }
+
+    /// <summary>Sosyal medyada paylaşılan bir gönderi.</summary>
+    [Serializable]
+    public class SocialPost
+    {
+        public int day;
+        public string modelId;
+        public int condition;
+        public int defects;
+        public int likes;
+        public int gained;  // kazanılan takipçi
+        public string caption;
+    }
+
+    /// <summary>Canlı mezatta bugün açık artırmaya çıkan bir saat.</summary>
+    [Serializable]
+    public class AuctionLot
+    {
+        public string modelId;
+        public int condition;
+        public int defects;
+        public long startPrice;
+        public int seller;       // satıcı rumuzu (Auctions.Nicknames indeksi)
+        public int result;       // 0: bekliyor, 1: sen aldın, 2: başkası aldı
+        public long finalPrice;
+        public string winner;
+
+        public WatchModel Model => Catalog.Get(modelId);
+        public WatchCondition Condition => (WatchCondition)condition;
+        public long MarketValue => Catalog.MarketValue(Model, Condition, defects);
+        public bool Done => result != 0;
     }
 
     [Serializable]
@@ -174,6 +213,20 @@ namespace SaatOyunu.Core
         public List<ShopState> shops = new List<ShopState>();
         public List<SupplierOffer> supplierOffers = new List<SupplierOffer>();
 
+        // Telefon: sosyal medya
+        public int followers;
+        public int lastPostDay;          // en son gönderi günü (günde bir gönderi)
+        public List<SocialPost> posts = new List<SocialPost>();
+
+        // Telefon: banka
+        public long bankDebt;            // kredi borcu
+        public long bankSavings;         // vadeli hesap
+
+        // Telefon: canlı mezat
+        public int auctionDay;           // auctionLots hangi günün
+        public List<AuctionLot> auctionLots = new List<AuctionLot>();
+        public int lastAuctionSellDay;   // mezatta en son saat satılan gün (günde bir)
+
         public DayReport today = new DayReport();
         public DayReport lastReport = new DayReport(); // day == 0 ise henüz yok
         public LifetimeStats stats = new LifetimeStats();
@@ -197,6 +250,15 @@ namespace SaatOyunu.Core
 
             if (supplierOffers == null) supplierOffers = new List<SupplierOffer>();
             supplierOffers.RemoveAll(o => o == null || Catalog.Get(o.modelId) == null);
+
+            foreach (var w in inventory) w.defects &= Repairs.AllMask;
+            if (followers < 0) followers = 0;
+            if (posts == null) posts = new List<SocialPost>();
+            posts.RemoveAll(p => p == null || Catalog.Get(p.modelId) == null);
+            if (bankDebt < 0) bankDebt = 0;
+            if (bankSavings < 0) bankSavings = 0;
+            if (auctionLots == null) auctionLots = new List<AuctionLot>();
+            auctionLots.RemoveAll(l => l == null || Catalog.Get(l.modelId) == null);
 
             if (today == null) today = new DayReport { day = day, moneyStart = money, reputationStart = reputation };
             if (lastReport == null) lastReport = new DayReport();

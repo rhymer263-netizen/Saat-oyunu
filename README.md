@@ -151,9 +151,45 @@ Saatin değeri modeline ve durumuna bağlıdır (Hasarlı, Yıpranmış, İyi, �
 Pahalı saatlerde müşteriler piyasayı daha iyi bilir, bu yüzden kâr marjı yüzde olarak daralır
 ama tutar olarak büyür.
 
+### Kusurlu saatler ve bakım
+
+Satıcılar bazen **kirli**, **çizik**, **kayışı eski** ya da **bozuk** saat getirir (yıpranmış saatlerde daha sık,
+sıfır saatlerde hiç). Satıcı bunu pazarlıkta söyler; tezgâhtaki kartta da kırmızıyla yazar ve saatin resminde görünür
+(leke, çizik, yırtık kayış, çatlak cam). Kusurlu saatin piyasa değeri düşüktür, satıcı da ucuza verir.
+
+Vitrin dolabında kusurlu saatin rafında anahtar rozeti olur. Saate dokun, **BAKIM**'a bas:
+
+| Kusur | Bakım | Bedeli (modelin sıfır fiyatına göre) | Kusurken değer |
+|---|---|---|---|
+| Kirli | Temizlik | %2 (en az 10 TL) | %88 |
+| Çizik | Pasta-Polisaj | %4 (en az 20 TL) | %85 |
+| Kayışı eski | Kayış Değişimi | %4 (en az 20 TL) | %90 |
+| Bozuk | Tamir | %12 (en az 30 TL) | %45, ve **alıcılar bozuk saati almaz** |
+
+Bakımdan sonra saatin değeri ve etiketi yükselir; bakım bedeli saatin maliyetine eklenir (kâr doğru hesaplanır).
+Ucuz bir saati tamir etmek her zaman kârlı değildir: hesabını yap, gerekirse mezatta sat.
+
+### Telefon
+
+Üçüncü sekme **Telefon**. Ana ekranda saat, günün bildirimleri ve üç uygulama var:
+
+- **Saatgram** (sosyal medya): günde bir kez vitrindeki bir saatin fotoğrafını paylaş. Beğeni ve takipçi gelir;
+  pahalı ve temiz saatler daha çok beğenilir, kirli/çizik saatler az. **Her 200 takipçi dükkânına günde +1 müşteri**
+  getirir (en fazla +4). Keşfet bölümünde başka saat meraklılarının gönderileri var.
+- **Zaman Bank**: kredi çek, borcunu öde; vadeli hesaba para yatır, çek. Kredi limiti itibarın ve dükkânlarınla
+  büyür. Borca her gece %1 faiz işler, hesaba %0,2. Gün sonu fişinde banka hareketleri ve faizler görünür.
+- **Canlı Mezat** (açık artırma):
+  - *Saat al*: her gün 3 saat mezata çıkar (çoğu bakım ister). **Mezata katıl**'a bas: rakipler açılış fiyatını
+    verir, sen **Teklif ver** ile artırırsın, rakipler birkaç saniye içinde karşılık verir. Her teklifte süre yenilenir;
+    süre bittiğinde en yüksek teklif kazanır. Rakiplerin gizli bir üst sınırı vardır, sabırlı ol!
+  - *Saatini sat*: günde bir saatini mezata koy; teklifler canlı olarak gelir, en yüksek teklife satılır
+    (%10 komisyon). Bozuk ve satılmayan saatleri elden çıkarmanın yolu.
+
+Telefondan çıkarsan süren mezat o anki en yüksek teklifle biter. Akşam (gün bitince) banka ve mezat kapalıdır.
+
 ### Sekmeler ve harita
 
-Altta iki sekme var: **Dükkân** ve **Harita**.
+Altta üç sekme var: **Dükkân**, **Harita** ve **Telefon**.
 
 | Yer | Nasıl gidilir? | Ne işe yarar? |
 |---|---|---|
@@ -164,6 +200,7 @@ Altta iki sekme var: **Dükkân** ve **Harita**.
 | **Mobilyacı** (haritada) | Koltuk tabelası | Vitrin dolabını büyüt (daha çok saat) ve dükkâna eşya al (tablo, dış vitrin, koltuk...) |
 | **Reklam Ajansı** (haritada) | Megafon tabelası | Kalıcı reklam (her gün +müşteri) ve sabahları bugüne özel kampanya |
 | **Güvenlik** (haritada) | Kalkan tabelası | Kasa, alarm, kamera: Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir |
+| **Telefon** | Telefon sekmesi | Saatgram, Zaman Bank, Canlı Mezat (yukarıda) |
 
 Mekânlarda aldığın her şey o gün çalıştığın dükkâna gider. Pahalı semtlerde fiyatlar da yüksektir.
 
@@ -267,13 +304,16 @@ Assets/Scripts/
     Districts.cs     Semtler (kira, müşteri profili, açılış bedeli...)
     Upgrades.cs      Geliştirmeler ve maliyetleri
     ShopGame.cs      Oyunun beyni: gün döngüsü, müşteri üretimi, pazarlık, alım-satım
+    ShopGame.Phone.cs Bakım (temizlik, tamir...), sosyal medya, banka, canlı mezat eylemleri
+    Repairs.cs       Saat kusurları ve bakım bedelleri
+    Phone.cs         Telefon uygulamalarının kuralları (SocialMedia, Bank, Auctions)
     Negotiation.cs   Pazarlık durumu (teklif, sabır, sonuç)
     Dialogue.cs      Müşteri isimleri ve konuşmaları
     GameState.cs     Kaydedilen oyun durumu
     Money.cs, Rng.cs Para biçimi, tekrarlanabilir rastgele sayılar
   App/         Unity bağlantısı: oyunu başlatma, kaydetme/yükleme
   Views/       Arayüz (tamamen koddan kurulur, prefab yok)
-    GameUI.cs        Üst çubuk, iki sekme, yerler arası geçiş, güvenli alan (çentik)
+    GameUI.cs        Üst çubuk, üç sekme, yerler arası geçiş, güvenli alan (çentik)
     Theme.cs         Renkler, yazı boyutları
     UIKit.cs         Panel, yazı, buton, çip, alt sayfa, liste gibi yapı taşları
     Art.cs           Çizimleri Resources/Art'tan yükler
@@ -281,9 +321,9 @@ Assets/Scripts/
     CustomerAvatar.cs Parçalardan müşteri kurar: ten/saç/kıyafet renkleri, 5 yüz ifadesi, göz kırpma
     WatchIcon.cs     Saat resmi (çizimi yoksa koddan çizer)
     UIEffects.cs     Küçük animasyonlar: kayarak giriş, nabız, kısa ekranda sahneyi küçültme
-    Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik) ve Menü
+    Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik), telefon ve Menü
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
-Assets/Resources/Art/  Çizimler (PNG): Shop, Furniture, Venues, Customer, Watches, Cabinet, Map, Icons, UI
+Assets/Resources/Art/  Çizimler (PNG): Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI
 Tools/ArtGen/          Çizim üretici: çizimler SVG olarak kodda tanımlı, PNG'ye çevrilip yukarıdaki klasöre yazılır
 Tests/
   CoreTests/         Oyun kuralları testleri + ekonomi simülasyonu
@@ -305,6 +345,8 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Eşya mağazası: eşyalar, fiyatları, etkileri | `Core/Furniture.cs` (dükkândaki yerleri: `Views/Screens/ScreenView.cs` ve `Tools/ArtGen/art.js`) |
 | Haftanın günleri ve günlük olaylar | `Core/DayEvents.cs` |
 | Reklam kampanyaları | `Core/Campaigns.cs` |
+| Saat kusurları, bakım bedelleri, kusur olasılıkları | `Core/Repairs.cs` |
+| Saatgram, banka faizleri ve kredi limiti, mezat kuralları | `Core/Phone.cs` |
 | Haritadaki mekânların yeri | `Views/Screens/DistrictsScreen.cs` |
 | Başlangıç parası, pazarlık davranışı, itibar kuralları | `Core/ShopGame.cs` |
 | Müşteri isimleri ve konuşmaları | `Core/Dialogue.cs` |
@@ -385,7 +427,7 @@ Bu araç NuGet'ten Unity'nin referans kütüphanelerini indirir (ilk seferde int
 ## 8. Sonraki adımlar için fikirler
 
 - Sahte saatler ve ekspertiz (alırken saatin orijinal olup olmadığını anlamak)
-- Saat tamiri ve bakım: hasarlı saati ucuza alıp onararak değerlendirmek
+- Bakımın zaman alması (saati ustaya bırakıp ertesi gün teslim almak), usta çırak tutmak
 - Tezgâhtar / çalışan tutma, şubelerin yönetimi
 - Farklı müşteri tipleri: koleksiyoncu, turist, acil parası olan satıcı
 - Oyuncunun kendisinin başlattığı kampanyalar (indirim günü, ilan)

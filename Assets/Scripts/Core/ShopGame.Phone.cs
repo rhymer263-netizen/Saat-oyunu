@@ -1,0 +1,378 @@
+using System;
+using System.Collections.Generic;
+
+namespace SaatOyunu.Core
+{
+    /// <summary>Saat bakımı (temizlik, polisaj, tamir) ve telefondaki uygulamalar: sosyal medya, banka, canlı mezat.</summary>
+    public sealed partial class ShopGame
+    {
+        private const int SaltSocial = 5;
+        private const int SaltAuctionLots = 6;
+        private const int SaltAuctionSell = 7;
+        private const int SaltAuctionLotBase = 20;
+
+        private AuctionSession _auction;
+
+        /// <summary>Gün bittiyse (akşam raporu) para hareketi yapılmaz; rapor kapanmıştır.</summary>
+        private ActionResult CheckBusinessHours()
+        {
+            return Phase == DayPhase.Evening
+                ? ActionResult.Fail("Mesai bitti. Yarın sabah devam edebilirsin.")
+                : ActionResult.Success();
+        }
+
+        /// <summary>Şu an pazarlığı süren saat mi? (Alıcı ona bakarken satılamaz, tamire verilemez.)</summary>
+        private bool IsInNegotiation(WatchItem watch)
+        {
+            return _current != null && _current.IsOpen && _current.Customer.Watch == watch;
+        }
+
+        // =====================================================================
+        //  Bakım: temizlik, pasta-polisaj, kayış değişimi, tamir
+        // =====================================================================
+
+        public static long RepairCost(WatchItem watch, WatchDefect defect) => Repairs.Cost(Repairs.Get(defect), watch.Model);
+
+        /// <summary>Saatin bütün kusurlarının bakım bedeli.</summary>
+        public static long RepairAllCost(WatchItem watch)
+        {
+            long sum = 0;
+            foreach (var r in Repairs.All)
+                if (watch.HasDefect(r.Defect)) sum += Repairs.Cost(r, watch.Model);
+            return sum;
+        }
+
+        /// <summary>Saatin bir kusurunu gider (ör. temizlik). Değeri artar, etiketi de oranla yükselir.</summary>
+        public ActionResult Repair(int watchId, WatchDefect defect)
+        {
+            var watch = FindWatch(watchId);
+            if (watch == null) return ActionResult.Fail("Saat bulunamadı.");
+            var def = Repairs.Get(defect);
+            if (def == null || !watch.HasDefect(defect)) return ActionResult.Fail("Bu saatin öyle bir derdi yok.");
+            return DoRepair(watch, (int)defect, Repairs.Cost(def, watch.Model), def.Name + " bitti!");
+        }
+
+        /// <summary>Saatin bütün kusurlarını bir seferde gider.</summary>
+        public ActionResult RepairAll(int watchId)
+        {
+            var watch = FindWatch(watchId);
+            if (watch == null) return ActionResult.Fail("Saat bulunamadı.");
+            if (watch.defects == 0) return ActionResult.Fail("Saat zaten tertemiz.");
+            return DoRepair(watch, watch.defects, RepairAllCost(watch), "Bakım bitti, saat ilk günkü gibi!");
+        }
+
+        private ActionResult DoRepair(WatchItem watch, int mask, long cost, string message)
+        {
+            var hours = CheckBusinessHours();
+            if (!hours.Ok) return hours;
+            if (IsInNegotiation(watch)) return ActionResult.Fail("Müşteri şu an bu saate bakıyor.");
+            if (State.money < cost) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(cost) + ").");
+
+            long before = watch.MarketValue;
+            State.money -= cost;
+            State.today.repairs += cost;
+            watch.defects &= ~mask;
+            watch.purchasePrice += cost; // bakım masrafı saatin maliyetine eklenir (kâr doğru hesaplansın)
+            long after = watch.MarketValue;
+            if (before > 0 && after != before)
+                watch.listPrice = Math.Max(PriceStep(watch), Money.RoundNice(watch.listPrice * (double)after / before));
+
+            NotifyChanged();
+            return ActionResult.Success(message + " Değeri " + Money.Format(before) + " → " + Money.Format(after));
+        }
+
+        // =====================================================================
+        //  Sosyal medya
+        // =====================================================================
+
+        public bool PostedToday => State.lastPostDay == State.day;
+
+        /// <summary>Vitrindeki bir saatin fotoğrafını paylaş (günde bir gönderi).</summary>
+        public ActionResult PostWatch(int watchId)
+        {
+            if (PostedToday) return ActionResult.Fail("Bugün zaten paylaştın. Takipçiler yarın yeni gönderi bekler.");
+            var watch = FindWatch(watchId);
+            if (watch == null) return ActionResult.Fail("Saat bulunamadı.");
+
+            var rng = Rng.For(State.seed, State.day, SaltSocial);
+            int gained = SocialMedia.PostGain(rng, watch, State.followers);
+            var post = new SocialPost
+            {
+                day = State.day,
+                modelId = watch.modelId,
+                condition = watch.condition,
+                defects = watch.defects,
+                gained = gained,
+                likes = SocialMedia.PostLikes(rng, gained, State.followers),
+                caption = SocialMedia.Caption(rng, watch.Model),
+            };
+            int customersBefore = SocialCustomers;
+            State.followers += gained;
+            State.lastPostDay = State.day;
+            State.posts.Insert(0, post);
+            if (State.posts.Count > SocialMedia.MaxStoredPosts) State.posts.RemoveRange(SocialMedia.MaxStoredPosts, State.posts.Count - SocialMedia.MaxStoredPosts);
+            NotifyChanged();
+
+            string message = post.likes + " beğeni, +" + gained + " takipçi!";
+            if (SocialCustomers > customersBefore) message += " Takipçilerin artık günde +" + SocialCustomers + " müşteri getiriyor.";
+            else if (watch.defects != 0) message += " (Kirli/çizik saatin fotoğrafı az beğenildi.)";
+            return ActionResult.Success(message);
+        }
+
+        // =====================================================================
+        //  Banka
+        // =====================================================================
+
+        public long LoanLimit => Bank.LoanLimit(State);
+
+        /// <summary>Daha çekilebilecek kredi.</summary>
+        public long LoanAvailable => Math.Max(0, LoanLimit - State.bankDebt);
+
+        public ActionResult Borrow(long amount)
+        {
+            var hours = CheckBusinessHours();
+            if (!hours.Ok) return hours;
+            if (amount <= 0) return ActionResult.Fail("Geçersiz tutar.");
+            if (amount > LoanAvailable) return ActionResult.Fail("Kredi limitin yetmiyor (" + Money.Format(LoanAvailable) + ").");
+            State.bankDebt += amount;
+            State.money += amount;
+            State.today.bank += amount;
+            NotifyChanged();
+            return ActionResult.Success(Money.Format(amount) + " kredi kasana geçti. Günlük faiz %1.");
+        }
+
+        public ActionResult Repay(long amount)
+        {
+            var hours = CheckBusinessHours();
+            if (!hours.Ok) return hours;
+            if (State.bankDebt <= 0) return ActionResult.Fail("Kredi borcun yok.");
+            amount = Math.Min(amount, State.bankDebt);
+            if (amount <= 0) return ActionResult.Fail("Geçersiz tutar.");
+            if (State.money < amount) return ActionResult.Fail("Kasada yeterli para yok.");
+            State.bankDebt -= amount;
+            State.money -= amount;
+            State.today.bank -= amount;
+            NotifyChanged();
+            return ActionResult.Success(State.bankDebt == 0 ? "Borcun bitti, tebrikler!" : Money.Format(amount) + " ödendi.");
+        }
+
+        public ActionResult Deposit(long amount)
+        {
+            var hours = CheckBusinessHours();
+            if (!hours.Ok) return hours;
+            if (amount <= 0) return ActionResult.Fail("Geçersiz tutar.");
+            if (State.money < amount) return ActionResult.Fail("Kasada yeterli para yok.");
+            State.bankSavings += amount;
+            State.money -= amount;
+            State.today.bank -= amount;
+            NotifyChanged();
+            return ActionResult.Success(Money.Format(amount) + " vadeli hesaba yatırıldı.");
+        }
+
+        public ActionResult Withdraw(long amount)
+        {
+            var hours = CheckBusinessHours();
+            if (!hours.Ok) return hours;
+            amount = Math.Min(amount, State.bankSavings);
+            if (amount <= 0) return ActionResult.Fail("Hesabında para yok.");
+            State.bankSavings -= amount;
+            State.money += amount;
+            State.today.bank += amount;
+            NotifyChanged();
+            return ActionResult.Success(Money.Format(amount) + " kasana geçti.");
+        }
+
+        // =====================================================================
+        //  Canlı mezat
+        // =====================================================================
+
+        /// <summary>Süren (ya da sonucu gösterilen) açık artırma; yoksa null.</summary>
+        public AuctionSession Auction => _auction;
+
+        public bool SoldAtAuctionToday => State.lastAuctionSellDay == State.day;
+
+        private void EnsureAuctionLots()
+        {
+            if (State.auctionDay == State.day && State.auctionLots.Count > 0) return;
+            var rng = Rng.For(State.seed, State.day, SaltAuctionLots);
+            State.auctionLots = Auctions.Generate(rng, ActiveDistrict.TierWeights, MaxTradeTier);
+            State.auctionDay = State.day;
+            _auction = null;
+        }
+
+        /// <summary>Bir saatin açık artırmasına katıl. Rakipler hemen açılış fiyatını verir.</summary>
+        public ActionResult StartAuction(int lotIndex)
+        {
+            var hours = CheckBusinessHours();
+            if (!hours.Ok) return hours;
+            if (lotIndex < 0 || lotIndex >= State.auctionLots.Count) return ActionResult.Fail("Böyle bir saat yok.");
+            var lot = State.auctionLots[lotIndex];
+            if (lot.Done) return ActionResult.Fail("Bu saatin mezatı bitti.");
+            if (_auction != null && !_auction.Finished)
+            {
+                if (_auction.LotIndex == lotIndex) return ActionResult.Success();
+                return ActionResult.Fail("Önce süren mezatı bitir.");
+            }
+
+            var rng = Rng.For(State.seed, State.day, SaltAuctionLotBase + lotIndex);
+            long rivalMax = Money.RoundNice(lot.MarketValue * rng.NextRange(0.65, 1.1));
+            _auction = new AuctionSession(lotIndex, lot, rng, Math.Max(rivalMax, lot.startPrice));
+            _auction.Add(Auctions.RivalName(rng, null), lot.startPrice, false);
+            NotifyChanged();
+            return ActionResult.Success();
+        }
+
+        /// <summary>Oyuncu bir sonraki fiyatı verir.</summary>
+        public ActionResult AuctionBid()
+        {
+            var a = _auction;
+            if (a == null || a.Finished) return ActionResult.Fail("Süren bir mezat yok.");
+            if (a.PlayerLeads) return ActionResult.Fail("En yüksek teklif zaten senin.");
+            long bid = a.NextBid;
+            var check = CanBuyWatch(bid);
+            if (!check.Ok) return check;
+            a.Add(Auctions.PlayerName, bid, true);
+            NotifyChanged();
+            return ActionResult.Success();
+        }
+
+        /// <summary>Oyuncu öndeyse rakiplerden biri teklifi artırır (bütçesi yetiyorsa). Teklif verdiyse true.</summary>
+        public bool AuctionRivalTurn()
+        {
+            var a = _auction;
+            if (a == null || a.Finished || !a.PlayerLeads) return false;
+            long next = a.Price + a.Step;
+            if (next > a.RivalMax) return false;
+            // Sınırına yaklaştıkça rakip tereddüt eder.
+            double room = (double)(a.RivalMax - next) / Math.Max(1, a.RivalMax);
+            if (room < 0.08 && !a.Rng.Chance(0.55)) return false;
+            string previous = a.Bids.Count >= 2 ? a.Bids[a.Bids.Count - 2].Name : null;
+            a.Add(Auctions.RivalName(a.Rng, previous), next, false);
+            NotifyChanged();
+            return true;
+        }
+
+        /// <summary>Süre bitti: en yüksek teklif kazanır. Oyuncu kazandıysa saat vitrine gelir.</summary>
+        public ActionResult AuctionClose()
+        {
+            var a = _auction;
+            if (a == null || a.Finished) return ActionResult.Fail("Süren bir mezat yok.");
+            var lot = a.Lot;
+            a.Finished = true;
+
+            if (a.PlayerLeads)
+            {
+                var check = Phase == DayPhase.Evening ? CheckBusinessHours() : CanBuyWatch(a.Price);
+                if (!check.Ok)
+                {
+                    lot.result = 2;
+                    lot.winner = a.Bids.Count >= 2 ? a.Bids[a.Bids.Count - 2].Name : "başka biri";
+                    lot.finalPrice = a.Bids.Count >= 2 ? a.Bids[a.Bids.Count - 2].Amount : a.Price;
+                    a.ResultText = "Ödeyemedin! Saat " + lot.winner + " kullanıcısına kaldı. " + check.Message;
+                    AddReputation(-1);
+                    NotifyChanged();
+                    return ActionResult.Fail(a.ResultText);
+                }
+
+                long price = a.Price;
+                var model = lot.Model;
+                State.money -= price;
+                State.inventory.Add(new WatchItem
+                {
+                    id = State.nextWatchId++,
+                    modelId = lot.modelId,
+                    condition = lot.condition,
+                    defects = lot.defects,
+                    purchasePrice = price,
+                    listPrice = Money.RoundNice(lot.MarketValue * DefaultMarkup),
+                    acquiredDay = State.day,
+                });
+                State.today.bought++;
+                State.today.spent += price;
+                State.stats.watchesBought++;
+                lot.result = 1;
+                lot.finalPrice = price;
+                lot.winner = Auctions.PlayerName;
+                a.PlayerWon = true;
+                a.ResultText = "Kazandın! " + model.FullName + " " + Money.Format(price) + "'ye senin. Vitrine kondu.";
+                NotifyChanged();
+                return ActionResult.Success(a.ResultText);
+            }
+
+            lot.result = 2;
+            lot.finalPrice = a.Price;
+            lot.winner = a.Leader;
+            a.ResultText = "Mezatı " + a.Leader + " " + Money.Format(a.Price) + " ile kazandı.";
+            NotifyChanged();
+            return ActionResult.Success(a.ResultText);
+        }
+
+        /// <summary>Sonucu gösterilen mezatı kapat (listeye dön).</summary>
+        public void AuctionDismiss()
+        {
+            if (_auction != null && _auction.Finished) _auction = null;
+        }
+
+        /// <summary>Bir saati mezatta satmanın tahmini aralığı (komisyon düşülmeden).</summary>
+        public static void AuctionSaleRange(WatchItem watch, out long min, out long max)
+        {
+            min = Money.RoundNice(watch.MarketValue * 0.75);
+            max = Money.RoundNice(watch.MarketValue * 1.35);
+        }
+
+        /// <summary>Vitrindeki bir saati mezata koy (günde bir). Teklifler toplanır, en yükseğe satılır (%10 komisyon).</summary>
+        public ActionResult SellAtAuction(int watchId, out AuctionSale sale)
+        {
+            sale = null;
+            var hours = CheckBusinessHours();
+            if (!hours.Ok) return hours;
+            if (SoldAtAuctionToday) return ActionResult.Fail("Bugün zaten mezatta saat sattın. Yarın yine gel.");
+            var watch = FindWatch(watchId);
+            if (watch == null) return ActionResult.Fail("Saat bulunamadı.");
+            if (IsInNegotiation(watch)) return ActionResult.Fail("Müşteri şu an bu saate bakıyor.");
+
+            var rng = Rng.For(State.seed, State.day, SaltAuctionSell);
+            long value = watch.MarketValue;
+            long final = Math.Max(10, Money.RoundNice(value * rng.NextRange(0.75, 1.35)));
+            long price = Math.Max(10, Money.RoundNice(value * rng.NextRange(0.3, 0.45)));
+            if (price >= final) price = Math.Max(10, final / 2);
+
+            sale = new AuctionSale { ModelName = watch.Model.FullName, ModelId = watch.modelId };
+            string last = null;
+            int bids = rng.NextInt(4, 9);
+            for (int i = 0; i < bids; i++)
+            {
+                long amount = i == bids - 1 ? final : Money.RoundNice(price + (final - price) * (i + 1.0) / bids * rng.NextRange(0.85, 1.0));
+                if (sale.Bids.Count > 0 && amount <= sale.Bids[sale.Bids.Count - 1].Amount)
+                    amount = sale.Bids[sale.Bids.Count - 1].Amount + Auctions.Step(value);
+                if (i == bids - 1) amount = Math.Max(amount, final);
+                last = Auctions.RivalName(rng, last);
+                sale.Bids.Add(new AuctionBid { Name = last, Amount = amount });
+            }
+            final = sale.Bids[sale.Bids.Count - 1].Amount;
+
+            sale.FinalPrice = final;
+            sale.Commission = Auctions.Commission(final);
+            sale.Net = final - sale.Commission;
+            sale.Profit = sale.Net - watch.purchasePrice;
+            sale.Winner = last;
+
+            State.money += sale.Net;
+            State.inventory.Remove(watch);
+            State.lastAuctionSellDay = State.day;
+            State.today.sold++;
+            State.today.revenue += sale.Net;
+            State.today.profit += sale.Profit;
+            State.stats.watchesSold++;
+            State.stats.totalRevenue += sale.Net;
+            State.stats.totalProfit += sale.Profit;
+            if (sale.Net > State.stats.bestSale) State.stats.bestSale = sale.Net;
+            NotifyChanged();
+            return ActionResult.Success(sale.ModelName + " mezatta " + Money.Format(final) + "'ye satıldı. Kasaya " +
+                                        Money.Format(sale.Net) + " (komisyon " + Money.Format(sale.Commission) + ").");
+        }
+
+        /// <summary>Bugünün mezat listesi.</summary>
+        public IReadOnlyList<AuctionLot> AuctionLots => State.auctionLots;
+    }
+}

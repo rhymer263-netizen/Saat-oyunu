@@ -31,6 +31,11 @@ namespace SaatOyunu.Views
             "Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir. Güvenlik şirketi haritada.",
             "Başka semtte dükkân açınca eski dükkânın şube olarak para kazandırmaya devam eder.",
             "Aradığını bulamayan alıcının bütçesine bak: vitrinine ne koyman gerektiğini söyler.",
+            "Kirli ya da bozuk saati ucuza al, vitrinde BAKIM'a basıp temizlet, tamir ettir: değeri katlanır!",
+            "Telefondaki Saatgram'da her gün bir saatini paylaş. Takipçilerin müşteri olarak dükkânına gelir.",
+            "Canlı Mezat'ta her gün açık artırma var. Rakipler pes edene kadar teklif ver, süre bitince saat senin.",
+            "Para mı lazım? Telefondaki Zaman Bank'tan kredi çekebilirsin; ama borca her gün %1 faiz işler.",
+            "Bozuk saati alıcılar almaz. Tamire değmiyorsa Canlı Mezat'ta satıp elden çıkar.",
         };
 
         // Sahne ölçüleri
@@ -131,7 +136,7 @@ namespace SaatOyunu.Views
                 shadow.raycastTarget = false;
                 UIKit.PlaceBottom(shadow.rectTransform, cx - 540f, GlassBottom + 2f, width + 24f, 26f);
 
-                var watch = WatchIcon.Create(root, shown[i].Model, width);
+                var watch = WatchIcon.Create(root, shown[i].Model, width, shown[i].defects);
                 UIKit.PlaceBottom(watch, cx - 540f, GlassBottom + (GlassHeight - width * WatchIcon.Aspect) / 2f + 2f,
                     width, width * WatchIcon.Aspect);
                 watch.localRotation = Quaternion.Euler(0f, 0f, i % 2 == 0 ? -6f : 6f);
@@ -256,14 +261,15 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>Tezgâhın üstünde yastık ve saat.</summary>
-        private static void WatchOnCounter(RectTransform front, WatchModel model)
+        private static void WatchOnCounter(RectTransform front, WatchItem item)
         {
+            var model = item != null ? item.Model : null;
             var shadow = UIKit.MakeArt(front, "UI/shadow", "WatchShadow");
             shadow.color = new Color(1f, 1f, 1f, 0.75f);
             UIKit.PlaceBottom(shadow.rectTransform, 285f, -62f, 290f, 64f);
             if (model != null)
             {
-                var watch = WatchIcon.Create(front, model, 290f);
+                var watch = WatchIcon.Create(front, model, 290f, item.defects);
                 UIKit.PlaceBottom(watch, 275f, -14f, 290f, 290f * WatchIcon.Aspect);
             }
             var pillow = UIKit.MakeArt(front, "Shop/pillow", "Pillow");
@@ -286,6 +292,14 @@ namespace SaatOyunu.Views
             UIKit.MakeLabel(card.transform, BrandText(model), 25, Theme.TierColor(model.Tier), TextAnchor.MiddleLeft, FontStyle.Bold);
             UIKit.MakeLabel(card.transform, model.Name, 34, Theme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIKit.MakeStars(card.transform, Stars(watch.Condition), 5, 30f);
+            if (watch.defects != 0)
+            {
+                var row = UIKit.MakeRow(card.transform, 6f);
+                UIKit.MakeIcon(row, "wrench", 26f, Theme.Hex(0xB23A2E));
+                var t = UIKit.MakeLabel(row, Repairs.Names(watch.defects), 24, Theme.Hex(0xB23A2E), TextAnchor.MiddleLeft,
+                    FontStyle.Bold);
+                t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            }
             if (listPrice > 0)
             {
                 var row = UIKit.MakeRow(card.transform, 8f);
@@ -309,7 +323,7 @@ namespace SaatOyunu.Views
             MoodChip(back, n);
             SpeechBubble(back, customer.Name, n.Line, n.Offer);
 
-            WatchOnCounter(front, customer.Watch.Model);
+            WatchOnCounter(front, customer.Watch);
             InfoCard(front, customer.Watch, n.PlayerBuys ? 0 : n.ListPrice);
 
             DistrictChips(host, n);
@@ -559,7 +573,7 @@ namespace SaatOyunu.Views
 
             if (customer.Watch != null)
             {
-                WatchOnCounter(front, customer.Watch.Model);
+                WatchOnCounter(front, customer.Watch);
                 InfoCard(front, customer.Watch, 0);
                 if (n.State == DealState.Deal) Stamp(front, n.PlayerBuys ? "ALINDI" : "SATILDI");
             }
@@ -776,6 +790,10 @@ namespace SaatOyunu.Views
             if (r.invested > 0) Row(paper, "Yatırım (geliştirme, dükkân)", "-" + Money.Format(r.invested), -1);
             Row(paper, "Kira", "-" + Money.Format(r.rent), -1);
             if (r.branchIncome > 0) Row(paper, "Şubelerden gelir", "+" + Money.Format(r.branchIncome), 1);
+            if (r.repairs > 0) Row(paper, "Bakım ve tamir", "-" + Money.Format(r.repairs), -1);
+            if (r.bank != 0) Row(paper, "Banka (kredi, hesap)", Money.FormatSigned(r.bank), r.bank);
+            if (r.interestPaid > 0) Row(paper, "Krediye işleyen faiz", "+" + Money.Format(r.interestPaid) + " borç", -1);
+            if (r.interestEarned > 0) Row(paper, "Hesaba işleyen faiz", "+" + Money.Format(r.interestEarned), 1);
             int repChange = r.reputationEnd - r.reputationStart;
             Row(paper, "İtibar", (repChange > 0 ? "+" : "") + repChange, repChange);
             if (r.missedBuyers > 0) Row(paper, "Aradığını bulamayan alıcı", r.missedBuyers.ToString(), 0);
