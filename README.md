@@ -199,7 +199,9 @@ Ustalık bonusu bir saatte en fazla **+%10** olur ve kayıtta kalır. Tamirde s�
 
 Üçüncü sekme **Telefon**. Ana ekranda saat, günün bildirimleri ve üç uygulama var:
 
-- **Saatgram** (sosyal medya): günde bir kez vitrindeki bir saatin fotoğrafını paylaş. Beğeni ve takipçi gelir;
+- **Saatgram** (sosyal medya): günde bir kez vitrindeki bir saatin fotoğrafını paylaş. Gönderi gece boyunca beğeni
+  toplar: **kaç beğeni aldığını ve kaç takipçi geldiğini ertesi gün telefonu açınca görürsün** (bildirim ve uygulama
+  simgesinde kırmızı rozet; takipçiler o sabah eklenir). Beğeni ve takipçi gelir;
   pahalı ve temiz saatler daha çok beğenilir, kirli/çizik saatler az. **Her 200 takipçi dükkânına günde +1 müşteri**
   getirir (en fazla +4). Keşfet bölümünde başka saat meraklılarının gönderileri var.
 - **Zaman Bank**: kredi çek, borcunu öde; vadeli hesaba para yatır, çek. Kredi limiti itibarın ve dükkânlarınla

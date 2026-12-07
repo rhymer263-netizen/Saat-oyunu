@@ -169,6 +169,8 @@ namespace SaatOyunu.Core
         public int likes;
         public int gained;  // kazanılan takipçi
         public string caption;
+        public bool revealed; // beğeniler belli oldu mu (ertesi sabah; takipçiler o zaman eklenir)
+        public bool seen;     // oyuncu sonucu telefonda gördü mü
     }
 
     /// <summary>Canlı mezatta bugün açık artırmaya çıkan bir saat.</summary>
@@ -205,7 +207,7 @@ namespace SaatOyunu.Core
     [Serializable]
     public class GameState
     {
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
 
         public int saveVersion = CurrentVersion;
         public int seed;
@@ -274,6 +276,8 @@ namespace SaatOyunu.Core
             if (posts == null) posts = new List<SocialPost>();
             foreach (var p in posts) if (p != null) p.modelId = Catalog.UpgradeId(p.modelId);
             posts.RemoveAll(p => p == null || Catalog.Get(p.modelId) == null);
+            if (saveVersion < 4) // eski sürümde takipçiler paylaşınca hemen eklenirdi
+                foreach (var p in posts) p.revealed = p.seen = true;
             if (bankDebt < 0) bankDebt = 0;
             if (bankSavings < 0) bankSavings = 0;
             if (auctionLots == null) auctionLots = new List<AuctionLot>();

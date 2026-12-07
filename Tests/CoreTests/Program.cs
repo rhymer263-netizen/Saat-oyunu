@@ -722,8 +722,25 @@ namespace SaatOyunu.Tests
             int expected = g.ExpectedCustomers;
             var w = g.State.inventory[0];
             Check(g.PostWatch(w.id).Ok, "Paylaşım yapılmalı");
-            Check(g.State.followers > 0 && g.State.posts.Count == 1, "Takipçi ve gönderi");
+            Check(g.State.followers == 0 && g.State.posts.Count == 1 && !g.State.posts[0].revealed, "Beğeniler ertesi gün belli olur");
             Check(!g.PostWatch(w.id).Ok, "Günde bir paylaşım");
+            Check(g.UnseenPostResults.Count == 0, "Bugün sonuç yok");
+            var reloaded = Reload(g);
+            Check(!reloaded.State.posts[0].revealed, "Bekleyen gönderi kayıtta kalır");
+            g.StartDay();
+            while (g.Phase == DayPhase.Open)
+            {
+                if (g.Current != null && g.Current.IsOpen) g.Reject();
+                else g.NextCustomer();
+            }
+            g.AdvanceToNextDay();
+            var post = g.State.posts[0];
+            Check(post.revealed && g.State.followers == post.gained && post.gained > 0, "Sabah takipçiler eklenir");
+            Check(g.UnseenPostResults.Count == 1, "Telefonda yeni sonuç");
+            g.MarkPostResultsSeen();
+            Check(g.UnseenPostResults.Count == 0 && post.seen, "Sonuç görüldü");
+            g.AdvanceToNextDay();
+            Check(g.State.followers == post.gained, "Takipçi bir kez eklenir");
             g.State.followers = SocialMedia.FollowersPerCustomer * 3;
             Check(g.ExpectedCustomers == expected + 3, "Takipçiler müşteri getirmeli");
             g.State.followers = 1_000_000;

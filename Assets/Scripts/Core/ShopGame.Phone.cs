@@ -137,17 +137,47 @@ namespace SaatOyunu.Core
                 likes = SocialMedia.PostLikes(rng, gained, State.followers),
                 caption = SocialMedia.Caption(rng, watch.Model),
             };
-            int customersBefore = SocialCustomers;
-            State.followers += gained;
             State.lastPostDay = State.day;
             State.posts.Insert(0, post);
             if (State.posts.Count > SocialMedia.MaxStoredPosts) State.posts.RemoveRange(SocialMedia.MaxStoredPosts, State.posts.Count - SocialMedia.MaxStoredPosts);
             NotifyChanged();
+            return ActionResult.Success("Paylaşıldı! Kaç beğeni aldığını yarın telefonu açınca görürsün.");
+        }
 
-            string message = post.likes + " beğeni, +" + gained + " takipçi!";
-            if (SocialCustomers > customersBefore) message += " Takipçilerin artık günde +" + SocialCustomers + " müşteri getiriyor.";
-            else if (watch.defects != 0) message += " (Kirli/çizik saatin fotoğrafı az beğenildi.)";
-            return ActionResult.Success(message);
+        /// <summary>Henüz sonucu görülmemiş (dün akşamdan beri belli olan) gönderiler.</summary>
+        public List<SocialPost> UnseenPostResults
+        {
+            get
+            {
+                var list = new List<SocialPost>();
+                foreach (var p in State.posts)
+                    if (p.revealed && !p.seen) list.Add(p);
+                return list;
+            }
+        }
+
+        /// <summary>Oyuncu Saatgram'ı açtı: yeni sonuçlar görüldü.</summary>
+        public void MarkPostResultsSeen()
+        {
+            bool any = false;
+            foreach (var p in State.posts)
+            {
+                if (!p.revealed || p.seen) continue;
+                p.seen = true;
+                any = true;
+            }
+            if (any) NotifyChanged();
+        }
+
+        /// <summary>Gece boyunca gönderiler beğeni toplar: ertesi sabah sonuç belli olur, takipçiler eklenir.</summary>
+        private void RevealPosts()
+        {
+            foreach (var p in State.posts)
+            {
+                if (p.revealed || p.day >= State.day) continue;
+                p.revealed = true;
+                State.followers += p.gained;
+            }
         }
 
         // =====================================================================

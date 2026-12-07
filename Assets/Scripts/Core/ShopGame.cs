@@ -289,6 +289,7 @@ namespace SaatOyunu.Core
             ResetTodayReport();
             GenerateSupplierOffers();
             EnsureAuctionLots();
+            RevealPosts();
             NotifyChanged();
             return ActionResult.Success();
         }

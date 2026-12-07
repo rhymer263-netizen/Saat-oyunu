@@ -58,6 +58,9 @@ namespace SaatOyunu.Views
         private App _app = App.Home;
         private bool _sellTab;
 
+        // Saatgram'da bu açılışta ilk kez görülen gönderi sonuçları (gün numaraları)
+        private readonly List<int> _freshPosts = new List<int>();
+
         // Süren mezatın zamanlaması
         private float _deadline;
         private float _rivalAt = -1f;
@@ -83,6 +86,7 @@ namespace SaatOyunu.Views
         {
             FinishAuctionNow();
             _sale = null;
+            _freshPosts.Clear();
         }
 
         /// <summary>Süren mezatı o anki en yüksek teklifle bitirir (telefondan çıkılınca).</summary>
@@ -98,6 +102,7 @@ namespace SaatOyunu.Views
         {
             if (_app == App.Auction && app != App.Auction) FinishAuctionNow();
             if (app != App.Auction) _sale = null;
+            if (app != App.Social) _freshPosts.Clear();
             _app = app;
             Ui.RefreshNow();
         }
@@ -218,12 +223,27 @@ namespace SaatOyunu.Views
             v.childControlHeight = true;
             v.childForceExpandHeight = false;
 
-            string social = g.PostedToday
-                ? "Bugünkü gönderin yayında. " + Digits(g.State.followers) + " takipçi."
-                : g.State.followers == 0
-                    ? "Dükkânının hesabını aç: vitrindeki bir saati paylaş!"
-                    : "Takipçilerin yeni gönderi bekliyor (" + Digits(g.State.followers) + " takipçi).";
-            Notification(list, App.Social, social);
+            var results = g.UnseenPostResults;
+            if (results.Count > 0)
+            {
+                var last = results[0];
+                int gained = 0;
+                foreach (var p in results) gained += p.gained;
+                string text = (last.day == g.State.day - 1 ? "Dünkü" : "Gün " + last.day) + " gönderin " + Digits(last.likes) +
+                              " beğeni aldı!";
+                if (results.Count > 1) text += " (+" + (results.Count - 1) + " gönderi daha)";
+                text += " +" + Digits(gained) + " takipçi. Görmek için dokun.";
+                Notification(list, App.Social, text, true);
+            }
+            else
+            {
+                string social = g.PostedToday
+                    ? "Bugünkü gönderin yayında. Beğeniler yarın belli olur."
+                    : g.State.followers == 0
+                        ? "Dükkânının hesabını aç: vitrindeki bir saati paylaş!"
+                        : "Takipçilerin yeni gönderi bekliyor (" + Digits(g.State.followers) + " takipçi).";
+                Notification(list, App.Social, social);
+            }
 
             int open = 0;
             foreach (var lot in g.AuctionLots)
@@ -257,14 +277,24 @@ namespace SaatOyunu.Views
             UIKit.PlaceTop(icon.rectTransform, 0f, 10f, 160f, 160f);
             icon.raycastTarget = true;
             UIKit.AddButton(icon, () => Open(app));
+            int badge = app == App.Social ? Game.UnseenPostResults.Count : 0;
+            if (badge > 0)
+            {
+                var dot = UIKit.MakeCircle(cell, Live, "Badge");
+                UIKit.PlaceTop(dot.rectTransform, 64f, 0f, 54f, 54f);
+                UIKit.AddShadow(dot, new Color(0f, 0f, 0f, 0.4f), 3f);
+                var n = UIKit.MakeBold(dot.transform, badge.ToString(), 30, Theme.Text, TextAnchor.MiddleCenter);
+                UIKit.Stretch(n.rectTransform);
+            }
             var label = UIKit.MakeBold(cell, AppNames[(int)app], 26, Theme.Text, TextAnchor.MiddleCenter);
             UIKit.AddShadow(label, new Color(0f, 0f, 0f, 0.5f), 2f);
             UIKit.PlaceTop(label.rectTransform, 0f, 176f, 260f, 40f);
         }
 
-        private void Notification(RectTransform list, App app, string text)
+        private void Notification(RectTransform list, App app, string text, bool highlight = false)
         {
-            var card = UIKit.MakePanel(list, new Color(0.08f, 0.07f, 0.12f, 0.72f), 36f, "Notification");
+            var card = UIKit.MakePanel(list, highlight ? Theme.WithAlpha(AppColors[(int)app], 0.88f) : new Color(0.08f, 0.07f, 0.12f, 0.72f),
+                36f, "Notification");
             card.raycastTarget = true;
             var h = UIKit.HStack(card.gameObject, 18f, 0, TextAnchor.MiddleLeft);
             h.padding = new RectOffset(22, 26, 20, 20);
@@ -344,6 +374,15 @@ namespace SaatOyunu.Views
             var g = Game;
             var list = host.MakeScrollIn(area, 26f, 40f, 22f, 26);
 
+            // Gece gelen beğeniler: Saatgram açılınca bir kez gösterilir.
+            var unseen = g.UnseenPostResults;
+            if (unseen.Count > 0)
+            {
+                foreach (var p in unseen) _freshPosts.Add(p.day);
+                g.MarkPostResultsSeen();
+            }
+            if (_freshPosts.Count > 0) Results(list);
+
             // Profil
             var profile = Card(list);
             var top = UIKit.MakeRow(profile, 24f);
@@ -381,7 +420,8 @@ namespace SaatOyunu.Views
             if (g.PostedToday)
             {
                 var note = Card(list);
-                UIKit.MakeWarning(note, "Bugünkü gönderin yayında. Yarın yeni bir saat paylaşabilirsin.", Theme.PositiveText, "check");
+                UIKit.MakeWarning(note, "Bugünkü gönderin yayında. Kaç beğeni aldığını yarın göreceksin; yeni bir saati de yarın paylaşabilirsin.",
+                    Theme.PositiveText, "check");
             }
             else if (g.State.inventory.Count == 0)
             {
@@ -403,8 +443,11 @@ namespace SaatOyunu.Views
                 {
                     var model = Catalog.Get(post.modelId);
                     if (model == null) continue;
-                    Post(list, "@" + Handle(), "Gün " + post.day, model, post.defects, post.caption,
-                        Digits(post.likes) + " beğeni  ·  +" + post.gained + " takipçi", true);
+                    string likes = post.revealed
+                        ? Digits(post.likes) + " beğeni  ·  +" + post.gained + " takipçi"
+                        : "Beğeniler yarın belli olacak…";
+                    Post(list, "@" + Handle(), "Gün " + post.day + (_freshPosts.Contains(post.day) ? "  ·  YENİ" : ""), model,
+                        post.defects, post.caption, likes, true);
                 }
             }
 
@@ -416,6 +459,36 @@ namespace SaatOyunu.Views
                 if (model == null) continue;
                 Post(list, "@" + p.Author, "bugün", model, 0, p.Text, Digits(p.Likes) + " beğeni", false);
             }
+        }
+
+        /// <summary>Gönderilerin gece topladığı beğeniler (üstte, büyük).</summary>
+        private void Results(RectTransform list)
+        {
+            var g = Game;
+            var card = UIKit.MakeCard(list, Theme.WithAlpha(AppColors[(int)App.Social], 0.9f), 28, 10);
+            var head = UIKit.MakeRow(card, 14f);
+            UIKit.MakeIcon(head, "heart", 48f, Theme.Text);
+            UIKit.MakeBold(head, "Gönderilerin beğeni topladı!", 36, Theme.Text);
+            int gained = 0;
+            foreach (var post in g.State.posts)
+            {
+                if (!_freshPosts.Contains(post.day)) continue;
+                var model = Catalog.Get(post.modelId);
+                if (model == null) continue;
+                gained += post.gained;
+                var row = UIKit.MakeRow(card, 18f);
+                var icon = WatchIcon.Create(row, model, 70f, post.defects);
+                UIKit.FixedSize(icon.gameObject, 70f, 70f * WatchIcon.Aspect);
+                var col = UIKit.MakeColumn(row, 0f);
+                UIKit.MakeBold(col, model.FullName, 28, Theme.Text);
+                UIKit.MakeLabel(col, "Gün " + post.day + " gönderisi", 22, Theme.TextSoft);
+                var right = UIKit.MakeColumn(row, 0f, 0f, TextAnchor.MiddleRight);
+                UIKit.MakeBold(right, Digits(post.likes) + " beğeni", 34, Theme.Text, TextAnchor.MiddleRight);
+                UIKit.MakeBold(right, "+" + Digits(post.gained) + " takipçi", 26, Theme.PositiveText, TextAnchor.MiddleRight);
+            }
+            UIKit.MakeLabel(card, "Toplam +" + Digits(gained) + " takipçi. Şu an " + Digits(g.State.followers) + " takipçin var, " +
+                                  "günde +" + g.SocialCustomers + " müşteri getiriyorlar.", 26, Theme.Text)
+                .horizontalOverflow = HorizontalWrapMode.Wrap;
         }
 
         private string Handle()
