@@ -8,7 +8,7 @@ namespace SaatOyunu.Views
 {
     /// <summary>
     /// Vitrin: saatler camlı dolapta, kadife üstünde, etiketleriyle durur. Bir saate dokununca alttan
-    /// açılan sayfada etiket fiyatı artırılıp azaltılır. Boş yerler Toptancı'ya, kilitli yerler Geliştir'e götürür.
+    /// açılan sayfada etiket fiyatı artırılıp azaltılır. Boş yerler toptancıya, kilitli yerler mobilyacıya götürür. Dükkândaki tezgâhın camından açılır.
     /// </summary>
     public sealed class InventoryScreen : ScreenView
     {
@@ -77,11 +77,14 @@ namespace SaatOyunu.Views
             else if (g.StockCount == 0)
             {
                 var card = UIKit.MakeCard(list, null, 30, 8);
-                UIKit.MakeWarning(card, "Vitrinin boş. Müşterilerden saat alabilir ya da Toptancı'dan sıfır saat getirebilirsin.",
+                UIKit.MakeWarning(card, "Vitrinin boş. Müşterilerden saat alabilir ya da haritadaki toptancıdan sıfır saat getirebilirsin.",
                     Theme.TextSoft, "info");
             }
 
-            MiniChip(host, false, "search", "Değer " + Money.Format(g.StockMarketValue), Theme.TextSoft);
+            var miniRow = MiniRowLeft(host);
+            BackChip(miniRow, "Dükkân", () => Ui.GoTo(GameUI.Place.Shop));
+            UIKit.MakeChip(miniRow, "search", Money.Format(g.StockMarketValue), GameUI.MiniChipHeight, 30, Theme.TextSoft,
+                null, true);
             if (g.StockCount > 0)
             {
                 var labels = MiniChip(host, true, "tag", "Etiketler", Theme.Gold);
@@ -230,7 +233,7 @@ namespace SaatOyunu.Views
             UIKit.PlaceTL(dashed.rectTransform, x0 + 22f, y0 + 30f, ColumnWidth - 44f, RowHeight - 64f);
             var plus = UIKit.MakeIcon(dashed.transform, "plus", 60f, new Color(1f, 1f, 1f, 0.22f));
             UIKit.Place(plus.rectTransform, 60f, 60f);
-            UIKit.AddButton(dashed, () => Ui.SelectTab(GameUI.Tab.Toptanci));
+            UIKit.AddButton(dashed, () => Ui.GoTo(GameUI.Place.Supplier));
         }
 
         /// <summary>Vitrin kapasitesinin dışındaki raf yeri: vitrini büyütünce açılır.</summary>
@@ -240,7 +243,7 @@ namespace SaatOyunu.Views
             UIKit.PlaceTL(hit.rectTransform, x0 + 22f, y0 + 30f, ColumnWidth - 44f, RowHeight - 64f);
             var icon = UIKit.MakeIcon(hit.transform, "lock", 52f, new Color(1f, 1f, 1f, 0.16f));
             UIKit.Place(icon.rectTransform, 52f, 52f);
-            UIKit.AddButton(hit, () => Ui.SelectTab(GameUI.Tab.Gelistir));
+            UIKit.AddButton(hit, () => Ui.GoTo(GameUI.Place.Furniture));
         }
 
         // ------------------------------------------------------------------

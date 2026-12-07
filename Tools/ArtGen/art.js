@@ -735,6 +735,208 @@
 
   function furniture(id) { return FURNITURE_ART[id](); }
 
+  // ------------------------------------------------------------------
+  //  Haritadaki mekânlar: toptancı, mobilyacı, reklam ajansı, güvenlik şirketi.
+  //  Arka plan 1080 x 1300 (Unity üstten hizalar). Satıcı y≈360'tan başlar, tezgâh y≈720'de.
+  //  Tezgâh ayrı çizilir (1080 x 300; tezgâhın yüzeyi y=80'de, üstünde duran eşyalar 0..80).
+  // ------------------------------------------------------------------
+  const VENUES = {
+    toptanci: { color: '#D2782E', icon: 'truck' },
+    mobilyaci: { color: '#8E5BB5', icon: 'sofa' },
+    reklam: { color: '#D94B6A', icon: 'megaphone' },
+    guvenlik: { color: '#3B6FB0', icon: 'shield' },
+  };
+
+  function venueDefs(extra) {
+    return `<radialGradient id="vglow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFF3CF" stop-opacity="0.45"/><stop offset="1" stop-color="#FFF3CF" stop-opacity="0"/></radialGradient>
+      <radialGradient id="vvig" gradientUnits="userSpaceOnUse" cx="540" cy="560" r="900"><stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.5"/></radialGradient>` + (extra || '');
+  }
+
+  function hangingLamp(x, y, color) {
+    return `<path d="M${x} 0 L${x} ${y}" stroke="#1E1E1E" stroke-width="4"/>` +
+      `<path d="M${x - 30} ${y} L${x + 30} ${y} L${x + 60} ${y + 50} L${x - 60} ${y + 50} Z" fill="${color}"/>` +
+      `<ellipse cx="${x}" cy="${y + 52}" rx="44" ry="10" fill="#FFF4C8"/>` +
+      `<ellipse cx="${x}" cy="${y + 250}" rx="300" ry="300" fill="url(#vglow)"/>`;
+  }
+
+  function box(x, y, w, h, label) {
+    let b = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#C8955A"/>`;
+    b += `<rect x="${x}" y="${y}" width="${w}" height="${h * 0.22}" fill="#B07F48"/>`;
+    b += `<rect x="${x + w / 2 - 6}" y="${y}" width="12" height="${h}" fill="#D9B27A" opacity="0.8"/>`;
+    b += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="none" stroke="#8A6236" stroke-width="3"/>`;
+    if (label) b += `<text x="${x + w / 2}" y="${y + h * 0.7}" text-anchor="middle" ${FONT} font-size="${Math.min(22, w / 4)}" font-weight="bold" fill="#5A3A1E">${label}</text>`;
+    return b;
+  }
+
+  function venueToptanci() {
+    let b = `<rect width="1080" height="1300" fill="#8F8A80"/>`;
+    for (let y = 300; y < 1300; y += 90) b += `<rect x="0" y="${y}" width="1080" height="4" fill="#7A756C"/>`;
+    for (let x = 0; x < 1080; x += 180) b += `<rect x="${x}" y="300" width="4" height="1000" fill="#7A756C" opacity="0.6"/>`;
+    // tavan: çelik makaslar
+    b += `<rect x="0" y="0" width="1080" height="300" fill="#5E625F"/>`;
+    b += `<rect x="0" y="230" width="1080" height="22" fill="#3E4240"/><rect x="0" y="40" width="1080" height="16" fill="#3E4240"/>`;
+    for (let x = 0; x < 1080; x += 120) b += `<path d="M${x} 252 L${x + 60} 56 L${x + 120} 252" stroke="#3E4240" stroke-width="10" fill="none"/>`;
+    // sağda kepenk
+    b += `<rect x="690" y="280" width="370" height="460" fill="#2A2D2C"/>`;
+    b += `<rect x="700" y="290" width="350" height="230" fill="#B9C2C0"/>`;
+    for (let y = 296; y < 520; y += 18) b += `<rect x="700" y="${y}" width="350" height="6" fill="#9AA3A1"/>`;
+    b += `<rect x="700" y="520" width="350" height="220" fill="#DCE9EE"/>`; // dışarısı
+    b += `<rect x="760" y="560" width="250" height="160" rx="10" fill="#E8EEF0"/><rect x="760" y="560" width="250" height="40" fill="#D2782E"/>`;
+    b += `<text x="885" y="590" text-anchor="middle" ${FONT} font-size="26" font-weight="bold" fill="#FFF">KARGO</text>`;
+    b += `<rect x="690" y="270" width="370" height="20" fill="#D2B33A"/>`;
+    for (let x = 690; x < 1060; x += 40) b += `<path d="M${x} 270 l20 0 l-10 20 l-20 0 Z" fill="#1E1E1E"/>`;
+    // solda raflar
+    for (const x of [30, 340]) {
+      b += `<rect x="${x}" y="290" width="16" height="460" fill="#D2782E"/><rect x="${x + 300}" y="290" width="16" height="460" fill="#D2782E"/>`;
+      for (const y of [420, 560, 700]) b += `<rect x="${x}" y="${y}" width="316" height="16" fill="#2E5D9A"/>`;
+      b += box(x + 24, 330, 120, 90, 'SAAT') + box(x + 156, 350, 140, 70, '') + box(x + 30, 480, 90, 80, '') + box(x + 130, 460, 160, 100, 'KIRILIR');
+      b += box(x + 24, 610, 130, 90, '') + box(x + 170, 630, 120, 70, 'SAAT');
+    }
+    b += hangingLamp(300, 260, '#3E4240') + hangingLamp(820, 260, '#3E4240');
+    b += `<rect x="0" y="740" width="1080" height="560" fill="#6E6A62"/>`;
+    b += `<rect width="1080" height="1300" fill="url(#vvig)"/>`;
+    return svg(1080, 1300, b, venueDefs());
+  }
+
+  function venueMobilyaci() {
+    const defs = venueDefs(`<pattern id="dam" width="120" height="140" patternUnits="userSpaceOnUse"><rect width="120" height="140" fill="#E9D8C0"/>
+      <path d="M60 20 Q80 50 60 70 Q40 50 60 20 Z M60 70 Q90 90 60 120 Q30 90 60 70 Z" fill="#DCC6A6"/><circle cx="0" cy="70" r="8" fill="#DCC6A6"/><circle cx="120" cy="70" r="8" fill="#DCC6A6"/></pattern>` + goldDefs);
+    let b = `<rect width="1080" height="1300" fill="url(#dam)"/>`;
+    b += `<rect x="0" y="0" width="1080" height="250" fill="#5A3A2A"/><rect x="0" y="240" width="1080" height="24" fill="#C9A24A"/><rect x="0" y="262" width="1080" height="10" fill="#7A4A2E"/>`;
+    // tabela kemer
+    b += `<rect x="330" y="120" width="420" height="90" rx="16" fill="#2B1A12"/><rect x="340" y="130" width="400" height="70" rx="12" fill="none" stroke="#C9A24A" stroke-width="4"/>`;
+    b += `<text x="540" y="180" text-anchor="middle" ${FONT} font-size="46" font-weight="bold" fill="#F2D17A">MOBİLYA</text>`;
+    // sol: koltuk takımı ve ayaklı lamba
+    b += `<rect x="20" y="560" width="300" height="150" rx="30" fill="#5E7F6E"/><rect x="40" y="500" width="260" height="110" rx="30" fill="#6F927F"/>`;
+    b += `<rect x="0" y="580" width="60" height="130" rx="24" fill="#5E7F6E"/><rect x="290" y="580" width="60" height="130" rx="24" fill="#5E7F6E"/>`;
+    b += `<rect x="70" y="540" width="80" height="60" rx="14" fill="#D9A441"/><rect x="190" y="540" width="80" height="60" rx="14" fill="#B23A2E"/>`;
+    b += `<path d="M90 300 L60 300 L40 360 L110 360 Z" fill="#F2E3C2"/><rect x="72" y="360" width="6" height="200" fill="#2B2B2B"/><ellipse cx="75" cy="330" rx="80" ry="90" fill="url(#vglow)"/>`;
+    // duvarda aynalar
+    b += `<ellipse cx="260" cy="400" rx="62" ry="82" fill="url(#gold)"/><ellipse cx="260" cy="400" rx="50" ry="70" fill="#CFE2EA"/><path d="M236 360 L270 340" stroke="#FFF" stroke-width="6" opacity="0.6"/>`;
+    // sağ: vitrin dolabı (satılan ürün)
+    b += `<rect x="760" y="300" width="300" height="440" rx="10" fill="#6B4226"/><rect x="776" y="316" width="268" height="400" fill="#4A1C2A"/>`;
+    for (const y of [420, 520, 620]) b += `<rect x="776" y="${y}" width="268" height="8" fill="#C9A24A"/>`;
+    for (const [x, y] of [[820, 380], [900, 380], [980, 380], [840, 480], [940, 480], [860, 580], [960, 580], [900, 680]]) b += `<circle cx="${x}" cy="${y}" r="16" fill="#D4AF37"/><circle cx="${x}" cy="${y}" r="11" fill="#F5F2EA"/>`;
+    b += `<rect x="776" y="316" width="268" height="400" fill="#FFF" opacity="0.1"/><path d="M800 320 L840 320 L790 700 L780 700 Z" fill="#FFF" opacity="0.15"/>`;
+    b += `<rect x="830" y="270" width="160" height="40" rx="8" fill="#F2E3C2"/><text x="910" y="298" text-anchor="middle" ${FONT} font-size="22" font-weight="bold" fill="#6B4226">VİTRİN</text>`;
+    // ortada tablolar
+    b += `<rect x="560" y="310" width="160" height="120" fill="url(#gold)"/><rect x="574" y="324" width="132" height="92" fill="#3E7CA6"/><path d="M574 380 Q620 350 660 372 Q690 360 706 370 L706 416 L574 416 Z" fill="#6E8E7A"/>`;
+    b += hangingLamp(540, 280, '#C9A24A');
+    b += `<rect x="0" y="740" width="1080" height="560" fill="#7A4A2E"/>`;
+    b += `<rect width="1080" height="1300" fill="url(#vvig)"/>`;
+    return svg(1080, 1300, b, defs);
+  }
+
+  function venueReklam() {
+    const defs = venueDefs(`<filter id="neon2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`);
+    let b = `<rect width="1080" height="1300" fill="#EDEFF2"/>`;
+    b += `<rect x="0" y="0" width="1080" height="260" fill="#2C3E50"/>`;
+    for (let x = 60; x < 1080; x += 180) b += `<rect x="${x}" y="226" width="100" height="10" rx="5" fill="#FFF4C8"/><ellipse cx="${x + 50}" cy="330" rx="140" ry="120" fill="url(#vglow)"/>`;
+    b += `<rect x="0" y="260" width="1080" height="40" fill="#1ABC9C"/>`;
+    // neon AJANS
+    b += `<text x="540" y="180" text-anchor="middle" ${FONT} font-size="90" font-weight="bold" fill="#FFF" stroke="#FF4F9A" stroke-width="4" filter="url(#neon2)">AJANS</text>`;
+    // posterler
+    const posters = [[30, 330, 200, 280, '#F39C12', '%50', 'İNDİRİM'], [250, 360, 170, 220, '#E74C3C', 'YENİ', 'SEZON'], [780, 330, 260, 190, '#3498DB', 'SAAT', 'ZAMANI'], [800, 540, 220, 170, '#9B59B6', '★★★', 'KAMPANYA']];
+    for (const [x, y, w, h, c, big, small] of posters) {
+      b += `<rect x="${x + 6}" y="${y + 8}" width="${w}" height="${h}" fill="#000" opacity="0.15"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+      b += `<rect x="${x + 12}" y="${y + 12}" width="${w - 24}" height="${h - 24}" fill="none" stroke="#FFF" stroke-width="3" opacity="0.6"/>`;
+      b += `<text x="${x + w / 2}" y="${y + h * 0.55}" text-anchor="middle" ${FONT} font-size="${Math.round(h * 0.28)}" font-weight="bold" fill="#FFF">${big}</text>`;
+      b += `<text x="${x + w / 2}" y="${y + h * 0.8}" text-anchor="middle" ${FONT} font-size="${Math.round(h * 0.11)}" font-weight="bold" fill="#FFF">${small}</text>`;
+    }
+    // grafik tahtası
+    b += `<rect x="460" y="330" width="280" height="190" rx="8" fill="#FFF" stroke="#BDC3C7" stroke-width="5"/>`;
+    b += `<path d="M490 490 L550 450 L600 470 L660 400 L710 360" stroke="#1ABC9C" stroke-width="8" fill="none" stroke-linecap="round"/>`;
+    for (const [x, h] of [[500, 30], [540, 50], [580, 40], [620, 70], [660, 90]]) b += `<rect x="${x}" y="${500 - h}" width="24" height="${h}" fill="#E74C3C" opacity="0.5"/>`;
+    // bitki
+    b += `<path d="M40 700 L50 740 L110 740 L120 700 Z" fill="#ECF0F1"/>`;
+    for (const a of [-40, -15, 15, 40]) b += `<ellipse cx="80" cy="630" rx="16" ry="54" fill="#27AE60" transform="rotate(${a} 80 700)"/>`;
+    b += `<rect x="0" y="740" width="1080" height="560" fill="#BDC3C7"/>`;
+    b += `<rect width="1080" height="1300" fill="url(#vvig)"/>`;
+    return svg(1080, 1300, b, defs);
+  }
+
+  function venueGuvenlik() {
+    const defs = venueDefs(`<radialGradient id="vault" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#C9D1D9"/><stop offset="1" stop-color="#5B6670"/></radialGradient>`);
+    let b = `<rect width="1080" height="1300" fill="#28323F"/>`;
+    for (let x = 0; x < 1080; x += 135) for (let y = 300; y < 1300; y += 150) b += `<rect x="${x + 4}" y="${y + 4}" width="127" height="142" rx="4" fill="#2F3A49"/>`;
+    b += `<rect x="0" y="0" width="1080" height="280" fill="#1B222C"/><rect x="0" y="270" width="1080" height="10" fill="#4A90E2" opacity="0.7"/>`;
+    // tavan kamerası
+    b += `<rect x="520" y="200" width="16" height="50" fill="#555"/><rect x="480" y="236" width="100" height="44" rx="10" fill="#DDE3E8" transform="rotate(12 530 258)"/><circle cx="572" cy="270" r="12" fill="#1B222C"/><circle cx="572" cy="270" r="5" fill="#E74C3C"/>`;
+    // sol: monitör duvarı
+    b += `<rect x="20" y="310" width="380" height="300" rx="8" fill="#111"/>`;
+    const scenes = ['#3E6E8E', '#5C7F5A', '#7A5E3E', '#4E4E6E', '#3E6E8E', '#6E3E4E'];
+    for (let i = 0; i < 6; i++) {
+      const x = 34 + (i % 3) * 122, y = 324 + Math.floor(i / 3) * 140;
+      b += `<rect x="${x}" y="${y}" width="112" height="128" fill="${scenes[i]}"/>`;
+      b += `<rect x="${x + 20}" y="${y + 60}" width="30" height="50" fill="#000" opacity="0.3"/><circle cx="${x + 80}" cy="${y + 70}" r="14" fill="#000" opacity="0.3"/>`;
+      b += `<rect x="${x}" y="${y}" width="112" height="128" fill="#9FE3B0" opacity="0.08"/><circle cx="${x + 100}" cy="${y + 12}" r="5" fill="#E74C3C"/>`;
+      b += `<text x="${x + 8}" y="${y + 20}" ${FONT} font-size="13" fill="#B8F5C6">KAM ${i + 1}</text>`;
+    }
+    // sağ: kasa kapısı
+    b += `<circle cx="860" cy="500" r="210" fill="#1B222C"/><circle cx="860" cy="500" r="190" fill="url(#vault)"/><circle cx="860" cy="500" r="150" fill="none" stroke="#7D8794" stroke-width="10"/>`;
+    for (let i = 0; i < 12; i++) b += `<circle cx="${860 + Math.cos(i * Math.PI / 6) * 170}" cy="${500 + Math.sin(i * Math.PI / 6) * 170}" r="9" fill="#7D8794"/>`;
+    b += `<circle cx="860" cy="500" r="50" fill="#A9B3BD" stroke="#5B6670" stroke-width="6"/>`;
+    for (let i = 0; i < 3; i++) b += `<rect x="855" y="390" width="10" height="110" rx="5" fill="#5B6670" transform="rotate(${i * 120} 860 500)"/>`;
+    // kalkan logosu
+    b += `<g transform="translate(470 330) scale(1.1)">${iconBody('shield', '#4A90E2')}</g>`;
+    b += `<text x="540" y="500" text-anchor="middle" ${FONT} font-size="34" font-weight="bold" fill="#BFD7F2">GÜVENLİK</text>`;
+    b += `<rect x="0" y="740" width="1080" height="560" fill="#1B222C"/>`;
+    b += `<rect width="1080" height="1300" fill="url(#vvig)"/>`;
+    return svg(1080, 1300, b, defs);
+  }
+
+  function venueBackground(id) {
+    switch (id) {
+      case 'toptanci': return venueToptanci();
+      case 'mobilyaci': return venueMobilyaci();
+      case 'reklam': return venueReklam();
+      default: return venueGuvenlik();
+    }
+  }
+
+  /** Mekânın tezgâhı, 1080 x 300 (yüzey y=80). */
+  function venueCounter(id) {
+    const st = {
+      toptanci: { top: '#B98B5A', body: '#8C6A44', dark: '#5A4128', trim: '#D2782E' },
+      mobilyaci: { top: '#8C5A33', body: '#6B4226', dark: '#4A2C18', trim: '#C9A24A' },
+      reklam: { top: '#FFFFFF', body: '#ECF0F1', dark: '#95A5A6', trim: '#1ABC9C' },
+      guvenlik: { top: '#9AA5B1', body: '#4E5A66', dark: '#2C343C', trim: '#4A90E2' },
+    }[id];
+    let b = `<rect x="0" y="80" width="1080" height="50" fill="${st.top}"/><rect x="0" y="80" width="1080" height="6" fill="#FFF" opacity="0.3"/>`;
+    b += `<rect x="0" y="130" width="1080" height="170" fill="${st.body}"/><rect x="0" y="130" width="1080" height="10" fill="${st.dark}"/>`;
+    b += `<rect x="0" y="200" width="1080" height="14" fill="${st.trim}"/>`;
+    for (let x = 60; x < 1080; x += 240) b += `<rect x="${x}" y="230" width="200" height="56" rx="6" fill="none" stroke="${st.dark}" stroke-width="4" opacity="0.6"/>`;
+    if (id === 'toptanci') {
+      b += box(30, 10, 120, 72, '') + box(60, -40, 90, 52, '');
+      b += `<rect x="900" y="40" width="120" height="44" rx="4" fill="#2B2B2B"/><rect x="910" y="20" width="100" height="26" rx="4" fill="#3E4240"/><rect x="920" y="26" width="80" height="14" fill="#7CE09D"/>`;
+    } else if (id === 'mobilyaci') {
+      for (let i = 0; i < 5; i++) b += `<rect x="${40 + i * 16}" y="${30 + i * 4}" width="110" height="52" rx="4" fill="${['#B23A2E', '#D9A441', '#5E7F6E', '#2E4F7A', '#8E5BB5'][i]}"/>`;
+      b += `<path d="M960 82 L960 20 L930 20" stroke="#2B2B2B" stroke-width="6" fill="none"/><path d="M900 0 L950 0 L940 24 L910 24 Z" fill="#C9A24A"/>`;
+    } else if (id === 'reklam') {
+      b += `<rect x="60" y="20" width="170" height="62" rx="6" fill="#2C3E50"/><rect x="70" y="28" width="150" height="46" fill="#3498DB"/><rect x="40" y="78" width="210" height="8" rx="3" fill="#95A5A6"/>`;
+      b += `<rect x="920" y="30" width="44" height="52" rx="6" fill="#E74C3C"/><path d="M964 44 q18 0 18 16 q0 16 -18 16" stroke="#E74C3C" stroke-width="6" fill="none"/>`;
+    } else {
+      b += `<rect x="60" y="24" width="120" height="58" rx="6" fill="#2C343C"/>`;
+      for (let i = 0; i < 9; i++) b += `<rect x="${72 + (i % 3) * 34}" y="${32 + Math.floor(i / 3) * 16}" width="26" height="11" rx="2" fill="#9AA5B1"/>`;
+      b += `<rect x="930" y="10" width="40" height="72" rx="8" fill="#1B222C"/><rect x="944" y="-10" width="6" height="24" fill="#1B222C"/><circle cx="950" cy="40" r="6" fill="#7CE09D"/>`;
+    }
+    return svg(1080, 300, b, '');
+  }
+
+  /** Haritadaki mekân işareti (tabela direği), 150 x 190 */
+  function venueMarker(id) {
+    const v = VENUES[id];
+    let b = `<ellipse cx="75" cy="182" rx="26" ry="7" fill="#000" opacity="0.35"/>`;
+    b += `<rect x="70" y="110" width="10" height="72" fill="#4A3A2A"/>`;
+    b += `<rect x="13" y="12" width="124" height="112" rx="26" fill="${shade(v.color, -0.35)}"/>`;
+    b += `<rect x="13" y="6" width="124" height="112" rx="26" fill="${v.color}" stroke="${shade(v.color, -0.4)}" stroke-width="4"/>`;
+    b += `<rect x="25" y="18" width="100" height="88" rx="18" fill="${shade(v.color, -0.2)}"/>`;
+    b += `<g transform="translate(39 26) scale(0.56)">${iconBody(v.icon, '#FFFFFF')}</g>`;
+    b += `<path d="M30 30 Q44 16 70 14" stroke="#FFFFFF" stroke-width="6" fill="none" opacity="0.35" stroke-linecap="round"/>`;
+    return svg(150, 190, b, '');
+  }
+
+
   /** Saatin üstünde durduğu kadife yastık, 280 x 90 */
   function pillow() {
     const defs = `<radialGradient id="pl" cx="0.5" cy="0.3" r="0.7"><stop offset="0" stop-color="#A63A58"/><stop offset="0.7" stop-color="#5A1A2E"/><stop offset="1" stop-color="#3E1020"/></radialGradient>`;
@@ -918,6 +1120,9 @@
         return `<path d="M64 26 L64 102 M26 64 L102 64" stroke="${c}" stroke-width="14" stroke-linecap="round"/>`;
       case 'minus':
         return `<path d="M26 64 L102 64" stroke="${c}" stroke-width="14" stroke-linecap="round"/>`;
+      case 'sofa':
+        return `<rect x="24" y="34" width="80" height="44" rx="12" fill="${c}"/><rect x="10" y="56" width="26" height="44" rx="10" fill="${c}"/><rect x="92" y="56" width="26" height="44" rx="10" fill="${c}"/>` +
+          `<rect x="30" y="72" width="68" height="22" rx="6" fill="${c}"/><rect x="34" y="70" width="60" height="6" rx="3" fill="${DARK}" opacity="0.3"/><rect x="16" y="98" width="10" height="16" rx="3" fill="${c}"/><rect x="102" y="98" width="10" height="16" rx="3" fill="${c}"/>`;
       case 'shield':
         return `<path d="M64 10 L108 26 L108 60 Q108 98 64 118 Q20 98 20 60 L20 26 Z" fill="${c}"/><path d="M64 26 L92 36 L92 60 Q92 86 64 100 Z" fill="${DARK}" opacity="0.25"/>`;
       case 'sun': {
@@ -938,6 +1143,8 @@
         return `<path d="M64 14 L112 36 L64 58 L16 36 Z" fill="${c}"/><path d="M16 42 L60 62 L60 116 L16 94 Z" fill="${c}" opacity="0.8"/><path d="M68 62 L112 42 L112 94 L68 116 Z" fill="${c}" opacity="0.6"/>`;
       case 'arrowup':
         return `<path d="M64 14 L108 62 L80 62 L80 112 L48 112 L48 62 L20 62 Z" fill="${c}"/>`;
+      case 'arrowleft':
+        return `<path d="M14 64 L62 20 L62 48 L112 48 L112 80 L62 80 L62 108 Z" fill="${c}"/>`;
       case 'arrowdown':
         return `<path d="M64 114 L108 66 L80 66 L80 16 L48 16 L48 66 L20 66 Z" fill="${c}"/>`;
       case 'warning':
@@ -995,7 +1202,7 @@
   // ------------------------------------------------------------------
   const TINTED_ICONS = ['menu', 'shop', 'cabinet', 'truck', 'hammer', 'map', 'check', 'x', 'chat', 'lock', 'people', 'search',
     'flag', 'tag', 'plus', 'minus', 'shield', 'sun', 'moon', 'megaphone', 'sparkle', 'key', 'box', 'arrowup', 'arrowdown',
-    'warning', 'info', 'watch'];
+    'warning', 'info', 'watch', 'sofa', 'arrowleft'];
 
   function jobs(catalog) {
     const J = [];
@@ -1015,6 +1222,11 @@
     for (const m of catalog) add('Watches/' + m.id, 'watch', [m], 400, 560);
     for (const p of customerParts()) add('Customer/' + p.name, 'customerPart', [p.name], 600, 720, { scale: 1.2, trim: true, tint: p.tint });
     add('Map/istanbul', 'istanbulMap', [], 1080, 1160);
+    for (const id of Object.keys(VENUES)) {
+      add('Map/venue_' + id, 'venueMarker', [id], 150, 190);
+      add('Venues/' + id, 'venueBackground', [id], 1080, 1300);
+      add('Venues/' + id + '_counter', 'venueCounter', [id], 1080, 300);
+    }
     for (const k of ['owned', 'active', 'locked', 'open']) add('Map/pin_' + k, 'pin', [k], 140, 176);
     add('Cabinet/crown', 'cabCrown', [], 1000, 100);
     add('Cabinet/frame', 'cabFrame', [], 1000, 16);
@@ -1036,7 +1248,7 @@
   }
 
   global.Art = {
-    customerParts, customerPart, watch, shopBackground, counter, counterGlass, furniture, FURNITURE_SLOTS, THEMES, pillow, sign, note,
+    customerParts, customerPart, watch, shopBackground, counter, counterGlass, furniture, FURNITURE_SLOTS, THEMES, venueMarker, venueBackground, venueCounter, VENUES, pillow, sign, note,
     cabCrown, cabFrame, cabVelvet, cabSpot, cabShelf, cabBase, cabGlass,
     istanbulMap, pin, icon, iconBody, moodFace, knob, bubbleTail, dashed, softShadow, glow, zigzag,
     jobs, EXPRESSIONS, shade, lum,

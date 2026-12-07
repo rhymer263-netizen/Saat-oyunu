@@ -37,11 +37,11 @@ namespace SaatOyunu.Core
 
         public static readonly IReadOnlyList<UpgradeDef> All = new List<UpgradeDef>
         {
-            new UpgradeDef(UpgradeType.Vitrin, "Vitrin",
-                "Daha fazla saat sergile. Vitrin doluysa müşteriden saat alamazsın.",
+            new UpgradeDef(UpgradeType.Vitrin, "Vitrin Dolabı",
+                "Daha büyük camlı dolap, daha çok saat. Vitrin doluysa müşteriden saat alamazsın.",
                 new long[] { 600, 1_500, 4_000, 10_000, 25_000, 60_000 }),
-            new UpgradeDef(UpgradeType.Reklam, "Reklam",
-                "Tabela, broşür, sosyal medya... Her seviye günde +1 müşteri getirir.",
+            new UpgradeDef(UpgradeType.Reklam, "Kalıcı Reklam",
+                "Afiş, sosyal medya hesabı, yol tabelası... Her seviye her gün +1 müşteri getirir.",
                 new long[] { 800, 2_500, 6_000, 15_000, 40_000 }),
             new UpgradeDef(UpgradeType.Guvenlik, "Güvenlik",
                 "Kasa, alarm, kamera. Premium (Sv.1) ve Lüks (Sv.2) saat müşterileri ancak güvenli dükkana gelir.",

@@ -97,6 +97,7 @@ namespace SaatOyunu.Tests
             TestFurniture();
             TestDayVariety();
             TestMigrationFromVersion1();
+            TestCampaigns();
         }
 
         private static void TestMoney()
@@ -604,6 +605,32 @@ namespace SaatOyunu.Tests
             }
             Check(counts.Count >= 5, $"Müşteri sayısı günden güne değişmeli ({counts.Count} farklı değer)");
             Check(events.Count >= 5, $"Farklı günlük olaylar çıkmalı ({events.Count})");
+        }
+
+        private static void TestCampaigns()
+        {
+            var g = ShopGame.NewGame(31);
+            g.DebugAddMoney(100_000);
+            int expected = g.ExpectedCustomers;
+            var radio = Campaigns.Get("radyo");
+            long money = g.State.money;
+            Check(g.BuyCampaign("radyo").Ok, "Kampanya alınmalı");
+            Check(g.State.money == money - g.CampaignCost(radio), "Kampanya bedeli düşülmeli");
+            Check(g.ExpectedCustomers == expected + radio.Customers, "Kampanya müşteri getirmeli");
+            Check(!g.BuyCampaign("ilan").Ok, "Günde bir kampanya");
+            g.StartDay();
+            Check(g.State.customersToday >= g.TodayCustomersMin, "Kampanyalı gün");
+            int guard = 0;
+            while (g.Phase == DayPhase.Open && guard++ < 200)
+            {
+                var n = g.Current;
+                if (n == null) { g.CloseDay(); break; }
+                if (n.IsOpen) g.Reject(); else g.NextCustomer();
+            }
+            g.AdvanceToNextDay();
+            Check(g.ExpectedCustomers == expected && g.TodayCampaign == null, "Kampanya ertesi gün biter");
+            g.StartDay();
+            Check(!g.BuyCampaign("ilan").Ok, "Dükkân açıkken kampanya alınamaz");
         }
 
         private static void TestMigrationFromVersion1()

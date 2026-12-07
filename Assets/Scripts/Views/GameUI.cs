@@ -8,7 +8,9 @@ namespace SaatOyunu.Views
 {
     /// <summary>
     /// Tüm arayüzün kökü: ortadaki ekran (sahne ya da liste), üstte gün/kasa/itibar çipleri,
-    /// altta ikonlu sekmeler, bildirimler ve pencereler.
+    /// altta iki sekme (Dükkân, Harita), bildirimler ve pencereler.
+    /// Toptancı, mobilyacı, reklam ajansı ve güvenlik şirketi haritadaki mekânlardır; vitrin dolabına
+    /// dükkândaki tezgâhtan gidilir. Gidilebilen her yer bir <see cref="Place"/>'tir.
     /// Oyun durumu her değiştiğinde (ShopGame.Changed) aktif ekran baştan çizilir; bu basit yöntem
     /// arayüz ile oyun durumunun hiç ayrışmamasını sağlar.
     /// </summary>
@@ -17,14 +19,23 @@ namespace SaatOyunu.Views
         public enum Tab
         {
             Dukkan = 0,
-            Vitrin = 1,
-            Toptanci = 2,
-            Gelistir = 3,
-            Semtler = 4,
+            Harita = 1,
         }
 
-        private static readonly string[] TabNames = { "Dükkân", "Vitrin", "Toptancı", "Geliştir", "Semtler" };
-        private static readonly string[] TabIcons = { "shop", "cabinet", "truck", "hammer", "map" };
+        /// <summary>Ekranda gösterilebilen yerler.</summary>
+        public enum Place
+        {
+            Shop = 0,      // dükkânın içi (tezgâh)
+            Cabinet = 1,   // vitrin dolabı: etiket fiyatları
+            Map = 2,       // İstanbul haritası: semtler ve mekânlar
+            Supplier = 3,  // toptancı
+            Furniture = 4, // mobilyacı: vitrin dolabı + eşyalar
+            Ads = 5,       // reklam ajansı
+            Security = 6,  // güvenlik şirketi
+        }
+
+        private static readonly string[] TabNames = { "Dükkân", "Harita" };
+        private static readonly string[] TabIcons = { "shop", "map" };
 
         // Ölçüler (arayüz birimi; ekran 1080 birim genişliğindedir)
         public const float TabBarHeight = 150f;
@@ -36,7 +47,7 @@ namespace SaatOyunu.Views
         private GameController _controller;
         private ShopGame _boundGame;
         private ScreenView[] _screens;
-        private Tab _tab = Tab.Dukkan;
+        private Place _place = Place.Shop;
 
         private SafeAreaFitter _fitter;
         private RectTransform _column;
@@ -59,7 +70,13 @@ namespace SaatOyunu.Views
 
         public ShopGame Game => _controller.Game;
         public GameController Controller => _controller;
-        public Tab CurrentTab => _tab;
+        public Tab CurrentTab => TabOf(_place);
+        public Place CurrentPlace => _place;
+
+        public static Tab TabOf(Place place)
+        {
+            return place == Place.Shop || place == Place.Cabinet ? Tab.Dukkan : Tab.Harita;
+        }
 
         /// <summary>Açılır pencerelerin ve bildirimlerin eklendiği en üst katman (tüm ekranı kaplar).</summary>
         public Transform OverlayLayer => _overlay;
@@ -123,18 +140,20 @@ namespace SaatOyunu.Views
 
             _screens = new ScreenView[]
             {
-                new ShopScreen(this),
-                new InventoryScreen(this),
-                new SupplierScreen(this),
-                new UpgradesScreen(this),
-                new DistrictsScreen(this),
+                new ShopScreen(this),          // Place.Shop
+                new InventoryScreen(this),     // Place.Cabinet
+                new DistrictsScreen(this),     // Place.Map
+                new SupplierScreen(this),      // Place.Supplier
+                new FurnitureStoreScreen(this), // Place.Furniture
+                new AdAgencyScreen(this),      // Place.Ads
+                new SecurityScreen(this),      // Place.Security
             };
 
             _fitter.Changed += OnLayoutChanged;
             _fitter.Apply(true);
 
             Bind(controller.Game);
-            _screens[(int)_tab].OnShow();
+            _screens[(int)_place].OnShow();
             RefreshNow();
         }
 
@@ -238,7 +257,7 @@ namespace SaatOyunu.Views
         private void OnGameReplaced()
         {
             Bind(_controller.Game);
-            _tab = Tab.Dukkan;
+            _place = Place.Shop;
             _lastScreenKey = null;
             foreach (var screen in _screens) screen.OnShow();
             RefreshNow();
@@ -263,12 +282,18 @@ namespace SaatOyunu.Views
             RefreshNow();
         }
 
-        /// <summary>Sekmeye geçer. Açık sekmeye tekrar basmak onu ilk hâline döndürür (seçimler kapanır, en üste çıkar).</summary>
+        /// <summary>Sekmeye geçer: Dükkân sekmesi dükkânın içine, Harita sekmesi haritaya götürür.</summary>
         public void SelectTab(Tab tab)
         {
-            _tab = tab;
+            GoTo(tab == Tab.Dukkan ? Place.Shop : Place.Map);
+        }
+
+        /// <summary>Bir yere gider (dükkân, vitrin dolabı, harita ya da haritadaki bir mekân).</summary>
+        public void GoTo(Place place)
+        {
+            _place = place;
             _lastScreenKey = null;
-            _screens[(int)tab].OnShow();
+            _screens[(int)place].OnShow();
             RefreshNow();
         }
 
@@ -294,7 +319,7 @@ namespace SaatOyunu.Views
         {
             for (int i = 0; i < _tabBackgrounds.Count; i++)
             {
-                bool active = i == (int)_tab;
+                bool active = i == (int)CurrentTab;
                 _tabBackgrounds[i].color = active ? Theme.GoldLight : Color.clear;
                 _tabIcons[i].color = active ? Theme.OnGold : Theme.TabIdle;
                 _tabLabels[i].color = active ? Theme.OnGold : Theme.TabIdle;
@@ -303,8 +328,8 @@ namespace SaatOyunu.Views
 
         private void RebuildScreen()
         {
-            var screen = _screens[(int)_tab];
-            string key = _tab + "|" + screen.StateKey;
+            var screen = _screens[(int)_place];
+            string key = _place + "|" + screen.StateKey;
             float savedY = key == _lastScreenKey && _host != null && _host.Scroll != null
                 ? _host.Scroll.content.anchoredPosition.y
                 : 0f;

@@ -20,14 +20,15 @@ namespace SaatOyunu.Views
         private static readonly string[] Tips =
         {
             "Satıcıların ilk fiyatı genelde yüksektir. Karşı teklif ver ama sabırlarına dikkat et!",
-            "Etiket fiyatlarını Vitrin sekmesinden ayarlayabilirsin. Çok pahalı saat satılmaz, çok ucuz saat kâr getirmez.",
-            "Vitrin dolunca müşteriden saat alamazsın. Vitrini Geliştir sekmesinden büyüt.",
+            "Tezgâhın camına dokun: vitrin dolabında etiket fiyatlarını ayarlarsın. Çok pahalı saat satılmaz, çok ucuz saat kâr getirmez.",
+            "Vitrin dolunca müşteriden saat alamazsın. Haritadaki mobilyacıdan vitrin dolabını büyüt.",
             "Adil fiyata alış yaptıkça ve satış yaptıkça itibarın artar. Sabrı tükenen müşteri itibarını düşürür.",
-            "Toptancı her sabah yeni saatler getirir. Sıfır saat pahalıdır ama vitrinin boş kalmaz.",
+            "Haritadaki toptancı her sabah yeni saatler getirir. Sıfır saat pahalıdır ama vitrinin boş kalmaz.",
             "Pahalı semtlerde zengin müşteriler var ama kira da yüksek.",
-            "Eşya mağazasındaki tablolar alıcıları cömertleştirir, dış vitrin ve tabela müşteri getirir.",
+            "Mobilyacıdaki tablolar alıcıları cömertleştirir, dış vitrin ve tabela müşteri getirir.",
             "Hafta sonları çarşı kalabalık olur. Sabah panelinde günün olayına göz at!",
-            "Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir.",
+            "Müşteri az mı? Sabah haritadaki reklam ajansından o güne kampanya yaptırabilirsin.",
+            "Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir. Güvenlik şirketi haritada.",
             "Başka semtte dükkân açınca eski dükkânın şube olarak para kazandırmaya devam eder.",
             "Aradığını bulamayan alıcının bütçesine bak: vitrinine ne koyman gerektiğini söyler.",
         };
@@ -93,8 +94,9 @@ namespace SaatOyunu.Views
             int hiddenId = n != null && n.Customer.Watch != null ? n.Customer.Watch.id : 0;
             CounterDisplay(host.Root, hiddenId);
             var glass = UIKit.MakeArt(host.Root, "Shop/counter_glass", "CounterGlass");
-            glass.raycastTarget = false;
             UIKit.PlaceBottom(glass.rectTransform, 0f, PanelHeight, 1080f, CounterHeight);
+            // Cama dokununca vitrin dolabı açılır (etiket fiyatları).
+            UIKit.AddButton(glass, () => Ui.GoTo(GameUI.Place.Cabinet));
 
             front = StageGroup(host, "StageFront");
         }
@@ -149,7 +151,13 @@ namespace SaatOyunu.Views
         {
             MiniChip(host, false, "map", Game.ActiveDistrict.Name, Theme.Gold);
             if (n != null)
+            {
                 MiniChip(host, true, "people", (n.Customer.Index + 1) + "/" + Game.State.customersToday, Theme.TextSoft);
+                return;
+            }
+            // Vitrin dolabına kısayol (tezgâhın camına dokunmakla aynı)
+            var cabinet = MiniChip(host, true, "cabinet", "Vitrin " + Game.StockCount + "/" + Game.DisplayCapacity, Theme.Gold);
+            UIKit.AddButton(cabinet.GetComponent<Image>(), () => Ui.GoTo(GameUI.Place.Cabinet));
         }
 
         private CustomerAvatar PlaceCustomer(RectTransform back, Customer customer, Expression expression)
@@ -687,11 +695,11 @@ namespace SaatOyunu.Views
             }
 
             if (g.SecurityLimitsCustomers)
-                UIKit.MakeWarning(panel, "Güvenlik yetersiz: pahalı saat müşterileri bu dükkâna gelmiyor. Geliştir sekmesine bak.");
+                UIKit.MakeWarning(panel, "Güvenlik yetersiz: pahalı saat müşterileri bu dükkâna gelmiyor. Haritadaki güvenlik şirketine uğra.");
             if (g.InventoryFull)
                 UIKit.MakeWarning(panel, "Vitrin dolu: bugün müşterilerden saat alamazsın. Etiketleri düşür ya da vitrini büyüt.");
             if (g.StockCount == 0)
-                UIKit.MakeWarning(panel, "Vitrin boş! Alıcılar eli boş döner. Toptancıdan saat alabilirsin.");
+                UIKit.MakeWarning(panel, "Vitrin boş! Alıcılar eli boş döner. Haritadaki toptancıdan saat alabilirsin.");
 
             UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Gold, Act(g.StartDay), "shop", Theme.ButtonHeight, 52);
         }

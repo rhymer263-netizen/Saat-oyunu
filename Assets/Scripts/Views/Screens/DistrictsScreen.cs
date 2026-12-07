@@ -6,8 +6,9 @@ using UnityEngine.UI;
 namespace SaatOyunu.Views
 {
     /// <summary>
-    /// Semtler: İstanbul haritası üstünde raptiyeler. Bir semte dokununca alttaki sayfada bilgileri ve
-    /// "Dükkân aç" / "Bugün burada çalış" seçenekleri görünür. Yeni dükkân açınca eskisi şube olarak kazandırır.
+    /// Harita: İstanbul üstünde semt raptiyeleri ve mekân tabelaları. Bir semte dokununca alttaki sayfada
+    /// bilgileri ve "Dükkân aç" / "Bugün burada çalış" seçenekleri görünür. Bir mekâna (toptancı, mobilyacı,
+    /// reklam ajansı, güvenlik şirketi) dokununca oraya gidilir.
     /// </summary>
     public sealed class DistrictsScreen : ScreenView
     {
@@ -39,6 +40,18 @@ namespace SaatOyunu.Views
         };
 
         private static readonly Color IncomeColor = Theme.Hex(0x2E8B4E);
+
+        private const float MarkerWidth = 150f;
+        private const float MarkerHeight = 190f;
+
+        /// <summary>Haritadaki mekânlar: tabelanın dibi (haritanın sol üstünden), adı, gidilecek yer.</summary>
+        private static readonly (string Id, string Name, Vector2 Point, GameUI.Place Place)[] Venues =
+        {
+            ("toptanci", "Toptancı", new Vector2(200f, 340f), GameUI.Place.Supplier),
+            ("mobilyaci", "Mobilyacı", new Vector2(790f, 330f), GameUI.Place.Furniture),
+            ("reklam", "Reklam Ajansı", new Vector2(935f, 600f), GameUI.Place.Ads),
+            ("guvenlik", "Güvenlik", new Vector2(100f, 900f), GameUI.Place.Security),
+        };
 
         private string _selectedId;
         private string _shownId;
@@ -76,6 +89,7 @@ namespace SaatOyunu.Views
             // Önce raptiyeler, sonra yazılar (yazılar raptiyelerin altında kalmasın), en son dokunma alanları.
             for (int i = 0; i < districts.Count; i++) Pin(map.rectTransform, districts[i], points[i], districts[i] == selected);
             for (int i = 0; i < districts.Count; i++) PinLabels(map.rectTransform, districts[i], points[i]);
+            foreach (var v in Venues) VenueMarker(map.rectTransform, v.Id, v.Name, v.Point, v.Place);
             for (int i = 0; i < districts.Count; i++) PinHit(map.rectTransform, districts[i], points[i]);
 
             bool animate = selected.Id != _shownId;
@@ -176,6 +190,20 @@ namespace SaatOyunu.Views
                 At(chip, new Vector2(p.x, p.y - 226f), new Vector2(0f, 50f), new Vector2(0.5f, 1f));
                 UIKit.AddShadow(chip.GetComponent<Image>(), new Color(0f, 0f, 0f, 0.4f), 4f);
             }
+        }
+
+        /// <summary>Mekân tabelası: dokununca o mekâna gidilir.</summary>
+        private void VenueMarker(RectTransform map, string id, string name, Vector2 p, GameUI.Place place)
+        {
+            var marker = UIKit.MakeArt(map, "Map/venue_" + id, "Venue");
+            At(marker.rectTransform, p, new Vector2(MarkerWidth, MarkerHeight), new Vector2(0.5f, 8f / MarkerHeight));
+
+            var label = UIKit.MakeTag(map, name, Theme.WithAlpha(Theme.Well, 0.85f), Theme.TextWarm, 26, 46f);
+            UIKit.FitContent(label.gameObject, true, false);
+            At(label, new Vector2(p.x, p.y + 4f), new Vector2(0f, 46f), new Vector2(0.5f, 1f));
+
+            UIKit.AddButton(marker, () => Ui.GoTo(place));
+            UIKit.AddButton(label.GetComponent<Image>(), () => Ui.GoTo(place));
         }
 
         private void PinHit(RectTransform map, District d, Vector2 p)

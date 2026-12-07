@@ -151,25 +151,42 @@ Saatin değeri modeline ve durumuna bağlıdır (Hasarlı, Yıpranmış, İyi, �
 Pahalı saatlerde müşteriler piyasayı daha iyi bilir, bu yüzden kâr marjı yüzde olarak daralır
 ama tutar olarak büyür.
 
-### Sekmeler
+### Sekmeler ve harita
 
-| Sekme | Ne işe yarar? |
-|---|---|
-| **Dükkân** | Dükkânın içi: sabah hazırlığı, tezgâhta müşterilerle pazarlık, akşam gün sonu fişi |
-| **Vitrin** | Camlı dolaptaki saatlerin. Bir saate dokun: alttan açılan sayfada etiketini − / + ile ayarla. Sağ üstteki **Etiketler** ile hepsini birden ayarla (piyasa, +%15, +%30, +%50). Boş rafa dokunmak Toptancı'ya, kilitli rafa dokunmak Geliştir'e götürür |
-| **Toptancı** | Her sabah yenilenen sıfır saat teklifleri (pazarlıksız) |
-| **Geliştir** | İki bölüm: **Eşya Mağazası** (dükkâna tablo, dış vitrin, koltuk... al) ve **Geliştirmeler** (vitrin, reklam, güvenlik) |
-| **Semtler** | İstanbul haritası: bir raptiyeye dokun, semtin bilgilerini gör, dükkân aç ya da o gün hangi dükkânında çalışacağını seç |
+Altta iki sekme var: **Dükkân** ve **Harita**.
+
+| Yer | Nasıl gidilir? | Ne işe yarar? |
+|---|---|---|
+| **Dükkân** | Dükkân sekmesi | Dükkânın içi: sabah hazırlığı, tezgâhta müşterilerle pazarlık, akşam gün sonu fişi |
+| **Vitrin dolabı** | Dükkânda tezgâhın camına (ya da sağ üstteki **Vitrin** çipine) dokun | Saatlerin etiket fiyatları: bir saate dokun, − / + ile ayarla; **Etiketler** ile hepsini birden ayarla. Boş rafa dokunmak toptancıya, kilitli rafa dokunmak mobilyacıya götürür |
+| **Harita** | Harita sekmesi | İstanbul haritası: semt raptiyesine dokun, dükkân aç ya da o gün hangi dükkânında çalışacağını seç. Mekân tabelasına dokun, oraya git |
+| **Toptancı** (haritada) | Kamyon tabelası | Her sabah yenilenen sıfır saat teklifleri (pazarlıksız) |
+| **Mobilyacı** (haritada) | Koltuk tabelası | Vitrin dolabını büyüt (daha çok saat) ve dükkâna eşya al (tablo, dış vitrin, koltuk...) |
+| **Reklam Ajansı** (haritada) | Megafon tabelası | Kalıcı reklam (her gün +müşteri) ve sabahları bugüne özel kampanya |
+| **Güvenlik** (haritada) | Kalkan tabelası | Kasa, alarm, kamera: Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir |
+
+Mekânlarda aldığın her şey o gün çalıştığın dükkâna gider. Pahalı semtlerde fiyatlar da yüksektir.
 
 ### Geliştirmeler (her dükkan için ayrı)
 
-| Geliştirme | Etkisi |
-|---|---|
-| **Vitrin** | Daha fazla saat sergileyebilirsin (başta 4, seviye başına +2) |
-| **Reklam** | Günde daha fazla müşteri gelir |
-| **Güvenlik** | Premium ve Lüks saat müşterileri ancak güvenlikli dükkana gelir |
+| Geliştirme | Nereden? | Etkisi |
+|---|---|---|
+| **Vitrin Dolabı** | Mobilyacı | Daha fazla saat sergileyebilirsin (başta 4, seviye başına +2) |
+| **Kalıcı Reklam** | Reklam Ajansı | Her gün daha fazla müşteri gelir |
+| **Güvenlik** | Güvenlik şirketi | Premium ve Lüks saat müşterileri ancak güvenlikli dükkana gelir |
 
-### Eşya mağazası (her dükkan için ayrı)
+### Reklam kampanyaları (sadece o gün)
+
+Sabah, dükkânı açmadan önce reklam ajansından günde bir kampanya yapabilirsin. Sadece o gün, o dükkâna müşteri getirir.
+
+| Kampanya | Fiyat (Mahalle) | Etkisi |
+|---|---|---|
+| El İlanı | 300 TL | Bugün +2 müşteri |
+| Gazete İlanı | 900 TL | Bugün +4 müşteri |
+| Radyo Reklamı | 2.500 TL | Bugün +7 müşteri |
+| Fenomen Tanıtımı | 6.000 TL | Bugün +11 müşteri |
+
+### Mobilyacının eşyaları (her dükkan için ayrı)
 
 Eski "Dekorasyon" geliştirmesinin yerini aldı. Her eşya bir kez alınır, dükkânın içinde görünür ve kalıcı bir etki
 verir. Pahalı semtlerde eşyalar da pahalıdır (geliştirmelerle aynı çarpan). Eşyalar şube gelirini de biraz artırır.
@@ -256,7 +273,7 @@ Assets/Scripts/
     Money.cs, Rng.cs Para biçimi, tekrarlanabilir rastgele sayılar
   App/         Unity bağlantısı: oyunu başlatma, kaydetme/yükleme
   Views/       Arayüz (tamamen koddan kurulur, prefab yok)
-    GameUI.cs        Üst çubuk, sekmeler, ekran değiştirme, güvenli alan (çentik)
+    GameUI.cs        Üst çubuk, iki sekme, yerler arası geçiş, güvenli alan (çentik)
     Theme.cs         Renkler, yazı boyutları
     UIKit.cs         Panel, yazı, buton, çip, alt sayfa, liste gibi yapı taşları
     Art.cs           Çizimleri Resources/Art'tan yükler
@@ -264,9 +281,9 @@ Assets/Scripts/
     CustomerAvatar.cs Parçalardan müşteri kurar: ten/saç/kıyafet renkleri, 5 yüz ifadesi, göz kırpma
     WatchIcon.cs     Saat resmi (çizimi yoksa koddan çizer)
     UIEffects.cs     Küçük animasyonlar: kayarak giriş, nabız, kısa ekranda sahneyi küçültme
-    Screens/         Dükkân, Vitrin, Toptancı, Geliştir, Semtler ekranları ve Menü
+    Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik) ve Menü
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
-Assets/Resources/Art/  Çizimler (PNG): Shop, Customer, Watches, Cabinet, Map, Icons, UI
+Assets/Resources/Art/  Çizimler (PNG): Shop, Furniture, Venues, Customer, Watches, Cabinet, Map, Icons, UI
 Tools/ArtGen/          Çizim üretici: çizimler SVG olarak kodda tanımlı, PNG'ye çevrilip yukarıdaki klasöre yazılır
 Tests/
   CoreTests/         Oyun kuralları testleri + ekonomi simülasyonu
@@ -287,6 +304,8 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Geliştirme fiyatları ve etkileri | `Core/Upgrades.cs` |
 | Eşya mağazası: eşyalar, fiyatları, etkileri | `Core/Furniture.cs` (dükkândaki yerleri: `Views/Screens/ScreenView.cs` ve `Tools/ArtGen/art.js`) |
 | Haftanın günleri ve günlük olaylar | `Core/DayEvents.cs` |
+| Reklam kampanyaları | `Core/Campaigns.cs` |
+| Haritadaki mekânların yeri | `Views/Screens/DistrictsScreen.cs` |
 | Başlangıç parası, pazarlık davranışı, itibar kuralları | `Core/ShopGame.cs` |
 | Müşteri isimleri ve konuşmaları | `Core/Dialogue.cs` |
 | Renkler ve yazı boyutları | `Views/Theme.cs` |

@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace SaatOyunu.Views
 {
-    /// <summary>Toptancı: her sabah yenilenen sıfır, kutulu saat teklifleri (pazarlıksız).</summary>
-    public sealed class SupplierScreen : ScreenView
+    /// <summary>Toptancı (haritadaki depo): her sabah yenilenen sıfır, kutulu saat teklifleri (pazarlıksız).</summary>
+    public sealed class SupplierScreen : VenueScreen
     {
         private static readonly Color Velvet = Theme.Hex(0x3A1424);
 
@@ -12,23 +12,33 @@ namespace SaatOyunu.Views
         {
         }
 
-        public override string StateKey => "toptanci|" + Game.State.day;
+        protected override string VenueId => "toptanci";
+        protected override string Title => "Toptancı";
+        protected override string Icon => "truck";
+        protected override string VendorName => "Rıza Usta";
+        protected override Customer Vendor => new Customer { Female = false, Look = 1907, Tier = WatchTier.Markasiz };
 
-        public override void Build(ScreenHost host)
+        protected override string Greeting()
         {
             var g = Game;
-            ShopBackdrop(host.Root, Game.ActiveShop, 0.35f);
-            var list = host.MakeScroll(host.HudBottom + 26f);
+            bool any = false;
+            foreach (var o in g.State.supplierOffers)
+                if (!o.sold && o.Model != null) any = true;
+            if (!any) return "Bugünlük mal bitti evlat. Yarın sabah kamyon yine gelir!";
+            if (g.InventoryFull) return "Vitrinin tıka basa dolu! Önce biraz sat, sonra gel.";
+            return "Hoş geldin! Sıfır saatler kutusunda. Pazarlık yok ama fiyatım piyasanın altında.";
+        }
 
-            var header = HeaderCard(list, "truck", "Toptancı",
-                "Sıfır, kutulu saatler. Fiyat pazarlıksız; teklifler her sabah yenilenir ve dükkânının müşterilerine göre gelir.");
-            var tiles = UIKit.MakeRow(header, 14f, true);
+        protected override void BuildList(RectTransform list)
+        {
+            var g = Game;
+            var tiles = UIKit.MakeRow(list, 14f, true);
             UIKit.MakeTile(tiles, "cabinet", Theme.TextSoft, g.StockCount + " / " + g.DisplayCapacity, "vitrindeki saat",
                 112f, 38, g.InventoryFull ? Theme.Warning : Theme.Text);
             UIKit.MakeTile(tiles, "coin", null, Money.Format(g.State.money), "kasan", 112f, 38,
                 g.State.money < 0 ? Theme.NegativeText : Theme.Text);
             if (g.InventoryFull)
-                UIKit.MakeWarning(header, "Vitrin dolu: yeni saat almak için önce satış yap ya da vitrini büyüt.");
+                UIKit.MakeWarning(list, "Vitrin dolu: yeni saat almak için önce satış yap ya da mobilyacıdan vitrin dolabını büyüt.");
 
             var offers = g.State.supplierOffers;
             int shown = 0;

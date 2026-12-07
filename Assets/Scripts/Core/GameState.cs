@@ -166,6 +166,10 @@ namespace SaatOyunu.Core
         public int customersToday;
         public int customerIndex;    // bugün işi biten müşteri sayısı
 
+        public int campaignDay;          // reklam kampanyasının geçerli olduğu gün (0: yok)
+        public string campaignId;        // Campaigns kimliği
+        public string campaignDistrict;  // kampanyanın yapıldığı dükkân (semt kimliği)
+
         public List<WatchItem> inventory = new List<WatchItem>();
         public List<ShopState> shops = new List<ShopState>();
         public List<SupplierOffer> supplierOffers = new List<SupplierOffer>();

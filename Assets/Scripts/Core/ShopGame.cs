@@ -104,7 +104,18 @@ namespace SaatOyunu.Core
             ActiveDistrict.BaseCustomers
             + Upgrades.ExtraCustomers(ActiveShop.Level(UpgradeType.Reklam))
             + FurnitureCustomers
-            + ReputationCustomerBonus;
+            + ReputationCustomerBonus
+            + CampaignCustomers;
+
+        /// <summary>Bugün bu dükkân için alınmış kampanya (yoksa null).</summary>
+        public CampaignDef TodayCampaign =>
+            State.campaignDay == State.day && State.campaignDistrict == ActiveShop.districtId
+                ? Campaigns.Get(State.campaignId)
+                : null;
+
+        public bool CampaignBoughtToday => State.campaignDay == State.day && Campaigns.Get(State.campaignId) != null;
+
+        public int CampaignCustomers => TodayCampaign != null ? TodayCampaign.Customers : 0;
 
         public int FurnitureCustomers => (int)Math.Round(Furniture.Total(ActiveShop, FurnitureEffect.Customers));
 
@@ -706,6 +717,28 @@ namespace SaatOyunu.Core
             shop.furniture.Add(id);
             NotifyChanged();
             return ActionResult.Success(def.Name + " dükkâna yerleşti!");
+        }
+
+        public long CampaignCost(CampaignDef def) => Campaigns.Cost(def, ActiveDistrict);
+
+        /// <summary>Reklam şirketinden bugüne özel kampanya al (sadece sabah, günde bir tane).</summary>
+        public ActionResult BuyCampaign(string id)
+        {
+            var def = Campaigns.Get(id);
+            if (def == null) return ActionResult.Fail("Böyle bir kampanya yok.");
+            if (Phase != DayPhase.Morning) return ActionResult.Fail("Kampanya ancak sabah, dükkân açılmadan yapılabilir.");
+            if (CampaignBoughtToday) return ActionResult.Fail("Bugün zaten bir kampanya yaptın.");
+
+            long cost = CampaignCost(def);
+            if (State.money < cost) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(cost) + ").");
+
+            State.money -= cost;
+            State.today.invested += cost;
+            State.campaignDay = State.day;
+            State.campaignId = def.Id;
+            State.campaignDistrict = ActiveShop.districtId;
+            NotifyChanged();
+            return ActionResult.Success(def.Name + " hazır: bugün +" + def.Customers + " müşteri bekleniyor!");
         }
 
         /// <summary>Yeni bir semtte dükkan aç.</summary>

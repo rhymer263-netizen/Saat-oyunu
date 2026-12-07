@@ -147,6 +147,28 @@ namespace SaatOyunu.Views
             return bg;
         }
 
+        /// <summary>İkinci satırın sol köşesine, yan yana küçük çipler dizilen bir satır.</summary>
+        protected static RectTransform MiniRowLeft(ScreenHost host)
+        {
+            var row = UIKit.MakeRect("MiniRow", host.Root);
+            var h = UIKit.HStack(row.gameObject, 12f, 0, TextAnchor.MiddleLeft);
+            h.childControlHeight = false;
+            h.childForceExpandWidth = false;
+            UIKit.FitContent(row.gameObject, true, false);
+            row.anchorMin = row.anchorMax = new Vector2(0f, 1f);
+            row.pivot = new Vector2(0f, 1f);
+            row.sizeDelta = new Vector2(0f, GameUI.MiniChipHeight);
+            row.anchoredPosition = new Vector2(26f, -host.MiniRowTop);
+            return row;
+        }
+
+        /// <summary>Geri dönüş çipi: ok + yer adı (ör. "Harita").</summary>
+        protected static void BackChip(Transform row, string label, Action onClick)
+        {
+            var chip = UIKit.MakeChip(row, "arrowleft", label, GameUI.MiniChipHeight, 32, Theme.Gold, null, true);
+            UIKit.AddButton(chip.GetComponent<Image>(), onClick);
+        }
+
         /// <summary>İkinci satırdaki küçük çip (sol ya da sağ köşe).</summary>
         protected static RectTransform MiniChip(ScreenHost host, bool right, string icon, string text, Color? iconColor = null)
         {
