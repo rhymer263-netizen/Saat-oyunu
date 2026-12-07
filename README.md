@@ -10,7 +10,7 @@ Bu ilk sürümdür. Oyun gün gün geliştirilecek.
 
 ## İçindekiler
 
-1. [Projeyi açma ve oynama](#1-projeyi-açma-ve-oynama)
+1. [Kurulum ve oynama](#1-kurulum-ve-oynama)
 2. [Telefonda deneme (Android)](#2-telefonda-deneme-android)
 3. [Oyun nasıl oynanır?](#3-oyun-nasıl-oynanır)
 4. [Proje yapısı](#4-proje-yapısı)
@@ -21,31 +21,89 @@ Bu ilk sürümdür. Oyun gün gün geliştirilecek.
 
 ---
 
-## 1. Projeyi açma ve oynama
+## 1. Kurulum ve oynama
 
-**Gerekenler:** Unity Hub ve **Unity 6** sürümlerinden biri. Önerilen sürüm **Unity 6.3 LTS (6000.3.x)**.
+### Adım 1: Unity'yi kur (bir kerelik)
 
-1. Unity Hub'ı aç: **Projects → Add → Add project from disk** ile bu klasörü seç.
-   (`Assets`, `Packages` ve `ProjectSettings` klasörlerinin olduğu klasör.)
-2. Hub, projenin sürümünü (6000.3.0f1) bilgisayarında bulamazsa yüklü olan bir Unity 6 sürümünü seçmen yeterli.
-3. Proje ilk kez açılınca kurulum kendiliğinden yapılır:
-   - `Assets/Scenes/Main.unity` sahnesi oluşturulup açılır,
-   - sahne derleme listesine eklenir,
-   - uygulama adı **Saat Dükkanı**, ekran yönü **dikey** olarak ayarlanır.
+1. [unity.com/download](https://unity.com/download) adresinden **Unity Hub**'ı indir ve kur.
+2. Hub'ı aç ve Unity hesabınla giriş yap (hesabın yoksa ücretsiz oluşturabilirsin). Lisans sorulursa ücretsiz
+   **Personal** lisansı seç.
+3. **Installs → Install Editor** → **Unity 6.3 LTS (6000.3.x)** sürümünü seç.
+4. Eklenecek modüllerde şunları işaretle:
+   - **Android Build Support** (altındaki **OpenJDK** ve **Android SDK & NDK Tools** ile): telefonda denemek için.
+   - **Microsoft Visual Studio Community**: kodu açıp okumak için. İsteğe bağlıdır, zaten yüklüyse gerekmez.
+5. **Install**'a bas. Kurulum birkaç GB indirir, biraz sürebilir.
 
-   Bu adım bir sebeple olmazsa üst menüden **Saat Oyunu → Projeyi Kur (Sahne + Ayarlar)**'a tıkla.
-4. **Play** tuşuna bas. Oyunun tüm arayüzü koddan kurulur; sahneye bir şey sürüklemen gerekmez.
-5. Görüntünün telefondaki gibi olması için **Game** penceresinin üstündeki çözünürlük listesinden dikey bir boyut seç
-   (yoksa **+** ile `1080 x 1920` ekle). İstersen aynı yerden **Simulator** görünümüne geçip bir telefon modeli de seçebilirsin.
+### Adım 2: Projeyi GitHub'dan indir
 
-Oyun her değişiklikte kendini otomatik kaydeder. Play'den çıkıp tekrar girdiğinde kaldığın yerden devam edersin.
+Depo gizli (private) olduğu için iki yolda da GitHub hesabınla giriş yapman gerekir.
+
+**Yol A: GitHub Desktop (önerilen).** Oyunu gün gün geliştireceğimiz için en rahat yol budur; yeni güncellemeleri tek tıkla alırsın.
+
+1. [desktop.github.com](https://desktop.github.com) adresinden GitHub Desktop'ı indir, kur ve GitHub hesabınla giriş yap.
+2. **File → Clone repository** → listeden **Saat-oyunu**'nu seç.
+3. **Local path** olarak kısa bir yol seç, örneğin `C:\Unity\Saat-oyunu` → **Clone**.
+
+**Yol B: ZIP olarak indir (hızlı deneme).**
+
+1. Tarayıcıda [github.com/rhymer263-netizen/Saat-oyunu](https://github.com/rhymer263-netizen/Saat-oyunu) sayfasını aç.
+2. Yeşil **Code** butonu → **Download ZIP**.
+3. ZIP dosyasına sağ tıkla → **Tümünü ayıkla** → örneğin `C:\Unity\` klasörüne çıkar.
+
+Doğru klasör, içinde **Assets**, **Packages** ve **ProjectSettings** klasörlerinin doğrudan bulunduğu klasördür
+(ZIP bazen bunları bir klasör daha içine koyar).
+
+> **İpucu:** Projeyi Masaüstü ya da Belgeler gibi OneDrive ile eşitlenen klasörlere koyma. Unity binlerce küçük dosya
+> üretir; eşitleme yavaşlar ve sorun çıkabilir. `C:\Unity\` gibi kısa bir yol en iyisidir.
+> Mac'te kendi kullanıcı klasöründe `Unity/Saat-oyunu` gibi bir yer seçebilirsin.
+
+### Adım 3: Unity Hub'da aç
+
+1. Unity Hub → **Projects** → sağ üstteki **Add** okuna tıkla → **Add project from disk**.
+2. Adım 2'deki klasörü seç (içinde Assets olan klasör) → **Add Project**.
+3. Proje listede görünür. Yanında sürüm uyarısı çıkarsa sürüm yazısına tıklayıp yüklediğin **6000.3.x** sürümünü seç.
+   Sürüm değişikliğiyle ilgili bir soru gelirse onayla.
+4. Projeye tıkla. İlk açılış birkaç dakika sürebilir, çünkü Unity `Library` klasörünü hazırlar.
+
+İlk açılışta kurulum kendiliğinden yapılır:
+
+- `Assets/Scenes/Main.unity` sahnesi oluşturulup açılır,
+- sahne derleme listesine eklenir,
+- uygulama adı **Saat Dükkanı**, ekran yönü **dikey** olarak ayarlanır.
+
+Bu adım bir sebeple olmazsa üst menüden **Saat Oyunu → Projeyi Kur (Sahne + Ayarlar)**'a tıkla.
+
+> Açılışta **Safe Mode** sorusu çıkarsa kodda bir derleme hatası var demektir. **Enter Safe Mode** de ve
+> **Console** penceresindeki kırmızı hataların ekran görüntüsünü paylaş.
+
+### Adım 4: Oyna
+
+1. **Game** sekmesinin üstündeki çözünürlük menüsünden (başta "Free Aspect" yazar) dikey bir boyut seç. Listede yoksa
+   **+** ile `1080 x 1920` ekle. İstersen aynı yerden **Simulator** görünümüne geçip bir telefon modeli seçebilirsin.
+2. Üstteki **▶ (Play)** tuşuna bas ve fareyle tıklayarak oyna. Durdurmak için ▶'e tekrar bas.
+
+Oyunun tüm arayüzü koddan kurulur; sahneye bir şey sürüklemen gerekmez. Oyun her değişiklikte kendini otomatik
+kaydeder, Play'den çıkıp tekrar girdiğinde kaldığın yerden devam edersin.
+
+### Güncellemeleri almak
+
+Oyuna yeni özellikler eklendikçe:
+
+- **GitHub Desktop** kullanıyorsan: **Fetch origin** → **Pull origin**. Sonra Unity'ye dön; değişiklikler
+  kendiliğinden yüklenir. Unity'nin kendi oluşturduğu dosyalar GitHub Desktop'ta **Changes** listesinde görünür,
+  onlara dokunmana gerek yok.
+- **ZIP** kullandıysan: Unity'yi kapat, proje klasöründeki **Assets** klasörünü sil, yeni ZIP'ten çıkan **Assets**,
+  **Packages** ve **ProjectSettings** klasörlerini proje klasörüne kopyala (üzerine yazmayı onayla).
+  Düzenli güncelleme alacaksan GitHub Desktop'a geçmek daha kolaydır.
+
+Oyun kaydın proje klasöründe değil, ayrı bir yerde tutulur; güncelleme yapınca kaybolmaz.
 
 ---
 
 ## 2. Telefonda deneme (Android)
 
-1. Unity Hub → **Installs** → kullandığın Unity sürümünün ⚙ menüsü → **Add modules** →
-   **Android Build Support** (OpenJDK ve Android SDK & NDK ile birlikte) kur.
+1. Kurulumda Android modülünü seçmediysen: Unity Hub → **Installs** → kullandığın Unity sürümünün ⚙ menüsü →
+   **Add modules** → **Android Build Support** (OpenJDK ve Android SDK & NDK ile birlikte) kur.
 2. Telefonda geliştirici seçeneklerini aç (**Ayarlar → Telefon hakkında → Yapım numarası**na 7 kez dokun),
    sonra **USB hata ayıklama**yı aç ve telefonu USB kablosuyla bağla.
 3. Unity'de **File → Build Profiles** → **Android** → **Switch Platform**.
