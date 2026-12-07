@@ -725,10 +725,20 @@ namespace SaatOyunu.Views
             Scene(host, out back, out front);
             DistrictChips(host, null);
 
-            // Kapalı tabelası ve ipucu notu
-            var sign = UIKit.MakeArt(back, "Shop/sign_closed", "Sign");
-            UIKit.PlaceBottom(sign.rectTransform, -190f, 330f, 380f, 300f);
-            MorningNote(back, g);
+            // Kapalı tabelası ve ipucu notu (koleksiyoner geldiyse o konuşur)
+            var offer = g.OfferedOrder;
+            if (offer != null)
+            {
+                var collector = new Customer { Index = -1, Name = offer.name, Female = offer.female, Look = offer.look, Tier = offer.MinTier };
+                PlaceCustomer(back, collector, Expression.Happy);
+                SpeechBubble(back, offer.name + "  ·  Koleksiyoner", Orders.Request(offer), 0);
+            }
+            else
+            {
+                var sign = UIKit.MakeArt(back, "Shop/sign_closed", "Sign");
+                UIKit.PlaceBottom(sign.rectTransform, -190f, 330f, 380f, 300f);
+                MorningNote(back, g);
+            }
             WatchOnCounter(front, null);
 
             var panel = UIKit.MakeBottomPanel(host.Root, 0f, PanelHeight, 36, 20);
@@ -739,6 +749,14 @@ namespace SaatOyunu.Views
             UIKit.MakeBold(col, "GÜN " + g.State.day + "  ·  " + UIKit.UpperTr(g.WeekdayName) + "  ·  SABAH", 28, Theme.Gold);
             var name = UIKit.MakeLabel(col, district.Name, 48, Theme.TextWarm, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIKit.AddShadow(name);
+
+            if (offer != null)
+            {
+                OrderOffer(panel, offer);
+                UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Dark, Act(g.StartDay), "shop", 100f, 40,
+                    "cevap vermezsen koleksiyoner gider");
+                return;
+            }
 
             var tiles = UIKit.MakeRow(panel, 14f, true);
             UIKit.MakeTile(tiles, "cabinet", Theme.TextSoft, g.StockCount + "/" + g.DisplayCapacity, "vitrindeki saat",
@@ -775,8 +793,47 @@ namespace SaatOyunu.Views
         /// Duvardaki not: günün olayı varsa onu (yağmur, maaş günü, turist kafilesi, hafta sonu kalabalığı...),
         /// yoksa bir ipucu yazar.
         /// </summary>
+        /// <summary>Koleksiyonerin teklifi: şartlar, ödül, süre ve KABUL ET / İSTEMEM.</summary>
+        private void OrderOffer(RectTransform panel, CollectorOrder o)
+        {
+            var g = Game;
+            var title = UIKit.MakeRow(panel, 14f);
+            UIKit.MakeIcon(title, "star", 56f, Theme.GoldLight);
+            UIKit.MakeBold(title, "ÖZEL SİPARİŞ  ·  " + Orders.Summary(o), 28, Theme.GoldLight);
+            var tiles = UIKit.MakeRow(panel, 14f, true);
+            UIKit.MakeTile(tiles, "coin", null, Money.Format(o.reward), "ödül", 112f, 38, Theme.PositiveText);
+            UIKit.MakeTile(tiles, "calendar", Theme.TextSoft, o.days + " gün", "süre", 112f, 38);
+            UIKit.MakeTile(tiles, "star", null, "+" + o.reputation, "itibar", 112f, 38);
+            int have = 0;
+            foreach (var w in g.State.inventory) if (Orders.Fits(o, w)) have++;
+            UIKit.MakeLabel(panel, have > 0 ? "Vitrininde uyan " + have + " saat var: kabul edip hemen vitrinden teslim edebilirsin!"
+                : "Süre dolarsa koleksiyoner küser: itibar -" + Orders.FailReputation + ".", 24,
+                have > 0 ? Theme.PositiveText : Theme.TextMuted);
+            var buttons = UIKit.MakeRow(panel, 16f, true);
+            var no = UIKit.MakeButton(buttons, "İSTEMEM", ButtonStyle.Red, Act(g.DeclineOrder), "x", 110f, 36);
+            UIKit.SetLayout(no.gameObject, flexibleWidth: 1f);
+            var yes = UIKit.MakeButton(buttons, "KABUL ET", ButtonStyle.Green, Act(g.AcceptOrder), "check", 110f, 40);
+            UIKit.SetLayout(yes.gameObject, flexibleWidth: 2f);
+        }
+
         private static void MorningNote(RectTransform back, ShopGame g)
         {
+            var failed = g.FailedToday;
+            if (failed != null)
+            {
+                Note(back, "SİPARİŞ KAÇTI", failed.name + " beklemekten sıkıldı, başka dükkândan aldı. İtibar -" + Orders.FailReputation + ".",
+                    Theme.Hex(0xB23A2E));
+                return;
+            }
+            var order = g.ActiveOrder;
+            if (order != null)
+            {
+                int left = order.DaysLeft(g.State.day);
+                Note(back, left <= 1 ? "SİPARİŞ: SON GÜN!" : "SİPARİŞ: " + left + " GÜN KALDI",
+                    order.name + " bekliyor: " + Orders.Summary(order) + ". Ödül " + Money.Format(order.reward) + ". Vitrinden teslim et.",
+                    left <= 1 ? Theme.Hex(0xB23A2E) : Theme.Hex(0x8A5A2B));
+                return;
+            }
             var trends = g.VisibleTrends;
             if (trends.Count > 0)
             {

@@ -232,6 +232,8 @@ namespace SaatOyunu.Core
             State.customersToday = Math.Max(MinCustomersPerDay, min + (int)Math.Floor(roll * (max - min + 1)));
             if (State.customersToday > max) State.customersToday = max;
             State.customerIndex = 0;
+            var offered = OfferedOrder;
+            if (offered != null) offered.status = (int)OrderStatus.Declined; // cevap vermeden dükkânı açtın: gitti
             State.phase = (int)DayPhase.Open;
             BeginCurrentCustomer();
             NotifyChanged();
@@ -293,8 +295,113 @@ namespace SaatOyunu.Core
             EnsureAuctionLots();
             RevealPosts();
             RollTrend();
+            UpdateOrders();
             NotifyChanged();
             return ActionResult.Success();
+        }
+
+        // =====================================================================
+        //  Koleksiyoner siparişleri
+        // =====================================================================
+
+        private const int SaltOrder = 10;
+        private const int SaltOrderName = 11;
+
+        /// <summary>Kabul edilmiş, süresi işleyen sipariş (yoksa null).</summary>
+        public CollectorOrder ActiveOrder => State.orders.Find(o => o.Status == OrderStatus.Accepted);
+
+        /// <summary>Bu sabah dükkâna gelen koleksiyonerin teklifi (cevap bekliyor; yoksa null).</summary>
+        public CollectorOrder OfferedOrder =>
+            State.orders.Find(o => o.Status == OrderStatus.Offered && o.offeredDay == State.day && Phase == DayPhase.Morning);
+
+        /// <summary>Bu sabah süresi dolduğu için kaçan sipariş (sabah notunda gösterilir).</summary>
+        public CollectorOrder FailedToday => State.orders.Find(o => o.Status == OrderStatus.Failed && o.resultDay == State.day);
+
+        /// <summary>Yeni gün: süresi dolan sipariş başarısız olur, arada bir yeni koleksiyoner gelir.</summary>
+        private void UpdateOrders()
+        {
+            foreach (var o in State.orders)
+            {
+                if (o.Status == OrderStatus.Offered && o.offeredDay < State.day) o.status = (int)OrderStatus.Declined;
+                if (o.Status == OrderStatus.Accepted && State.day > o.LastDay)
+                {
+                    o.status = (int)OrderStatus.Failed;
+                    o.resultDay = State.day;
+                    AddReputation(-Orders.FailReputation);
+                }
+            }
+            if (ActiveOrder != null) return;
+            var order = Orders.Roll(Rng.For(State.seed, State.day, SaltOrder), State.day, MaxTradeTier,
+                Rng.For(State.seed, State.day, SaltOrderName));
+            if (order == null) return;
+            State.orders.Add(order);
+            if (State.orders.Count > 10) State.orders.RemoveAt(0);
+        }
+
+        public ActionResult AcceptOrder()
+        {
+            var o = OfferedOrder;
+            if (o == null) return ActionResult.Fail("Bekleyen bir sipariş yok.");
+            o.status = (int)OrderStatus.Accepted;
+            NotifyChanged();
+            return ActionResult.Success("Sipariş alındı! " + o.days + " gün içinde uygun saati vitrinden teslim et.");
+        }
+
+        public ActionResult DeclineOrder()
+        {
+            var o = OfferedOrder;
+            if (o == null) return ActionResult.Fail("Bekleyen bir sipariş yok.");
+            o.status = (int)OrderStatus.Declined;
+            NotifyChanged();
+            return ActionResult.Success(o.name + " başka dükkâna sormaya gitti.");
+        }
+
+        /// <summary>Vitrindeki, aktif siparişe uyan saatler.</summary>
+        public List<WatchItem> OrderMatches()
+        {
+            var o = ActiveOrder;
+            return o == null ? new List<WatchItem>() : State.inventory.FindAll(w => Orders.Fits(o, w));
+        }
+
+        /// <summary>Saati koleksiyonere teslim et: ödül kasaya, itibar artar. Taklit verirsen koleksiyoner anlar!</summary>
+        public ActionResult DeliverOrder(int watchId)
+        {
+            var hours = CheckBusinessHours();
+            if (!hours.Ok) return hours;
+            var o = ActiveOrder;
+            if (o == null) return ActionResult.Fail("Aktif bir sipariş yok.");
+            var watch = FindWatch(watchId);
+            if (watch == null) return ActionResult.Fail("Saat bulunamadı.");
+            if (IsInNegotiation(watch)) return ActionResult.Fail("Müşteri şu an bu saate bakıyor.");
+            if (!Orders.Fits(o, watch)) return ActionResult.Fail("Bu saat koleksiyonerin istediği gibi değil: " + Orders.Summary(o));
+
+            if (watch.fake)
+            {
+                RevealFake(watch);
+                o.status = (int)OrderStatus.Failed;
+                o.resultDay = State.day;
+                AddReputation(-Orders.FakeReputation);
+                NotifyChanged();
+                return ActionResult.Fail(o.name + " saati lupla inceledi: SAHTE! Sipariş iptal, itibar -" + Orders.FakeReputation + ".");
+            }
+
+            long price = o.reward;
+            State.money += price;
+            State.inventory.RemoveAll(w => w.id == watch.id);
+            long profit = price - watch.purchasePrice;
+            State.today.sold++;
+            State.today.revenue += price;
+            State.today.profit += profit;
+            State.stats.watchesSold++;
+            State.stats.totalRevenue += price;
+            State.stats.totalProfit += profit;
+            if (price > State.stats.bestSale) State.stats.bestSale = price;
+            AddReputation(o.reputation);
+            o.status = (int)OrderStatus.Delivered;
+            o.resultDay = State.day;
+            NotifyChanged();
+            return ActionResult.Success(o.name + " çok mutlu! " + watch.Model.FullName + " için " + Money.Format(price) +
+                                        " ödedi (kâr " + Money.FormatSigned(profit) + "), itibar +" + o.reputation + ".");
         }
 
         // =====================================================================

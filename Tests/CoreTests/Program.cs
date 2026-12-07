@@ -119,6 +119,7 @@ namespace SaatOyunu.Tests
             TestAuctionNoDoubleSale();
             TestMysteryBoxes();
             TestTrends();
+            TestOrders();
             TestTools();
             TestSupplies();
             TestFakes();
@@ -1160,6 +1161,82 @@ namespace SaatOyunu.Tests
             Check(seen >= 3, "Trendli saate alıcı geldi");
         }
 
+        /// <summary>Koleksiyoner siparişleri: kabul, teslim, süre dolunca itibar kaybı, sahte saat, rapor.</summary>
+        private static void TestOrders()
+        {
+            int offered = 0;
+            for (int day = 1; day <= 500; day++)
+            {
+                var o = Orders.Roll(Rng.For(3, day, 10), day, day % 5, Rng.For(3, day, 11));
+                if (o == null) continue;
+                offered++;
+                Check(day >= Orders.FirstDay && o.days >= 3 && o.days <= 4 && o.reward > 0, "Sipariş şartları");
+                Check(Catalog.Models.Any(m => (int)m.Tier >= o.minTier && (int)m.Tier <= day % 5 && Trends.Matches(m, o.Category)),
+                    "Siparişe uyan saat katalogda var");
+                Check(!string.IsNullOrEmpty(Orders.Request(o)) && !string.IsNullOrEmpty(o.name), "Koleksiyonerin isteği");
+                // ödül, en ucuz uygun saatin değerinden yüksek
+                long cheapest = Catalog.Models.Where(m => (int)m.Tier >= o.minTier && (int)m.Tier <= day % 5 && Trends.Matches(m, o.Category))
+                    .Min(m => Catalog.MarketValue(m, o.MinCondition));
+                Check(o.reward >= cheapest * 1.7, "Ödül yüksek");
+            }
+            Check(offered > 25 && offered < 100, $"Sipariş sıklığı ({offered})");
+
+            // Akış
+            ShopGame g = null;
+            for (int seed = 1; seed < 400 && g == null; seed++)
+            {
+                var t = ShopGame.NewGame(seed);
+                for (int d = 0; d < 30 && t.OfferedOrder == null; d++) { t.StartDay(); while (t.Phase == DayPhase.Open) { var n = t.Current; if (n != null && n.IsOpen) t.Reject(); else if (!t.NextCustomer().Ok) break; } t.AdvanceToNextDay(); }
+                if (t.OfferedOrder != null) g = t;
+            }
+            Check(g != null, "Koleksiyoner geldi");
+            if (g == null) return;
+            var order = g.OfferedOrder;
+            Check(Reload(g).OfferedOrder != null, "Sipariş kayıtta kalır");
+
+            // Cevap vermeden dükkânı açarsan gider
+            var g2 = Reload(g);
+            g2.StartDay();
+            Check(g2.State.orders.Last().Status == OrderStatus.Declined && g2.ActiveOrder == null, "Cevapsız koleksiyoner gider");
+
+            Check(g.AcceptOrder().Ok && g.ActiveOrder != null && g.OfferedOrder == null, "Sipariş kabul");
+            var model = Catalog.Models.First(m => (int)m.Tier >= order.minTier && Trends.Matches(m, order.Category));
+            var watch = new WatchItem { id = g.State.nextWatchId++, modelId = model.Id, condition = (int)WatchCondition.Sifir, purchasePrice = 100, listPrice = 1 };
+            var bad = new WatchItem { id = g.State.nextWatchId++, modelId = model.Id, condition = (int)WatchCondition.Sifir, defects = (int)WatchDefect.Bozuk, purchasePrice = 1, listPrice = 1 };
+            g.State.inventory.Add(watch);
+            g.State.inventory.Add(bad);
+            Check(g.OrderMatches().Count == 1 && !g.DeliverOrder(bad.id).Ok, "Bozuk saat siparişe uymaz");
+
+            // Sahte verirsen koleksiyoner anlar
+            var g3 = Reload(g);
+            g3.State.inventory.First(w => w.id == watch.id).fake = true;
+            int rep3 = g3.State.reputation;
+            Check(!g3.DeliverOrder(watch.id).Ok && g3.ActiveOrder == null && g3.State.reputation == Math.Max(0, rep3 - Orders.FakeReputation)
+                  && g3.FindWatch(watch.id).KnownFake, "Sahte saat yakalanır");
+
+            long money = g.State.money, rev = g.State.today.revenue;
+            int rep = g.State.reputation;
+            Check(g.DeliverOrder(watch.id).Ok, "Teslim");
+            Check(g.State.money == money + order.reward && g.State.today.revenue == rev + order.reward, "Ödül kasaya, rapora");
+            Check(g.State.reputation == rep + order.reputation && g.FindWatch(watch.id) == null, "İtibar ve vitrin");
+            Check(order.Status == OrderStatus.Delivered && g.ActiveOrder == null, "Sipariş bitti");
+
+            // Süre dolarsa itibar gider
+            var g4 = Reload(g);
+            var late = g4.State.orders.Last();
+            late.status = (int)OrderStatus.Accepted;
+            g4.State.reputation = 100;
+            for (int i = 0; i < late.days + 1; i++)
+            {
+                if (g4.Phase == DayPhase.Morning) g4.StartDay();
+                while (g4.Phase == DayPhase.Open) { var n = g4.Current; if (n != null && n.IsOpen) g4.Reject(); else if (!g4.NextCustomer().Ok) break; }
+                g4.AdvanceToNextDay();
+                if (late.Status == OrderStatus.Failed) break;
+            }
+            Check(late.Status == OrderStatus.Failed && g4.FailedToday == late, "Süre doldu");
+            Check(g4.State.reputation < 100, "Kaçan sipariş itibar düşürür");
+        }
+
         private static void TestAuctionNoDoubleSale()
         {
             for (int seed = 1; seed <= 150; seed++)
@@ -1344,8 +1421,25 @@ namespace SaatOyunu.Tests
     /// <summary>Makul oynayan basit bir bot (ekonomi dengesini ölçmek için).</summary>
     public sealed class Bot
     {
+        public void DeliverOrder(ShopGame g)
+        {
+            var m = g.OrderMatches().OrderBy(w => w.MarketValue).FirstOrDefault();
+            if (m != null && g.DeliverOrder(m.id).Ok) OrdersDelivered++;
+        }
+
+        public int OrdersDelivered, OrdersFailed, OrdersOffered;
+
         public void Morning(ShopGame g)
         {
+            // 0) Koleksiyoner: siparişi kabul et, elinde uyan saat varsa hemen teslim et
+            if (g.OfferedOrder != null)
+            {
+                OrdersOffered++;
+                g.AcceptOrder();
+            }
+            if (g.FailedToday != null) OrdersFailed++;
+            DeliverOrder(g);
+
             // 1) Sıradaki semti aç ve oraya geç
             foreach (var d in Districts.All)
             {
@@ -1495,7 +1589,7 @@ namespace SaatOyunu.Tests
                 var n = g.Current;
                 if (n == null) { g.CloseDay(); break; }
                 if (n.IsOpen) bot.Negotiate(g, n);
-                else g.NextCustomer();
+                else { bot.DeliverOrder(g); g.NextCustomer(); }
             }
             g.AdvanceToNextDay();
         }
@@ -1519,6 +1613,7 @@ namespace SaatOyunu.Tests
             var repAt = new SortedDictionary<int, List<int>>();
             foreach (int c in checkpoints) repAt[c] = new List<int>();
             long totalSold = 0, totalBought = 0, totalCustomers = 0, totalWalkouts = 0, totalMissed = 0, negativeDays = 0;
+            long ordersOffered = 0, ordersDelivered = 0, ordersFailed = 0;
 
             for (int seed = 1; seed <= seeds; seed++)
             {
@@ -1529,6 +1624,12 @@ namespace SaatOyunu.Tests
                 {
                     long worthBefore = g.State.money + g.StockMarketValue;
                     PlayDay(g, bot);
+                    if (day == days)
+                    {
+                        ordersOffered += bot.OrdersOffered;
+                        ordersDelivered += bot.OrdersDelivered;
+                        ordersFailed += bot.OrdersFailed;
+                    }
                     var r = g.State.lastReport;
                     long worthAfter = g.State.money + g.StockMarketValue;
                     string active = g.ActiveDistrict.Id;
@@ -1567,6 +1668,8 @@ namespace SaatOyunu.Tests
             Console.WriteLine($"  Günlük ort.: müşteri {totalCustomers / perDay:0.0}, satış {totalSold / perDay:0.0}, alış {totalBought / perDay:0.0}, " +
                               $"kaçan {totalMissed / perDay:0.0}, sabrı biten {totalWalkouts / perDay:0.0}");
             Console.WriteLine($"  Kasa eksiye düşen gün sayısı: {negativeDays}");
+            Console.WriteLine($"  Koleksiyoner siparişleri (oyun başına): {ordersOffered / (double)seeds:0.0} geldi, " +
+                              $"{ordersDelivered / (double)seeds:0.0} teslim, {ordersFailed / (double)seeds:0.0} kaçtı");
         }
 
         private static T Median<T>(List<T> values)

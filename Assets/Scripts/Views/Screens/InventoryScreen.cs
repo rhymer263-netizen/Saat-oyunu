@@ -70,6 +70,7 @@ namespace SaatOyunu.Views
             _shownId = _selectedId;
 
             var list = host.MakeScroll(host.MiniRowBottom + 20f, selected != null ? _sheetHeight + 24f : 48f, 24f, 40);
+            OrderCard(list);
             Cabinet(list, watches);
 
             if (g.StockCount > g.DisplayCapacity)
@@ -95,6 +96,47 @@ namespace SaatOyunu.Views
             }
 
             if (selected != null) Sheet(host.Root, selected, animate);
+        }
+
+        /// <summary>Koleksiyoner siparişi: şartlar, kalan gün, ödül ve uyan saatleri teslim etme.</summary>
+        private void OrderCard(RectTransform list)
+        {
+            var g = Game;
+            var o = g.ActiveOrder;
+            if (o == null) return;
+            int left = o.DaysLeft(g.State.day);
+            var card = UIKit.MakeCard(list, Theme.Hex(0x3B2A12), 26, 10);
+            var head = UIKit.MakeRow(card, 14f);
+            UIKit.MakeIcon(head, "star", 52f, Theme.GoldLight);
+            var col = UIKit.MakeColumn(head, 0f, 1f);
+            UIKit.MakeBold(col, "SİPARİŞ  ·  " + o.name, 30, Theme.GoldLight);
+            UIKit.MakeLabel(col, Orders.Summary(o), 24, Theme.TextSoft);
+            UIKit.MakeTag(head, left <= 1 ? "SON GÜN" : left + " gün", left <= 1 ? Theme.Negative : Theme.Warning, Theme.Text, 24, 44f, "calendar");
+            UIKit.MakeLabel(card, "Ödül " + Money.Format(o.reward) + " ve itibar +" + o.reputation + ".", 26, Theme.PositiveText,
+                TextAnchor.MiddleLeft, FontStyle.Bold);
+
+            var matches = g.OrderMatches();
+            if (matches.Count == 0)
+            {
+                UIKit.MakeLabel(card, "Vitrinde uyan saat yok. Müşterilerden, toptancıdan ya da mezattan bul" +
+                                      (o.flawless ? "; kusurları bakımla gidermeyi unutma." : "."), 24, Theme.TextMuted)
+                    .horizontalOverflow = HorizontalWrapMode.Wrap;
+                return;
+            }
+            foreach (var w in matches)
+            {
+                var row = UIKit.MakeRow(card, 14f);
+                var icon = WatchIcon.Create(row, w.Model, 70f, w.defects);
+                UIKit.FixedSize(icon.gameObject, 70f, 70f * WatchIcon.Aspect);
+                var c = UIKit.MakeColumn(row, 0f, 1f);
+                UIKit.MakeBold(c, w.Model.FullName, 28, Theme.Text);
+                long profit = o.reward - w.purchasePrice;
+                UIKit.MakeLabel(c, "Alış " + Money.Format(w.purchasePrice) + "  ·  kâr " + Money.FormatSigned(profit), 22,
+                    Theme.SignColor(profit));
+                int id = w.id;
+                var b = UIKit.MakeButton(row, "TESLİM ET", ButtonStyle.Green, Act(() => g.DeliverOrder(id)), "check", 80f, 28);
+                UIKit.SetLayout(b.gameObject, minWidth: 250f, preferredWidth: 250f);
+            }
         }
 
         public override void AfterLayout(ScreenHost host)

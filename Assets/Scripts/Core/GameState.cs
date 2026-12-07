@@ -262,6 +262,7 @@ namespace SaatOyunu.Core
         public List<SocialPost> posts = new List<SocialPost>();
         public List<string> tools = new List<string>(); // alınan atölye aletleri (ToolDef.Id)
         public List<TrendState> trends = new List<TrendState>(); // Saatgram gündemi: kategori fiyat artışları
+        public List<CollectorOrder> orders = new List<CollectorOrder>(); // koleksiyoner siparişleri (son birkaçı)
         public int[] supplies;           // atölye malzemesi stoku: Repairs.SupplySlot(kusur, kalite) -> adet
 
         // Telefon: banka
@@ -321,6 +322,9 @@ namespace SaatOyunu.Core
             if (saveVersion < 6) Repairs.GiveStarterSupplies(supplies);
             if (saveVersion < 4) // eski sürümde takipçiler paylaşınca hemen eklenirdi
                 foreach (var p in posts) p.revealed = p.seen = true;
+            if (orders == null) orders = new List<CollectorOrder>();
+            orders.RemoveAll(o => o == null || o.category < 0 || o.category >= Trends.CategoryCount);
+            if (orders.Count > 10) orders.RemoveRange(0, orders.Count - 10);
             if (trends == null) trends = new List<TrendState>();
             trends.RemoveAll(t => t == null || t.category < 0 || t.category >= Trends.CategoryCount || t.endDay < day - 3);
             if (bankDebt < 0) bankDebt = 0;

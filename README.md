@@ -263,6 +263,36 @@ Teknik: saat ayrı bir kamerayla (katman 31, sahnenin uzak bir köşesinde) bir 
 gösterilir. Malzeme `Resources/Materials/Watch3D.mat` (Unity'nin Standard shader'ı; oyunda shader'ın
 derlemeye girmesini de bu dosya sağlar).
 
+### Trendler (Saatgram gündemi)
+
+Arada bir Saatgram'a saat fotoğrafı değil **gündem haberi** düşer: "Ünlü bir aktör dün gece galaya 1960 model bir
+dalgıç saatiyle geldi!" gibi. O tarz saatlerin fiyatı **1-2 günlüğüne %35-80 fırlar**. Bu, ucuz, orta segment ve
+pahalı, her sınıftaki saat için geçerlidir. Kategoriler: dalgıç, kronograf, pilot, altın kasalı, dijital, deri kayışlı,
+çelik bilezikli.
+
+- Trend süresince alıcılar o tarz saatlere **daha çok para verir**, bütçelerini zorlar ve vitrinde önce onları sorar.
+  Ama alıcılar etiketin üstüne çıkmaz: **etiketi yükseltmeyi unutma!**
+- Mezatta satarsan trendli saat daha pahalıya gider.
+- Satıcılar da haberi duyar: trenddeki saati biraz daha pahalıya satmak ister (artışın yaklaşık %40'ı kadar).
+- Bazen haber bir gün önceden **söylenti** olarak düşer: fiyatlar yarın yükselecek. Elindeki saati bugün satma, bekle!
+- Haber telefonda bildirim ve rozet olarak, sabah dükkândaki notta ve Saatgram'ın **Gündem** bölümünde görünür
+  (vitrininde o tarzda kaç saat olduğu da yazar). Vitrinde trenddeki saatlerin üstünde yeşil **TREND** etiketi,
+  saat kartında trendli değeri olur.
+
+En fazla iki trend aynı anda sürer. (Ayarlar: `Core/Trends.cs`.)
+
+### Koleksiyoner siparişleri
+
+Arada bir sabah (4. günden sonra, ~%12 olasılıkla) dükkâna bir **koleksiyoner** gelir: "Bana 3 gün içinde altın
+kasalı, çalışır durumda bir saat bul. 9.000 TL veririm!" Şartlar: kategori, en düşük sınıf, en düşük durum (İyi ya da
+Çok İyi), bazen de **hiç kusuru olmayacak**. Ödül, şartlara uyan en ucuz saatin değerinin **~2 katı**, üstüne itibar.
+
+- **KABUL ET** ya da **İSTEMEM**. Cevap vermeden dükkânı açarsan koleksiyoner gider.
+- Kabul edince süre işler (3-4 gün). Vitrin dolabının üstünde **SİPARİŞ** kartı çıkar: uyan saatler listelenir,
+  **TESLİM ET** ile ödülü alırsın. Sabah notu kaç gün kaldığını hatırlatır.
+- Süre dolarsa koleksiyoner küser: **itibar -3**. Sahte saat verirsen lupla anlar: sipariş iptal, **itibar -6**.
+- Aynı anda bir sipariş olur. (Ayarlar: `Core/Orders.cs`.)
+
 ### Telefon
 
 Üçüncü sekme **Telefon**. Ana ekranda saat, günün bildirimleri ve üç uygulama var:
@@ -414,6 +444,8 @@ Assets/Scripts/
     ShopGame.Phone.cs Bakım (temizlik, tamir...), sosyal medya, banka, canlı mezat eylemleri
     Repairs.cs       Saat kusurları, bakım bedelleri, aletler ve atölye malzemesi
     MysteryBoxes.cs  Mezattaki gizemli kutular (çekmece, miras kutusu) ve içerikleri
+    Trends.cs        Saat kategorileri ve Saatgram gündemi (trend fiyatları)
+    Orders.cs        Koleksiyoner siparişleri
     Phone.cs         Telefon uygulamalarının kuralları (SocialMedia, Bank, Auctions)
     Negotiation.cs   Pazarlık durumu (teklif, sabır, sonuç)
     Dialogue.cs      Müşteri isimleri ve konuşmaları
