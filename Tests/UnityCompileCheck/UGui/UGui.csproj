@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>UnityEngine.UI</AssemblyName>
+    <UseUnityRefs>true</UseUnityRefs>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Stubs/UGuiStubs.cs" />
+  </ItemGroup>
+</Project>

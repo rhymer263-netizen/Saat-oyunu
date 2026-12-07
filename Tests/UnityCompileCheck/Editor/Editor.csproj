@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Unity'nin Assembly-CSharp-Editor'ı: Editor klasörü (oyun koduna bağımlı değil). -->
+  <PropertyGroup>
+    <AssemblyName>Assembly-CSharp-Editor</AssemblyName>
+    <UseUnityEditorRefs>true</UseUnityEditorRefs>
+    <DefineConstants>$(DefineConstants);UNITY_EDITOR</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(ScriptsDir)Editor/**/*.cs" />
+  </ItemGroup>
+</Project>

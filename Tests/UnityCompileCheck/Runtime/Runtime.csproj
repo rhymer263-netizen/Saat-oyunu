@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Unity'nin Assembly-CSharp'ı: App + Views -->
+  <PropertyGroup>
+    <AssemblyName>Assembly-CSharp</AssemblyName>
+    <UseUnityRefs>true</UseUnityRefs>
+    <DefineConstants>$(DefineConstants);$(UnityDefines)</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(ScriptsDir)App/**/*.cs" />
+    <Compile Include="$(ScriptsDir)Views/**/*.cs" />
+    <ProjectReference Include="../Core/Core.csproj" />
+    <ProjectReference Include="../UGui/UGui.csproj" />
+  </ItemGroup>
+</Project>

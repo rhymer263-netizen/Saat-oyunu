@@ -1,0 +1,18 @@
+<Project>
+  <!--
+    Oyun kodu (UseUnityRefs=true): Unity'nin modül DLL'leri (UnityEngine.CoreModule vb.).
+    Editor kodu (UseUnityEditorRefs=true): Unity SDK'daki tek parça UnityEngine.dll + UnityEditor.dll.
+    UnityEditor.dll tek parça UnityEngine.dll'e bağlı olduğundan ikisi birlikte kullanılır.
+  -->
+  <ItemGroup Condition="'$(UseUnityRefs)' == 'true' or '$(UseUnityEditorRefs)' == 'true'">
+    <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" ExcludeAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="Unity3D.SDK" Version="2021.1.14.1" ExcludeAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseUnityRefs)' == 'true' and '$(PkgUnityEngine_Modules)' != ''">
+    <Reference Include="$(PkgUnityEngine_Modules)/lib/net45/UnityEngine.*Module.dll" Private="false" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseUnityEditorRefs)' == 'true' and '$(PkgUnity3D_SDK)' != ''">
+    <Reference Include="$(PkgUnity3D_SDK)/lib/UnityEngine.dll" Private="false" />
+    <Reference Include="$(PkgUnity3D_SDK)/lib/UnityEditor.dll" Private="false" />
+  </ItemGroup>
+</Project>

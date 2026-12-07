@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Oyun çekirdeğini (Assets/Scripts/Core) Unity olmadan derleyip test eder ve
+    ekonomi simülasyonu çalıştırır. Unity bu klasörü görmez, oyuna dahil olmaz.
+
+    Çalıştırmak için README'deki 'Testler' bölümüne bak.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- Unity'nin desteklediği C# sürümü: daha yeni özellikler kullanılmasın -->
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../Assets/Scripts/Core/**/*.cs" Link="Core/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,745 @@
+using System;
+using System.Collections.Generic;
+
+namespace SaatOyunu.Core
+{
+    /// <summary>Bir oyuncu eyleminin sonucu. Message doluysa arayüz kısa bir bildirim gösterir.</summary>
+    public readonly struct ActionResult
+    {
+        public readonly bool Ok;
+        public readonly string Message;
+
+        private ActionResult(bool ok, string message)
+        {
+            Ok = ok;
+            Message = message;
+        }
+
+        public static ActionResult Success(string message = null) => new ActionResult(true, message);
+        public static ActionResult Fail(string message) => new ActionResult(false, message);
+    }
+
+    /// <summary>
+    /// Oyunun beyni. Unity'den tamamen bağımsızdır (test edilebilir).
+    ///
+    /// Gün döngüsü:
+    ///   Sabah (Morning)  -> StartDay()      -> Açık (Open)
+    ///   Açık: her müşteri için AcceptOffer() / Counter() / Reject(), sonra NextCustomer()
+    ///   Son müşteriden sonra NextCustomer() -> CloseDay() -> Akşam (Evening, gün sonu raporu)
+    ///   Akşam -> AdvanceToNextDay() -> ertesi günün sabahı
+    /// </summary>
+    public sealed class ShopGame
+    {
+        public const long StartingMoney = 3_000;
+        public const double DefaultMarkup = 1.3;     // yeni alınan saatin etiket fiyatı = piyasa x 1.3
+        public const int SupplierOfferCount = 4;
+        public const int MinCustomersPerDay = 3;
+        public const double BranchIncomePerLevel = 0.15;
+        public const double FairPurchaseRatio = 0.7; // piyasa değerinin %70'i ve üstü "adil" alış sayılır
+
+        // Deterministik rastgelelik için "amaç" anahtarları
+        private const int SaltDayPlan = 1;
+        private const int SaltSupplier = 2;
+        private const int SaltStartingStock = 3;
+        private const int SaltCustomerBase = 1000;
+
+        private Negotiation _current;
+
+        public GameState State { get; }
+
+        /// <summary>Durum her değiştiğinde tetiklenir (arayüz yenileme + kayıt).</summary>
+        public event Action Changed;
+
+        public ShopGame(GameState state)
+        {
+            State = state ?? throw new ArgumentNullException(nameof(state));
+            State.Normalize();
+            if (Phase == DayPhase.Open) BeginCurrentCustomer();
+        }
+
+        public static ShopGame NewGame(int seed)
+        {
+            var state = new GameState
+            {
+                seed = seed,
+                day = 1,
+                money = StartingMoney,
+                reputation = 0,
+                phase = (int)DayPhase.Morning,
+            };
+            state.shops.Add(new ShopState { districtId = Districts.StartId, openedDay = 1 });
+
+            var game = new ShopGame(state);
+            game.GiveStartingStock();
+            game.GenerateSupplierOffers();
+            game.ResetTodayReport();
+            return game;
+        }
+
+        // =====================================================================
+        //  Türetilmiş bilgiler (arayüz bunları okur)
+        // =====================================================================
+
+        public DayPhase Phase => (DayPhase)State.phase;
+        public ShopState ActiveShop => State.shops[State.activeShop];
+        public District ActiveDistrict => ActiveShop.District;
+
+        public int DisplayCapacity => Upgrades.DisplayCapacity(ActiveShop.Level(UpgradeType.Vitrin));
+        public int StockCount => State.inventory.Count;
+        public bool InventoryFull => State.inventory.Count >= DisplayCapacity;
+
+        /// <summary>Aktif dükkanda müşterilerin gelebileceği en yüksek saat sınıfı (semt + güvenlik).</summary>
+        public int MaxTradeTier =>
+            Math.Min(ActiveDistrict.MaxTier, Upgrades.SecurityTierCap(ActiveShop.Level(UpgradeType.Guvenlik)));
+
+        /// <summary>Semtin sunduğu ama güvenlik yetersiz olduğu için gelmeyen sınıf var mı?</summary>
+        public bool SecurityLimitsCustomers => ActiveDistrict.MaxTier > MaxTradeTier;
+
+        public int ReputationCustomerBonus => Math.Min(5, Math.Max(0, State.reputation) / 60);
+
+        public int ExpectedCustomers =>
+            ActiveDistrict.BaseCustomers
+            + Upgrades.ExtraCustomers(ActiveShop.Level(UpgradeType.Reklam))
+            + ReputationCustomerBonus;
+
+        public long TotalDailyRent
+        {
+            get
+            {
+                long sum = 0;
+                foreach (var shop in State.shops) sum += shop.District.DailyRent;
+                return sum;
+            }
+        }
+
+        /// <summary>Sen başka dükkandayken bu şubenin kazandırdığı günlük gelir.</summary>
+        public long BranchIncomeOf(ShopState shop)
+        {
+            return Money.RoundNice(shop.District.BranchIncome * (1.0 + BranchIncomePerLevel * shop.TotalLevels));
+        }
+
+        public long TotalBranchIncome
+        {
+            get
+            {
+                long sum = 0;
+                for (int i = 0; i < State.shops.Count; i++)
+                    if (i != State.activeShop) sum += BranchIncomeOf(State.shops[i]);
+                return sum;
+            }
+        }
+
+        public long StockMarketValue
+        {
+            get
+            {
+                long sum = 0;
+                foreach (var w in State.inventory) sum += w.MarketValue;
+                return sum;
+            }
+        }
+
+        public int IndexOfShop(string districtId)
+        {
+            for (int i = 0; i < State.shops.Count; i++)
+                if (State.shops[i].districtId == districtId) return i;
+            return -1;
+        }
+
+        public bool Owns(string districtId) => IndexOfShop(districtId) >= 0;
+
+        /// <summary>Şu anki müşteri (pazarlık sürüyor ya da sonucu gösteriliyor). Yoksa null.</summary>
+        public Negotiation Current => _current;
+
+        public bool HasMoreCustomers => State.customerIndex < State.customersToday;
+
+        public WatchItem FindWatch(int watchId)
+        {
+            foreach (var w in State.inventory)
+                if (w.id == watchId) return w;
+            return null;
+        }
+
+        /// <summary>Vitrine yeni saat koymak için gerekli koşullar.</summary>
+        public ActionResult CanBuyWatch(long price)
+        {
+            if (InventoryFull) return ActionResult.Fail("Vitrin dolu! Önce saat sat ya da vitrini büyüt.");
+            if (State.money < price) return ActionResult.Fail("Kasada yeterli para yok.");
+            return ActionResult.Success();
+        }
+
+        public long UpgradeCost(UpgradeType type) => Upgrades.Cost(type, ActiveShop.Level(type), ActiveDistrict);
+
+        public bool IsMaxed(UpgradeType type) => ActiveShop.Level(type) >= Upgrades.Get(type).MaxLevel;
+
+        /// <summary>Etiket fiyatını bir kademe değiştirmenin büyüklüğü (piyasa değerinin ~%5'i).</summary>
+        public static long PriceStep(WatchItem watch)
+        {
+            return Math.Max(10, Money.RoundNice(watch.MarketValue * 0.05));
+        }
+
+        // =====================================================================
+        //  Gün döngüsü
+        // =====================================================================
+
+        public ActionResult StartDay()
+        {
+            if (Phase != DayPhase.Morning) return ActionResult.Fail("Dükkan zaten açık.");
+
+            var rng = Rng.For(State.seed, State.day, SaltDayPlan);
+            State.customersToday = Math.Max(MinCustomersPerDay, ExpectedCustomers + rng.NextInt(-1, 2));
+            State.customerIndex = 0;
+            State.phase = (int)DayPhase.Open;
+            BeginCurrentCustomer();
+            NotifyChanged();
+            return ActionResult.Success();
+        }
+
+        /// <summary>Sonucu gösterilen müşteriden sonra sıradakini çağırır; kimse kalmadıysa günü kapatır.</summary>
+        public ActionResult NextCustomer()
+        {
+            if (Phase != DayPhase.Open) return ActionResult.Fail("Dükkan kapalı.");
+            if (_current != null && _current.IsOpen) return ActionResult.Fail("Önce bu müşteriyle işini bitir.");
+            if (!HasMoreCustomers) return CloseDay();
+
+            BeginCurrentCustomer();
+            NotifyChanged();
+            return ActionResult.Success();
+        }
+
+        /// <summary>Günü kapatır: kira ödenir, şube gelirleri kasaya girer, rapor hazırlanır.</summary>
+        public ActionResult CloseDay()
+        {
+            if (Phase != DayPhase.Open) return ActionResult.Fail("Dükkan zaten kapalı.");
+            if (_current != null && _current.IsOpen) return ActionResult.Fail("İçeride bekleyen bir müşteri var.");
+
+            long rent = TotalDailyRent;
+            long branch = TotalBranchIncome;
+            State.money += branch - rent;
+
+            var report = State.today;
+            report.day = State.day;
+            report.rent = rent;
+            report.branchIncome = branch;
+            report.moneyEnd = State.money;
+            report.reputationEnd = State.reputation;
+
+            State.phase = (int)DayPhase.Evening;
+            _current = null;
+            NotifyChanged();
+            return ActionResult.Success();
+        }
+
+        public ActionResult AdvanceToNextDay()
+        {
+            if (Phase != DayPhase.Evening) return ActionResult.Fail("Gün henüz bitmedi.");
+
+            State.lastReport = State.today.Clone();
+            State.day++;
+            State.phase = (int)DayPhase.Morning;
+            State.customersToday = 0;
+            State.customerIndex = 0;
+            ResetTodayReport();
+            GenerateSupplierOffers();
+            NotifyChanged();
+            return ActionResult.Success();
+        }
+
+        // =====================================================================
+        //  Müşteri ve pazarlık
+        // =====================================================================
+
+        /// <summary>Müşterinin şu anki teklifini kabul et.</summary>
+        public ActionResult AcceptOffer()
+        {
+            var n = _current;
+            if (Phase != DayPhase.Open || n == null || !n.IsOpen) return ActionResult.Fail("Bekleyen bir teklif yok.");
+            if (n.PlayerBuys)
+            {
+                var check = CanBuyWatch(n.Offer);
+                if (!check.Ok) return check;
+            }
+            return CloseDeal(n, n.Offer);
+        }
+
+        /// <summary>Karşı teklif ver. Müşteri ya kabul eder, ya yeni fiyat söyler, ya da sabrı biter ve gider.</summary>
+        public ActionResult Counter(long price)
+        {
+            var n = _current;
+            if (Phase != DayPhase.Open || n == null || !n.IsOpen) return ActionResult.Fail("Bekleyen bir teklif yok.");
+            if (price <= 0) return ActionResult.Fail("Geçersiz teklif.");
+            if (n.PlayerBuys)
+            {
+                var check = CanBuyWatch(price);
+                if (!check.Ok) return check;
+            }
+
+            n.Rounds++;
+            n.LastPlayerPrice = price;
+
+            if (n.PlayerBuys)
+            {
+                // Satıcı müşteri: fiyatın onun alt sınırına ulaştı mı?
+                if (price >= n.Reservation) return CloseDeal(n, Math.Min(price, n.Offer));
+
+                n.Patience--;
+                if (n.Patience <= 0) return Walkout(n);
+
+                long next = Money.RoundNice((n.Offer + price) / 2.0);
+                if (next > n.Offer) next = n.Offer;
+                if (next < n.Reservation) next = n.Reservation;
+                if (next >= n.Offer) next = n.Reservation; // her turda biraz insin
+                n.Offer = next;
+                n.Line = next == n.Reservation
+                    ? Dialogue.SellerFloorLine(n.Rng, next)
+                    : Dialogue.SellerCounterLine(n.Rng, next);
+            }
+            else
+            {
+                // Alıcı müşteri: istediğin fiyat onun üst sınırının altında mı?
+                if (price <= n.Reservation) return CloseDeal(n, Math.Max(price, n.Offer));
+
+                n.Patience--;
+                if (n.Patience <= 0) return Walkout(n);
+
+                long next = Money.RoundNice((n.Offer + price) / 2.0);
+                if (next < n.Offer) next = n.Offer;
+                if (next > n.Reservation) next = n.Reservation;
+                if (next <= n.Offer) next = n.Reservation; // her turda biraz çıksın
+                n.Offer = next;
+                n.Line = next == n.Reservation
+                    ? Dialogue.BuyerCeilingLine(n.Rng, next)
+                    : Dialogue.BuyerCounterLine(n.Rng, next);
+            }
+
+            NotifyChanged();
+            return ActionResult.Success();
+        }
+
+        /// <summary>Teklifi reddet: müşteri gider (itibar kaybı yok).</summary>
+        public ActionResult Reject()
+        {
+            var n = _current;
+            if (Phase != DayPhase.Open || n == null || !n.IsOpen) return ActionResult.Fail("Bekleyen bir teklif yok.");
+
+            n.State = DealState.Rejected;
+            n.Line = n.PlayerBuys ? Dialogue.SellerRejectedLine(n.Rng) : Dialogue.BuyerRejectedLine(n.Rng);
+            n.ResultText = n.PlayerBuys ? "Saati almadın." : "Saati satmadın.";
+            Resolve(n);
+            NotifyChanged();
+            return ActionResult.Success();
+        }
+
+        private void BeginCurrentCustomer()
+        {
+            _current = null;
+            if (State.customerIndex >= State.customersToday) return;
+
+            _current = CreateNegotiation(State.customerIndex);
+            if (_current.State == DealState.NoMatch)
+            {
+                State.today.missedBuyers++;
+                Resolve(_current);
+            }
+        }
+
+        private Negotiation CreateNegotiation(int index)
+        {
+            // Müşteri; gün + sıra numarasından deterministik üretilir.
+            var rng = Rng.For(State.seed, State.day, SaltCustomerBase + index);
+            var district = ActiveDistrict;
+            var shop = ActiveShop;
+
+            var customer = new Customer { Index = index };
+            customer.Female = rng.Chance(0.5);
+            customer.Name = Dialogue.Address(Dialogue.RandomName(rng, customer.Female), customer.Female, district.Address);
+            customer.Look = rng.NextInt(0, int.MaxValue);
+
+            int tier = rng.WeightedIndex(district.TierWeights);
+            if (tier < district.MaxTier && rng.Chance(Upgrades.TierBumpChance(shop.Level(UpgradeType.Dekorasyon))))
+                tier++;
+            tier = Math.Min(tier, MaxTradeTier);
+            customer.Tier = (WatchTier)tier;
+
+            // Vitrin boşalınca satıcı, dolunca alıcı daha sık gelir.
+            double fill = DisplayCapacity > 0 ? (double)State.inventory.Count / DisplayCapacity : 1.0;
+            double sellerChance = 0.42;
+            if (fill < 0.25) sellerChance += 0.15;
+            else if (fill >= 1.0) sellerChance -= 0.15;
+            customer.Kind = rng.Chance(sellerChance) ? CustomerKind.Seller : CustomerKind.Buyer;
+
+            return customer.Kind == CustomerKind.Seller
+                ? CreateSellerDeal(customer, rng)
+                : CreateBuyerDeal(customer, rng, district, shop);
+        }
+
+        private Negotiation CreateSellerDeal(Customer customer, Rng rng)
+        {
+            var model = rng.Pick(Catalog.ModelsOfTier(customer.Tier));
+            var condition = (WatchCondition)rng.WeightedIndex(Catalog.SellerConditionWeights);
+            long value = Catalog.MarketValue(model, condition);
+
+            // Pahalı saat sahipleri saatlerinin değerini daha iyi bilir: daha az iner.
+            double k = MarketKnowledge(customer.Tier);
+            long ask = Money.RoundNice(value * rng.NextRange(Lerp(0.75, 0.85, k), 1.1));
+            long floor = Money.RoundNice(value * rng.NextRange(Lerp(0.45, 0.65, k), Lerp(0.8, 0.9, k)));
+            if (floor > ask) floor = ask;
+            int patience = rng.NextInt(2, 5);
+
+            customer.Watch = new WatchItem
+            {
+                modelId = model.Id,
+                condition = (int)condition,
+                acquiredDay = State.day,
+            };
+            customer.MarketValue = value;
+
+            var n = new Negotiation(customer, rng, ask, floor, patience, 0);
+            n.Line = Dialogue.SellerOpeningLine(rng, ask);
+            return n;
+        }
+
+        private Negotiation CreateBuyerDeal(Customer customer, Rng rng, District district, ShopState shop)
+        {
+            int tier = (int)customer.Tier;
+            customer.Budget = Money.RoundNice(
+                Catalog.TypicalPrice(customer.Tier) * rng.NextRange(0.7, 1.7) * district.BudgetMultiplier);
+            // Pahalı saat alıcıları piyasayı daha iyi bilir: fazladan ödemeye daha az isteklidir.
+            double k = MarketKnowledge(customer.Tier);
+            double willingness = rng.NextRange(Lerp(0.95, 0.9, k), Lerp(1.35, 1.2, k))
+                                 + Upgrades.WillingnessBonus(shop.Level(UpgradeType.Dekorasyon));
+            bool haggler = rng.Chance(0.55);
+            int patience = rng.NextInt(2, 5);
+
+            // Vitrinden kendi sınıfına (ya da bir alt/üst sınıfa) ve bütçesine uyan saati seçer.
+            WatchItem best = null;
+            double bestScore = double.MinValue;
+            foreach (var item in State.inventory)
+            {
+                int diff = (int)item.Model.Tier - tier;
+                if (diff < -1 || diff > 1) continue;
+                if (item.listPrice > customer.Budget * 1.3) continue;
+                if (diff == 1 && item.listPrice > customer.Budget) continue;
+
+                double score = (diff == 0 ? 3.0 : 1.0) + (item.listPrice <= customer.Budget ? 1.0 : 0.0) + rng.NextDouble();
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = item;
+                }
+            }
+
+            if (best == null)
+            {
+                var none = new Negotiation(customer, rng, 0, 0, 0, 0);
+                none.State = DealState.NoMatch;
+                none.Line = Dialogue.BuyerNoMatchLine(rng, State.inventory.Count == 0);
+                none.ResultText = "Aradığını bulamadı, eli boş gitti.";
+                return none;
+            }
+
+            customer.Watch = best;
+            customer.MarketValue = best.MarketValue;
+
+            long list = best.listPrice;
+            long reservation = Math.Min(customer.Budget, Money.RoundNice(customer.MarketValue * willingness));
+            long ceiling = Math.Min(reservation, list); // etiketin üstüne asla çıkmaz
+
+            long offer = list <= reservation && !haggler
+                ? list
+                : Money.RoundNice(ceiling * rng.NextRange(0.8, 0.95));
+            if (offer > ceiling) offer = ceiling;
+
+            var n = new Negotiation(customer, rng, offer, ceiling, patience, list);
+            string watchName = best.Model.FullName;
+            n.Line = offer == list
+                ? Dialogue.BuyerFullPriceLine(rng, offer, watchName)
+                : Dialogue.BuyerOpeningLine(rng, offer, watchName);
+            return n;
+        }
+
+        private ActionResult CloseDeal(Negotiation n, long price)
+        {
+            var customer = n.Customer;
+            var watch = customer.Watch;
+            var model = watch.Model;
+            n.State = DealState.Deal;
+            n.FinalPrice = price;
+
+            if (n.PlayerBuys)
+            {
+                State.money -= price;
+                watch.id = State.nextWatchId++;
+                watch.purchasePrice = price;
+                watch.listPrice = Money.RoundNice(customer.MarketValue * DefaultMarkup);
+                watch.acquiredDay = State.day;
+                State.inventory.Add(watch);
+
+                State.today.bought++;
+                State.today.spent += price;
+                State.stats.watchesBought++;
+                // Satıcıya adil fiyat verdiysen adın iyiye çıkar; kazık fiyata alırsan itibar kazanmazsın.
+                if (price >= customer.MarketValue * FairPurchaseRatio) AddReputation(1);
+
+                n.Line = Dialogue.SellerDealLine(n.Rng);
+                n.ResultText = model.FullName + " " + Money.Format(price) + "'ye alındı ve vitrine kondu.";
+            }
+            else
+            {
+                State.money += price;
+                State.inventory.RemoveAll(w => w.id == watch.id);
+                long profit = price - watch.purchasePrice;
+
+                State.today.sold++;
+                State.today.revenue += price;
+                State.today.profit += profit;
+                State.stats.watchesSold++;
+                State.stats.totalRevenue += price;
+                State.stats.totalProfit += profit;
+                if (price > State.stats.bestSale) State.stats.bestSale = price;
+                AddReputation(model.Tier >= WatchTier.Premium ? 2 : 1);
+
+                n.Line = Dialogue.BuyerDealLine(n.Rng);
+                n.ResultText = model.FullName + " " + Money.Format(price) + "'ye satıldı. Kâr: " + Money.FormatSigned(profit);
+            }
+
+            Resolve(n);
+            NotifyChanged();
+            return ActionResult.Success();
+        }
+
+        private ActionResult Walkout(Negotiation n)
+        {
+            n.State = DealState.Left;
+            n.Line = n.PlayerBuys ? Dialogue.SellerLeavesLine(n.Rng) : Dialogue.BuyerLeavesLine(n.Rng);
+            n.ResultText = "Müşterinin sabrı tükendi ve gitti. İtibar -1";
+            State.today.walkouts++;
+            AddReputation(-1);
+            Resolve(n);
+            NotifyChanged();
+            return ActionResult.Success();
+        }
+
+        /// <summary>Müşteriyle iş bitti: sıradaki müşteriye geç (kayıttan dönülse bile aynı müşteri tekrar gelmez).</summary>
+        private void Resolve(Negotiation n)
+        {
+            State.customerIndex = n.Customer.Index + 1;
+            State.today.customers++;
+            State.stats.customersServed++;
+        }
+
+        // =====================================================================
+        //  Vitrin (envanter) ve fiyatlar
+        // =====================================================================
+
+        /// <summary>Etiket fiyatını bir kademe artır (+1) ya da azalt (-1).</summary>
+        public ActionResult AdjustListPrice(int watchId, int direction)
+        {
+            var watch = FindWatch(watchId);
+            if (watch == null) return ActionResult.Fail("Saat bulunamadı.");
+            long next = watch.listPrice + Math.Sign(direction) * PriceStep(watch);
+            return SetListPrice(watchId, Money.RoundNice(next));
+        }
+
+        public ActionResult SetListPrice(int watchId, long price)
+        {
+            var watch = FindWatch(watchId);
+            if (watch == null) return ActionResult.Fail("Saat bulunamadı.");
+
+            long min = PriceStep(watch);
+            long max = Math.Max(min, watch.MarketValue * 5);
+            if (price < min) price = min;
+            if (price > max) price = max;
+            if (price == watch.listPrice) return ActionResult.Success();
+
+            watch.listPrice = price;
+            NotifyChanged();
+            return ActionResult.Success();
+        }
+
+        /// <summary>Tüm etiketleri piyasa değerinin belli bir katına ayarla (ör. 1.3 = %30 kâr marjı).</summary>
+        public ActionResult SetAllListPrices(double markup)
+        {
+            if (State.inventory.Count == 0) return ActionResult.Fail("Vitrinde saat yok.");
+            foreach (var watch in State.inventory)
+                watch.listPrice = Math.Max(PriceStep(watch), Money.RoundNice(watch.MarketValue * markup));
+            NotifyChanged();
+            return ActionResult.Success("Tüm etiketler güncellendi.");
+        }
+
+        // =====================================================================
+        //  Toptancı
+        // =====================================================================
+
+        public ActionResult BuySupplierOffer(int index)
+        {
+            if (index < 0 || index >= State.supplierOffers.Count) return ActionResult.Fail("Teklif bulunamadı.");
+            var offer = State.supplierOffers[index];
+            if (offer.sold) return ActionResult.Fail("Bu saat zaten satın alındı.");
+            var check = CanBuyWatch(offer.price);
+            if (!check.Ok) return check;
+
+            var model = offer.Model;
+            State.money -= offer.price;
+            offer.sold = true;
+            State.inventory.Add(new WatchItem
+            {
+                id = State.nextWatchId++,
+                modelId = model.Id,
+                condition = (int)WatchCondition.Sifir,
+                purchasePrice = offer.price,
+                listPrice = Money.RoundNice(model.BasePrice * DefaultMarkup),
+                acquiredDay = State.day,
+            });
+            State.today.bought++;
+            State.today.spent += offer.price;
+            State.stats.watchesBought++;
+            NotifyChanged();
+            return ActionResult.Success(model.FullName + " vitrine eklendi.");
+        }
+
+        private void GenerateSupplierOffers()
+        {
+            State.supplierOffers.Clear();
+            var rng = Rng.For(State.seed, State.day, SaltSupplier);
+
+            // Toptancı, aktif dükkanın müşteri profiline (ve güvenlik sınırına) uygun saat getirir.
+            int maxTier = MaxTradeTier;
+            var districtWeights = ActiveDistrict.TierWeights;
+            var weights = new int[Catalog.TierCount];
+            for (int t = 0; t <= maxTier && t < districtWeights.Length; t++) weights[t] = districtWeights[t];
+
+            for (int i = 0; i < SupplierOfferCount; i++)
+            {
+                int tier = rng.WeightedIndex(weights);
+                var model = rng.Pick(Catalog.ModelsOfTier((WatchTier)tier));
+                long price = Money.RoundNice(model.BasePrice * rng.NextRange(0.8, 0.92));
+                State.supplierOffers.Add(new SupplierOffer { modelId = model.Id, price = price });
+            }
+        }
+
+        // =====================================================================
+        //  Dükkanlar ve geliştirmeler
+        // =====================================================================
+
+        public ActionResult BuyUpgrade(UpgradeType type)
+        {
+            var def = Upgrades.Get(type);
+            var shop = ActiveShop;
+            int level = shop.Level(type);
+            if (level >= def.MaxLevel) return ActionResult.Fail(def.Name + " zaten en üst seviyede.");
+
+            long cost = Upgrades.Cost(type, level, ActiveDistrict);
+            if (State.money < cost) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(cost) + ").");
+
+            State.money -= cost;
+            State.today.invested += cost;
+            shop.upgrades[(int)type] = level + 1;
+            NotifyChanged();
+            return ActionResult.Success(def.Name + " seviye " + (level + 1) + " oldu!");
+        }
+
+        /// <summary>Yeni bir semtte dükkan aç.</summary>
+        public ActionResult OpenNewShop(string districtId)
+        {
+            var district = Districts.Get(districtId);
+            if (district == null) return ActionResult.Fail("Böyle bir semt yok.");
+            if (Owns(districtId)) return ActionResult.Fail("Bu semtte zaten dükkanın var.");
+            if (State.reputation < district.RequiredReputation)
+                return ActionResult.Fail("İtibarın yetmiyor (" + district.RequiredReputation + " gerekli).");
+            if (State.money < district.OpenCost)
+                return ActionResult.Fail("Açılış için " + Money.Format(district.OpenCost) + " gerekli.");
+
+            State.money -= district.OpenCost;
+            State.today.invested += district.OpenCost;
+            State.shops.Add(new ShopState { districtId = district.Id, openedDay = State.day });
+            NotifyChanged();
+            return ActionResult.Success(district.Name + " dükkanı açıldı! İstediğin sabah orada çalışabilirsin.");
+        }
+
+        /// <summary>Bugün hangi dükkanda çalışacağını seç (sadece sabah).</summary>
+        public ActionResult SwitchActiveShop(int shopIndex)
+        {
+            if (shopIndex < 0 || shopIndex >= State.shops.Count) return ActionResult.Fail("Böyle bir dükkan yok.");
+            if (shopIndex == State.activeShop) return ActionResult.Success();
+            if (Phase != DayPhase.Morning) return ActionResult.Fail("Dükkan değiştirmek için sabahı beklemelisin.");
+
+            State.activeShop = shopIndex;
+            NotifyChanged();
+            string message = "Bugün " + ActiveDistrict.Name + " dükkanındasın.";
+            if (State.inventory.Count > DisplayCapacity)
+                message += " Bu dükkanın vitrini küçük, önce saat satmalısın.";
+            return ActionResult.Success(message);
+        }
+
+        // =====================================================================
+        //  Geliştirici kısayolları (sadece Editor / Development build menüsünde)
+        // =====================================================================
+
+        public void DebugAddMoney(long amount)
+        {
+            State.money += amount;
+            NotifyChanged();
+        }
+
+        public void DebugAddReputation(int amount)
+        {
+            AddReputation(amount);
+            NotifyChanged();
+        }
+
+        // =====================================================================
+
+        private void GiveStartingStock()
+        {
+            var rng = Rng.For(State.seed, 0, SaltStartingStock);
+            string[] startIds = { "t0_klasik", "t0_dijital", "t0_silikon" };
+            foreach (string id in startIds)
+            {
+                var model = Catalog.Get(id);
+                var condition = rng.Chance(0.5) ? WatchCondition.Iyi : WatchCondition.CokIyi;
+                long value = Catalog.MarketValue(model, condition);
+                State.inventory.Add(new WatchItem
+                {
+                    id = State.nextWatchId++,
+                    modelId = id,
+                    condition = (int)condition,
+                    purchasePrice = Money.RoundNice(value * 0.6),
+                    listPrice = Money.RoundNice(value * DefaultMarkup),
+                    acquiredDay = 1,
+                });
+            }
+        }
+
+        /// <summary>0 (markasız) ... 1 (lüks): müşterinin piyasa bilgisi; pazarlık marjını daraltır.</summary>
+        private static double MarketKnowledge(WatchTier tier)
+        {
+            return (double)tier / (Catalog.TierCount - 1);
+        }
+
+        private static double Lerp(double a, double b, double t)
+        {
+            return a + (b - a) * t;
+        }
+
+        private void ResetTodayReport()
+        {
+            State.today = new DayReport
+            {
+                day = State.day,
+                moneyStart = State.money,
+                reputationStart = State.reputation,
+            };
+        }
+
+        private void AddReputation(int delta)
+        {
+            State.reputation = Math.Max(0, State.reputation + delta);
+        }
+
+        private void NotifyChanged()
+        {
+            Changed?.Invoke();
+        }
+    }
+}

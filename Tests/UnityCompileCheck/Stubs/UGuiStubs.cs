@@ -1,0 +1,259 @@
+// Unity'nin uGUI paketinin (com.unity.ugui) SADECE derleme kontrolü için yazılmış taklidi.
+// Gerçek oyunda kullanılmaz; Unity kendi UnityEngine.UI kütüphanesini kullanır.
+// Oyunun kullandığı API yüzeyi gerçek uGUI ile aynı isim ve imzalara sahiptir.
+#pragma warning disable 0067, 0649, 1591
+
+using UnityEngine.Events;
+
+namespace UnityEngine.EventSystems
+{
+    public abstract class UIBehaviour : MonoBehaviour
+    {
+        public virtual bool IsActive() { return isActiveAndEnabled; }
+    }
+
+    public class EventSystem : UIBehaviour
+    {
+        public static EventSystem current { get; set; }
+        public GameObject currentSelectedGameObject { get { return null; } }
+        public void SetSelectedGameObject(GameObject selected) { }
+    }
+
+    public abstract class BaseInputModule : UIBehaviour { }
+    public abstract class PointerInputModule : BaseInputModule { }
+    public class StandaloneInputModule : PointerInputModule { }
+    public abstract class BaseRaycaster : UIBehaviour { }
+}
+
+namespace UnityEngine.UI
+{
+    using UnityEngine.EventSystems;
+
+    public interface ILayoutElement
+    {
+        float minWidth { get; }
+        float preferredWidth { get; }
+        float flexibleWidth { get; }
+        float minHeight { get; }
+        float preferredHeight { get; }
+        float flexibleHeight { get; }
+    }
+
+    public abstract class Graphic : UIBehaviour
+    {
+        public virtual Color color { get; set; }
+        public virtual bool raycastTarget { get; set; }
+        public RectTransform rectTransform { get { return (RectTransform)transform; } }
+        public virtual Material material { get; set; }
+        public Canvas canvas { get { return null; } }
+        public virtual void SetAllDirty() { }
+    }
+
+    public abstract class MaskableGraphic : Graphic
+    {
+        public bool maskable { get; set; }
+    }
+
+    public class Image : MaskableGraphic, ILayoutElement
+    {
+        public enum Type { Simple, Sliced, Tiled, Filled }
+        public enum FillMethod { Horizontal, Vertical, Radial90, Radial180, Radial360 }
+
+        public Sprite sprite { get; set; }
+        public Sprite overrideSprite { get; set; }
+        public Type type { get; set; }
+        public bool preserveAspect { get; set; }
+        public bool fillCenter { get; set; }
+        public FillMethod fillMethod { get; set; }
+        public float fillAmount { get; set; }
+        public float pixelsPerUnitMultiplier { get; set; }
+        public float pixelsPerUnit { get { return 100f; } }
+        public void SetNativeSize() { }
+
+        public float minWidth { get { return 0; } }
+        public float preferredWidth { get { return 0; } }
+        public float flexibleWidth { get { return -1; } }
+        public float minHeight { get { return 0; } }
+        public float preferredHeight { get { return 0; } }
+        public float flexibleHeight { get { return -1; } }
+    }
+
+    public class Text : MaskableGraphic, ILayoutElement
+    {
+        public virtual string text { get; set; }
+        public Font font { get; set; }
+        public int fontSize { get; set; }
+        public FontStyle fontStyle { get; set; }
+        public TextAnchor alignment { get; set; }
+        public bool alignByGeometry { get; set; }
+        public HorizontalWrapMode horizontalOverflow { get; set; }
+        public VerticalWrapMode verticalOverflow { get; set; }
+        public bool supportRichText { get; set; }
+        public float lineSpacing { get; set; }
+        public bool resizeTextForBestFit { get; set; }
+        public int resizeTextMinSize { get; set; }
+        public int resizeTextMaxSize { get; set; }
+
+        public float minWidth { get { return 0; } }
+        public float preferredWidth { get { return 0; } }
+        public float flexibleWidth { get { return -1; } }
+        public float minHeight { get { return 0; } }
+        public float preferredHeight { get { return 0; } }
+        public float flexibleHeight { get { return -1; } }
+    }
+
+    [System.Serializable]
+    public struct ColorBlock
+    {
+        public Color normalColor { get; set; }
+        public Color highlightedColor { get; set; }
+        public Color pressedColor { get; set; }
+        public Color selectedColor { get; set; }
+        public Color disabledColor { get; set; }
+        public float colorMultiplier { get; set; }
+        public float fadeDuration { get; set; }
+        public static ColorBlock defaultColorBlock { get { return new ColorBlock(); } }
+    }
+
+    public class Selectable : UIBehaviour
+    {
+        public enum Transition { None, ColorTint, SpriteSwap, Animation }
+
+        public bool interactable { get; set; }
+        public Graphic targetGraphic { get; set; }
+        public ColorBlock colors { get; set; }
+        public Transition transition { get; set; }
+        public Image image { get; set; }
+        public virtual void Select() { }
+    }
+
+    public class Button : Selectable
+    {
+        public class ButtonClickedEvent : UnityEvent { }
+
+        public ButtonClickedEvent onClick { get; set; } = new ButtonClickedEvent();
+    }
+
+    public class ScrollRect : UIBehaviour
+    {
+        public enum MovementType { Unrestricted, Elastic, Clamped }
+        public enum ScrollbarVisibility { Permanent, AutoHide, AutoHideAndExpandViewport }
+
+        public RectTransform content { get; set; }
+        public RectTransform viewport { get; set; }
+        public bool horizontal { get; set; }
+        public bool vertical { get; set; }
+        public MovementType movementType { get; set; }
+        public float elasticity { get; set; }
+        public bool inertia { get; set; }
+        public float decelerationRate { get; set; }
+        public float scrollSensitivity { get; set; }
+        public Vector2 normalizedPosition { get; set; }
+        public float horizontalNormalizedPosition { get; set; }
+        public float verticalNormalizedPosition { get; set; }
+        public Vector2 velocity { get; set; }
+        public void StopMovement() { }
+    }
+
+    public class RectMask2D : UIBehaviour { }
+
+    public class Mask : UIBehaviour
+    {
+        public bool showMaskGraphic { get; set; }
+    }
+
+    public abstract class LayoutGroup : UIBehaviour, ILayoutElement
+    {
+        public RectOffset padding { get; set; }
+        public TextAnchor childAlignment { get; set; }
+
+        public float minWidth { get { return 0; } }
+        public float preferredWidth { get { return 0; } }
+        public float flexibleWidth { get { return -1; } }
+        public float minHeight { get { return 0; } }
+        public float preferredHeight { get { return 0; } }
+        public float flexibleHeight { get { return -1; } }
+    }
+
+    public abstract class HorizontalOrVerticalLayoutGroup : LayoutGroup
+    {
+        public float spacing { get; set; }
+        public bool childForceExpandWidth { get; set; }
+        public bool childForceExpandHeight { get; set; }
+        public bool childControlWidth { get; set; }
+        public bool childControlHeight { get; set; }
+        public bool childScaleWidth { get; set; }
+        public bool childScaleHeight { get; set; }
+        public bool reverseArrangement { get; set; }
+    }
+
+    public class HorizontalLayoutGroup : HorizontalOrVerticalLayoutGroup { }
+    public class VerticalLayoutGroup : HorizontalOrVerticalLayoutGroup { }
+
+    public class GridLayoutGroup : LayoutGroup
+    {
+        public Vector2 cellSize { get; set; }
+        public Vector2 spacing { get; set; }
+    }
+
+    public class LayoutElement : UIBehaviour, ILayoutElement
+    {
+        public virtual bool ignoreLayout { get; set; }
+        public virtual float minWidth { get; set; }
+        public virtual float minHeight { get; set; }
+        public virtual float preferredWidth { get; set; }
+        public virtual float preferredHeight { get; set; }
+        public virtual float flexibleWidth { get; set; }
+        public virtual float flexibleHeight { get; set; }
+        public virtual int layoutPriority { get; set; }
+    }
+
+    public class ContentSizeFitter : UIBehaviour
+    {
+        public enum FitMode { Unconstrained, MinSize, PreferredSize }
+
+        public FitMode horizontalFit { get; set; }
+        public FitMode verticalFit { get; set; }
+    }
+
+    public class AspectRatioFitter : UIBehaviour
+    {
+        public enum AspectMode { None, WidthControlsHeight, HeightControlsWidth, FitInParent, EnvelopeParent }
+
+        public AspectMode aspectMode { get; set; }
+        public float aspectRatio { get; set; }
+    }
+
+    public class CanvasScaler : UIBehaviour
+    {
+        public enum ScaleMode { ConstantPixelSize, ScaleWithScreenSize, ConstantPhysicalSize }
+        public enum ScreenMatchMode { MatchWidthOrHeight = 0, Expand = 1, Shrink = 2 }
+
+        public ScaleMode uiScaleMode { get; set; }
+        public float referencePixelsPerUnit { get; set; }
+        public float scaleFactor { get; set; }
+        public Vector2 referenceResolution { get; set; }
+        public ScreenMatchMode screenMatchMode { get; set; }
+        public float matchWidthOrHeight { get; set; }
+    }
+
+    public class GraphicRaycaster : BaseRaycaster
+    {
+        public bool ignoreReversedGraphics { get; set; }
+    }
+
+    public class Shadow : UIBehaviour
+    {
+        public Color effectColor { get; set; }
+        public Vector2 effectDistance { get; set; }
+        public bool useGraphicAlpha { get; set; }
+    }
+
+    public class Outline : Shadow { }
+
+    public static class LayoutRebuilder
+    {
+        public static void ForceRebuildLayoutImmediate(RectTransform layoutRoot) { }
+        public static void MarkLayoutForRebuild(RectTransform rect) { }
+    }
+}

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Core, Unity'ye hiç bağlı olmadan derlenmeli (asmdef: noEngineReferences). -->
+  <PropertyGroup>
+    <AssemblyName>SaatOyunu.Core</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(ScriptsDir)Core/**/*.cs" />
+  </ItemGroup>
+</Project>

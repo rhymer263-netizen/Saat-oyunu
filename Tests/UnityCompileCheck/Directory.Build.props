@@ -1,0 +1,21 @@
+<Project>
+  <!--
+    Unity olmadan derleme kontrolü (geliştirici aracı; oyuna dahil değildir).
+    Gerçek Unity referans kütüphaneleri NuGet'ten indirilir:
+      - UnityEngine.Modules 2021.3.33 (UnityEngine.*Module.dll)
+      - Unity3D.SDK 2021.1.14.1 (UnityEditor.dll)
+    uGUI (UnityEngine.UI) için Stubs/UGuiStubs.cs içindeki taklit kullanılır.
+    Çalıştırma: Tests/UnityCompileCheck/check.sh
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);NU1701;CS1701;CS1702</NoWarn>
+    <ScriptsDir>$(MSBuildThisFileDirectory)../../Assets/Scripts/</ScriptsDir>
+  </PropertyGroup>
+</Project>

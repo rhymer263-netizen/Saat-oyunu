@@ -1,0 +1,551 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.Json;
+using System.Threading;
+using SaatOyunu.Core;
+
+namespace SaatOyunu.Tests
+{
+    /// <summary>
+    /// Basit test koşucusu + ekonomi simülasyonu (harici test kütüphanesi gerektirmez).
+    ///   dotnet run --project Tests/CoreTests          -> testler + simülasyon özeti
+    ///   dotnet run --project Tests/CoreTests -- sim   -> ayrıntılı simülasyon
+    /// </summary>
+    public static class Program
+    {
+        private static int _passed;
+        private static readonly List<string> Failures = new List<string>();
+
+        public static int Main(string[] args)
+        {
+            // Türkçe cihaz kültürü ("I/ı" sorunu vb.) altında da doğru çalışmalı.
+            Thread.CurrentThread.CurrentCulture = new CultureInfo("tr-TR");
+            Thread.CurrentThread.CurrentUICulture = new CultureInfo("tr-TR");
+
+            bool simOnly = args.Contains("sim");
+            if (!simOnly)
+            {
+                RunTests();
+                Console.WriteLine();
+                Console.WriteLine($"Testler: {_passed} geçti, {Failures.Count} başarısız");
+                foreach (var f in Failures) Console.WriteLine("  HATA: " + f);
+            }
+
+            Console.WriteLine();
+            Simulation.Run(verbose: simOnly);
+            return Failures.Count == 0 ? 0 : 1;
+        }
+
+        // ------------------------------------------------------------------
+        private static void Check(bool condition, string what)
+        {
+            if (condition) _passed++;
+            else Failures.Add(what);
+        }
+
+        private static void RunTests()
+        {
+            TestMoney();
+            TestRng();
+            TestCatalog();
+            TestNewGame();
+            TestDayInvariants();
+            TestDeterminismAndReload();
+            TestNegotiationRules();
+            TestShopsAndUpgrades();
+            TestNormalize();
+        }
+
+        private static void TestMoney()
+        {
+            Check(Money.Digits(0) == "0", "Digits(0)");
+            Check(Money.Digits(999) == "999", "Digits(999)");
+            Check(Money.Digits(1000) == "1.000", "Digits(1000)");
+            Check(Money.Digits(1250000) == "1.250.000", "Digits(1250000)");
+            Check(Money.Format(-1500) == "-1.500 TL", "Format(-1500)");
+            Check(Money.FormatSigned(1500) == "+1.500 TL", "FormatSigned(+)");
+            Check(Money.FormatSigned(0) == "0 TL", "FormatSigned(0)");
+            Check(Money.RoundNice(1237) == 1250, "RoundNice(1237) = " + Money.RoundNice(1237));
+            Check(Money.RoundNice(48310) == 48500, "RoundNice(48310) = " + Money.RoundNice(48310));
+            Check(Money.RoundNice(3) == 10, "RoundNice(3)");
+            Check(Money.RoundNice(0) == 0, "RoundNice(0)");
+            Check(Money.RoundNice(1_234_567) == 1_230_000, "RoundNice(1234567) = " + Money.RoundNice(1_234_567));
+        }
+
+        private static void TestRng()
+        {
+            var a = Rng.For(42, 3, 7);
+            var b = Rng.For(42, 3, 7);
+            bool same = true;
+            for (int i = 0; i < 100; i++) same &= a.NextULong() == b.NextULong();
+            Check(same, "Rng aynı tohumla aynı diziyi üretmeli");
+
+            var c = Rng.For(42, 4, 7);
+            Check(Rng.For(42, 3, 7).NextULong() != c.NextULong(), "Rng farklı günde farklı olmalı");
+
+            var r = new Rng(1);
+            bool inRange = true;
+            for (int i = 0; i < 10000; i++)
+            {
+                int v = r.NextInt(-1, 2);
+                inRange &= v >= -1 && v <= 1;
+                double d = r.NextDouble();
+                inRange &= d >= 0 && d < 1;
+            }
+            Check(inRange, "Rng aralık dışına çıkmamalı");
+
+            int[] counts = new int[3];
+            for (int i = 0; i < 30000; i++) counts[r.WeightedIndex(new[] { 1, 0, 3 })]++;
+            Check(counts[1] == 0, "Ağırlığı 0 olan seçilmemeli");
+            Check(counts[2] > counts[0] * 2, "Ağırlıklar oranı korunmalı");
+        }
+
+        private static void TestCatalog()
+        {
+            for (int t = 0; t < Catalog.TierCount; t++)
+                Check(Catalog.ModelsOfTier((WatchTier)t).Count >= 3, "Her sınıfta en az 3 model olmalı: " + t);
+            Check(Catalog.Get("yok_boyle_saat") == null, "Bilinmeyen model null dönmeli");
+            for (int t = 1; t < Catalog.TierCount; t++)
+                Check(Catalog.TypicalPrice((WatchTier)t) > Catalog.TypicalPrice((WatchTier)(t - 1)),
+                    "Sınıf fiyatları artan olmalı");
+            foreach (var d in Districts.All)
+                Check(d.TierWeights.Length == Catalog.TierCount, "Semt ağırlık sayısı: " + d.Id);
+            for (int i = 1; i < Districts.All.Count; i++)
+            {
+                Check(Districts.All[i].OpenCost > Districts.All[i - 1].OpenCost, "Semt açılışı pahalanmalı");
+                Check(Districts.All[i].DailyRent > Districts.All[i - 1].DailyRent, "Semt kirası pahalanmalı");
+            }
+        }
+
+        private static void TestNewGame()
+        {
+            var g = ShopGame.NewGame(123);
+            Check(g.Phase == DayPhase.Morning, "Yeni oyun sabah başlamalı");
+            Check(g.State.money == ShopGame.StartingMoney, "Başlangıç parası");
+            Check(g.State.inventory.Count == 3, "Başlangıçta 3 saat");
+            Check(g.State.inventory.All(w => w.Model.Tier == WatchTier.Markasiz), "Başlangıç saatleri markasız");
+            Check(g.State.supplierOffers.Count == ShopGame.SupplierOfferCount, "Toptancı teklif sayısı");
+            Check(g.State.supplierOffers.All(o => (int)o.Model.Tier <= 1), "Mahallede toptancı en fazla Ekonomik getirir");
+            Check(g.State.shops.Count == 1 && g.ActiveDistrict.Id == Districts.StartId, "Mahalle dükkanı");
+            Check(g.DisplayCapacity == 4, "Vitrin kapasitesi 4");
+            Check(g.State.inventory.Select(w => w.id).Distinct().Count() == 3, "Saat kimlikleri benzersiz");
+        }
+
+        /// <summary>Gün sonu raporu kasadaki değişimle birebir tutmalı.</summary>
+        private static void TestDayInvariants()
+        {
+            for (int seed = 1; seed <= 30; seed++)
+            {
+                var g = ShopGame.NewGame(seed);
+                var bot = new Bot();
+                for (int day = 0; day < 60; day++)
+                {
+                    long start = g.State.money;
+                    bot.Morning(g);
+                    var started = g.StartDay();
+                    Check(started.Ok, "StartDay");
+                    int guard = 0;
+                    while (g.Phase == DayPhase.Open && guard++ < 1000)
+                    {
+                        var n = g.Current;
+                        if (n == null) { g.CloseDay(); break; }
+                        if (n.IsOpen) bot.Negotiate(g, n);
+                        else g.NextCustomer();
+
+                        if (g.State.inventory.Count > g.DisplayCapacity && g.State.shops.Count == 1)
+                            Failures.Add($"Vitrin kapasiteyi aştı (seed {seed})");
+                        if (g.State.money < 0 && g.State.today.spent > 0 && g.Current != null && g.Current.State == DealState.Deal && g.Current.PlayerBuys)
+                            Failures.Add($"Parası yetmeden saat aldı (seed {seed})");
+                    }
+                    Check(g.Phase == DayPhase.Evening, "Gün akşamla bitmeli");
+                    var r = g.State.today;
+                    Check(r.customers == g.State.customersToday, $"Tüm müşteriler işlenmeli (seed {seed})");
+                    long expected = r.moneyStart + r.revenue - r.spent - r.invested - r.rent + r.branchIncome;
+                    Check(expected == g.State.money && r.moneyEnd == g.State.money,
+                        $"Rapor kasayla tutmalı (seed {seed}, gün {g.State.day}): {expected} != {g.State.money}");
+                    Check(r.moneyStart == start || day == 0, "moneyStart");
+                    Check(g.AdvanceToNextDay().Ok, "AdvanceToNextDay");
+                    Check(g.State.lastReport.day == g.State.day - 1, "lastReport günü");
+                }
+            }
+        }
+
+        private static readonly JsonSerializerOptions JsonOpts = new JsonSerializerOptions
+        {
+            IncludeFields = true,
+            IgnoreReadOnlyProperties = true,
+        };
+
+        private static string Snapshot(ShopGame g) => JsonSerializer.Serialize(g.State, JsonOpts);
+
+        private static ShopGame Reload(ShopGame g)
+        {
+            var copy = JsonSerializer.Deserialize<GameState>(Snapshot(g), JsonOpts);
+            return new ShopGame(copy);
+        }
+
+        private static void TestDeterminismAndReload()
+        {
+            // Aynı tohum + aynı kararlar = aynı sonuç
+            string RunGame(int seed)
+            {
+                var g = ShopGame.NewGame(seed);
+                var bot = new Bot();
+                for (int d = 0; d < 40; d++) Simulation.PlayDay(g, bot);
+                return Snapshot(g);
+            }
+            Check(RunGame(77) == RunGame(77), "Oyun deterministik olmalı");
+            Check(RunGame(77) != RunGame(78), "Farklı tohum farklı oyun");
+
+            // Gün ortasında kaydet/yükle: aynı müşteri, aynı teklif gelmeli
+            var game = ShopGame.NewGame(99);
+            var b = new Bot();
+            for (int d = 0; d < 5; d++) Simulation.PlayDay(game, b);
+            game.StartDay();
+            // Vitrinde aradığını bulamayan alıcılar anında gider; açık bir pazarlığa kadar ilerle
+            while (game.Current != null && !game.Current.IsOpen) game.NextCustomer();
+            var before = game.Current;
+            var reloaded = Reload(game);
+            var after = reloaded.Current;
+            Check(before != null && after != null, "Yükleme sonrası müşteri olmalı");
+            if (before != null && after != null)
+            {
+                Check(before.Customer.Name == after.Customer.Name, "Aynı müşteri adı");
+                Check(before.Customer.Kind == after.Customer.Kind, "Aynı müşteri türü");
+                Check(before.Offer == after.Offer, "Aynı teklif");
+                Check(before.State == after.State, "Aynı durum");
+            }
+
+            // Sonucu belli olmuş müşteri, yüklemeden sonra tekrar gelmemeli
+            var g2 = ShopGame.NewGame(5);
+            g2.StartDay();
+            int guard = 0;
+            while (g2.Current != null && g2.Current.IsOpen == false && guard++ < 50) g2.NextCustomer();
+            if (g2.Current != null && g2.Current.IsOpen)
+            {
+                int idx = g2.Current.Customer.Index;
+                g2.Reject();
+                var g3 = Reload(g2);
+                Check(g3.Current == null || g3.Current.Customer.Index > idx, "Reddedilen müşteri yüklemeden sonra geri gelmemeli");
+            }
+        }
+
+        private static void TestNegotiationRules()
+        {
+            int buyerSeen = 0, sellerSeen = 0, walkouts = 0;
+            for (int seed = 1; seed <= 200; seed++)
+            {
+                var g = ShopGame.NewGame(seed);
+                g.DebugAddMoney(1_000_000);
+                g.StartDay();
+                var n = g.Current;
+                if (n == null || !n.IsOpen) continue;
+
+                if (n.PlayerBuys)
+                {
+                    sellerSeen++;
+                    var opts = n.CounterOptions();
+                    Check(opts.All(p => p < n.Offer && p > 0), "Alış karşı teklifleri satıcının fiyatından düşük olmalı");
+                    Check(opts.SequenceEqual(opts.OrderByDescending(p => p)), "Seçenekler sıralı");
+
+                    // Sürekli en düşük teklifi ver: ya anlaşma ya da müşteri gider; sonsuza kadar sürmez
+                    int rounds = 0;
+                    int repBefore = g.State.reputation;
+                    while (n.IsOpen && rounds++ < 10)
+                    {
+                        var o = n.CounterOptions();
+                        if (o.Count == 0) { g.AcceptOffer(); break; }
+                        g.Counter(o[o.Count - 1]);
+                    }
+                    Check(!n.IsOpen, "Pazarlık bitmeli");
+                    if (n.State == DealState.Left)
+                    {
+                        walkouts++;
+                        Check(g.State.reputation == Math.Max(0, repBefore - 1), "Giden müşteri itibar düşürür");
+                    }
+                    if (n.State == DealState.Deal)
+                    {
+                        Check(g.State.inventory.Any(w => w.id == n.Customer.Watch.id), "Alınan saat vitrine girmeli");
+                        Check(n.FinalPrice >= n.Reservation, "Satıcı sınırının altına satmaz");
+                    }
+                }
+                else
+                {
+                    buyerSeen++;
+                    long list = n.ListPrice;
+                    Check(n.Offer <= list, "Alıcı etiketten fazla teklif etmez");
+                    var opts = n.CounterOptions();
+                    Check(opts.All(p => p > n.Offer && p <= list), "Satış karşı teklifleri teklif ile etiket arasında");
+                    int countBefore = g.State.inventory.Count;
+                    long moneyBefore = g.State.money;
+                    long offer = n.Offer;
+                    g.AcceptOffer();
+                    Check(n.State == DealState.Deal, "Kabul edilen teklif anlaşma olur");
+                    Check(g.State.inventory.Count == countBefore - 1, "Satılan saat vitrinden çıkar");
+                    Check(g.State.money == moneyBefore + offer, "Satış parası kasaya girer");
+                }
+            }
+            Check(buyerSeen > 10 && sellerSeen > 10, $"Hem alıcı hem satıcı görülmeli ({buyerSeen}/{sellerSeen})");
+            Check(walkouts > 0, "Sürekli düşük teklif bazen müşteriyi kaçırmalı");
+
+            // Vitrin doluyken saat alınamaz
+            var full = ShopGame.NewGame(3);
+            full.DebugAddMoney(1_000_000);
+            while (full.State.inventory.Count < full.DisplayCapacity)
+            {
+                int free = full.State.supplierOffers.FindIndex(o => !o.sold);
+                if (free < 0) break;
+                full.BuySupplierOffer(free);
+            }
+            if (full.InventoryFull)
+            {
+                int free = full.State.supplierOffers.FindIndex(o => !o.sold);
+                if (free >= 0) Check(!full.BuySupplierOffer(free).Ok, "Vitrin doluyken toptancıdan alınamaz");
+                Check(!full.CanBuyWatch(10).Ok, "Vitrin dolu kontrolü");
+            }
+
+            // Parası yetmeyen alamaz
+            var poor = ShopGame.NewGame(4);
+            poor.State.money = 5;
+            Check(!poor.CanBuyWatch(10).Ok, "Para yetmezse alınamaz");
+        }
+
+        private static void TestShopsAndUpgrades()
+        {
+            var g = ShopGame.NewGame(11);
+            Check(!g.OpenNewShop("carsi").Ok, "İtibarsız/parasız çarşı açılmaz");
+            g.DebugAddReputation(50);
+            Check(!g.OpenNewShop("carsi").Ok, "Parasız çarşı açılmaz");
+            g.DebugAddMoney(100_000);
+            long before = g.State.money;
+            Check(g.OpenNewShop("carsi").Ok, "Çarşı açılmalı");
+            Check(g.State.money == before - Districts.Get("carsi").OpenCost, "Açılış bedeli düşülmeli");
+            Check(!g.OpenNewShop("carsi").Ok, "Aynı semt iki kez açılmaz");
+            Check(g.SwitchActiveShop(1).Ok && g.ActiveDistrict.Id == "carsi", "Çarşıya geçilmeli");
+            Check(g.TotalBranchIncome > 0, "Mahalle şube geliri getirmeli");
+            Check(g.TotalDailyRent == Districts.Get("mahalle").DailyRent + Districts.Get("carsi").DailyRent, "Kira toplamı");
+
+            int cap = g.DisplayCapacity;
+            Check(g.BuyUpgrade(UpgradeType.Vitrin).Ok, "Vitrin geliştirilmeli");
+            Check(g.DisplayCapacity == cap + Upgrades.DisplayPerLevel, "Kapasite artmalı");
+            Check(g.State.shops[0].Level(UpgradeType.Vitrin) == 0, "Geliştirme sadece aktif dükkana");
+
+            g.DebugAddMoney(10_000_000);
+            while (g.BuyUpgrade(UpgradeType.Guvenlik).Ok) { }
+            Check(g.IsMaxed(UpgradeType.Guvenlik), "Güvenlik maksimuma çıkmalı");
+            Check(!g.BuyUpgrade(UpgradeType.Guvenlik).Ok, "Maksimumdan sonra geliştirme olmaz");
+
+            g.StartDay();
+            Check(!g.SwitchActiveShop(0).Ok, "Gün içinde dükkan değiştirilemez");
+
+            // Güvenlik: Kadıköy'de güvenliksiz Premium/Lüks müşteri gelmez
+            var k = ShopGame.NewGame(12);
+            k.DebugAddReputation(500);
+            k.DebugAddMoney(1_000_000);
+            k.OpenNewShop("kadikoy");
+            k.SwitchActiveShop(1);
+            Check(k.MaxTradeTier == 2 && k.SecurityLimitsCustomers, "Güvenliksiz en fazla Orta Segment");
+            int highTier = 0;
+            for (int day = 0; day < 20; day++)
+            {
+                k.StartDay();
+                int guard = 0;
+                while (k.Phase == DayPhase.Open && guard++ < 100)
+                {
+                    var n = k.Current;
+                    if (n == null) { k.CloseDay(); break; }
+                    if ((int)n.Customer.Tier > 2) highTier++;
+                    if (n.IsOpen) k.Reject(); else k.NextCustomer();
+                }
+                k.AdvanceToNextDay();
+            }
+            Check(highTier == 0, "Güvenlik yokken Premium/Lüks müşteri gelmemeli");
+        }
+
+        private static void TestNormalize()
+        {
+            var s = new GameState
+            {
+                inventory = null,
+                shops = new List<ShopState> { new ShopState { districtId = "yok", upgrades = null } },
+                supplierOffers = null,
+                today = null,
+                lastReport = null,
+                stats = null,
+                phase = 9,
+                activeShop = 5,
+                day = 0,
+            };
+            var g = new ShopGame(s);
+            Check(g.State.shops.Count == 1 && g.ActiveDistrict != null, "Bozuk kayıt düzeltilmeli");
+            Check(g.State.inventory != null && g.State.supplierOffers != null && g.State.stats != null, "Listeler oluşturulmalı");
+            Check(g.Phase == DayPhase.Morning && g.State.day == 1, "Faz/gün düzeltilmeli");
+
+            var shop = new ShopState { districtId = "mahalle", upgrades = new[] { 99, -3 } };
+            shop.Normalize();
+            Check(shop.upgrades.Length == Upgrades.Count, "Geliştirme dizisi boyutu");
+            Check(shop.upgrades[0] == Upgrades.Get(UpgradeType.Vitrin).MaxLevel && shop.upgrades[1] == 0, "Seviyeler sınırlanmalı");
+        }
+    }
+
+    /// <summary>Makul oynayan basit bir bot (ekonomi dengesini ölçmek için).</summary>
+    public sealed class Bot
+    {
+        public void Morning(ShopGame g)
+        {
+            // 1) Sıradaki semti aç ve oraya geç
+            foreach (var d in Districts.All)
+            {
+                if (g.Owns(d.Id)) continue;
+                long reserve = (long)(d.OpenCost * 0.3) + d.DailyRent * 3;
+                if (g.State.reputation >= d.RequiredReputation && g.State.money >= d.OpenCost + reserve
+                    && g.Phase == DayPhase.Morning)
+                {
+                    if (g.OpenNewShop(d.Id).Ok) g.SwitchActiveShop(g.IndexOfShop(d.Id));
+                }
+                break; // sadece sıradaki semti dene
+            }
+
+            // 2) Geliştirmeler (paranın küçük bir kısmıyla)
+            var order = new List<UpgradeType>();
+            if (g.SecurityLimitsCustomers) order.Add(UpgradeType.Guvenlik);
+            order.Add(UpgradeType.Vitrin);
+            order.Add(UpgradeType.Reklam);
+            order.Add(UpgradeType.Dekorasyon);
+            foreach (var t in order)
+            {
+                if (g.IsMaxed(t)) continue;
+                double share = t == UpgradeType.Guvenlik ? 0.6 : 0.35;
+                if (g.UpgradeCost(t) <= g.State.money * share) g.BuyUpgrade(t);
+            }
+
+            // 3) Toptancıdan semte uygun saat al (bir boş yer bırak)
+            for (int i = 0; i < g.State.supplierOffers.Count; i++)
+            {
+                var o = g.State.supplierOffers[i];
+                if (o.sold) continue;
+                if (g.State.inventory.Count >= g.DisplayCapacity - 1) break;
+                if (g.ActiveDistrict.TierPercent((int)o.Model.Tier) < 15) continue;
+                if (o.price <= g.State.money * 0.3) g.BuySupplierOffer(i);
+            }
+        }
+
+        public void Negotiate(ShopGame g, Negotiation n)
+        {
+            var opts = n.CounterOptions();
+            if (n.PlayerBuys)
+            {
+                double value = n.Customer.MarketValue;
+                if (n.Offer <= value * 0.7 && g.CanBuyWatch(n.Offer).Ok) { g.AcceptOffer(); return; }
+                long pick = opts.Where(p => g.CanBuyWatch(p).Ok)
+                    .OrderBy(p => Math.Abs(p - value * 0.62)).FirstOrDefault();
+                if (pick > 0 && n.Patience > 1) g.Counter(pick);
+                else if (n.Offer <= value * 0.85 && g.CanBuyWatch(n.Offer).Ok) g.AcceptOffer();
+                else g.Reject();
+            }
+            else
+            {
+                long cost = n.Customer.Watch.purchasePrice;
+                if (n.Offer >= n.ListPrice) { g.AcceptOffer(); return; }
+                if (opts.Count > 0 && n.Patience > 1) g.Counter(opts[opts.Count / 2]);
+                else if (n.Offer >= cost * 0.9) g.AcceptOffer();
+                else g.Reject();
+            }
+        }
+    }
+
+    public static class Simulation
+    {
+        public static void PlayDay(ShopGame g, Bot bot)
+        {
+            bot.Morning(g);
+            g.StartDay();
+            int guard = 0;
+            while (g.Phase == DayPhase.Open && guard++ < 1000)
+            {
+                var n = g.Current;
+                if (n == null) { g.CloseDay(); break; }
+                if (n.IsOpen) bot.Negotiate(g, n);
+                else g.NextCustomer();
+            }
+            g.AdvanceToNextDay();
+        }
+
+        public static void Run(bool verbose)
+        {
+            const int days = 250;
+            const int seeds = 40;
+            var openDays = new Dictionary<string, List<int>>();
+            var profitSum = new Dictionary<string, double>();
+            var profitDays = new Dictionary<string, int>();
+            foreach (var d in Districts.All)
+            {
+                openDays[d.Id] = new List<int>();
+                profitSum[d.Id] = 0;
+                profitDays[d.Id] = 0;
+            }
+            var moneyAt = new SortedDictionary<int, List<long>>();
+            int[] checkpoints = { 10, 30, 60, 100, 150, 200, 250 };
+            foreach (int c in checkpoints) moneyAt[c] = new List<long>();
+            var repAt = new SortedDictionary<int, List<int>>();
+            foreach (int c in checkpoints) repAt[c] = new List<int>();
+            long totalSold = 0, totalBought = 0, totalCustomers = 0, totalWalkouts = 0, totalMissed = 0, negativeDays = 0;
+
+            for (int seed = 1; seed <= seeds; seed++)
+            {
+                var g = ShopGame.NewGame(seed * 7919);
+                var bot = new Bot();
+                var seen = new HashSet<string>();
+                for (int day = 1; day <= days; day++)
+                {
+                    long worthBefore = g.State.money + g.StockMarketValue;
+                    PlayDay(g, bot);
+                    var r = g.State.lastReport;
+                    long worthAfter = g.State.money + g.StockMarketValue;
+                    string active = g.ActiveDistrict.Id;
+                    profitSum[active] += worthAfter - worthBefore + r.invested;
+                    profitDays[active]++;
+
+                    totalSold += r.sold;
+                    totalBought += r.bought;
+                    totalCustomers += r.customers;
+                    totalWalkouts += r.walkouts;
+                    totalMissed += r.missedBuyers;
+                    if (r.moneyEnd < 0) negativeDays++;
+
+                    foreach (var shop in g.State.shops)
+                        if (seen.Add(shop.districtId)) openDays[shop.districtId].Add(day);
+                    if (moneyAt.ContainsKey(day)) moneyAt[day].Add(g.State.money);
+                    if (repAt.ContainsKey(day)) repAt[day].Add(g.State.reputation);
+
+                    if (verbose && seed == 1 && (day <= 15 || day % 10 == 0))
+                        Console.WriteLine($"  [seed1] Gün {day,3}: kasa {Money.Format(g.State.money),16}  itibar {g.State.reputation,4}  " +
+                                          $"semt {g.ActiveDistrict.Name,-15} satış {r.sold} alış {r.bought} müşteri {r.customers} vitrin {g.State.inventory.Count}/{g.DisplayCapacity}");
+                }
+            }
+
+            Console.WriteLine($"Simülasyon: {seeds} oyun x {days} gün (bot oyuncu)");
+            foreach (var d in Districts.All)
+            {
+                var list = openDays[d.Id];
+                string when = list.Count == 0 ? "hiç" : $"medyan gün {Median(list),3} ({list.Count}/{seeds} oyunda)";
+                string profit = profitDays[d.Id] == 0 ? "-" : Money.Format((long)(profitSum[d.Id] / profitDays[d.Id]));
+                Console.WriteLine($"  {d.Name,-15} açılış: {when}   burada çalışırken ort. günlük kâr: {profit}");
+            }
+            foreach (var kv in moneyAt)
+                Console.WriteLine($"  Gün {kv.Key,3} medyan kasa: {Money.Format(Median(kv.Value)),16}   medyan itibar: {Median(repAt[kv.Key])}");
+            double perDay = (double)seeds * days;
+            Console.WriteLine($"  Günlük ort.: müşteri {totalCustomers / perDay:0.0}, satış {totalSold / perDay:0.0}, alış {totalBought / perDay:0.0}, " +
+                              $"kaçan {totalMissed / perDay:0.0}, sabrı biten {totalWalkouts / perDay:0.0}");
+            Console.WriteLine($"  Kasa eksiye düşen gün sayısı: {negativeDays}");
+        }
+
+        private static T Median<T>(List<T> values)
+        {
+            var sorted = values.OrderBy(v => v).ToList();
+            return sorted[sorted.Count / 2];
+        }
+    }
+}

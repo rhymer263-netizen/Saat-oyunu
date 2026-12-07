@@ -1,0 +1,185 @@
+using System;
+using System.Collections.Generic;
+
+namespace SaatOyunu.Core
+{
+    // Bu dosyadaki sınıflar kayıt dosyasına (JSON) yazılır.
+    // Unity'nin JsonUtility'si yalnızca public alanları (field) kaydeder; property'ler kaydedilmez.
+    // Alan eklemek güvenlidir; eski kayıtlarda yeni alan varsayılan değeriyle gelir (bkz. Normalize).
+
+    public enum DayPhase
+    {
+        Morning = 0, // dükkan kapalı: hazırlık, alışveriş, geliştirme
+        Open = 1,    // müşteriler geliyor
+        Evening = 2, // gün sonu raporu
+    }
+
+    /// <summary>Envanterdeki (vitrindeki) tek bir saat.</summary>
+    [Serializable]
+    public class WatchItem
+    {
+        public int id;
+        public string modelId;
+        public int condition;       // WatchCondition
+        public long purchasePrice;  // kaça aldın
+        public long listPrice;      // etiket fiyatı
+        public int acquiredDay;
+
+        public WatchModel Model => Catalog.Get(modelId);
+        public WatchCondition Condition => (WatchCondition)condition;
+        public long MarketValue => Catalog.MarketValue(Model, Condition);
+    }
+
+    /// <summary>Sahip olunan bir dükkan (şube).</summary>
+    [Serializable]
+    public class ShopState
+    {
+        public string districtId;
+        public int[] upgrades = new int[Upgrades.Count];
+        public int openedDay;
+
+        public District District => Districts.Get(districtId);
+
+        public int Level(UpgradeType type)
+        {
+            int i = (int)type;
+            return upgrades != null && i < upgrades.Length ? upgrades[i] : 0;
+        }
+
+        public int TotalLevels
+        {
+            get
+            {
+                int sum = 0;
+                if (upgrades != null)
+                    foreach (int l in upgrades) sum += l;
+                return sum;
+            }
+        }
+
+        public void Normalize()
+        {
+            if (upgrades == null || upgrades.Length != Upgrades.Count)
+            {
+                var fixedLevels = new int[Upgrades.Count];
+                if (upgrades != null)
+                    Array.Copy(upgrades, fixedLevels, Math.Min(upgrades.Length, fixedLevels.Length));
+                upgrades = fixedLevels;
+            }
+            for (int i = 0; i < upgrades.Length; i++)
+            {
+                int max = Upgrades.All[i].MaxLevel;
+                if (upgrades[i] < 0) upgrades[i] = 0;
+                if (upgrades[i] > max) upgrades[i] = max;
+            }
+        }
+    }
+
+    /// <summary>Toptancının o günkü bir teklifi.</summary>
+    [Serializable]
+    public class SupplierOffer
+    {
+        public string modelId;
+        public long price;
+        public bool sold;
+
+        public WatchModel Model => Catalog.Get(modelId);
+    }
+
+    /// <summary>Bir günün özeti (gün sonu raporu).</summary>
+    [Serializable]
+    public class DayReport
+    {
+        public int day;
+        public int customers;
+        public int sold;
+        public long revenue;
+        public long profit;
+        public int bought;
+        public long spent;
+        public long invested;      // geliştirme + yeni dükkan
+        public int missedBuyers;   // aradığını bulamayan alıcı
+        public int walkouts;       // pazarlıkta sabrı tükenip giden
+        public long rent;
+        public long branchIncome;
+        public long moneyStart;
+        public long moneyEnd;
+        public int reputationStart;
+        public int reputationEnd;
+
+        public DayReport Clone()
+        {
+            return (DayReport)MemberwiseClone();
+        }
+    }
+
+    [Serializable]
+    public class LifetimeStats
+    {
+        public int watchesSold;
+        public int watchesBought;
+        public int customersServed;
+        public long totalRevenue;
+        public long totalProfit;
+        public long bestSale;
+    }
+
+    /// <summary>Oyunun kaydedilen tüm durumu.</summary>
+    [Serializable]
+    public class GameState
+    {
+        public const int CurrentVersion = 1;
+
+        public int saveVersion = CurrentVersion;
+        public int seed;
+        public int day = 1;
+        public long money;
+        public int reputation;
+        public int nextWatchId = 1;
+
+        public int phase;            // DayPhase
+        public int activeShop;       // shops listesindeki indeks
+        public int customersToday;
+        public int customerIndex;    // bugün işi biten müşteri sayısı
+
+        public List<WatchItem> inventory = new List<WatchItem>();
+        public List<ShopState> shops = new List<ShopState>();
+        public List<SupplierOffer> supplierOffers = new List<SupplierOffer>();
+
+        public DayReport today = new DayReport();
+        public DayReport lastReport = new DayReport(); // day == 0 ise henüz yok
+        public LifetimeStats stats = new LifetimeStats();
+
+        /// <summary>Eksik/bozuk alanları düzeltir (eski kayıtlar ve elle oynanmış dosyalar için).</summary>
+        public void Normalize()
+        {
+            if (day < 1) day = 1;
+            if (phase < (int)DayPhase.Morning || phase > (int)DayPhase.Evening) phase = (int)DayPhase.Morning;
+
+            if (inventory == null) inventory = new List<WatchItem>();
+            inventory.RemoveAll(w => w == null || Catalog.Get(w.modelId) == null);
+
+            if (shops == null) shops = new List<ShopState>();
+            shops.RemoveAll(s => s == null || Districts.Get(s.districtId) == null);
+            if (shops.Count == 0) shops.Add(new ShopState { districtId = Districts.StartId, openedDay = day });
+            foreach (var shop in shops) shop.Normalize();
+            if (activeShop < 0 || activeShop >= shops.Count) activeShop = 0;
+
+            if (supplierOffers == null) supplierOffers = new List<SupplierOffer>();
+            supplierOffers.RemoveAll(o => o == null || Catalog.Get(o.modelId) == null);
+
+            if (today == null) today = new DayReport { day = day, moneyStart = money, reputationStart = reputation };
+            if (lastReport == null) lastReport = new DayReport();
+            if (stats == null) stats = new LifetimeStats();
+
+            if (customersToday < 0) customersToday = 0;
+            if (customerIndex < 0) customerIndex = 0;
+
+            int maxId = 0;
+            foreach (var w in inventory) maxId = Math.Max(maxId, w.id);
+            if (nextWatchId <= maxId) nextWatchId = maxId + 1;
+
+            saveVersion = CurrentVersion;
+        }
+    }
+}
