@@ -118,6 +118,7 @@ namespace SaatOyunu.Tests
             TestAuctions();
             TestAuctionNoDoubleSale();
             TestMysteryBoxes();
+            TestTrends();
             TestTools();
             TestSupplies();
             TestFakes();
@@ -1071,6 +1072,92 @@ namespace SaatOyunu.Tests
                 }
             }
             Check(found >= 4, "Mezatta kutular görülmeli");
+        }
+
+        /// <summary>Saatgram gündemi: bir kategorinin fiyatı 1-2 gün fırlar; alıcılar ve mezat daha çok öder.</summary>
+        private static void TestTrends()
+        {
+            for (int c = 0; c < Trends.CategoryCount; c++)
+                Check(Catalog.Models.Count(m => Trends.Matches(m, (WatchCategory)c)) >= 2, "Kategoride saat var: " + (WatchCategory)c);
+            Check(Trends.Matches(Catalog.Get("t1_kasi_dalgic"), WatchCategory.Dalgic) && Trends.Matches(Catalog.Get("t4_roler_gunluk"), WatchCategory.AltinKasa),
+                "Kategori eşleşmesi");
+
+            // Üretim: sık ama her gün değil, 1-2 gün, en fazla 2 tane
+            var list = new List<TrendState>();
+            int rolled = 0, rumors = 0;
+            for (int day = 1; day <= 400; day++)
+            {
+                var t = Trends.Roll(Rng.For(5, day, 9), day, list);
+                Check(list.Count(x => x.endDay >= day) <= Trends.MaxActive, "En fazla iki trend");
+                if (t == null) continue;
+                rolled++;
+                if (t.startDay > day) rumors++;
+                Check(t.endDay - t.startDay <= 1 && t.endDay >= t.startDay, "Trend 1-2 gün");
+                Check(t.percent >= 35 && t.percent <= 80, "Artış %35-80");
+                Check(!string.IsNullOrEmpty(Trends.Headline(t)), "Haber metni");
+                Check(!list.Any(x => x.endDay >= day && x.category == t.category), "Aynı anda aynı kategori iki kez olmaz");
+                list.Add(t);
+            }
+            Check(rolled > 60 && rolled < 160 && rumors > 10, $"Trend sıklığı ({rolled}, söylenti {rumors})");
+
+            // Fiyat etkisi
+            var g = ShopGame.NewGame(55);
+            g.DebugAddMoney(100_000);
+            var w = g.State.inventory[0];
+            w.modelId = "t1_kasi_dalgic";
+            w.defects = 0;
+            w.listPrice = 99_999; // etiketi yüksek tut, alıcı sınırına baksın
+            long normal = w.MarketValue;
+            Check(!g.IsTrending(w) && g.TrendValue(w) == normal, "Trend yokken normal değer");
+            g.State.trends.Add(new TrendState { category = (int)WatchCategory.Dalgic, announceDay = 1, startDay = 1, endDay = 1, percent = 60 });
+            Check(g.IsTrending(w) && g.TrendValue(w) == Money.RoundNice(normal * 1.6), "Trend değeri +%60");
+            Check(Reload(g).State.trends.Count == 1 && Reload(g).IsTrending(Reload(g).State.inventory[0]), "Trend kayıtta kalır");
+            var rumor = new TrendState { category = (int)WatchCategory.Pilot, announceDay = 1, startDay = 2, endDay = 2, percent = 50 };
+            g.State.trends.Add(rumor);
+            Check(rumor.Rumor(1) && g.TrendMultiplier(Catalog.Get("t1_people_pilot")) == 1.0, "Söylenti bugün fiyatı değiştirmez");
+            Check(g.VisibleTrends.Count == 2 && g.UnseenTrends == 2, "Gündemde iki haber");
+            g.MarkTrendsSeen();
+            Check(g.UnseenTrends == 0, "Haberler görüldü");
+
+            long min, max, min2, max2;
+            ShopGame.AuctionSaleRange(w, out min, out max);
+            g.AuctionSaleRangeToday(w, out min2, out max2);
+            Check(min2 > min && max2 > max, "Mezat tahmini trendle yükselir");
+
+            // Mezatta trendli satış daha pahalıya gider (aynı tohum, trendsiz kopya ile karşılaştır)
+            var plain = Reload(g);
+            plain.State.trends.Clear();
+            g.StartDay(); plain.StartDay();
+            AuctionSale s1, s2;
+            int id = w.id;
+            if (g.SellAtAuction(id, out s1).Ok && plain.SellAtAuction(id, out s2).Ok)
+                Check(s1.FinalPrice > s2.FinalPrice, "Trenddeki saat mezatta daha pahalı");
+
+            // Alıcı: trenddeki saati tercih eder ve daha çok değer biçer
+            int seen = 0;
+            for (int seed = 100; seed < 160 && seen < 5; seed++)
+            {
+                var b = ShopGame.NewGame(seed);
+                b.DebugAddMoney(50_000);
+                foreach (var item in b.State.inventory) { item.modelId = "t1_kasi_dalgic"; item.defects = 0; item.condition = 3; item.listPrice = 1_800; }
+                b.State.trends.Add(new TrendState { category = 0, announceDay = 1, startDay = 1, endDay = 1, percent = 80 });
+                b.StartDay();
+                while (b.Phase == DayPhase.Open)
+                {
+                    var n = b.Current;
+                    if (n == null) break;
+                    if (n.IsOpen && !n.PlayerBuys)
+                    {
+                        seen++;
+                        Check(n.Customer.MarketValue == b.TrendValue(n.Customer.Watch) && n.Customer.MarketValue > n.Customer.Watch.MarketValue,
+                            "Alıcı trend değerini bilir");
+                        b.Reject();
+                    }
+                    else if (n.IsOpen) b.Reject();
+                    else if (!b.NextCustomer().Ok) break;
+                }
+            }
+            Check(seen >= 3, "Trendli saate alıcı geldi");
         }
 
         private static void TestAuctionNoDoubleSale()

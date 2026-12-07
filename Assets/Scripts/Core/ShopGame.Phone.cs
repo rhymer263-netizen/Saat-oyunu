@@ -574,6 +574,15 @@ namespace SaatOyunu.Core
             max = Money.RoundNice(watch.MarketValue * 1.35);
         }
 
+        /// <summary>Mezatta satış aralığı, bugünkü trend dahil.</summary>
+        public void AuctionSaleRangeToday(WatchItem watch, out long min, out long max)
+        {
+            AuctionSaleRange(watch, out min, out max);
+            double t = watch.KnownFake ? 1.0 : TrendMultiplier(watch.Model);
+            min = Money.RoundNice(min * t);
+            max = Money.RoundNice(max * t);
+        }
+
         /// <summary>Vitrindeki bir saati mezata koy (günde bir). Teklifler toplanır, en yükseğe satılır (%10 komisyon).</summary>
         public ActionResult SellAtAuction(int watchId, out AuctionSale sale)
         {
@@ -587,6 +596,7 @@ namespace SaatOyunu.Core
 
             var rng = Rng.For(State.seed, State.day, SaltAuctionSell);
             long value = watch.TrueValue; // mezat ekspertizi taklidi her zaman yakalar
+            if (!watch.fake) value = Money.RoundNice(value * TrendMultiplier(watch.Model));
             long final = Math.Max(10, Money.RoundNice(value * rng.NextRange(0.75, 1.35)));
             long price = Math.Max(10, Money.RoundNice(value * rng.NextRange(0.3, 0.45)));
             if (price >= final) price = Math.Max(10, final / 2);

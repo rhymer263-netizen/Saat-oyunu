@@ -323,7 +323,7 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>Tezgâhta duran küçük kâğıt kart: marka, model, durum yıldızları (ve etiket fiyatı).</summary>
-        private static void InfoCard(RectTransform front, WatchItem watch, long listPrice)
+        private static void InfoCard(RectTransform front, WatchItem watch, long listPrice, int trendPercent = 0)
         {
             var model = watch.Model;
             var card = UIKit.MakePanel(front, Theme.Cream, 14f, "InfoCard");
@@ -352,6 +352,12 @@ namespace SaatOyunu.Views
                 UIKit.MakeIcon(row, "tag", 30f, Theme.InkMuted);
                 UIKit.MakeBold(row, Money.Format(listPrice), 28, Theme.Ink);
             }
+            if (trendPercent > 0)
+            {
+                var row = UIKit.MakeRow(card.transform, 6f);
+                UIKit.MakeIcon(row, "arrowup", 26f, Theme.Hex(0x2E7D46));
+                UIKit.MakeBold(row, "TREND +%" + trendPercent, 24, Theme.Hex(0x2E7D46));
+            }
         }
 
         // ------------------------------------------------------------------
@@ -370,7 +376,8 @@ namespace SaatOyunu.Views
             SpeechBubble(back, customer.Name, n.Line, n.Offer, HistoryText(n));
 
             WatchOnCounter(front, customer.Watch, n);
-            InfoCard(front, customer.Watch, n.PlayerBuys ? 0 : n.ListPrice);
+            InfoCard(front, customer.Watch, n.PlayerBuys ? 0 : n.ListPrice,
+                customer.Watch.KnownFake ? 0 : Mathf.RoundToInt((float)(Game.TrendMultiplier(customer.Watch.Model) - 1) * 100f));
 
             DistrictChips(host, n);
             NegotiationPanel(host.Root, n);
@@ -770,6 +777,16 @@ namespace SaatOyunu.Views
         /// </summary>
         private static void MorningNote(RectTransform back, ShopGame g)
         {
+            var trends = g.VisibleTrends;
+            if (trends.Count > 0)
+            {
+                var t = trends[0];
+                bool rumor = t.Rumor(g.State.day);
+                Note(back, rumor ? "SÖYLENTİ: YARIN TREND!" : "GÜNDEM: " + UIKit.UpperTr(Trends.Name(t.Category)),
+                    Trends.Headline(t) + (rumor ? " Yarın +%" + t.percent + "!" : " Bugün +%" + t.percent + "!"),
+                    Theme.Hex(0x2E7D46));
+                return;
+            }
             var e = g.TodayEvent;
             bool weekend = DayEvents.IsWeekend(g.State.day);
             if (e.IsQuiet && !weekend)

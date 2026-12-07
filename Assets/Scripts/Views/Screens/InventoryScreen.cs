@@ -206,6 +206,13 @@ namespace SaatOyunu.Views
                 UIKit.PlaceTL(fake, x0 + 14f, y0 + 24f, 110f, 44f);
                 fake.localRotation = Quaternion.Euler(0f, 0f, 8f);
             }
+            else if (Game.IsTrending(watch))
+            {
+                var trend = UIKit.MakeTag(cab, "TREND", Theme.Positive, Theme.Text, 24, 44f, "arrowup");
+                UIKit.PlaceTL(trend, x0 + 14f, y0 + 24f, 130f, 44f);
+                trend.localRotation = Quaternion.Euler(0f, 0f, 8f);
+                Pulse.Attach(trend, 0.05f, 1.2f);
+            }
 
             PriceTag(cab, watch.listPrice, x0 + 30f, y0 + RowHeight - 30f, ColumnWidth - 60f);
 
@@ -304,7 +311,12 @@ namespace SaatOyunu.Views
 
             var buy = UIKit.MakeTile(sheet, "truck", Theme.TextSoft, Money.Format(watch.purchasePrice), "alış fiyatın", 96f, 36);
             UIKit.PlaceTL(buy, 36f, 256f, 322f, 96f);
-            var market = UIKit.MakeTile(sheet, "search", Theme.TextSoft, Money.Format(watch.MarketValue), "piyasa değeri", 96f, 36);
+            bool trending = g.IsTrending(watch);
+            var market = trending
+                ? UIKit.MakeTile(sheet, "arrowup", Theme.PositiveText, Money.Format(g.TrendValue(watch)),
+                    "TREND +%" + Mathf.RoundToInt((float)(g.TrendMultiplier(watch.Model) - 1) * 100f) + "!",
+                    96f, 36, Theme.PositiveText)
+                : UIKit.MakeTile(sheet, "search", Theme.TextSoft, Money.Format(watch.MarketValue), "piyasa değeri", 96f, 36);
             UIKit.PlaceTL(market, 372f, 256f, 322f, 96f);
             ProfitBox(sheet, watch.listPrice - watch.purchasePrice);
 

@@ -245,6 +245,13 @@ namespace SaatOyunu.Views
                 Notification(list, App.Social, social);
             }
 
+            foreach (var t in g.VisibleTrends.GetRange(0, Math.Min(1, g.VisibleTrends.Count)))
+            {
+                bool rumor = t.Rumor(g.State.day);
+                Notification(list, App.Social, (rumor ? "SÖYLENTİ: " : "GÜNDEM: ") + Trends.Name(t.Category) + " " +
+                                                (rumor ? "yarın" : "bugün") + " +%" + t.percent + "! Haberi okumak için dokun.", !t.seen);
+            }
+
             int open = 0;
             foreach (var lot in g.AuctionLots)
                 if (!lot.Done) open++;
@@ -277,7 +284,7 @@ namespace SaatOyunu.Views
             UIKit.PlaceTop(icon.rectTransform, 0f, 10f, 160f, 160f);
             icon.raycastTarget = true;
             UIKit.AddButton(icon, () => Open(app));
-            int badge = app == App.Social ? Game.UnseenPostResults.Count : 0;
+            int badge = app == App.Social ? Game.UnseenPostResults.Count + Game.UnseenTrends : 0;
             if (badge > 0)
             {
                 var dot = UIKit.MakeCircle(cell, Live, "Badge");
@@ -382,6 +389,15 @@ namespace SaatOyunu.Views
                 g.MarkPostResultsSeen();
             }
             if (_freshPosts.Count > 0) Results(list);
+
+            // Gündem: trend haberleri
+            var trends = g.VisibleTrends;
+            if (trends.Count > 0)
+            {
+                Section(list, "Gündem");
+                foreach (var t in trends) TrendPost(list, t);
+                g.MarkTrendsSeen();
+            }
 
             // Profil
             var profile = Card(list);
@@ -502,6 +518,53 @@ namespace SaatOyunu.Views
             UIKit.EqualWidth(col);
             UIKit.MakeBold(col, value, 40, Theme.Text, TextAnchor.MiddleCenter);
             UIKit.MakeLabel(col, caption, 22, Theme.TextMuted, TextAnchor.MiddleCenter);
+        }
+
+        /// <summary>Gündem haberi: hangi tarz saatin fiyatı fırladı, ne kadar sürecek, vitrinde kaç tane var.</summary>
+        private void TrendPost(RectTransform list, TrendState t)
+        {
+            var g = Game;
+            bool rumor = t.Rumor(g.State.day);
+            var color = rumor ? Theme.Warning : Theme.Positive;
+            var card = Card(list, 24, 12f);
+            var head = UIKit.MakeRow(card, 14f);
+            var av = UIKit.MakeCircle(head, color, "Avatar");
+            UIKit.FixedSize(av.gameObject, 64f, 64f);
+            var ic = UIKit.MakeIcon(av.transform, Trends.Icon(t.Category), 38f, Theme.Text);
+            UIKit.Place(ic.rectTransform, 38f, 38f);
+            var name = UIKit.MakeBold(head, "@" + t.author, 28, Theme.Text);
+            UIKit.SetLayout(name.gameObject, flexibleWidth: 1f);
+            UIKit.MakeTag(head, rumor ? "SÖYLENTİ" : "TREND", color, Theme.Text, 22, 40f, rumor ? "chat" : "arrowup");
+
+            var text = UIKit.MakeLabel(card, Trends.Headline(t), 30, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            int days = t.endDay - t.startDay + 1;
+            string when = rumor ? "Yarından itibaren " + days + " gün"
+                : t.endDay == g.State.day ? "Sadece bugün!" : "Bugün ve yarın";
+            var chips = UIKit.MakeRow(card, 12f, true);
+            UIKit.MakeTile(chips, Trends.Icon(t.Category), color, "+%" + t.percent, Trends.Name(t.Category), 96f, 36, color);
+            UIKit.MakeTile(chips, "calendar", Theme.TextSoft, when, rumor ? "fiyatlar yükselecek" : "fiyatlar yüksek", 96f, 26);
+
+            var mine = g.WatchesIn(t.Category);
+            if (mine.Count == 0)
+            {
+                UIKit.MakeLabel(card, "Vitrininde bu tarzda saat yok. " + (rumor ? "Bugün bulursan yarın kârlı satarsın!" : "Satıcılar da trendi duydu, biraz pahalı ister."),
+                    24, Theme.TextMuted).horizontalOverflow = HorizontalWrapMode.Wrap;
+                return;
+            }
+            var line = UIKit.MakeLabel(card, "Vitrininde bu tarzda " + mine.Count + " saat var" +
+                                             (rumor ? ": satma, yarını bekle!" : ": alıcılar bunlar için daha çok para verir. Etiketi yükselt!"),
+                24, color == Theme.Warning ? Theme.Warning : Theme.PositiveText, TextAnchor.MiddleLeft, FontStyle.Bold);
+            line.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var row = UIKit.MakeRow(card, 10f);
+            for (int i = 0; i < mine.Count && i < 5; i++)
+            {
+                var frame = UIKit.MakePanel(row, Theme.Hex(0x3A2230), 16f, "Mini");
+                UIKit.FixedSize(frame.gameObject, 110f, 120f);
+                var w = WatchIcon.Create(frame.transform, mine[i].Model, 86f, mine[i].defects);
+                UIKit.Place(w, 86f, 86f * WatchIcon.Aspect * 0.85f);
+            }
         }
 
         private static void Post(RectTransform list, string author, string when, WatchModel model, int defects, string caption,
@@ -770,8 +833,9 @@ namespace SaatOyunu.Views
                 UIKit.MakeBold(col, model.Name, 30, Theme.Text);
                 if (w.defects != 0) DefectLine(col, w.defects);
                 long min, max;
-                ShopGame.AuctionSaleRange(w, out min, out max);
+                g.AuctionSaleRangeToday(w, out min, out max);
                 UIKit.MakeLabel(col, "Tahmini: " + Money.Format(min) + " – " + Money.Format(max), 24, Theme.TextSoft);
+                if (g.IsTrending(w)) UIKit.MakeBold(col, "TREND! Bugün fiyatı yüksek", 22, Theme.PositiveText);
                 UIKit.MakeLabel(col, "Alış: " + Money.Format(w.purchasePrice), 22, Theme.TextDim);
                 int id = w.id;
                 bool busy = current != null && current.IsOpen && current.Customer.Watch != null && current.Customer.Watch.id == w.id;

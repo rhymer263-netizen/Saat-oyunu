@@ -292,9 +292,64 @@ namespace SaatOyunu.Core
             GenerateSupplierOffers();
             EnsureAuctionLots();
             RevealPosts();
+            RollTrend();
             NotifyChanged();
             return ActionResult.Success();
         }
+
+        // =====================================================================
+        //  Trendler (Saatgram gündemi)
+        // =====================================================================
+
+        private const int SaltTrend = 9;
+
+        private void RollTrend()
+        {
+            State.trends.RemoveAll(t => t.endDay < State.day - 3);
+            var t = Trends.Roll(Rng.For(State.seed, State.day, SaltTrend), State.day, State.trends);
+            if (t != null) State.trends.Add(t);
+        }
+
+        /// <summary>Bugün Saatgram'da görünen gündem (süren trendler ve yarın başlayacak söylentiler), yeniden eskiye.</summary>
+        public List<TrendState> VisibleTrends
+        {
+            get
+            {
+                var list = State.trends.FindAll(t => t.VisibleOn(State.day));
+                list.Sort((a, b) => b.announceDay.CompareTo(a.announceDay));
+                return list;
+            }
+        }
+
+        /// <summary>Bu modelin bugünkü trend çarpanı (trend yoksa 1).</summary>
+        public double TrendMultiplier(WatchModel model)
+        {
+            double m = 1.0;
+            foreach (var t in State.trends)
+                if (t.ActiveOn(State.day) && Trends.Matches(model, t.Category)) m = Math.Max(m, t.Multiplier);
+            return m;
+        }
+
+        /// <summary>Bugün trend olan saatin artmış değeri (sahte olduğu bilinen saate trend işlemez).</summary>
+        public long TrendValue(WatchItem watch)
+        {
+            if (watch == null) return 0;
+            if (watch.KnownFake) return watch.MarketValue;
+            return Money.RoundNice(watch.MarketValue * TrendMultiplier(watch.Model));
+        }
+
+        /// <summary>Saatgram'da henüz görülmemiş gündem haberi sayısı.</summary>
+        public int UnseenTrends => VisibleTrends.FindAll(t => !t.seen).Count;
+
+        public void MarkTrendsSeen()
+        {
+            foreach (var t in State.trends) if (t.VisibleOn(State.day)) t.seen = true;
+        }
+
+        /// <summary>Vitrindeki, bu kategoriye uyan saatler.</summary>
+        public List<WatchItem> WatchesIn(WatchCategory c) => State.inventory.FindAll(w => !w.KnownFake && Trends.Matches(w.Model, c));
+
+        public bool IsTrending(WatchItem watch) => watch != null && !watch.KnownFake && TrendMultiplier(watch.Model) > 1.0;
 
         // =====================================================================
         //  Müşteri ve pazarlık
@@ -592,6 +647,9 @@ namespace SaatOyunu.Core
                 : (WatchCondition)rng.WeightedIndex(Catalog.SellerConditionWeights);
             int defects = fake ? 0 : Repairs.Roll(rng, condition); // kirli, çizik, kayışı eski ya da bozuk olabilir
             long value = Catalog.MarketValue(model, condition, defects); // taklitte: orijinal sanılan değer
+            // Trend varsa satıcı da duymuştur: biraz daha pahalı ister (alıcılar kadar abartmaz).
+            double trend = TrendMultiplier(model);
+            if (trend > 1.0) value = Money.RoundNice(value * (1 + (trend - 1) * Trends.SellerShare));
 
             // Pahalı saat sahipleri saatlerinin değerini daha iyi bilir: daha az iner.
             double k = MarketKnowledge(customer.Tier);
@@ -650,10 +708,13 @@ namespace SaatOyunu.Core
                 if (item.KnownFake) continue; // sahte olduğu bilinen saati de
                 int diff = (int)item.Model.Tier - tier;
                 if (diff < -1 || diff > 1) continue;
-                if (item.listPrice > customer.Budget * 1.3) continue;
-                if (diff == 1 && item.listPrice > customer.Budget) continue;
+                double trend = item.KnownFake ? 1.0 : TrendMultiplier(item.Model);
+                double budget = customer.Budget * trend; // trenddeki saate bütçesini zorlar
+                if (item.listPrice > budget * 1.3) continue;
+                if (diff == 1 && item.listPrice > budget) continue;
 
-                double score = (diff == 0 ? 3.0 : 1.0) + (item.listPrice <= customer.Budget ? 1.0 : 0.0) + rng.NextDouble();
+                double score = (diff == 0 ? 3.0 : 1.0) + (item.listPrice <= budget ? 1.0 : 0.0) + rng.NextDouble()
+                               + (trend > 1.0 ? 2.0 : 0.0); // herkes trenddeki saati soruyor
                 if (score > bestScore)
                 {
                     bestScore = score;
@@ -686,7 +747,9 @@ namespace SaatOyunu.Core
             }
 
             customer.Watch = best;
-            customer.MarketValue = best.MarketValue;
+            customer.MarketValue = TrendValue(best);
+            double bestTrend = TrendMultiplier(best.Model);
+            if (bestTrend > 1.0) customer.Budget = Money.RoundNice(customer.Budget * bestTrend);
 
             long list = best.listPrice;
             long reservation = Math.Min(customer.Budget, Money.RoundNice(customer.MarketValue * willingness));
@@ -718,7 +781,7 @@ namespace SaatOyunu.Core
                 State.money -= price;
                 watch.id = State.nextWatchId++;
                 watch.purchasePrice = price;
-                watch.listPrice = Money.RoundNice(customer.MarketValue * DefaultMarkup);
+                watch.listPrice = Money.RoundNice(watch.MarketValue * DefaultMarkup); // trendsiz değer üstünden
                 watch.acquiredDay = State.day;
                 State.inventory.Add(watch);
 
