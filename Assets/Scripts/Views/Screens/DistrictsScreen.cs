@@ -1,32 +1,200 @@
+using System.Collections.Generic;
 using SaatOyunu.Core;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace SaatOyunu.Views
 {
-    /// <summary>Semtler: yeni dükkan açma ve hangi dükkanda çalışacağını seçme.</summary>
+    /// <summary>
+    /// Semtler: İstanbul haritası üstünde raptiyeler. Bir semte dokununca alttaki sayfada bilgileri ve
+    /// "Dükkân aç" / "Bugün burada çalış" seçenekleri görünür. Yeni dükkân açınca eskisi şube olarak kazandırır.
+    /// </summary>
     public sealed class DistrictsScreen : ScreenView
     {
+        private const float MapTop = 70f;      // haritanın üst kenarı (çentiğin altından)
+        private const float MapWidth = 1080f;
+        private const float MapHeight = 1160f;
+        private const float SheetHeight = 610f;
+        private const float PinWidth = 140f;
+        private const float PinHeight = 176f;
+        private const float PinTip = 10f;      // raptiyenin ucu, resmin altından bu kadar yukarıda
+
+        /// <summary>Raptiyelerin haritadaki uç noktaları (haritanın sol üstünden).</summary>
+        private static readonly Dictionary<string, Vector2> Positions = new Dictionary<string, Vector2>
+        {
+            { "mahalle", new Vector2(170f, 640f) },
+            { "carsi", new Vector2(372f, 846f) },
+            { "nisantasi", new Vector2(404f, 520f) },
+            { "kadikoy", new Vector2(704f, 906f) },
+            { "bagdat", new Vector2(884f, 958f) },
+        };
+
+        private static readonly Dictionary<string, string> ShortNames = new Dictionary<string, string>
+        {
+            { "mahalle", "Mahalle" },
+            { "carsi", "Kapalıçarşı" },
+            { "nisantasi", "Nişantaşı" },
+            { "kadikoy", "Kadıköy" },
+            { "bagdat", "Bağdat Cd." },
+        };
+
+        private static readonly Color IncomeColor = Theme.Hex(0x2E8B4E);
+
+        private string _selectedId;
+        private string _shownId;
+
         public DistrictsScreen(GameUI ui) : base(ui)
         {
         }
 
         public override string StateKey => "semtler";
 
-        public override void Build(RectTransform list)
+        public override void OnShow()
         {
-            var g = Game;
-
-            var header = UIKit.MakeCard(list);
-            Title(header, "Semtler");
-            Hint(header, "Pahalı semtlerde zengin müşteriler ve pahalı markalar var. Yeni dükkan açınca eskisi " +
-                         "şube olarak kazandırmaya devam eder; her sabah hangi dükkanda çalışacağını seçebilirsin.");
-            UIKit.MakeInfoRow(header, "İtibarın", g.State.reputation.ToString());
-            UIKit.MakeInfoRow(header, "Kasa", Money.Format(g.State.money), Theme.Accent);
-
-            foreach (var district in Districts.All) BuildDistrictCard(list, district);
+            _selectedId = null;
+            _shownId = null;
         }
 
-        private void BuildDistrictCard(RectTransform list, District d)
+        public override void Build(ScreenHost host)
+        {
+            var sea = UIKit.MakeImage(host.Root, null, Theme.Sea, "Sea");
+            UIKit.Stretch(sea.rectTransform);
+            var map = UIKit.MakeArt(host.Root, "Map/istanbul", "Map");
+            UIKit.PlaceTop(map.rectTransform, 0f, host.TopInset + MapTop, MapWidth, MapHeight);
+
+            var selected = Selected();
+            var districts = Districts.All;
+            int fallback = 0;
+            var points = new Vector2[districts.Count];
+            for (int i = 0; i < districts.Count; i++)
+            {
+                Vector2 p;
+                if (!Positions.TryGetValue(districts[i].Id, out p)) p = new Vector2(540f, 420f + 120f * fallback++);
+                points[i] = p;
+            }
+
+            // Önce raptiyeler, sonra yazılar (yazılar raptiyelerin altında kalmasın), en son dokunma alanları.
+            for (int i = 0; i < districts.Count; i++) Pin(map.rectTransform, districts[i], points[i], districts[i] == selected);
+            for (int i = 0; i < districts.Count; i++) PinLabels(map.rectTransform, districts[i], points[i]);
+            for (int i = 0; i < districts.Count; i++) PinHit(map.rectTransform, districts[i], points[i]);
+
+            bool animate = selected.Id != _shownId;
+            _shownId = selected.Id;
+            Sheet(host.Root, selected, animate);
+        }
+
+        /// <summary>Seçili semt; seçim yoksa henüz dükkânın olmayan ilk semt (hepsinde varsa bulunduğun semt).</summary>
+        private District Selected()
+        {
+            var g = Game;
+            if (_selectedId != null)
+            {
+                var d = Districts.Get(_selectedId);
+                if (d != null) return d;
+            }
+            foreach (var d in Districts.All)
+                if (!g.Owns(d.Id)) return d;
+            return g.ActiveDistrict;
+        }
+
+        private string PinKind(District d)
+        {
+            var g = Game;
+            int index = g.IndexOfShop(d.Id);
+            if (index >= 0) return index == g.State.activeShop ? "active" : "owned";
+            return g.State.reputation >= d.RequiredReputation ? "open" : "locked";
+        }
+
+        private static string ShortName(District d)
+        {
+            string name;
+            return ShortNames.TryGetValue(d.Id, out name) ? name : d.Name;
+        }
+
+        /// <summary>Haritanın sol üstüne göre (y aşağı doğru) yerleştirir.</summary>
+        private static void At(RectTransform rt, Vector2 point, Vector2 size, Vector2 pivot)
+        {
+            UIKit.Set(rt, new Vector2(0f, 1f), pivot, new Vector2(point.x, -point.y), size);
+        }
+
+        // ------------------------------------------------------------------
+        //  Harita
+        // ------------------------------------------------------------------
+
+        private void Pin(RectTransform map, District d, Vector2 p, bool selected)
+        {
+            string kind = PinKind(d);
+            bool active = kind == "active";
+            float s = active ? 1.15f : 1f;
+
+            if (active)
+            {
+                var pulse = UIKit.MakeCircle(map, Theme.WithAlpha(Theme.Gold, 0.28f), "Pulse");
+                At(pulse.rectTransform, p, new Vector2(180f, 80f), new Vector2(0.5f, 0.5f));
+                var edge = UIKit.MakeImage(pulse.transform, Sprites.Ring, Theme.WithAlpha(Theme.Gold, 0.7f), "Edge");
+                UIKit.Stretch(edge.rectTransform);
+                Pulse.Attach(pulse, 0.25f, 1.4f);
+            }
+            if (selected)
+            {
+                var center = new Vector2(p.x, p.y - 118f * s);
+                var halo = UIKit.MakeImage(map, Sprites.Ring, new Color(1f, 1f, 1f, 0.25f), "Halo");
+                At(halo.rectTransform, center, new Vector2(178f, 178f) * s, new Vector2(0.5f, 0.5f));
+                var ring = UIKit.MakeImage(map, Sprites.Ring, new Color(1f, 1f, 1f, 0.9f), "Selected");
+                At(ring.rectTransform, center, new Vector2(156f, 156f) * s, new Vector2(0.5f, 0.5f));
+            }
+
+            var pin = UIKit.MakeArt(map, "Map/pin_" + kind, "Pin");
+            At(pin.rectTransform, p, new Vector2(PinWidth, PinHeight) * s, new Vector2(0.5f, PinTip / PinHeight));
+            if (active) Pulse.Attach(pin, 0.05f, 1.4f);
+        }
+
+        private void PinLabels(RectTransform map, District d, Vector2 p)
+        {
+            var g = Game;
+            var label = UIKit.MakeBold(map, ShortName(d), 31, Theme.Text, TextAnchor.UpperCenter);
+            At(label.rectTransform, new Vector2(p.x, p.y + 12f), new Vector2(300f, 44f), new Vector2(0.5f, 1f));
+            var outline = label.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0f, 0f, 0f, 0.7f);
+            outline.effectDistance = new Vector2(2f, -2f);
+            UIKit.AddShadow(label, new Color(0f, 0f, 0f, 0.5f), 4f);
+
+            int index = g.IndexOfShop(d.Id);
+            if (index < 0) return;
+            if (index == g.State.activeShop)
+            {
+                var here = UIKit.MakeTag(map, "Buradasın", Theme.Gold, Theme.OnGold, 28, 50f, "flag");
+                UIKit.FitContent(here.gameObject, true, false);
+                At(here, new Vector2(p.x, p.y - 262f), new Vector2(0f, 50f), new Vector2(0.5f, 1f));
+                UIKit.AddShadow(here.GetComponent<Image>(), new Color(0f, 0f, 0f, 0.4f), 4f);
+            }
+            else
+            {
+                long income = g.BranchIncomeOf(g.State.shops[index]);
+                var chip = UIKit.MakeTag(map, "+" + Money.Digits(income) + "/gün", IncomeColor, Theme.Text, 28, 50f);
+                UIKit.FitContent(chip.gameObject, true, false);
+                At(chip, new Vector2(p.x, p.y - 226f), new Vector2(0f, 50f), new Vector2(0.5f, 1f));
+                UIKit.AddShadow(chip.GetComponent<Image>(), new Color(0f, 0f, 0f, 0.4f), 4f);
+            }
+        }
+
+        private void PinHit(RectTransform map, District d, Vector2 p)
+        {
+            var hit = UIKit.MakeImage(map, null, new Color(0f, 0f, 0f, 0f), "Hit");
+            At(hit.rectTransform, new Vector2(p.x, p.y + 56f), new Vector2(190f, 270f), new Vector2(0.5f, 0f));
+            string id = d.Id;
+            UIKit.AddButton(hit, () =>
+            {
+                _selectedId = id;
+                Ui.RefreshNow();
+            });
+        }
+
+        // ------------------------------------------------------------------
+        //  Seçili semtin sayfası
+        // ------------------------------------------------------------------
+
+        private void Sheet(RectTransform root, District d, bool animate)
         {
             var g = Game;
             int index = g.IndexOfShop(d.Id);
@@ -34,54 +202,199 @@ namespace SaatOyunu.Views
             bool active = owned && index == g.State.activeShop;
             bool reputationOk = g.State.reputation >= d.RequiredReputation;
             bool moneyOk = g.State.money >= d.OpenCost;
+            string kind = PinKind(d);
 
-            var card = UIKit.MakeCard(list, active ? Theme.SurfaceAlt : Theme.Surface, 30, 12);
-            var titleRow = UIKit.MakeRow(card, 12f);
-            var name = UIKit.MakeLabel(titleRow, d.Name, Theme.FontLarge, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIKit.SetLayout(name.gameObject, flexibleWidth: 1f);
-            if (active) UIKit.MakeChip(titleRow, "BURADASIN", Theme.Accent);
-            else if (owned) UIKit.MakeChip(titleRow, "ŞUBEN", Theme.Positive);
-            else if (reputationOk && moneyOk) UIKit.MakeChip(titleRow, "AÇILABİLİR", Theme.Positive);
-            else UIKit.MakeChip(titleRow, "KİLİTLİ", Theme.Neutral, Theme.TextMuted);
+            var sheet = UIKit.MakeSheet(root, SheetHeight);
+            if (animate) SlideIn.Play((RectTransform)sheet.parent, new Vector2(0f, -80f), 0.22f);
 
-            Hint(card, d.Description);
-            UIKit.MakeInfoRow(card, "Günlük kira", Money.Format(d.DailyRent), Theme.Text, Theme.FontSmall);
-            UIKit.MakeInfoRow(card, "Günlük müşteri", "~" + d.BaseCustomers, Theme.Text, Theme.FontSmall);
-            var mix = UIKit.MakeLabel(card, "Müşteri profili: " + TierMix(d), Theme.FontSmall, Theme.TextMuted);
-            mix.supportRichText = true;
+            // Başlık: raptiye, ad, açıklama, durum
+            var pin = UIKit.MakeArt(sheet, "Map/pin_" + kind, "Pin");
+            UIKit.PlaceTL(pin.rectTransform, 36f, 40f, 62f, 78f);
+
+            string status;
+            Color statusColor, statusText = Theme.Text;
+            if (active)
+            {
+                status = "BURADASIN";
+                statusColor = Theme.Gold;
+                statusText = Theme.OnGold;
+            }
+            else if (owned)
+            {
+                status = "ŞUBEN";
+                statusColor = Theme.Positive;
+            }
+            else if (reputationOk && moneyOk)
+            {
+                status = "AÇILABİLİR";
+                statusColor = Theme.Info;
+            }
+            else
+            {
+                status = "KİLİTLİ";
+                statusColor = Theme.ButtonDark;
+                statusText = Theme.TextSoft;
+            }
+            var tag = UIKit.MakeTag(sheet, status, statusColor, statusText, 26, 52f, active ? "flag" : owned ? "check" : kind == "locked" ? "lock" : null);
+            UIKit.FitContent(tag.gameObject, true, false);
+            UIKit.Set(tag, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-36f, -46f), new Vector2(0f, 52f));
+
+            var name = UIKit.MakeBold(sheet, d.Name, 52, Theme.Text);
+            UIKit.PlaceTL(name.rectTransform, 116f, 36f, 640f, 64f);
+            UIKit.AddShadow(name);
+            var description = UIKit.MakeLabel(sheet, d.Description, 26, Theme.TextMuted, TextAnchor.UpperLeft);
+            UIKit.PlaceTL(description.rectTransform, 116f, 102f, 928f, 64f);
+
+            // Kutucuklar
+            var customers = UIKit.MakeTile(sheet, "people", Theme.TextSoft, "~" + d.BaseCustomers, "müşteri / gün", 130f, 46);
+            UIKit.PlaceTL(customers, 36f, 172f, 322f, 130f);
+            var rent = UIKit.MakeTile(sheet, "coin", null, Money.Format(d.DailyRent), "kira / gün", 130f, 40);
+            UIKit.PlaceTL(rent, 372f, 172f, 322f, 130f);
+            if (owned)
+            {
+                var income = UIKit.MakeTile(sheet, "arrowup", Theme.PositiveText,
+                    active ? "-" : "+" + Money.Format(g.BranchIncomeOf(g.State.shops[index])), "şube geliri / gün", 130f, 40,
+                    Theme.PositiveText);
+                UIKit.PlaceTL(income, 708f, 172f, 336f, 130f);
+            }
+            else
+            {
+                var rep = UIKit.MakeTile(sheet, "star", null, d.RequiredReputation.ToString(), "gereken itibar", 130f, 46,
+                    reputationOk ? Theme.Text : Theme.Warning);
+                UIKit.PlaceTL(rep, 708f, 172f, 336f, 130f);
+                if (reputationOk)
+                {
+                    var ok = UIKit.MakeCircle(rep, Theme.Positive, "Ok");
+                    UIKit.FixedSize(ok.gameObject, 44f, 44f);
+                    var check = UIKit.MakeIcon(ok.transform, "check", 30f, Theme.Text);
+                    UIKit.Place(check.rectTransform, 30f, 30f);
+                }
+            }
+
+            // Müşteri profili: hangi sınıftan saat isteyenler gelir
+            var caption = UIKit.MakeBold(sheet, "Gelen müşteriler", 27, Theme.TextMuted);
+            UIKit.PlaceTL(caption.rectTransform, 36f, 318f, 600f, 36f);
+            TierBar(sheet, d, 36f, 360f, 1008f);
+
+            // Eylem
+            ActionArea(sheet, d, index, owned, active, reputationOk, moneyOk);
+        }
+
+        private static void TierBar(RectTransform sheet, District d, float x, float y, float width)
+        {
+            const float h = 42f, r = 21f;
+            var back = UIKit.MakePanel(sheet, Theme.Well, r, "TierBar");
+            UIKit.PlaceTL(back.rectTransform, x, y, width, h);
+            // Parçalar düz dikdörtgen; çubuğun yuvarlak uçlarını maske verir.
+            var mask = back.gameObject.AddComponent<Mask>();
+            mask.showMaskGraphic = true;
+
+            int last = -1;
+            for (int t = 0; t < Catalog.TierCount; t++)
+                if (d.TierPercent(t) > 0) last = t;
+            float start = 0f;
+            for (int t = 0; t < Catalog.TierCount; t++)
+            {
+                int pct = d.TierPercent(t);
+                if (pct <= 0) continue;
+                float w = width * pct / 100f;
+                if (t == last) w = width - start; // yuvarlama artığı son parçaya
+                var color = Theme.TierColor((WatchTier)t);
+                var seg = UIKit.MakePanel(back.transform, color, 0f, "Tier");
+                UIKit.PlaceTL(seg.rectTransform, start, 0f, w, h);
+                var shine = UIKit.MakePanel(seg.transform, new Color(1f, 1f, 1f, 0.18f), 0f, "Shine");
+                UIKit.Stretch(shine.rectTransform, 0f, 0f, 0f, h * 0.55f);
+                var label = UIKit.MakeBold(sheet, (pct >= 15 ? Catalog.TierName((WatchTier)t) + " " : "") + "%" + pct, 23,
+                    color, TextAnchor.MiddleCenter);
+                UIKit.PlaceTL(label.rectTransform, x + start, y + h + 6f, Mathf.Max(w, 60f), 32f);
+                start += w;
+            }
+        }
+
+        private void ActionArea(RectTransform sheet, District d, int index, bool owned, bool active, bool reputationOk,
+            bool moneyOk)
+        {
+            var g = Game;
+            const float x = 36f, y = 448f, w = 1008f, h = 132f;
 
             if (active)
             {
-                Hint(card, "Bugün bu dükkanda çalışıyorsun.");
+                var info = UIKit.MakePanel(sheet, Theme.Shade, 34f, "Here");
+                UIKit.MakeOutline(info.transform, Theme.ShadeBorder, 34f);
+                UIKit.PlaceTL(info.rectTransform, x, y, w, h);
+                var row = UIKit.HStack(info.gameObject, 18f, 0, TextAnchor.MiddleCenter);
+                row.childControlHeight = false;
+                UIKit.MakeIcon(info.transform, "flag", 56f, Theme.Gold);
+                var t = UIKit.MakeBold(info.transform, "Bugün bu dükkânda çalışıyorsun.", 36, Theme.TextSoft);
+                UIKit.FitTextHeight(t, 36);
                 return;
             }
 
             if (owned)
             {
-                var shop = g.State.shops[index];
-                UIKit.MakeInfoRow(card, "Şube geliri (sen yokken)", "+" + Money.Format(g.BranchIncomeOf(shop)) + " / gün",
-                    Theme.Positive, Theme.FontSmall);
                 bool morning = g.Phase == DayPhase.Morning;
                 int shopIndex = index;
-                var go = UIKit.MakeButton(card, "BUGÜN BURADA ÇALIŞ", Theme.Neutral, Act(() => g.SwitchActiveShop(shopIndex)),
-                    Theme.FontBody, null, 110f);
-                go.interactable = morning;
-                if (!morning) Hint(card, "Dükkan değiştirmek için ertesi sabahı bekle.");
+                var go = UIKit.MakeButton(sheet, "BUGÜN BURADA ÇALIŞ", ButtonStyle.Blue, Act(() => g.SwitchActiveShop(shopIndex)),
+                    "flag", h, 44, morning ? null : "dükkân ancak sabah değiştirilebilir");
+                UIKit.PlaceTL((RectTransform)go.transform, x, y, w, h);
+                UIKit.SetInteractable(go, morning);
                 return;
             }
 
-            UIKit.MakeInfoRow(card, "Gereken itibar", d.RequiredReputation + (reputationOk ? "  (tamam)" : "  (sende " + g.State.reputation + ")"),
-                reputationOk ? Theme.Positive : Theme.Warning, Theme.FontSmall);
-            UIKit.MakeInfoRow(card, "Açılış bedeli", Money.Format(d.OpenCost), moneyOk ? Theme.Positive : Theme.Warning, Theme.FontSmall);
+            if (reputationOk && moneyOk)
+            {
+                string id = d.Id;
+                string question = d.Name + " semtinde " + Money.Format(d.OpenCost) + " karşılığında dükkân açılsın mı?\n" +
+                                  "Günlük kira: " + Money.Format(d.DailyRent);
+                var open = UIKit.MakeButton(sheet, "DÜKKÂN AÇ  ·  " + Money.Format(d.OpenCost), ButtonStyle.Gold,
+                    () => Modal.Confirm(Ui.OverlayLayer, "Yeni dükkân", question, "Aç", ButtonStyle.Gold,
+                        () => Ui.Report(g.OpenNewShop(id)), "shop"), "key", h, 46);
+                UIKit.PlaceTL((RectTransform)open.transform, x, y, w, h);
+                return;
+            }
 
-            string id = d.Id;
-            string question = d.Name + " semtinde " + Money.Format(d.OpenCost) + " karşılığında dükkan açılsın mı?\n" +
-                              "Günlük kira: " + Money.Format(d.DailyRent);
-            var open = UIKit.MakeButton(card, "DÜKKAN AÇ  ·  " + Money.Format(d.OpenCost), Theme.Accent,
-                () => Modal.Confirm(Ui.OverlayLayer, "Yeni dükkan", question, "Aç", Theme.Accent,
-                    () => Ui.Report(g.OpenNewShop(id))),
-                Theme.FontBody, Theme.OnAccent, 110f);
-            open.interactable = reputationOk && moneyOk;
+            // Kilitli: ne kadar kaldığını gösteren dolum çubuğu
+            float progress;
+            string detail;
+            if (!reputationOk)
+            {
+                progress = d.RequiredReputation > 0 ? Mathf.Clamp01((float)g.State.reputation / d.RequiredReputation) : 0f;
+                detail = "itibarın " + g.State.reputation + " / " + d.RequiredReputation;
+            }
+            else
+            {
+                progress = d.OpenCost > 0 ? Mathf.Clamp01((float)((double)g.State.money / d.OpenCost)) : 0f;
+                detail = "kasan " + Money.Format(g.State.money) + " / " + Money.Format(d.OpenCost);
+            }
+
+            var box = UIKit.MakePanel(sheet, Theme.Well, 34f, "Locked");
+            UIKit.MakeOutline(box.transform, new Color(1f, 1f, 1f, 0.08f), 34f);
+            UIKit.PlaceTL(box.rectTransform, x, y, w, h);
+            if (progress > 0f)
+            {
+                var fill = UIKit.MakePanel(box.transform, Theme.WithAlpha(Theme.Gold, 0.85f), 34f, "Fill");
+                fill.rectTransform.anchorMin = new Vector2(0f, 0f);
+                fill.rectTransform.anchorMax = new Vector2(0f, 1f);
+                fill.rectTransform.pivot = new Vector2(0f, 0.5f);
+                fill.rectTransform.sizeDelta = new Vector2(Mathf.Max(68f, w * progress), 0f);
+                fill.rectTransform.anchoredPosition = Vector2.zero;
+                var shine = UIKit.MakePanel(fill.transform, new Color(1f, 1f, 1f, 0.25f), 12f, "Shine");
+                UIKit.Stretch(shine.rectTransform, 16f, 16f, 10f, h - 36f);
+            }
+
+            var content = UIKit.MakeRect("Content", box.transform);
+            UIKit.Stretch(content);
+            var row2 = UIKit.HStack(content.gameObject, 18f, 0, TextAnchor.MiddleCenter);
+            row2.childControlHeight = false;
+            UIKit.MakeIcon(content, "lock", 52f, Theme.TextWarm);
+            var col = UIKit.MakeRect("Text", content);
+            var v = UIKit.VStack(col.gameObject, -2f, 0, TextAnchor.MiddleLeft);
+            v.childForceExpandWidth = false;
+            col.sizeDelta = new Vector2(0f, 96f);
+            var main = UIKit.MakeBold(col, "Dükkân aç  ·  " + Money.Format(d.OpenCost), 40, Theme.TextWarm);
+            UIKit.AddShadow(main);
+            var sub = UIKit.MakeBold(col, detail, 26, Theme.TextSoft);
+            UIKit.AddShadow(sub, null, 2f);
         }
     }
 }

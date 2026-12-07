@@ -24,6 +24,14 @@ namespace SaatOyunu.Tests
             Thread.CurrentThread.CurrentCulture = new CultureInfo("tr-TR");
             Thread.CurrentThread.CurrentUICulture = new CultureInfo("tr-TR");
 
+            if (args.Contains("catalog"))
+            {
+                // Çizim üreticisi (Tools/ArtGen) için saat kataloğu.
+                Console.OutputEncoding = System.Text.Encoding.UTF8;
+                Console.WriteLine(CatalogJson());
+                return 0;
+            }
+
             bool simOnly = args.Contains("sim");
             if (!simOnly)
             {
@@ -36,6 +44,35 @@ namespace SaatOyunu.Tests
             Console.WriteLine();
             Simulation.Run(verbose: simOnly);
             return Failures.Count == 0 ? 0 : 1;
+        }
+
+        /// <summary>
+        /// Saat kataloğunu JSON olarak verir (Tools/ArtGen/catalog.json):
+        ///   dotnet run --project Tests/CoreTests -- catalog > Tools/ArtGen/catalog.json
+        /// </summary>
+        private static string CatalogJson()
+        {
+            string Hex(uint c) => "#" + c.ToString("X6", CultureInfo.InvariantCulture);
+            var models = Catalog.Models.Select(m => new
+            {
+                id = m.Id,
+                brand = m.Brand,
+                name = m.Name,
+                tier = (int)m.Tier,
+                style = new
+                {
+                    caseColor = Hex(m.Style.CaseColor),
+                    dialColor = Hex(m.Style.DialColor),
+                    strapColor = Hex(m.Style.StrapColor),
+                    square = m.Style.Shape == CaseShape.Square,
+                    digital = m.Style.Digital,
+                },
+            });
+            return JsonSerializer.Serialize(models, new JsonSerializerOptions
+            {
+                WriteIndented = true,
+                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            });
         }
 
         // ------------------------------------------------------------------
@@ -54,6 +91,7 @@ namespace SaatOyunu.Tests
             TestDayInvariants();
             TestDeterminismAndReload();
             TestNegotiationRules();
+            TestCounterPrices();
             TestShopsAndUpgrades();
             TestNormalize();
         }
@@ -243,6 +281,71 @@ namespace SaatOyunu.Tests
                 var g3 = Reload(g2);
                 Check(g3.Current == null || g3.Current.Customer.Index > idx, "Reddedilen müşteri yüklemeden sonra geri gelmemeli");
             }
+        }
+
+        /// <summary>Kaydırma çubuğunun fiyat aralığı (Negotiation.CounterPrices / SuggestedCounter).</summary>
+        private static void TestCounterPrices()
+        {
+            int buyRounds = 0, sellRounds = 0, listPriceAsked = 0;
+            for (int seed = 1; seed <= 300; seed++)
+            {
+                var g = ShopGame.NewGame(seed);
+                g.DebugAddMoney(10_000_000);
+                g.StartDay();
+                int guard = 0;
+                while (g.Phase == DayPhase.Open && g.Current != null && guard++ < 100)
+                {
+                    var n = g.Current;
+                    int rounds = 0;
+                    while (n.IsOpen && rounds++ < 12)
+                    {
+                        var prices = n.CounterPrices();
+                        long step = Money.StepFor(n.Offer);
+                        Check(prices.SequenceEqual(prices.OrderBy(p => p)) && prices.Distinct().Count() == prices.Count,
+                            "Kaydırma fiyatları artan ve tekrarsız olmalı");
+                        if (n.PlayerBuys)
+                        {
+                            double floor = Math.Min(n.Offer * Negotiation.MinBuyCounterFactor, Money.RoundNice(n.Offer * Negotiation.MinBuyCounterFactor));
+                            Check(prices.All(p => p < n.Offer && p >= floor && p > n.LastPlayerPrice),
+                                $"Alış aralığı (seed {seed})");
+                        }
+                        else
+                        {
+                            double ceiling = Math.Max(n.Offer * Negotiation.MaxSellCounterFactor, Money.RoundNice(n.Offer * Negotiation.MaxSellCounterFactor));
+                            Check(prices.All(p => p > n.Offer && p <= n.ListPrice && p <= ceiling &&
+                                                  (n.LastPlayerPrice == 0 || p < n.LastPlayerPrice)),
+                                $"Satış aralığı (seed {seed})");
+                            if (prices.Count > 0 && prices[prices.Count - 1] == n.ListPrice) listPriceAsked++;
+                        }
+                        var opts = n.CounterOptions();
+                        if (prices.Count > 0)
+                            Check(opts.All(o => o >= prices[0] - step && o <= prices[prices.Count - 1] + step),
+                                "Eski hazır seçenekler kaydırma aralığında kalmalı: " + (n.PlayerBuys ? "alış" : "satış") +
+                                $" teklif {n.Offer}, etiket {n.ListPrice}, son {n.LastPlayerPrice}, aralık {prices[0]}..{prices[prices.Count - 1]}, seçenekler " +
+                                string.Join("/", opts));
+                        else
+                            Check(opts.Count == 0 || opts.All(o => Math.Abs(o - n.Offer) <= step), "Aralık yoksa anlamlı seçenek de olmamalı");
+
+                        long suggested = n.SuggestedCounter();
+                        if (prices.Count == 0)
+                        {
+                            Check(suggested == 0, "Aralık yoksa öneri 0 olmalı");
+                            break;
+                        }
+                        Check(prices.Contains(suggested), "Öneri izinli fiyatlardan biri olmalı");
+                        if (n.PlayerBuys && !g.CanBuyWatch(suggested).Ok) break;
+
+                        var result = g.Counter(suggested);
+                        Check(result.Ok, "Önerilen karşı teklif geçerli olmalı: " + result.Message);
+                        if (n.PlayerBuys) buyRounds++;
+                        else sellRounds++;
+                    }
+                    if (n.IsOpen) g.Reject();
+                    g.NextCustomer();
+                }
+            }
+            Check(buyRounds > 50 && sellRounds > 50, $"Kaydırma aralığı yeterince denenmeli ({buyRounds}/{sellRounds})");
+            Check(listPriceAsked > 0, "Satarken etiket fiyatı da istenebilmeli");
         }
 
         private static void TestNegotiationRules()

@@ -3,54 +3,106 @@ using UnityEngine;
 
 namespace SaatOyunu.Views
 {
-    /// <summary>Toptancı: her sabah yenilenen sıfır saat teklifleri.</summary>
+    /// <summary>Toptancı: her sabah yenilenen sıfır, kutulu saat teklifleri (pazarlıksız).</summary>
     public sealed class SupplierScreen : ScreenView
     {
+        private static readonly Color Velvet = Theme.Hex(0x3A1424);
+
         public SupplierScreen(GameUI ui) : base(ui)
         {
         }
 
         public override string StateKey => "toptanci|" + Game.State.day;
 
-        public override void Build(RectTransform list)
+        public override void Build(ScreenHost host)
         {
             var g = Game;
+            ShopBackdrop(host.Root, 0.35f);
+            var list = host.MakeScroll(host.HudBottom + 26f);
 
-            var header = UIKit.MakeCard(list);
-            Title(header, "Toptancı");
-            Hint(header, "Sıfır, kutulu saatler. Fiyat pazarlıksız; teklifler her sabah yenilenir ve " +
-                         "aktif dükkanının müşteri profiline göre gelir.");
-            UIKit.MakeInfoRow(header, "Vitrin", g.StockCount + " / " + g.DisplayCapacity, g.InventoryFull ? Theme.Warning : Theme.Text);
-            UIKit.MakeInfoRow(header, "Kasa", Money.Format(g.State.money), Theme.Accent);
-            if (g.InventoryFull) Warning(header, "Vitrin dolu: yeni saat almak için önce satış yap ya da vitrini büyüt.");
+            var header = HeaderCard(list, "truck", "Toptancı",
+                "Sıfır, kutulu saatler. Fiyat pazarlıksız; teklifler her sabah yenilenir ve dükkânının müşterilerine göre gelir.");
+            var tiles = UIKit.MakeRow(header, 14f, true);
+            UIKit.MakeTile(tiles, "cabinet", Theme.TextSoft, g.StockCount + " / " + g.DisplayCapacity, "vitrindeki saat",
+                112f, 38, g.InventoryFull ? Theme.Warning : Theme.Text);
+            UIKit.MakeTile(tiles, "coin", null, Money.Format(g.State.money), "kasan", 112f, 38,
+                g.State.money < 0 ? Theme.NegativeText : Theme.Text);
+            if (g.InventoryFull)
+                UIKit.MakeWarning(header, "Vitrin dolu: yeni saat almak için önce satış yap ya da vitrini büyüt.");
 
             var offers = g.State.supplierOffers;
+            int shown = 0;
             for (int i = 0; i < offers.Count; i++)
             {
                 var offer = offers[i];
-                var model = offer.Model;
-                if (model == null) continue;
-
-                var card = UIKit.MakeCard(list, null, 30, 14);
-                var info = WatchHeader(card, model, WatchCondition.Sifir, 150f);
-                long value = Catalog.MarketValue(model, WatchCondition.Sifir);
-                UIKit.MakeLabel(info, "Piyasa değeri: " + Money.Format(value), Theme.FontSmall, Theme.TextMuted);
-                UIKit.MakeLabel(info, "Önerilen etiket: " + Money.Format(Money.RoundNice(value * ShopGame.DefaultMarkup)),
-                    Theme.FontSmall, Theme.TextMuted);
-
-                int index = i;
-                if (offer.sold)
-                {
-                    var sold = UIKit.MakeButton(card, "SATIN ALINDI", Theme.Neutral, null, Theme.FontBody, Theme.TextMuted, 110f);
-                    sold.interactable = false;
-                }
-                else
-                {
-                    var buy = UIKit.MakeButton(card, "SATIN AL  ·  " + Money.Format(offer.price), Theme.Accent,
-                        Act(() => g.BuySupplierOffer(index)), Theme.FontBody, Theme.OnAccent, 110f);
-                    buy.interactable = g.CanBuyWatch(offer.price).Ok;
-                }
+                if (offer.Model == null) continue;
+                OfferCard(list, offer, i);
+                shown++;
             }
+            if (shown == 0)
+            {
+                var empty = UIKit.MakeCard(list, null, 30, 8);
+                UIKit.MakeWarning(empty, "Bugün toptancıda saat kalmadı. Yarın sabah yeni teklifler gelir.", Theme.TextSoft, "info");
+            }
+        }
+
+        private void OfferCard(RectTransform list, SupplierOffer offer, int index)
+        {
+            var g = Game;
+            var model = offer.Model;
+            long value = Catalog.MarketValue(model, WatchCondition.Sifir);
+
+            var card = UIKit.MakeCard(list, null, 28, 20);
+            var row = UIKit.MakeRow(card, 26f);
+            row.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
+
+            // Kadife zeminli küçük vitrin kutusu içinde saat
+            var display = UIKit.MakePanel(row, Velvet, 24f, "Display");
+            UIKit.FixedSize(display.gameObject, 220f, 300f);
+            var spot = UIKit.MakeArt(display.transform, "Cabinet/spot", "Spot");
+            UIKit.Stretch(spot.rectTransform, 0f, 0f, 0f, 30f);
+            var watch = WatchIcon.Create(display.transform, model, 180f);
+            UIKit.Place(watch, 180f, 180f * WatchIcon.Aspect, 0f, 10f);
+            if (offer.sold)
+            {
+                var dim = UIKit.MakePanel(display.transform, new Color(0f, 0f, 0f, 0.55f), 24f, "Sold");
+                UIKit.Stretch(dim.rectTransform);
+            }
+
+            var info = UIKit.MakeColumn(row, 8f, 1f, TextAnchor.UpperLeft);
+            var brandRow = UIKit.MakeRow(info, 12f);
+            UIKit.MakeBold(brandRow, BrandText(model), 26, Theme.TierColor(model.Tier));
+            TierTag(brandRow, model.Tier, 24, 44f);
+            var name = UIKit.MakeLabel(info, model.Name, 46, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIKit.AddShadow(name);
+            var stars = UIKit.MakeRow(info, 10f);
+            UIKit.MakeStars(stars, Stars(WatchCondition.Sifir), 5, 34f);
+            UIKit.MakeBold(stars, Catalog.ConditionName(WatchCondition.Sifir), 26, Theme.TextMuted);
+            UIKit.MakeSpacer(info, 6f);
+            InfoLine(info, "search", "Piyasa değeri", Money.Format(value));
+            InfoLine(info, "tag", "Önerilen etiket", Money.Format(Money.RoundNice(value * ShopGame.DefaultMarkup)));
+
+            if (offer.sold)
+            {
+                var sold = UIKit.MakeButton(card, "SATIN ALINDI", ButtonStyle.Dark, null, "check", 116f, 40);
+                UIKit.SetInteractable(sold, false);
+                return;
+            }
+
+            var can = g.CanBuyWatch(offer.price);
+            var buy = UIKit.MakeButton(card, "SATIN AL  ·  " + Money.Format(offer.price), ButtonStyle.Gold,
+                Act(() => g.BuySupplierOffer(index)), "coin", 116f, 42);
+            UIKit.SetInteractable(buy, can.Ok);
+            if (!can.Ok && !g.InventoryFull && !string.IsNullOrEmpty(can.Message))
+                UIKit.MakeWarning(card, can.Message, Theme.TextMuted, "info");
+        }
+
+        private static void InfoLine(Transform parent, string icon, string label, string value)
+        {
+            var row = UIKit.MakeRow(parent, 10f);
+            UIKit.MakeIcon(row, icon, 34f, Theme.TextMuted);
+            UIKit.MakeBold(row, label + ":", 28, Theme.TextMuted);
+            UIKit.MakeBold(row, value, 30, Theme.TextWarm);
         }
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace SaatOyunu.Core
@@ -44,6 +45,10 @@ namespace SaatOyunu.Core
     {
         private static readonly double[] BuyCounterFactors = { 0.9, 0.8, 0.65 };
         private static readonly double[] SellCounterFactors = { 1.05, 1.12, 1.25 };
+
+        /// <summary>Karşı teklif aralığının sınırları (kaydırma çubuğu): eski hazır seçeneklerin uçlarıyla aynı.</summary>
+        public const double MinBuyCounterFactor = 0.65;
+        public const double MaxSellCounterFactor = 1.25;
 
         internal readonly Rng Rng;
         internal long Reservation;
@@ -125,6 +130,66 @@ namespace SaatOyunu.Core
                 }
             }
             return options;
+        }
+
+        /// <summary>
+        /// Kaydırma çubuğuyla verilebilecek karşı teklifler (küçükten büyüğe, "yuvarlak" adımlarla).
+        /// Alırken: müşterinin fiyatının en fazla %35 altına kadar; satarken: en fazla %25 üstüne kadar
+        /// ve asla etiketin üstüne değil. Daha önce verdiğin tekliften geri adım atılamaz.
+        /// Liste boşsa karşı teklif verilemez (sadece kabul ya da red).
+        /// </summary>
+        public IReadOnlyList<long> CounterPrices()
+        {
+            var prices = new List<long>();
+            if (State != DealState.Negotiating || Offer <= 0) return prices;
+
+            long step = Money.StepFor(Offer);
+            long lo, hi;
+            if (PlayerBuys)
+            {
+                // Eski hazır seçenek (RoundNice) daha aşağıdaysa o da seçilebilsin.
+                double floor = Offer * MinBuyCounterFactor;
+                lo = CeilTo(Math.Min((long)Math.Ceiling(floor), Money.RoundNice(floor)), step);
+                if (LastPlayerPrice > 0) lo = Math.Max(lo, CeilTo(LastPlayerPrice + 1, step));
+                hi = Offer - 1;
+            }
+            else
+            {
+                lo = CeilTo(Offer + 1, step);
+                double ceiling = Offer * MaxSellCounterFactor;
+                hi = Math.Min(ListPrice, Math.Max((long)Math.Floor(ceiling), Money.RoundNice(ceiling)));
+                if (LastPlayerPrice > 0) hi = Math.Min(hi, LastPlayerPrice - 1);
+            }
+
+            for (long p = lo; p <= hi; p += step) prices.Add(p);
+
+            // Satarken etiket fiyatının kendisi de istenebilsin (adımın katı olmasa bile).
+            if (!PlayerBuys && hi == ListPrice && hi > Offer && (prices.Count == 0 || prices[prices.Count - 1] != hi))
+                prices.Add(hi);
+            return prices;
+        }
+
+        /// <summary>
+        /// Kaydırma çubuğunun başlangıç konumu: eski hazır seçeneklerin ortancası
+        /// (alırken fiyatın ~%80'i, satarken ~%112'si), izinli fiyatlardan en yakını.
+        /// Karşı teklif verilemiyorsa 0.
+        /// </summary>
+        public long SuggestedCounter()
+        {
+            var prices = CounterPrices();
+            if (prices.Count == 0) return 0;
+            var options = CounterOptions();
+            long target = options.Count > 0 ? options[options.Count / 2] : prices[prices.Count / 2];
+            long best = prices[0];
+            foreach (long p in prices)
+                if (Math.Abs(p - target) < Math.Abs(best - target)) best = p;
+            return best;
+        }
+
+        private static long CeilTo(long value, long step)
+        {
+            if (value <= 0) return step;
+            return (value + step - 1) / step * step;
         }
     }
 }

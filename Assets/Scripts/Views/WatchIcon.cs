@@ -5,12 +5,34 @@ using UnityEngine.UI;
 namespace SaatOyunu.Views
 {
     /// <summary>
-    /// Saat modelinin renklerinden basit bir saat çizimi üretir (kayış, kasa, kadran, akrep-yelkovan).
-    /// Gerçek saat görselleri eklenince burası bir Image + sprite ile değiştirilebilir.
+    /// Saat çizimi: Assets/Resources/Art/Watches/&lt;model kimliği&gt;.png (kayışıyla birlikte dikey, en/boy 1:1,4).
+    /// Çizim yoksa (ör. kataloğa yeni eklenmiş bir model) modelin renklerinden basit bir saat çizer.
     /// </summary>
     public static class WatchIcon
     {
-        public static RectTransform Create(Transform parent, WatchModel model, float size)
+        /// <summary>Saat çiziminin yüksekliği / genişliği.</summary>
+        public const float Aspect = 1.4f;
+
+        /// <summary>width genişliğinde, width*1.4 yüksekliğinde saat çizimi.</summary>
+        public static RectTransform Create(Transform parent, WatchModel model, float width)
+        {
+            var sprite = Art.Get("Watches/" + model.Id);
+            if (sprite != null)
+            {
+                var img = UIKit.MakeImage(parent, sprite, Color.white, "Watch");
+                img.preserveAspect = true;
+                UIKit.FixedSize(img.gameObject, width, width * Aspect);
+                return img.rectTransform;
+            }
+
+            var root = UIKit.MakeRect("Watch", parent);
+            UIKit.FixedSize(root.gameObject, width, width * Aspect);
+            var icon = CreateProcedural(root, model, width);
+            UIKit.Place(icon, width, width);
+            return root;
+        }
+
+        private static RectTransform CreateProcedural(Transform parent, WatchModel model, float size)
         {
             var root = UIKit.MakeRect("WatchIcon", parent);
             UIKit.FixedSize(root.gameObject, size, size);
@@ -78,7 +100,7 @@ namespace SaatOyunu.Views
             MakeHand(root, handColor, size * 0.04f, size * 0.15f, 60f);
             MakeHand(root, handColor, size * 0.028f, size * 0.22f, -60f);
 
-            var pin = UIKit.MakeCircle(root, Theme.Accent, "Pin");
+            var pin = UIKit.MakeCircle(root, Theme.Gold, "Pin");
             UIKit.Place(pin.rectTransform, size * 0.06f, size * 0.06f);
             return root;
         }

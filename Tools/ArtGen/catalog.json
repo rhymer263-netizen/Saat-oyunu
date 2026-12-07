@@ -1,0 +1,379 @@
+[
+  {
+    "id": "t0_dijital",
+    "brand": "",
+    "name": "Dijital Spor Saat",
+    "tier": 0,
+    "style": {
+      "caseColor": "#2B2B2B",
+      "dialColor": "#9DB39A",
+      "strapColor": "#222222",
+      "square": true,
+      "digital": true
+    }
+  },
+  {
+    "id": "t0_klasik",
+    "brand": "",
+    "name": "Klasik Kol Saati",
+    "tier": 0,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#6B3E1F",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t0_silikon",
+    "brand": "",
+    "name": "Renkli Silikon Saat",
+    "tier": 0,
+    "style": {
+      "caseColor": "#2E86DE",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#2E86DE",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t0_hasir",
+    "brand": "",
+    "name": "Hasır Kordon Saat",
+    "tier": 0,
+    "style": {
+      "caseColor": "#A0A6AD",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#A0A6AD",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t0_altin",
+    "brand": "",
+    "name": "Altın Görünümlü Saat",
+    "tier": 0,
+    "style": {
+      "caseColor": "#D4AF37",
+      "dialColor": "#E8D7A9",
+      "strapColor": "#D4AF37",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t1_tiktak_spor",
+    "brand": "Tiktak",
+    "name": "Spor",
+    "tier": 1,
+    "style": {
+      "caseColor": "#1A1A1A",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#B03A2E",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t1_tiktak_klasik",
+    "brand": "Tiktak",
+    "name": "Klasik",
+    "tier": 1,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#3B2A1E",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t1_zamanix_dijital",
+    "brand": "Zamanix",
+    "name": "Dijital Pro",
+    "tier": 1,
+    "style": {
+      "caseColor": "#3A3F44",
+      "dialColor": "#9DB39A",
+      "strapColor": "#3A3F44",
+      "square": true,
+      "digital": true
+    }
+  },
+  {
+    "id": "t1_zamanix_krono",
+    "brand": "Zamanix",
+    "name": "Krono",
+    "tier": 1,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1F4E8C",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t1_akrep_zarif",
+    "brand": "Akrep",
+    "name": "Zarif",
+    "tier": 1,
+    "style": {
+      "caseColor": "#C9897A",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#8C5A3C",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t1_akrep_celik",
+    "brand": "Akrep",
+    "name": "Çelik",
+    "tier": 1,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t2_kadran_otomatik",
+    "brand": "Kadran",
+    "name": "Otomatik",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#6B3E1F",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t2_kadran_dalgic",
+    "brand": "Kadran",
+    "name": "Dalgıç 200",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1E5631",
+      "strapColor": "#222222",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t2_meridyen_klasik",
+    "brand": "Meridyen",
+    "name": "Klasik",
+    "tier": 2,
+    "style": {
+      "caseColor": "#D4AF37",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#1A1A1A",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t2_meridyen_krono",
+    "brand": "Meridyen",
+    "name": "Kronograf",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#D8D8D8",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t2_vega_pilot",
+    "brand": "Vega",
+    "name": "Pilot",
+    "tier": 2,
+    "style": {
+      "caseColor": "#8C9196",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#6B3E1F",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t2_vega_titanyum",
+    "brand": "Vega",
+    "name": "Titanyum",
+    "tier": 2,
+    "style": {
+      "caseColor": "#8C9196",
+      "dialColor": "#1F4E8C",
+      "strapColor": "#8C9196",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t3_monteva_okyanus",
+    "brand": "Monteva",
+    "name": "Okyanus 300",
+    "tier": 3,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1F4E8C",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t3_monteva_hiz",
+    "brand": "Monteva",
+    "name": "Hız Krono",
+    "tier": 3,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#222222",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t3_valtore_yaris",
+    "brand": "Valtore",
+    "name": "Yarış",
+    "tier": 3,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#B03A2E",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t3_valtore_miras",
+    "brand": "Valtore",
+    "name": "Miras",
+    "tier": 3,
+    "style": {
+      "caseColor": "#C9897A",
+      "dialColor": "#E8D7A9",
+      "strapColor": "#6B3E1F",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t3_lunaris_gmt",
+    "brand": "Lunaris",
+    "name": "Seyyah GMT",
+    "tier": 3,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t3_lunaris_tarih",
+    "brand": "Lunaris",
+    "name": "Büyük Tarih",
+    "tier": 3,
+    "style": {
+      "caseColor": "#D4AF37",
+      "dialColor": "#1F4E8C",
+      "strapColor": "#1A1A1A",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t4_regalis_kraliyet",
+    "brand": "Regalis",
+    "name": "Kraliyet",
+    "tier": 4,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t4_regalis_altin",
+    "brand": "Regalis",
+    "name": "Altın Kadran",
+    "tier": 4,
+    "style": {
+      "caseColor": "#D4AF37",
+      "dialColor": "#E8D7A9",
+      "strapColor": "#D4AF37",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t4_imperia_ayfazi",
+    "brand": "Imperia",
+    "name": "Ay Fazı",
+    "tier": 4,
+    "style": {
+      "caseColor": "#E5E4E2",
+      "dialColor": "#1F4E8C",
+      "strapColor": "#1A1A1A",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t4_imperia_tourbillon",
+    "brand": "Imperia",
+    "name": "Tourbillon",
+    "tier": 4,
+    "style": {
+      "caseColor": "#C9897A",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#6B3E1F",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t4_aurelius_platin",
+    "brand": "Aurelius",
+    "name": "Platin",
+    "tier": 4,
+    "style": {
+      "caseColor": "#E5E4E2",
+      "dialColor": "#BFDDEB",
+      "strapColor": "#E5E4E2",
+      "square": false,
+      "digital": false
+    }
+  },
+  {
+    "id": "t4_aurelius_elmas",
+    "brand": "Aurelius",
+    "name": "Elmaslı",
+    "tier": 4,
+    "style": {
+      "caseColor": "#D4AF37",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#D4AF37",
+      "square": false,
+      "digital": false
+    }
+  }
+]

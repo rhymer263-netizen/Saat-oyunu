@@ -7,7 +7,8 @@ using UnityEngine.UI;
 namespace SaatOyunu.Views
 {
     /// <summary>
-    /// Tüm arayüzün kökü: üst bilgi çubuğu, ortadaki ekran, alttaki sekmeler, bildirimler ve pencereler.
+    /// Tüm arayüzün kökü: ortadaki ekran (sahne ya da liste), üstte gün/kasa/itibar çipleri,
+    /// altta ikonlu sekmeler, bildirimler ve pencereler.
     /// Oyun durumu her değiştiğinde (ShopGame.Changed) aktif ekran baştan çizilir; bu basit yöntem
     /// arayüz ile oyun durumunun hiç ayrışmamasını sağlar.
     /// </summary>
@@ -22,17 +23,29 @@ namespace SaatOyunu.Views
             Semtler = 4,
         }
 
-        private static readonly string[] TabNames = { "Dükkan", "Vitrin", "Toptancı", "Geliştir", "Semtler" };
+        private static readonly string[] TabNames = { "Dükkân", "Vitrin", "Toptancı", "Geliştir", "Semtler" };
+        private static readonly string[] TabIcons = { "shop", "cabinet", "truck", "hammer", "map" };
+
+        // Ölçüler (arayüz birimi; ekran 1080 birim genişliğindedir)
+        public const float TabBarHeight = 150f;
+        public const float HudTop = 30f;          // üst çiplerin güvenli alanın tepesinden uzaklığı
+        public const float HudChipHeight = 88f;
+        public const float MiniRowTop = 140f;     // ikinci satır küçük çipler (ekranlar kendisi koyar)
+        public const float MiniChipHeight = 62f;
 
         private GameController _controller;
         private ShopGame _boundGame;
         private ScreenView[] _screens;
         private Tab _tab = Tab.Dukkan;
 
+        private SafeAreaFitter _fitter;
         private RectTransform _column;
         private RectTransform _content;
+        private RectTransform _hudShade;
+        private RectTransform _hudRow;
+        private RectTransform _tabBar;
         private RectTransform _overlay;
-        private ScrollRect _scroll;
+        private ScreenHost _host;
         private string _lastScreenKey;
         private bool _refreshQueued;
         private Toast _toast;
@@ -40,15 +53,19 @@ namespace SaatOyunu.Views
         private Text _dayText;
         private Text _moneyText;
         private Text _reputationText;
-        private Text _shopLine;
         private readonly List<Image> _tabBackgrounds = new List<Image>();
+        private readonly List<Image> _tabIcons = new List<Image>();
         private readonly List<Text> _tabLabels = new List<Text>();
 
         public ShopGame Game => _controller.Game;
         public GameController Controller => _controller;
+        public Tab CurrentTab => _tab;
 
-        /// <summary>Açılır pencerelerin ekleneceği en üst katman.</summary>
+        /// <summary>Açılır pencerelerin ve bildirimlerin eklendiği en üst katman (tüm ekranı kaplar).</summary>
         public Transform OverlayLayer => _overlay;
+
+        /// <summary>Çentik / durum çubuğu payı.</summary>
+        public float TopInset => _fitter != null ? _fitter.TopInset : 0f;
 
         public static GameUI Create(GameController controller)
         {
@@ -62,7 +79,7 @@ namespace SaatOyunu.Views
 
             var scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080f, 1920f);
+            scaler.referenceResolution = new Vector2(SafeAreaFitter.ReferenceWidth, SafeAreaFitter.ReferenceHeight);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0f;
             scaler.referencePixelsPerUnit = 100f;
@@ -88,26 +105,19 @@ namespace SaatOyunu.Views
             var background = UIKit.MakePanel(canvasRect, Theme.Background, 0f, "Background");
             UIKit.Stretch(background.rectTransform);
 
-            var safeArea = UIKit.MakeRect("SafeArea", canvasRect);
-            UIKit.Stretch(safeArea);
-            var fitter = safeArea.gameObject.AddComponent<SafeAreaFitter>();
-            fitter.Scaler = scaler;
-            fitter.CanvasRect = canvasRect;
-            fitter.Apply(true);
-
-            _column = UIKit.MakeRect("Column", safeArea);
+            // Telefon genişliğinde sütun: ekran (sahne/liste), üst bilgi, sekmeler.
+            _column = UIKit.MakeRect("Column", canvasRect);
             UIKit.Stretch(_column);
-            var columnLayout = UIKit.VStack(_column.gameObject, 0f);
-            columnLayout.childForceExpandHeight = false;
-
-            BuildTopBar(_column);
+            _fitter = _column.gameObject.AddComponent<SafeAreaFitter>();
+            _fitter.Scaler = scaler;
 
             _content = UIKit.MakeRect("Content", _column);
-            UIKit.SetLayout(_content.gameObject, flexibleHeight: 1f, minHeight: 200f);
+            UIKit.Stretch(_content);
 
+            BuildHud(_column);
             BuildTabBar(_column);
 
-            _overlay = UIKit.MakeRect("Overlay", safeArea);
+            _overlay = UIKit.MakeRect("Overlay", canvasRect);
             UIKit.Stretch(_overlay);
             _toast = Toast.Create(_overlay);
 
@@ -120,56 +130,98 @@ namespace SaatOyunu.Views
                 new DistrictsScreen(this),
             };
 
+            _fitter.Changed += OnLayoutChanged;
+            _fitter.Apply(true);
+
             Bind(controller.Game);
+            _screens[(int)_tab].OnShow();
             RefreshNow();
         }
 
-        private void BuildTopBar(Transform parent)
+        private void BuildHud(Transform parent)
         {
-            var bar = UIKit.MakePanel(parent, Theme.SurfaceDeep, 0f, "TopBar");
-            UIKit.SetLayout(bar.gameObject, minHeight: 200f, preferredHeight: 200f, flexibleHeight: 0f);
-            var v = UIKit.VStack(bar.gameObject, 4f, 0);
-            v.padding = new RectOffset(32, 32, 20, 16);
+            var shade = UIKit.MakeImage(parent, Sprites.FadeTop, Theme.HudShade, "HudShade");
+            _hudShade = shade.rectTransform;
 
-            var row = UIKit.MakeRow(bar.transform, 20f);
-            UIKit.SetLayout(row.gameObject, minHeight: 116f, preferredHeight: 116f);
+            _hudRow = UIKit.MakeRect("Hud", parent);
+            var h = UIKit.HStack(_hudRow.gameObject, 14f, 0, TextAnchor.MiddleCenter);
+            h.padding = new RectOffset(26, 26, 0, 0);
+            h.childControlHeight = false;
 
-            _dayText = StatBlock(row, "GÜN", 150f, Theme.Text);
-            _moneyText = StatBlock(row, "KASA", -1f, Theme.Accent);
-            _reputationText = StatBlock(row, "İTİBAR", 170f, Theme.Text);
+            // Menü butonu
+            var menu = UIKit.MakePanel(_hudRow, Theme.ChipFill, HudChipHeight * 0.5f, "Menu");
+            UIKit.MakeOutline(menu.transform, Theme.ChipBorder, HudChipHeight * 0.5f);
+            UIKit.FixedSize(menu.gameObject, HudChipHeight, HudChipHeight);
+            var menuIcon = UIKit.MakeIcon(menu.transform, "menu", 50f, Theme.TextWarm);
+            UIKit.Place(menuIcon.rectTransform, 50f, 50f);
+            UIKit.AddButton(menu, OpenMenu);
 
-            var menu = UIKit.MakeButton(row, "MENÜ", Theme.Neutral, OpenMenu, Theme.FontSmall, null, 96f, 26f);
-            UIKit.SetLayout(menu.gameObject, minWidth: 150f, preferredWidth: 150f, flexibleWidth: 0f);
-
-            _shopLine = UIKit.MakeLabel(bar.transform, "", Theme.FontSmall, Theme.TextMuted, TextAnchor.MiddleLeft);
+            _dayText = ChipLabel(UIKit.MakeChip(_hudRow, "calendar", "1", HudChipHeight, 46, null, "GÜN"));
+            UIKit.MakeSpacer(_hudRow, -1f, 1f);
+            _moneyText = ChipLabel(UIKit.MakeChip(_hudRow, "coin", "0 TL", HudChipHeight, 46));
+            UIKit.MakeSpacer(_hudRow, -1f, 1f);
+            _reputationText = ChipLabel(UIKit.MakeChip(_hudRow, "star", "0", HudChipHeight, 46));
         }
 
-        private static Text StatBlock(Transform row, string caption, float width, Color valueColor)
+        private static Text ChipLabel(RectTransform chip)
         {
-            var col = UIKit.MakeColumn(row, 0f, width < 0f ? 1f : 0f);
-            if (width > 0f) UIKit.SetLayout(col.gameObject, minWidth: width, preferredWidth: width);
-            UIKit.MakeLabel(col, caption, Theme.FontTiny, Theme.TextMuted, TextAnchor.LowerLeft, FontStyle.Bold);
-            var value = UIKit.MakeLabel(col, "-", Theme.FontLarge, valueColor, TextAnchor.UpperLeft, FontStyle.Bold);
-            value.horizontalOverflow = HorizontalWrapMode.Overflow;
-            return value;
+            var texts = chip.GetComponentsInChildren<Text>(true);
+            return texts[texts.Length - 1];
         }
 
         private void BuildTabBar(Transform parent)
         {
-            var bar = UIKit.MakePanel(parent, Theme.SurfaceDeep, 0f, "TabBar");
-            UIKit.SetLayout(bar.gameObject, minHeight: 150f, preferredHeight: 150f, flexibleHeight: 0f);
-            var h = UIKit.HStack(bar.gameObject, 12f, 0, TextAnchor.MiddleCenter, true);
-            h.padding = new RectOffset(16, 16, 16, 16);
-            h.childForceExpandHeight = true;
+            var bar = UIKit.MakeImage(parent, null, Theme.TabBar, "TabBar");
+            bar.raycastTarget = true;
+            _tabBar = bar.rectTransform;
+
+            var line = UIKit.MakeImage(bar.transform, null, Theme.TabBarLine, "Line");
+            UIKit.DockTop(line.rectTransform, 3f);
+
+            var row = UIKit.MakeRect("Tabs", bar.transform);
+            UIKit.DockTop(row, TabBarHeight);
+            var h = UIKit.HStack(row.gameObject, 10f, 0, TextAnchor.MiddleCenter, true);
+            h.padding = new RectOffset(14, 14, 0, 0);
+            h.childControlHeight = false;
 
             for (int i = 0; i < TabNames.Length; i++)
             {
                 var tab = (Tab)i;
-                var button = UIKit.MakeButton(bar.transform, TabNames[i], Theme.Surface, () => SelectTab(tab),
-                    Theme.FontSmall, Theme.TextMuted, 118f, 26f);
-                _tabBackgrounds.Add((Image)button.targetGraphic);
-                _tabLabels.Add(button.GetComponentInChildren<Text>());
+                var bg = UIKit.MakeImage(row, Sprites.Bevel, Color.clear, "Tab");
+                bg.type = Image.Type.Sliced;
+                bg.pixelsPerUnitMultiplier = Sprites.BevelRadius / 30f;
+                UIKit.SetLayout(bg.gameObject, minHeight: 128f, preferredHeight: 128f, flexibleWidth: 1f);
+                bg.rectTransform.sizeDelta = new Vector2(0f, 128f);
+                var v = UIKit.VStack(bg.gameObject, 2f, 0, TextAnchor.MiddleCenter);
+                v.childForceExpandWidth = false;
+                v.childControlHeight = false;
+                v.padding = new RectOffset(0, 0, 0, 8);
+
+                var icon = UIKit.MakeIcon(bg.transform, TabIcons[i], 66f, Theme.TabIdle);
+                var label = UIKit.MakeBold(bg.transform, TabNames[i], 26, Theme.TabIdle, TextAnchor.MiddleCenter);
+                UIKit.FitTextHeight(label, 26);
+                UIKit.AddButton(bg, () => SelectTab(tab));
+
+                _tabBackgrounds.Add(bg);
+                _tabIcons.Add(icon);
+                _tabLabels.Add(label);
             }
+        }
+
+        private void OnLayoutChanged()
+        {
+            float top = _fitter.TopInset, bottom = _fitter.BottomInset;
+
+            // Ekran: sütunun tepesinden (çentiğin altı dahil) sekme çubuğuna kadar.
+            _content.offsetMin = new Vector2(0f, bottom + TabBarHeight);
+            _content.offsetMax = Vector2.zero;
+
+            UIKit.DockTop(_hudShade, top + 260f);
+            UIKit.DockTop(_hudRow, HudChipHeight, top + HudTop);
+            UIKit.DockBottom(_tabBar, TabBarHeight + bottom);
+
+            _toast.SetTop(top + HudTop + HudChipHeight + 24f);
+            _refreshQueued = true; // ekranlar üst payı kullanır: yeniden çiz
         }
 
         // ------------------------------------------------------------------
@@ -188,6 +240,7 @@ namespace SaatOyunu.Views
             Bind(_controller.Game);
             _tab = Tab.Dukkan;
             _lastScreenKey = null;
+            foreach (var screen in _screens) screen.OnShow();
             RefreshNow();
         }
 
@@ -200,6 +253,7 @@ namespace SaatOyunu.Views
         {
             Bind(null);
             if (_controller != null) _controller.GameReplaced -= OnGameReplaced;
+            if (_fitter != null) _fitter.Changed -= OnLayoutChanged;
         }
 
         private void LateUpdate()
@@ -209,11 +263,12 @@ namespace SaatOyunu.Views
             RefreshNow();
         }
 
+        /// <summary>Sekmeye geçer. Açık sekmeye tekrar basmak onu ilk hâline döndürür (seçimler kapanır, en üste çıkar).</summary>
         public void SelectTab(Tab tab)
         {
-            if (_tab == tab) return;
             _tab = tab;
-            _lastScreenKey = null; // yeni sekme en üstten başlasın
+            _lastScreenKey = null;
+            _screens[(int)tab].OnShow();
             RefreshNow();
         }
 
@@ -221,23 +276,18 @@ namespace SaatOyunu.Views
         public void RefreshNow()
         {
             _refreshQueued = false;
-            RefreshTopBar();
+            RefreshHud();
             RefreshTabs();
             RebuildScreen();
         }
 
-        private void RefreshTopBar()
+        private void RefreshHud()
         {
             var g = Game;
             _dayText.text = g.State.day.ToString();
             _moneyText.text = Money.Format(g.State.money);
-            _moneyText.color = g.State.money < 0 ? Theme.Negative : Theme.Accent;
+            _moneyText.color = g.State.money < 0 ? Theme.NegativeText : Theme.Text;
             _reputationText.text = g.State.reputation.ToString();
-
-            string phase = g.Phase == DayPhase.Morning ? "Sabah · dükkan kapalı"
-                : g.Phase == DayPhase.Open ? "Dükkan açık"
-                : "Akşam · gün sonu";
-            _shopLine.text = g.ActiveDistrict.Name + " dükkanı  ·  " + phase + "  ·  Vitrin " + g.StockCount + "/" + g.DisplayCapacity;
         }
 
         private void RefreshTabs()
@@ -245,8 +295,9 @@ namespace SaatOyunu.Views
             for (int i = 0; i < _tabBackgrounds.Count; i++)
             {
                 bool active = i == (int)_tab;
-                _tabBackgrounds[i].color = active ? Theme.Accent : Theme.Surface;
-                _tabLabels[i].color = active ? Theme.OnAccent : Theme.TextMuted;
+                _tabBackgrounds[i].color = active ? Theme.GoldLight : Color.clear;
+                _tabIcons[i].color = active ? Theme.OnGold : Theme.TabIdle;
+                _tabLabels[i].color = active ? Theme.OnGold : Theme.TabIdle;
             }
         }
 
@@ -254,20 +305,25 @@ namespace SaatOyunu.Views
         {
             var screen = _screens[(int)_tab];
             string key = _tab + "|" + screen.StateKey;
-            float savedY = key == _lastScreenKey && _scroll != null ? _scroll.content.anchoredPosition.y : 0f;
+            float savedY = key == _lastScreenKey && _host != null && _host.Scroll != null
+                ? _host.Scroll.content.anchoredPosition.y
+                : 0f;
             _lastScreenKey = key;
 
             UIKit.Clear(_content);
-            RectTransform list;
-            _scroll = UIKit.MakeScroll(_content, out list);
-            screen.Build(list);
+            _host = new ScreenHost(_content, TopInset);
+            screen.Build(_host);
 
             // Kaydırma konumunu koru (aynı ekranda bir buton basıldıysa yerinden zıplamasın)
-            Canvas.ForceUpdateCanvases();
-            LayoutRebuilder.ForceRebuildLayoutImmediate(_column);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(list);
-            float maxY = Mathf.Max(0f, list.rect.height - _scroll.viewport.rect.height);
-            list.anchoredPosition = new Vector2(0f, Mathf.Clamp(savedY, 0f, maxY));
+            if (_host.Scroll != null)
+            {
+                var list = _host.Scroll.content;
+                Canvas.ForceUpdateCanvases();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(list);
+                float maxY = Mathf.Max(0f, list.rect.height - _host.Scroll.viewport.rect.height);
+                list.anchoredPosition = new Vector2(0f, Mathf.Clamp(savedY, 0f, maxY));
+            }
+            screen.AfterLayout(_host);
         }
 
         // ------------------------------------------------------------------

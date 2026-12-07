@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using SaatOyunu.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -5,7 +7,13 @@ using UnityEngine.UI;
 namespace SaatOyunu.Views
 {
     /// <summary>
-    /// Ana ekran: sabah hazırlığı, müşterilerle pazarlık ve gün sonu raporu.
+    /// Ana ekran: dükkânın içi. Müşteri tezgâhta, saat yastığın üstünde, fiyat kaydırma çubuğuyla pazarlık.
+    /// Sabah: kapalı tabela ve gün bilgileri. Akşam: gün sonu fişi.
+    ///
+    /// Sahne, alt kenara göre kurulur (ölçüler 1080 genişlikteki tasarım taslağından):
+    ///   0..530    alt panel (pazarlık / bilgiler)
+    ///   530..790  tezgâh
+    ///   790+      müşteri, balon ve tezgâhtaki saat (kısa ekranlarda orantılı küçülür)
     /// </summary>
     public sealed class ShopScreen : ScreenView
     {
@@ -17,10 +25,30 @@ namespace SaatOyunu.Views
             "Adil fiyata alış yaptıkça ve satış yaptıkça itibarın artar. Sabrı tükenen müşteri itibarını düşürür.",
             "Toptancı her sabah yeni saatler getirir. Sıfır saat pahalıdır ama vitrinin boş kalmaz.",
             "Pahalı semtlerde zengin müşteriler var ama kira da yüksek.",
-            "Premium ve Lüks saat müşterileri ancak güvenlikli dükkana gelir.",
-            "Başka semtte dükkan açınca eski dükkanın şube olarak para kazandırmaya devam eder.",
+            "Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir.",
+            "Başka semtte dükkân açınca eski dükkânın şube olarak para kazandırmaya devam eder.",
             "Aradığını bulamayan alıcının bütçesine bak: vitrinine ne koyman gerektiğini söyler.",
         };
+
+        // Sahne ölçüleri
+        private const float PanelHeight = 530f;
+        private const float CounterHeight = 260f;
+        private const float CounterTop = PanelHeight + CounterHeight; // tezgâhın üst kenarı (alttan)
+        private const float StageHeight = 730f;                       // tezgâh üstünden balonun tepesine
+        private const float CustomerWidth = 690f;
+
+        // Kaydırma çubuğunun yolu (panel içinde, soldan)
+        private const float TrackLeft = 110f;
+        private const float TrackRight = 970f;
+        private const float TrackTop = 222f;
+
+        private static readonly Color SayColor = Theme.Hex(0x3D3833);
+        private static readonly Color AskColor = Theme.Hex(0x1F1A16);
+        private static readonly Color UnitColor = Theme.Hex(0xE8D6A8);
+        private static readonly Color PipOn = Theme.Hex(0x5BC27A);
+        private static readonly Color PipOff = Theme.Hex(0x3A3F47);
+
+        private long _lastCustomerKey = -1;
 
         public ShopScreen(GameUI ui) : base(ui)
         {
@@ -28,275 +56,681 @@ namespace SaatOyunu.Views
 
         public override string StateKey => Game.Phase + "|" + Game.State.day + "|" + Game.State.customerIndex;
 
-        public override void Build(RectTransform list)
+        public override void Build(ScreenHost host)
         {
             switch (Game.Phase)
             {
                 case DayPhase.Morning:
-                    BuildMorning(list);
+                    BuildMorning(host);
                     break;
                 case DayPhase.Open:
                     var n = Game.Current;
-                    if (n == null) BuildNoCustomersLeft(list);
-                    else if (n.IsOpen) BuildNegotiation(list, n);
-                    else BuildOutcome(list, n);
+                    if (n == null) BuildNoCustomersLeft(host);
+                    else if (n.IsOpen) BuildNegotiation(host, n);
+                    else BuildOutcome(host, n);
                     break;
                 default:
-                    BuildEvening(list);
+                    BuildEvening(host);
                     break;
             }
         }
 
         // ------------------------------------------------------------------
-        //  Sabah
+        //  Sahne parçaları
         // ------------------------------------------------------------------
 
-        private void BuildMorning(RectTransform list)
+        /// <summary>Arka plan, tezgâh ve tezgâhın arkası/önü için iki grup (müşteri arkada, saat önde).</summary>
+        private static void Scene(ScreenHost host, out RectTransform back, out RectTransform front)
         {
-            var g = Game;
-            var district = g.ActiveDistrict;
+            ShopBackdrop(host.Root);
+            back = StageGroup(host, "StageBack");
+            var counter = UIKit.MakeArt(host.Root, "Shop/counter", "Counter");
+            UIKit.PlaceBottom(counter.rectTransform, 0f, PanelHeight, 1080f, CounterHeight);
+            front = StageGroup(host, "StageFront");
+        }
 
-            var card = UIKit.MakeCard(list);
-            Hint(card, "GÜN " + g.State.day + "  ·  SABAH");
-            Title(card, district.Name + " dükkanın açılmayı bekliyor");
-            Hint(card, district.Description);
-            UIKit.MakeDivider(card);
-            UIKit.MakeInfoRow(card, "Vitrindeki saatler", g.StockCount + " / " + g.DisplayCapacity,
-                g.InventoryFull ? Theme.Warning : Theme.Text);
-            UIKit.MakeInfoRow(card, "Beklenen müşteri", "~" + g.ExpectedCustomers);
-            UIKit.MakeInfoRow(card, "Günlük kira (tüm dükkanlar)", "-" + Money.Format(g.TotalDailyRent), Theme.Negative);
-            if (g.State.shops.Count > 1)
-                UIKit.MakeInfoRow(card, "Şubelerden gelir", "+" + Money.Format(g.TotalBranchIncome), Theme.Positive);
-            var mix = UIKit.MakeLabel(card, "Müşteri profili: " + TierMix(district, g.MaxTradeTier), Theme.FontSmall, Theme.TextMuted);
-            mix.supportRichText = true;
+        private static RectTransform StageGroup(ScreenHost host, string name)
+        {
+            var group = UIKit.MakeRect(name, host.Root);
+            UIKit.PlaceBottom(group, 0f, CounterTop, 1080f, StageHeight);
+            FitScale.Attach(group, StageHeight, CounterTop, host.MiniRowBottom + 16f);
+            return group;
+        }
 
-            if (g.SecurityLimitsCustomers)
-                Warning(card, "Güvenlik yetersiz: pahalı saat müşterileri bu dükkana gelmiyor. Geliştir sekmesine bak.");
-            if (g.InventoryFull)
-                Warning(card, "Vitrin dolu: bugün müşterilerden saat alamazsın. Etiketleri düşürmeyi ya da vitrini büyütmeyi düşün.");
-            if (g.StockCount == 0)
-                Warning(card, "Vitrin boş! Alıcılar eli boş döner. Toptancıdan saat alabilirsin.");
+        private void DistrictChips(ScreenHost host, Negotiation n)
+        {
+            MiniChip(host, false, "map", Game.ActiveDistrict.Name, Theme.Gold);
+            if (n != null)
+                MiniChip(host, true, "people", (n.Customer.Index + 1) + "/" + Game.State.customersToday, Theme.TextSoft);
+        }
 
-            var last = g.State.lastReport;
-            if (last != null && last.day > 0)
+        private CustomerAvatar PlaceCustomer(RectTransform back, Customer customer, Expression expression)
+        {
+            var avatar = CustomerAvatar.Create(back, customer, CustomerWidth, expression);
+            var rt = (RectTransform)avatar.transform;
+            UIKit.PlaceBottom(rt, -105f, -74f, CustomerWidth, CustomerAvatar.HeightFor(CustomerWidth));
+
+            // Yeni gelen müşteri kapıdan girer gibi soldan kayarak gelsin.
+            long key = Game.State.day * 1000L + customer.Index;
+            if (key != _lastCustomerKey)
             {
-                long change = last.moneyEnd - last.moneyStart;
-                UIKit.MakeInfoRow(card, "Dünkü kasa değişimi", Money.FormatSigned(change), Theme.SignColor(change));
+                _lastCustomerKey = key;
+                SlideIn.Play(rt, new Vector2(-280f, 0f), 0.35f);
+            }
+            return avatar;
+        }
+
+        private static int MoodLevel(Negotiation n)
+        {
+            if (n.MaxPatience <= 0 || n.Patience >= n.MaxPatience) return 3;
+            if (n.Patience * 2 > n.MaxPatience) return 2;
+            if (n.Patience > 1) return 1;
+            return 0;
+        }
+
+        private static Expression MoodExpression(int level)
+        {
+            switch (level)
+            {
+                case 3: return Expression.Happy;
+                case 2: return Expression.Neutral;
+                case 1: return Expression.Annoyed;
+                default: return Expression.Angry;
+            }
+        }
+
+        private static Expression OutcomeExpression(DealState state)
+        {
+            switch (state)
+            {
+                case DealState.Deal: return Expression.BigSmile;
+                case DealState.Left: return Expression.Angry;
+                default: return Expression.Annoyed;
+            }
+        }
+
+        /// <summary>Müşterinin ruh hâli: yüz ifadesi ve sabır noktaları.</summary>
+        private static void MoodChip(RectTransform back, Negotiation n)
+        {
+            var chip = UIKit.MakePanel(back, Theme.ChipFill, 43f, "Mood");
+            UIKit.MakeOutline(chip.transform, Theme.ChipBorder, 43f);
+            UIKit.PlaceBottom(chip.rectTransform, -240f, 698f, 0f, 86f, new Vector2(0f, 1f));
+            var h = UIKit.HStack(chip.gameObject, 12f, 0, TextAnchor.MiddleLeft);
+            h.padding = new RectOffset(8, 24, 0, 0);
+            h.childControlHeight = false;
+            UIKit.FitContent(chip.gameObject, true, false);
+
+            UIKit.MakeIcon(chip.transform, "mood" + MoodLevel(n), 70f);
+            for (int i = 0; i < n.MaxPatience; i++)
+            {
+                var pip = UIKit.MakeCircle(chip.transform, i < n.Patience ? PipOn : PipOff, "Patience");
+                UIKit.FixedSize(pip.gameObject, 30f, 30f);
+            }
+        }
+
+        /// <summary>Konuşma balonu: üstte isim etiketi, müşterinin sözü ve (varsa) büyük fiyat.</summary>
+        private static void SpeechBubble(RectTransform back, string name, string line, long price)
+        {
+            var tail = UIKit.MakeArt(back, "UI/bubble_tail", "BubbleTail");
+            tail.color = Theme.Bubble;
+            UIKit.PlaceBottom(tail.rectTransform, 10f, 420f, 110f, 160f, new Vector2(0f, 0f));
+
+            var bubble = UIKit.MakePanel(back, Theme.Bubble, 42f, "Bubble");
+            UIKit.AddShadow(bubble, new Color(0f, 0f, 0f, 0.3f), 8f);
+            UIKit.PlaceBottom(bubble.rectTransform, 80f, 718f, 428f, 0f, new Vector2(0f, 1f));
+            var v = UIKit.VStack(bubble.gameObject, 4f, 0, TextAnchor.UpperLeft);
+            v.padding = new RectOffset(34, 34, 42, 28);
+            UIKit.FitContent(bubble.gameObject, false, true);
+
+            UIKit.MakeLabel(bubble.transform, line ?? "", Theme.FontBody, SayColor);
+            if (price > 0)
+            {
+                var ask = UIKit.MakeLabel(bubble.transform, UIKit.BigMoney(price, 40, Theme.InkMuted), 66, AskColor,
+                    TextAnchor.MiddleLeft, FontStyle.Bold);
+                ask.horizontalOverflow = HorizontalWrapMode.Overflow;
             }
 
-            UIKit.MakeButton(list, "DÜKKANI AÇ", Theme.Accent, Act(g.StartDay), Theme.FontLarge, Theme.OnAccent, 150f);
+            var who = UIKit.MakeTag(bubble.transform, name, Theme.NameTag, Theme.Text, 30, 56f);
+            UIKit.IgnoreLayout(who.gameObject);
+            UIKit.FitContent(who.gameObject, true, false);
+            who.anchorMin = who.anchorMax = new Vector2(0f, 1f);
+            who.pivot = new Vector2(0f, 0.5f);
+            who.anchoredPosition = new Vector2(28f, 0f);
+            UIKit.AddShadow(who.GetComponent<Image>(), new Color(0f, 0f, 0f, 0.35f), 4f);
+        }
 
-            var tip = UIKit.MakeCard(list, Theme.SurfaceDeep, 30, 10);
-            UIKit.MakeLabel(tip, "İPUCU", Theme.FontTiny, Theme.Accent, TextAnchor.MiddleLeft, FontStyle.Bold);
-            Hint(tip, Tips[(g.State.day - 1) % Tips.Length]);
+        /// <summary>Tezgâhın üstünde yastık ve saat.</summary>
+        private static void WatchOnCounter(RectTransform front, WatchModel model)
+        {
+            var shadow = UIKit.MakeArt(front, "UI/shadow", "WatchShadow");
+            shadow.color = new Color(1f, 1f, 1f, 0.75f);
+            UIKit.PlaceBottom(shadow.rectTransform, 285f, -62f, 290f, 64f);
+            if (model != null)
+            {
+                var watch = WatchIcon.Create(front, model, 290f);
+                UIKit.PlaceBottom(watch, 275f, -14f, 290f, 290f * WatchIcon.Aspect);
+            }
+            var pillow = UIKit.MakeArt(front, "Shop/pillow", "Pillow");
+            UIKit.PlaceBottom(pillow.rectTransform, 277f, -42f, 272f, 88f);
+        }
+
+        /// <summary>Tezgâhta duran küçük kâğıt kart: marka, model, durum yıldızları (ve etiket fiyatı).</summary>
+        private static void InfoCard(RectTransform front, WatchItem watch, long listPrice)
+        {
+            var model = watch.Model;
+            var card = UIKit.MakePanel(front, Theme.Cream, 14f, "InfoCard");
+            UIKit.MakeOutline(card.transform, Theme.CreamBorder, 14f);
+            UIKit.AddShadow(card, new Color(0f, 0f, 0f, 0.45f), 8f);
+            UIKit.PlaceBottom(card.rectTransform, 12f, -58f, 252f, 0f);
+            card.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -5f);
+            var v = UIKit.VStack(card.gameObject, 2f, 0, TextAnchor.UpperLeft);
+            v.padding = new RectOffset(20, 20, 14, 16);
+            UIKit.FitContent(card.gameObject, false, true);
+
+            UIKit.MakeLabel(card.transform, BrandText(model), 25, Theme.TierColor(model.Tier), TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIKit.MakeLabel(card.transform, model.Name, 34, Theme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIKit.MakeStars(card.transform, Stars(watch.Condition), 5, 30f);
+            if (listPrice > 0)
+            {
+                var row = UIKit.MakeRow(card.transform, 8f);
+                UIKit.MakeIcon(row, "tag", 30f, Theme.InkMuted);
+                UIKit.MakeBold(row, Money.Format(listPrice), 28, Theme.Ink);
+            }
         }
 
         // ------------------------------------------------------------------
         //  Pazarlık
         // ------------------------------------------------------------------
 
-        private void BuildNegotiation(RectTransform list, Negotiation n)
+        private void BuildNegotiation(ScreenHost host, Negotiation n)
+        {
+            var customer = n.Customer;
+            RectTransform back, front;
+            Scene(host, out back, out front);
+
+            int mood = MoodLevel(n);
+            PlaceCustomer(back, customer, MoodExpression(mood));
+            MoodChip(back, n);
+            SpeechBubble(back, customer.Name, n.Line, n.Offer);
+
+            WatchOnCounter(front, customer.Watch.Model);
+            InfoCard(front, customer.Watch, n.PlayerBuys ? 0 : n.ListPrice);
+
+            DistrictChips(host, n);
+            NegotiationPanel(host.Root, n);
+        }
+
+        /// <summary>Kaydırmayla seçilebilecek karşı teklifler (alırken kasanın ve vitrinin yettikleri).</summary>
+        private List<long> AllowedPrices(Negotiation n)
+        {
+            var prices = new List<long>(n.CounterPrices());
+            if (n.PlayerBuys) prices.RemoveAll(p => !Game.CanBuyWatch(p).Ok);
+            return prices;
+        }
+
+        private void NegotiationPanel(RectTransform root, Negotiation n)
         {
             var g = Game;
             var customer = n.Customer;
-            var watch = customer.Watch;
-            var model = watch.Model;
+            bool buying = n.PlayerBuys;
+            var panel = UIKit.MakeBottomPanel(root, PanelHeight);
 
-            ProgressRow(list, n);
-            CustomerCard(list, n, n.PlayerBuys ? "Saatini satmak istiyor" : "Saat almak istiyor",
-                n.PlayerBuys ? Theme.Accent : Theme.Positive);
+            var value = UIKit.MakeBold(panel, "", Theme.FontHuge, Theme.Text, TextAnchor.MiddleCenter);
+            UIKit.PlaceTL(value.rectTransform, 0f, 20f, 1080f, 120f);
+            UIKit.AddShadow(value);
+            var sub = UIKit.MakeBold(panel, "", 31, Theme.TextMuted, TextAnchor.MiddleCenter);
+            UIKit.PlaceTL(sub.rectTransform, 0f, 140f, 1080f, 48f);
 
-            // Saat kartı
-            var wcard = UIKit.MakeCard(list);
-            var info = WatchHeader(wcard, model, watch.Condition);
-            UIKit.MakeLabel(info, "Piyasa değeri: " + Money.Format(customer.MarketValue), Theme.FontSmall, Theme.TextMuted);
-            if (!n.PlayerBuys)
-            {
-                UIKit.MakeLabel(info, "Alış: " + Money.Format(watch.purchasePrice) + "   ·   Etiket: " + Money.Format(n.ListPrice),
-                    Theme.FontSmall, Theme.TextMuted);
-            }
+            // Butonlar: Reddet · TEKLİF VER · Kabul
+            var reject = UIKit.MakeButton(panel, "Reddet", ButtonStyle.Red, Act(g.Reject), "x", 132f, 42);
+            UIKit.PlaceTL((RectTransform)reject.transform, 36f, 376f, 236f, 132f);
+            var offer = UIKit.MakeButton(panel, "TEKLİF VER", ButtonStyle.Gold, null, "chat", 132f, 50);
+            UIKit.PlaceTL((RectTransform)offer.transform, 290f, 376f, 500f, 132f);
+            var accept = UIKit.MakeButton(panel, "Kabul", ButtonStyle.Green, Act(g.AcceptOffer), "check", 132f, 42,
+                Money.Digits(n.Offer));
+            UIKit.PlaceTL((RectTransform)accept.transform, 808f, 376f, 236f, 132f);
 
-            // Teklif
-            var offerCard = UIKit.MakeCard(list, Theme.SurfaceAlt, 30, 6);
-            UIKit.MakeLabel(offerCard, n.PlayerBuys ? "İSTEDİĞİ FİYAT" : "TEKLİF ETTİĞİ FİYAT", Theme.FontTiny,
-                Theme.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.MakeLabel(offerCard, Money.Format(n.Offer), Theme.FontHuge, Theme.Accent, TextAnchor.MiddleCenter, FontStyle.Bold);
-            if (n.PlayerBuys)
-            {
-                int pct = customer.MarketValue > 0 ? (int)System.Math.Round(100.0 * n.Offer / customer.MarketValue) : 0;
-                UIKit.MakeLabel(offerCard, "Piyasa değerinin " + Money.PercentPossessive(pct), Theme.FontSmall, Theme.TextMuted,
-                    TextAnchor.MiddleCenter);
-            }
-            else
-            {
-                long profit = n.Offer - watch.purchasePrice;
-                UIKit.MakeLabel(offerCard, "Bu fiyata satarsan kâr: " + Money.FormatSigned(profit), Theme.FontSmall,
-                    Theme.SignColor(profit), TextAnchor.MiddleCenter, FontStyle.Bold);
-            }
+            var canAccept = buying ? g.CanBuyWatch(n.Offer) : ActionResult.Success();
+            UIKit.SetInteractable(accept, canAccept.Ok);
 
-            // Eylemler
-            if (n.PlayerBuys)
+            var prices = AllowedPrices(n);
+            if (prices.Count == 0)
             {
-                var canBuy = g.CanBuyWatch(n.Offer);
-                var accept = UIKit.MakeButton(list, "KABUL ET  ·  " + Money.Format(n.Offer) + " öde", Theme.Positive,
-                    Act(g.AcceptOffer), Theme.FontLarge, null, 140f);
-                accept.interactable = canBuy.Ok;
-                if (!canBuy.Ok) Warning(list, canBuy.Message);
-            }
-            else
-            {
-                UIKit.MakeButton(list, "SAT  ·  " + Money.Format(n.Offer), Theme.Positive, Act(g.AcceptOffer),
-                    Theme.FontLarge, null, 140f);
-            }
-
-            var options = n.CounterOptions();
-            if (options.Count > 0)
-            {
-                Hint(list, n.PlayerBuys ? "Karşı teklif ver (daha az öde):" : "Karşı teklif ver (daha fazla iste):");
-                var row = UIKit.MakeRow(list, 16f, true);
-                foreach (long price in options)
+                value.text = UIKit.BigMoney(n.Offer, 50, UnitColor);
+                UIKit.SetInteractable(offer, false);
+                string info;
+                Color infoColor = Theme.TextSoft;
+                if (!canAccept.Ok)
                 {
-                    long p = price;
-                    var b = UIKit.MakeButton(row, Money.Format(p), Theme.Neutral, Act(() => g.Counter(p)), Theme.FontSmall);
-                    if (n.PlayerBuys) b.interactable = g.CanBuyWatch(p).Ok;
+                    info = canAccept.Message;
+                    infoColor = Theme.Warning;
                 }
+                else if (buying && n.CounterPrices().Count > 0)
+                {
+                    info = "Kasan bu kadar düşük bir teklif için bile yetmiyor.";
+                    infoColor = Theme.Warning;
+                }
+                else
+                {
+                    info = buying ? "Son fiyatını söyledi: kabul et ya da reddet." : "Bundan fazlasını vermiyor: kabul et ya da reddet.";
+                }
+                sub.text = buying ? MarketText(customer, n.Offer) : ProfitText(customer, n.Offer, sub);
+                var note = UIKit.MakeLabel(panel, info, Theme.FontBody, infoColor, TextAnchor.MiddleCenter, FontStyle.Bold);
+                UIKit.PlaceTL(note.rectTransform, 60f, 200f, 960f, 150f);
+                return;
             }
 
-            UIKit.MakeButton(list, n.PlayerBuys ? "İstemiyorum" : "Satmıyorum", Color.Lerp(Theme.Negative, Theme.Surface, 0.35f),
-                Act(g.Reject), Theme.FontBody, null, 110f);
+            // Kaydırma çubuğu: başlangıçta önerilen karşı teklif
+            long suggested = n.SuggestedCounter();
+            int start = NearestIndex(prices, suggested > 0 ? suggested : prices[prices.Count / 2]);
+            var slider = BuildSlider(panel, prices.Count, start);
+
+            Action<int> show = i =>
+            {
+                long p = prices[Mathf.Clamp(i, 0, prices.Count - 1)];
+                value.text = UIKit.BigMoney(p, 50, UnitColor);
+                if (buying)
+                {
+                    sub.text = MarketText(customer, p);
+                    sub.color = Theme.TextMuted;
+                }
+                else
+                {
+                    sub.text = ProfitText(customer, p, sub);
+                }
+            };
+            show(start);
+            slider.onValueChanged.AddListener(v => show(Mathf.RoundToInt(v)));
+            offer.onClick.AddListener(() => Ui.Report(g.Counter(prices[Mathf.Clamp(Mathf.RoundToInt(slider.value), 0, prices.Count - 1)])));
+
+            var minus = UIKit.MakeRoundButton(panel, "minus", () => slider.value = Mathf.Max(slider.minValue, slider.value - 1f));
+            UIKit.PlaceTL((RectTransform)minus.transform, 64f, 36f, 108f, 108f);
+            var plus = UIKit.MakeRoundButton(panel, "plus", () => slider.value = Mathf.Min(slider.maxValue, slider.value + 1f));
+            UIKit.PlaceTL((RectTransform)plus.transform, 908f, 36f, 108f, 108f);
+
+            SliderMarkers(panel, n, prices);
+        }
+
+        private static string MarketText(Customer customer, long price)
+        {
+            if (customer.MarketValue <= 0) return "";
+            int pct = (int)Math.Round(100.0 * price / customer.MarketValue);
+            return "piyasa değerinin " + Money.PercentPossessive(pct);
+        }
+
+        private static string ProfitText(Customer customer, long price, Text target)
+        {
+            long profit = price - customer.Watch.purchasePrice;
+            target.color = Theme.SignColor(profit);
+            return (profit >= 0 ? "bu fiyata kârın: " : "bu fiyata zararın: ") + Money.FormatSigned(profit);
+        }
+
+        private static int NearestIndex(List<long> prices, long target)
+        {
+            int best = 0;
+            for (int i = 1; i < prices.Count; i++)
+                if (Math.Abs(prices[i] - target) < Math.Abs(prices[best] - target)) best = i;
+            return best;
+        }
+
+        private static Slider BuildSlider(RectTransform panel, int count, int start)
+        {
+            const float trackHeight = 34f;
+            var root = UIKit.MakeRect("Slider", panel);
+            UIKit.PlaceTL(root, TrackLeft, TrackTop + trackHeight * 0.5f - 57f, TrackRight - TrackLeft, 114f);
+
+            // Geniş dokunma alanı (yolun uçlarından biraz taşar)
+            var hit = UIKit.MakeImage(root, null, new Color(0f, 0f, 0f, 0f), "Hit");
+            hit.raycastTarget = true;
+            UIKit.Stretch(hit.rectTransform, -56f, -56f, 0f, 0f);
+
+            var track = UIKit.MakePanel(root, Theme.Well, trackHeight * 0.5f, "Track");
+            SetMiddleStrip(track.rectTransform, trackHeight, 0f);
+            var groove = UIKit.MakePanel(track.transform, new Color(1f, 1f, 1f, 0.06f), trackHeight * 0.5f, "Edge");
+            UIKit.Stretch(groove.rectTransform, 0f, 0f, trackHeight - 4f, 0f);
+
+            var fillArea = UIKit.MakeRect("FillArea", root);
+            SetMiddleStrip(fillArea, trackHeight, trackHeight * 0.5f);
+            var fill = UIKit.MakePanel(fillArea, Theme.Gold, trackHeight * 0.5f, "Fill");
+            var fillRt = fill.rectTransform;
+            fillRt.anchorMin = new Vector2(0f, 0f);
+            fillRt.anchorMax = new Vector2(0f, 1f);
+            fillRt.pivot = new Vector2(0.5f, 0.5f);
+            fillRt.sizeDelta = new Vector2(trackHeight, 0f);
+            fillRt.anchoredPosition = Vector2.zero;
+            var shine = UIKit.MakePanel(fill.transform, new Color(1f, 1f, 1f, 0.35f), 6f, "Shine");
+            UIKit.Stretch(shine.rectTransform, 10f, 10f, 5f, trackHeight - 12f);
+
+            // Topuzun yolu dolguyla aynı genişlikte ve topuz boyunda: Slider topuzu bu alanda dikeyde gerer
+            // (çapa y: 0..1), yatayda değere göre kaydırır. Böylece topuzun ortası hep dolgunun ucundadır.
+            const float knobSize = 104f;
+            var handleArea = UIKit.MakeRect("HandleArea", root);
+            SetMiddleStrip(handleArea, knobSize, trackHeight * 0.5f);
+            var knob = UIKit.MakeArt(handleArea, "UI/knob", "Knob");
+            knob.raycastTarget = true;
+            var knobRt = knob.rectTransform;
+            knobRt.anchorMin = new Vector2(0f, 0f);
+            knobRt.anchorMax = new Vector2(0f, 1f);
+            knobRt.pivot = new Vector2(0.5f, 0.5f);
+            knobRt.sizeDelta = new Vector2(knobSize, 0f);
+            knobRt.anchoredPosition = Vector2.zero;
+
+            var slider = root.gameObject.AddComponent<Slider>();
+            slider.fillRect = fillRt;
+            slider.handleRect = knobRt;
+            slider.targetGraphic = knob;
+            slider.direction = Slider.Direction.LeftToRight;
+            slider.minValue = 0f;
+            slider.maxValue = Mathf.Max(0, count - 1);
+            slider.wholeNumbers = true;
+            var colors = slider.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = Color.white;
+            colors.selectedColor = Color.white;
+            colors.pressedColor = new Color(0.88f, 0.88f, 0.88f, 1f);
+            slider.colors = colors;
+            slider.value = start;
+            return slider;
+        }
+
+        /// <summary>Ebeveyninin dikey ortasında, tam genişlikte (inset kadar içeride) ince şerit.</summary>
+        private static void SetMiddleStrip(RectTransform rt, float height, float inset)
+        {
+            rt.anchorMin = new Vector2(0f, 0.5f);
+            rt.anchorMax = new Vector2(1f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(-2f * inset, height);
+            rt.anchoredPosition = Vector2.zero;
+        }
+
+        /// <summary>Kaydırma yolunun altındaki işaretler: müşterinin teklifi, piyasa değeri, etiket.</summary>
+        private static void SliderMarkers(RectTransform panel, Negotiation n, List<long> prices)
+        {
+            long lo = prices[0], hi = prices[prices.Count - 1];
+            var placed = new List<float>();
+
+            Action<float, string, string, Color> mark = (x, icon, text, color) =>
+            {
+                foreach (float other in placed)
+                    if (Mathf.Abs(other - x) < 190f) return; // üst üste binmesin
+                placed.Add(x);
+                var col = UIKit.MakeRect("Marker", panel);
+                UIKit.PlaceTL(col, x - 110f, TrackTop + 46f, 220f, 86f);
+                var tick = UIKit.MakePanel(col, color, 3f, "Tick");
+                UIKit.PlaceTop(tick.rectTransform, 0f, 0f, 6f, 24f);
+                var row = UIKit.MakeRect("Label", col);
+                UIKit.PlaceTop(row, 0f, 30f, 220f, 44f);
+                var h = UIKit.HStack(row.gameObject, 6f, 0, TextAnchor.MiddleCenter);
+                h.childControlHeight = false;
+                if (!string.IsNullOrEmpty(icon)) UIKit.MakeIcon(row, icon, 40f, color);
+                var label = UIKit.MakeBold(row, text, 28, color, TextAnchor.MiddleCenter);
+                UIKit.FitTextHeight(label, 28);
+            };
+
+            Func<long, float> xOf = p => hi > lo
+                ? Mathf.Lerp(TrackLeft, TrackRight, Mathf.Clamp01((float)(p - lo) / (hi - lo)))
+                : TrackLeft;
+
+            long market = n.Customer.MarketValue;
+            if (n.PlayerBuys)
+            {
+                mark(TrackRight, "chat", Money.Digits(n.Offer), Theme.TextSoft);
+                mark(TrackLeft, null, Money.Digits(lo), Theme.TextDim);
+                if (market >= lo && market <= hi) mark(xOf(market), "search", Money.Digits(market), Theme.TextSoft);
+            }
+            else
+            {
+                mark(TrackLeft, "chat", Money.Digits(n.Offer), Theme.TextSoft);
+                if (hi == n.ListPrice) mark(TrackRight, "tag", Money.Digits(hi), Theme.TextSoft);
+                else mark(TrackRight, null, Money.Digits(hi), Theme.TextDim);
+                if (market > lo && market < hi) mark(xOf(market), "search", Money.Digits(market), Theme.TextSoft);
+            }
         }
 
         // ------------------------------------------------------------------
         //  Sonuç
         // ------------------------------------------------------------------
 
-        private void BuildOutcome(RectTransform list, Negotiation n)
+        private void BuildOutcome(ScreenHost host, Negotiation n)
         {
             var g = Game;
-            ProgressRow(list, n);
+            var customer = n.Customer;
+            RectTransform back, front;
+            Scene(host, out back, out front);
 
-            string status;
+            PlaceCustomer(back, customer, OutcomeExpression(n.State));
+            if (!string.IsNullOrEmpty(n.Line)) SpeechBubble(back, customer.Name, n.Line, 0);
+
+            if (customer.Watch != null)
+            {
+                WatchOnCounter(front, customer.Watch.Model);
+                InfoCard(front, customer.Watch, 0);
+                if (n.State == DealState.Deal) Stamp(front, n.PlayerBuys ? "ALINDI" : "SATILDI");
+            }
+            else
+            {
+                WatchOnCounter(front, null);
+            }
+            DistrictChips(host, n);
+
+            string status, icon;
             Color color;
             switch (n.State)
             {
                 case DealState.Deal:
                     status = "ANLAŞTINIZ!";
+                    icon = "check";
                     color = Theme.Positive;
                     break;
                 case DealState.Left:
                     status = "MÜŞTERİ KIZIP GİTTİ";
+                    icon = "x";
                     color = Theme.Negative;
                     break;
                 case DealState.NoMatch:
                     status = "ELİ BOŞ GİTTİ";
+                    icon = "search";
                     color = Theme.Warning;
                     break;
                 default:
                     status = "MÜŞTERİ AYRILDI";
-                    color = Theme.TextMuted;
+                    icon = "info";
+                    color = Theme.PanelBorder;
                     break;
             }
 
-            CustomerCard(list, n, status, color);
+            var panel = UIKit.MakeBottomPanel(host.Root, 0f, 420f);
+            var banner = UIKit.MakeRow(panel, 18f);
+            var badge = UIKit.MakeCircle(banner, color, "Badge");
+            UIKit.FixedSize(badge.gameObject, 84f, 84f);
+            var badgeIcon = UIKit.MakeIcon(badge.transform, icon, 52f, Theme.Text);
+            UIKit.Place(badgeIcon.rectTransform, 52f, 52f);
+            var title = UIKit.MakeLabel(banner, status, Theme.FontTitle, Theme.TextWarm, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIKit.AddShadow(title);
+            UIKit.SetLayout(title.gameObject, flexibleWidth: 1f);
 
-            var card = UIKit.MakeCard(list);
-            if (n.Customer.Watch != null)
-                WatchHeader(card, n.Customer.Watch.Model, n.Customer.Watch.Condition, 140f);
             if (!string.IsNullOrEmpty(n.ResultText))
-                UIKit.MakeLabel(card, n.ResultText, Theme.FontBody, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
+                UIKit.MakeLabel(panel, n.ResultText, 36, Theme.TextSoft, TextAnchor.MiddleLeft, FontStyle.Bold);
             if (n.State == DealState.NoMatch)
             {
-                Hint(card, "Aradığı: " + Catalog.TierName(n.Customer.Tier) + " saat  ·  Bütçesi: ~" + Money.Format(n.Customer.Budget));
+                UIKit.MakeLabel(panel, "Aradığı: " + Catalog.TierName(customer.Tier) + " saat  ·  Bütçesi: ~" +
+                                       Money.Format(customer.Budget), Theme.FontSmall, Theme.TextMuted);
             }
 
-            string next = g.HasMoreCustomers ? "SONRAKİ MÜŞTERİ" : "GÜNÜ BİTİR";
-            UIKit.MakeButton(list, next, Theme.Accent, Act(g.NextCustomer), Theme.FontLarge, Theme.OnAccent, 150f);
+            bool more = g.HasMoreCustomers;
+            UIKit.MakeButton(panel, more ? "SONRAKİ MÜŞTERİ" : "GÜNÜ BİTİR", ButtonStyle.Gold, Act(g.NextCustomer),
+                more ? "people" : "moon", Theme.ButtonHeight, 48);
         }
 
-        private void BuildNoCustomersLeft(RectTransform list)
+        /// <summary>Saatin üstüne yamuk basılmış damga ("SATILDI" / "ALINDI").</summary>
+        private static void Stamp(RectTransform front, string text)
         {
-            var card = UIKit.MakeCard(list);
-            Title(card, "Bugünkü müşteriler bitti");
-            Hint(card, "Dükkanı kapatıp günün hesabını görelim.");
-            UIKit.MakeButton(list, "GÜNÜ BİTİR", Theme.Accent, Act(Game.CloseDay), Theme.FontLarge, Theme.OnAccent, 150f);
+            var color = Theme.Hex(0x2E9E55);
+            var stamp = UIKit.MakePanel(front, new Color(1f, 1f, 1f, 0.12f), 18f, "Stamp");
+            UIKit.MakeOutline(stamp.transform, color, 18f);
+            var inner = UIKit.MakeOutline(stamp.transform, color, 14f, "Inner");
+            UIKit.Stretch(inner.rectTransform, 8f, 8f, 8f, 8f);
+            UIKit.PlaceBottom(stamp.rectTransform, 270f, 150f, 300f, 104f, new Vector2(0.5f, 0.5f));
+            stamp.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 12f);
+            var label = UIKit.MakeBold(stamp.transform, text, 52, color, TextAnchor.MiddleCenter);
+            UIKit.Stretch(label.rectTransform);
+        }
+
+        private void BuildNoCustomersLeft(ScreenHost host)
+        {
+            RectTransform back, front;
+            Scene(host, out back, out front);
+            WatchOnCounter(front, null);
+            DistrictChips(host, null);
+
+            var panel = UIKit.MakeBottomPanel(host.Root, 0f, 420f);
+            var t = UIKit.MakeLabel(panel, "Bugünkü müşteriler bitti", Theme.FontTitle, Theme.TextWarm, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIKit.AddShadow(t);
+            UIKit.MakeLabel(panel, "Dükkânı kapatıp günün hesabını görelim.", Theme.FontBody, Theme.TextMuted);
+            UIKit.MakeButton(panel, "GÜNÜ BİTİR", ButtonStyle.Gold, Act(Game.CloseDay), "moon", Theme.ButtonHeight, 48);
         }
 
         // ------------------------------------------------------------------
-        //  Akşam (gün sonu raporu)
+        //  Sabah
         // ------------------------------------------------------------------
 
-        private void BuildEvening(RectTransform list)
+        private void BuildMorning(ScreenHost host)
+        {
+            var g = Game;
+            var district = g.ActiveDistrict;
+            RectTransform back, front;
+            Scene(host, out back, out front);
+            DistrictChips(host, null);
+
+            // Kapalı tabelası ve ipucu notu
+            var sign = UIKit.MakeArt(back, "Shop/sign_closed", "Sign");
+            UIKit.PlaceBottom(sign.rectTransform, -190f, 330f, 380f, 300f);
+            Note(back, Tips[(Mathf.Max(1, g.State.day) - 1) % Tips.Length]);
+            WatchOnCounter(front, null);
+
+            var panel = UIKit.MakeBottomPanel(host.Root, 0f, PanelHeight, 36, 20);
+
+            var header = UIKit.MakeRow(panel, 20f);
+            UIKit.MakeIcon(header, "sun", 72f, Theme.Gold);
+            var col = UIKit.MakeColumn(header, 0f);
+            UIKit.MakeBold(col, "GÜN " + g.State.day + "  ·  SABAH", 28, Theme.Gold);
+            var name = UIKit.MakeLabel(col, district.Name, 48, Theme.TextWarm, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIKit.AddShadow(name);
+
+            var tiles = UIKit.MakeRow(panel, 14f, true);
+            UIKit.MakeTile(tiles, "cabinet", Theme.TextSoft, g.StockCount + "/" + g.DisplayCapacity, "vitrindeki saat",
+                124f, 40, g.InventoryFull ? Theme.Warning : Theme.Text);
+            UIKit.MakeTile(tiles, "people", Theme.TextSoft, "~" + g.ExpectedCustomers, "beklenen müşteri");
+            UIKit.MakeTile(tiles, "coin", null, "-" + Money.Digits(g.TotalDailyRent), "günlük kira", 124f, 40, Theme.NegativeText);
+            if (g.State.shops.Count > 1)
+                UIKit.MakeTile(tiles, "arrowup", Theme.PositiveText, "+" + Money.Digits(g.TotalBranchIncome), "şubelerden",
+                    124f, 40, Theme.PositiveText);
+
+            var last = g.State.lastReport;
+            if (last != null && last.day > 0)
+            {
+                long change = last.moneyEnd - last.moneyStart;
+                var y = UIKit.MakeRow(panel, 10f);
+                UIKit.MakeLabel(y, "Dün kasa:", Theme.FontSmall, Theme.TextMuted);
+                UIKit.MakeBold(y, Money.FormatSigned(change), Theme.FontSmall, Theme.SignColor(change));
+            }
+
+            if (g.SecurityLimitsCustomers)
+                UIKit.MakeWarning(panel, "Güvenlik yetersiz: pahalı saat müşterileri bu dükkâna gelmiyor. Geliştir sekmesine bak.");
+            if (g.InventoryFull)
+                UIKit.MakeWarning(panel, "Vitrin dolu: bugün müşterilerden saat alamazsın. Etiketleri düşür ya da vitrini büyüt.");
+            if (g.StockCount == 0)
+                UIKit.MakeWarning(panel, "Vitrin boş! Alıcılar eli boş döner. Toptancıdan saat alabilirsin.");
+
+            UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Gold, Act(g.StartDay), "shop", Theme.ButtonHeight, 52);
+        }
+
+        /// <summary>Duvara iğnelenmiş ipucu notu.</summary>
+        private static void Note(RectTransform back, string tip)
+        {
+            var note = UIKit.MakeArt(back, "Shop/note", "Note");
+            UIKit.PlaceBottom(note.rectTransform, 250f, 250f, 480f, 320f);
+            note.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 3f);
+
+            var text = UIKit.MakeRect("Text", note.transform);
+            UIKit.Stretch(text, 44f, 40f, 66f, 24f);
+            var v = UIKit.VStack(text.gameObject, 6f, 0, TextAnchor.UpperLeft);
+            v.childForceExpandHeight = false;
+            UIKit.MakeBold(text, "İPUCU", 26, Theme.Hex(0xB23A2E));
+            UIKit.MakeLabel(text, tip, 27, Theme.Ink);
+        }
+
+        // ------------------------------------------------------------------
+        //  Akşam (gün sonu fişi)
+        // ------------------------------------------------------------------
+
+        private void BuildEvening(ScreenHost host)
         {
             var g = Game;
             var r = g.State.today;
+            ShopBackdrop(host.Root, 0.45f);
 
-            var card = UIKit.MakeCard(list);
-            Hint(card, "GÜN " + r.day + "  ·  AKŞAM");
-            Title(card, "Gün sonu raporu");
-            UIKit.MakeDivider(card);
-            UIKit.MakeInfoRow(card, "Gelen müşteri", r.customers.ToString());
-            UIKit.MakeInfoRow(card, "Satılan saat", r.sold + " adet");
-            UIKit.MakeInfoRow(card, "Satış cirosu", "+" + Money.Format(r.revenue), Theme.Positive);
-            UIKit.MakeInfoRow(card, "Satışlardan kâr", Money.FormatSigned(r.profit), Theme.SignColor(r.profit));
-            UIKit.MakeInfoRow(card, "Alınan saat", r.bought + " adet");
-            if (r.spent > 0) UIKit.MakeInfoRow(card, "Saat alımları", "-" + Money.Format(r.spent), Theme.Negative);
-            if (r.invested > 0) UIKit.MakeInfoRow(card, "Yatırım (geliştirme/dükkan)", "-" + Money.Format(r.invested), Theme.Negative);
-            UIKit.MakeInfoRow(card, "Kira", "-" + Money.Format(r.rent), Theme.Negative);
-            if (r.branchIncome > 0) UIKit.MakeInfoRow(card, "Şubelerden gelir", "+" + Money.Format(r.branchIncome), Theme.Positive);
-            UIKit.MakeDivider(card);
-            long change = r.moneyEnd - r.moneyStart;
-            UIKit.MakeInfoRow(card, "Kasa değişimi", Money.FormatSigned(change), Theme.SignColor(change), Theme.FontLarge);
+            var list = host.MakeScroll(host.HudBottom + 30f, 380f, 20f, 70);
+            var paper = UIKit.MakePaper(list, 40, 8);
+            var zigzag = UIKit.MakeArt(paper, "UI/zigzag", "Zigzag");
+            zigzag.color = Theme.Cream;
+            zigzag.type = Image.Type.Tiled;
+            UIKit.IgnoreLayout(zigzag.gameObject);
+            var z = zigzag.rectTransform;
+            z.anchorMin = new Vector2(0f, 0f);
+            z.anchorMax = new Vector2(1f, 0f);
+            z.pivot = new Vector2(0.5f, 1f);
+            z.sizeDelta = new Vector2(0f, 20f);
+            z.anchoredPosition = new Vector2(0f, 2f);
+
+            var title = UIKit.MakeLabel(paper, "GÜN " + r.day + "  ·  GÜN SONU", 42, Theme.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.SetLayout(title.gameObject, minHeight: 56f);
+            UIKit.MakeLabel(paper, g.ActiveDistrict.Name + " dükkânı", Theme.FontSmall, Theme.InkMuted, TextAnchor.MiddleCenter);
+            UIKit.MakeDivider(paper, new Color(0f, 0f, 0f, 0.18f), 3f);
+
+            Row(paper, "Gelen müşteri", r.customers.ToString(), 0);
+            Row(paper, "Satılan saat", r.sold + " adet", 0);
+            Row(paper, "Satış cirosu", "+" + Money.Format(r.revenue), r.revenue);
+            Row(paper, "Satışlardan kâr", Money.FormatSigned(r.profit), r.profit);
+            Row(paper, "Alınan saat", r.bought + " adet", 0);
+            if (r.spent > 0) Row(paper, "Saat alımları", "-" + Money.Format(r.spent), -1);
+            if (r.invested > 0) Row(paper, "Yatırım (geliştirme, dükkân)", "-" + Money.Format(r.invested), -1);
+            Row(paper, "Kira", "-" + Money.Format(r.rent), -1);
+            if (r.branchIncome > 0) Row(paper, "Şubelerden gelir", "+" + Money.Format(r.branchIncome), 1);
             int repChange = r.reputationEnd - r.reputationStart;
-            UIKit.MakeInfoRow(card, "İtibar", (repChange > 0 ? "+" : "") + repChange, Theme.SignColor(repChange));
-            if (r.missedBuyers > 0) UIKit.MakeInfoRow(card, "Aradığını bulamayan alıcı", r.missedBuyers.ToString(), Theme.Warning);
-            if (r.walkouts > 0) UIKit.MakeInfoRow(card, "Sabrı tükenip giden", r.walkouts.ToString(), Theme.Negative);
+            Row(paper, "İtibar", (repChange > 0 ? "+" : "") + repChange, repChange);
+            if (r.missedBuyers > 0) Row(paper, "Aradığını bulamayan alıcı", r.missedBuyers.ToString(), 0);
+            if (r.walkouts > 0) Row(paper, "Sabrı tükenip giden", r.walkouts.ToString(), -1);
+
+            UIKit.MakeDivider(paper, new Color(0f, 0f, 0f, 0.18f), 3f);
+            long change = r.moneyEnd - r.moneyStart;
+            var total = UIKit.MakeInfoRow(paper, "KASA DEĞİŞİMİ", Money.FormatSigned(change), Theme.SignColorOnPaper(change),
+                40, Theme.Ink);
+            total.fontStyle = FontStyle.Bold;
 
             if (g.State.money < 0)
             {
-                var warn = UIKit.MakeCard(list, Color.Lerp(Theme.Negative, Theme.Surface, 0.6f));
-                UIKit.MakeLabel(warn, "Kasa eksiye düştü! Kira ödemeye devam ediyorsun; vitrindeki saatleri satarak toparlan.",
-                    Theme.FontBody, Theme.Text);
+                var warn = UIKit.MakeCard(list, Theme.Hex(0x5A1E1A), 30, 8);
+                UIKit.MakeWarning(warn, "Kasa eksiye düştü! Kira ödemeye devam ediyorsun; vitrindeki saatleri satarak toparlan.",
+                    Theme.NegativeText);
             }
 
-            UIKit.MakeButton(list, "YENİ GÜNE BAŞLA", Theme.Accent, Act(g.AdvanceToNextDay), Theme.FontLarge, Theme.OnAccent, 150f);
+            // Alt panel: kasa ve yeni gün
+            var panel = UIKit.MakeBottomPanel(host.Root, 0f, 0f, 36, 18);
+            var row = UIKit.MakeRow(panel, 16f);
+            UIKit.MakeIcon(row, "coin", 64f);
+            var col = UIKit.MakeColumn(row, 0f);
+            UIKit.MakeBold(col, "KASA", 26, Theme.TextMuted);
+            UIKit.MakeBold(col, Money.Format(g.State.money), 48, g.State.money < 0 ? Theme.NegativeText : Theme.Text);
+            var delta = UIKit.MakeBold(row, Money.FormatSigned(change), 44, Theme.SignColor(change), TextAnchor.MiddleRight);
+            UIKit.AddShadow(delta);
+            UIKit.MakeButton(panel, "YENİ GÜNE BAŞLA", ButtonStyle.Gold, Act(g.AdvanceToNextDay), "sun", Theme.ButtonHeight, 48);
         }
 
-        // ------------------------------------------------------------------
-        //  Ortak parçalar
-        // ------------------------------------------------------------------
-
-        private void ProgressRow(RectTransform list, Negotiation n)
+        /// <summary>Fiş satırı: solda açıklama, sağda değer (sign: değerin rengi için işaret).</summary>
+        private static void Row(Transform paper, string label, string value, long sign)
         {
-            var row = UIKit.MakeRow(list, 12f);
-            var label = UIKit.MakeLabel(row, "MÜŞTERİ " + (n.Customer.Index + 1) + " / " + Game.State.customersToday,
-                Theme.FontSmall, Theme.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIKit.SetLayout(label.gameObject, flexibleWidth: 1f);
-
-            if (n.IsOpen && n.MaxPatience > 0)
-            {
-                UIKit.MakeLabel(row, "Sabır", Theme.FontSmall, Theme.TextMuted, TextAnchor.MiddleRight);
-                for (int i = 0; i < n.MaxPatience; i++)
-                {
-                    var dot = UIKit.MakeCircle(row, i < n.Patience ? Theme.Accent : Theme.SurfaceAlt, "Patience");
-                    UIKit.FixedSize(dot.gameObject, 34f, 34f);
-                }
-            }
-        }
-
-        private static void CustomerCard(RectTransform list, Negotiation n, string subtitle, Color subtitleColor)
-        {
-            var card = UIKit.MakeCard(list);
-            var top = UIKit.MakeRow(card, 26f);
-            CustomerAvatar.Create(top, n.Customer, 130f);
-            var col = UIKit.MakeColumn(top, 6f);
-            UIKit.MakeLabel(col, n.Customer.Name, Theme.FontLarge, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIKit.MakeLabel(col, subtitle, Theme.FontBody, subtitleColor, TextAnchor.MiddleLeft, FontStyle.Bold);
-
-            if (!string.IsNullOrEmpty(n.Line))
-            {
-                var bubble = UIKit.MakeCard(card, Theme.SurfaceAlt, 28, 0);
-                UIKit.MakeLabel(bubble, "“" + n.Line + "”", Theme.FontBody, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Italic);
-            }
+            UIKit.MakeInfoRow(paper, label, value, sign == 0 ? Theme.Ink : Theme.SignColorOnPaper(sign), 32, Theme.InkMuted);
         }
     }
 }

@@ -1,0 +1,11 @@
+{
+  "name": "saat-dukkani-artgen",
+  "private": true,
+  "description": "Saat Dükkanı çizimlerini (SVG) PNG'ye çevirip Unity projesine yazar.",
+  "scripts": {
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}

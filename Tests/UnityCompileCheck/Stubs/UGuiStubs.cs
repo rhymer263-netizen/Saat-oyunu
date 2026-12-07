@@ -134,6 +134,26 @@ namespace UnityEngine.UI
         public ButtonClickedEvent onClick { get; set; } = new ButtonClickedEvent();
     }
 
+    public class Slider : Selectable
+    {
+        public enum Direction { LeftToRight, RightToLeft, BottomToTop, TopToBottom }
+
+        [System.Serializable]
+        public class SliderEvent : UnityEvent<float> { }
+
+        public RectTransform fillRect { get; set; }
+        public RectTransform handleRect { get; set; }
+        public Direction direction { get; set; }
+        public float minValue { get; set; }
+        public float maxValue { get; set; }
+        public bool wholeNumbers { get; set; }
+        public virtual float value { get; set; }
+        public float normalizedValue { get; set; }
+        public SliderEvent onValueChanged { get; set; } = new SliderEvent();
+        public virtual void SetValueWithoutNotify(float input) { }
+        public void SetDirection(Direction direction, bool includeRectLayouts) { }
+    }
+
     public class ScrollRect : UIBehaviour
     {
         public enum MovementType { Unrestricted, Elastic, Clamped }

@@ -1,14 +1,40 @@
+using System;
 using System.Collections.Generic;
 using SaatOyunu.Core;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace SaatOyunu.Views
 {
-    /// <summary>Vitrin: eldeki saatler ve etiket fiyatları.</summary>
+    /// <summary>
+    /// Vitrin: saatler camlı dolapta, kadife üstünde, etiketleriyle durur. Bir saate dokununca alttan
+    /// açılan sayfada etiket fiyatı artırılıp azaltılır. Boş yerler Toptancı'ya, kilitli yerler Geliştir'e götürür.
+    /// </summary>
     public sealed class InventoryScreen : ScreenView
     {
         private static readonly double[] QuickMarkups = { 1.0, 1.15, 1.3, 1.5 };
         private static readonly string[] QuickLabels = { "Piyasa", "+%15", "+%30", "+%50" };
+        private static readonly string[] QuickHints = { "hızlı satış", "az kâr", "önerilen", "yüksek kâr" };
+
+        // Dolabın ölçüleri (1000 birim genişlik; taslaktaki gibi)
+        private const float CabinetWidth = 1000f;
+        private const int Columns = 4;
+        private const float Side = 30f;     // yan direkler
+        private const float Crown = 96f;    // üst taç (plaket)
+        private const float Base = 50f;     // alt kaide
+        private const float ColumnWidth = (CabinetWidth - 2f * Side) / Columns; // 235
+        private const float RowHeight = 300f;
+        private const float WatchWidth = 172f;
+
+        // Seçili saatin sayfası
+        private const float SheetHeight = 508f;
+
+        private static readonly Color VelvetSlot = new Color(1f, 1f, 1f, 0.14f);
+        private static readonly Color TagHole = Theme.Hex(0x4A3426);
+
+        private int _selectedId = -1;
+        private int _selectedRow = -1;
+        private int _shownId = -1; // sayfası en son açılan saat (sayfa her yenilemede yeniden kaymasın)
 
         public InventoryScreen(GameUI ui) : base(ui)
         {
@@ -16,33 +42,16 @@ namespace SaatOyunu.Views
 
         public override string StateKey => "vitrin";
 
-        public override void Build(RectTransform list)
+        public override void OnShow()
+        {
+            _selectedId = -1;
+            _shownId = -1;
+        }
+
+        public override void Build(ScreenHost host)
         {
             var g = Game;
-
-            var header = UIKit.MakeCard(list);
-            Title(header, "Vitrin");
-            UIKit.MakeInfoRow(header, "Doluluk", g.StockCount + " / " + g.DisplayCapacity,
-                g.InventoryFull ? Theme.Warning : Theme.Text);
-            UIKit.MakeInfoRow(header, "Saatlerin toplam piyasa değeri", Money.Format(g.StockMarketValue));
-            if (g.StockCount > g.DisplayCapacity)
-                Warning(header, "Bu dükkanın vitrini küçük: önce saat satmalısın, yoksa yeni saat alamazsın.");
-
-            if (g.StockCount == 0)
-            {
-                var empty = UIKit.MakeCard(list, Theme.SurfaceDeep);
-                Hint(empty, "Vitrinin boş. Müşterilerden saat alabilir ya da Toptancı'dan sıfır saat getirebilirsin.");
-                return;
-            }
-
-            Hint(header, "Tüm etiketleri piyasa değerine göre ayarla:");
-            var quick = UIKit.MakeRow(header, 12f, true);
-            for (int i = 0; i < QuickMarkups.Length; i++)
-            {
-                double markup = QuickMarkups[i];
-                UIKit.MakeButton(quick, QuickLabels[i], Theme.Neutral, Act(() => g.SetAllListPrices(markup)),
-                    Theme.FontSmall, null, 96f, 24f);
-            }
+            ShopBackdrop(host.Root, 0.42f);
 
             var watches = new List<WatchItem>(g.State.inventory);
             watches.Sort((a, b) =>
@@ -51,31 +60,292 @@ namespace SaatOyunu.Views
                 return byTier != 0 ? byTier : b.MarketValue.CompareTo(a.MarketValue);
             });
 
-            foreach (var watch in watches) BuildWatchCard(list, watch);
+            var selected = _selectedId >= 0 ? g.FindWatch(_selectedId) : null;
+            if (selected == null) _selectedId = -1;
+            _selectedRow = -1;
+            bool animate = _selectedId >= 0 && _selectedId != _shownId;
+            _shownId = _selectedId;
+
+            var list = host.MakeScroll(host.MiniRowBottom + 20f, selected != null ? SheetHeight + 24f : 48f, 24f, 40);
+            Cabinet(list, watches);
+
+            if (g.StockCount > g.DisplayCapacity)
+            {
+                var card = UIKit.MakeCard(list, Theme.Hex(0x4A2A14), 30, 8);
+                UIKit.MakeWarning(card, "Bu dükkânın vitrini küçük: fazla saatleri satmadan yeni saat alamazsın.");
+            }
+            else if (g.StockCount == 0)
+            {
+                var card = UIKit.MakeCard(list, null, 30, 8);
+                UIKit.MakeWarning(card, "Vitrinin boş. Müşterilerden saat alabilir ya da Toptancı'dan sıfır saat getirebilirsin.",
+                    Theme.TextSoft, "info");
+            }
+
+            MiniChip(host, false, "search", "Değer " + Money.Format(g.StockMarketValue), Theme.TextSoft);
+            if (g.StockCount > 0)
+            {
+                var labels = MiniChip(host, true, "tag", "Etiketler", Theme.Gold);
+                UIKit.AddButton(labels.GetComponent<Image>(), OpenQuickPrices);
+            }
+
+            if (selected != null) Sheet(host.Root, selected, animate);
         }
 
-        private void BuildWatchCard(RectTransform list, WatchItem watch)
+        public override void AfterLayout(ScreenHost host)
+        {
+            // Seçili saat sayfanın arkasında kalmasın: gerekirse listeyi kaydır.
+            var scroll = host.Scroll;
+            if (scroll == null || _selectedRow < 0) return;
+            var list = scroll.content;
+            float viewport = scroll.viewport.rect.height;
+            float y = list.anchoredPosition.y;
+            // Rafın listedeki yeri (listenin üst boşluğu + dolabın tacı + üstteki raflar)
+            float top = host.MiniRowBottom + 20f + Crown + _selectedRow * RowHeight;
+            float bottom = top + RowHeight + 30f;
+            float visibleBottom = y + viewport - SheetHeight - 16f;
+            if (bottom > visibleBottom) y += bottom - visibleBottom;
+            float visibleTop = y + host.MiniRowBottom + 10f;
+            if (top < visibleTop) y -= visibleTop - top;
+            float maxY = Mathf.Max(0f, list.rect.height - viewport);
+            list.anchoredPosition = new Vector2(0f, Mathf.Clamp(y, 0f, maxY));
+        }
+
+        // ------------------------------------------------------------------
+        //  Dolap
+        // ------------------------------------------------------------------
+
+        private void Cabinet(RectTransform list, List<WatchItem> watches)
         {
             var g = Game;
-            var card = UIKit.MakeCard(list, null, 30, 14);
-            var info = WatchHeader(card, watch.Model, watch.Condition, 150f);
-            UIKit.MakeLabel(info, "Alış: " + Money.Format(watch.purchasePrice) + "   ·   Piyasa: " + Money.Format(watch.MarketValue),
-                Theme.FontSmall, Theme.TextMuted);
+            int capacity = g.DisplayCapacity;
+            int rows = Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(capacity, watches.Count) / (float)Columns));
+            float inner = rows * RowHeight;
+            float height = Crown + inner + Base;
 
-            var priceRow = UIKit.MakeRow(card, 16f);
+            var cab = UIKit.MakeRect("Cabinet", list);
+            UIKit.SetLayout(cab.gameObject, minHeight: height, preferredHeight: height);
+
+            // Arka katmanlar: gölge, gövde, taç, kadife, ışıklar, raflar
+            var shadow = UIKit.MakePanel(cab, new Color(0f, 0f, 0f, 0.45f), 24f, "Shadow");
+            UIKit.PlaceTL(shadow.rectTransform, 14f, 30f, CabinetWidth, height - 16f);
+            var frame = UIKit.MakeArt(cab, "Cabinet/frame", "Frame");
+            UIKit.PlaceTL(frame.rectTransform, 0f, Crown - 30f, CabinetWidth, height - Crown + 30f - Base + 4f);
+            var crown = UIKit.MakeArt(cab, "Cabinet/crown", "Crown");
+            UIKit.PlaceTL(crown.rectTransform, 0f, 0f, CabinetWidth, 100f);
+            var velvet = UIKit.MakeArt(cab, "Cabinet/velvet", "Velvet");
+            UIKit.PlaceTL(velvet.rectTransform, Side, Crown, CabinetWidth - 2f * Side, inner);
+
+            for (int r = 0; r < rows; r++)
+            {
+                float y0 = Crown + r * RowHeight;
+                for (int c = 0; c < Columns; c++)
+                {
+                    var spot = UIKit.MakeArt(cab, "Cabinet/spot", "Spot");
+                    UIKit.PlaceTL(spot.rectTransform, Side + c * ColumnWidth, y0, ColumnWidth, RowHeight * 0.9f);
+                }
+                var shelf = UIKit.MakeArt(cab, "Cabinet/shelf", "Shelf");
+                UIKit.PlaceTL(shelf.rectTransform, Side, y0 + RowHeight - 18f, CabinetWidth - 2f * Side, 28f);
+            }
+            var topShade = UIKit.MakeImage(cab, null, new Color(0f, 0f, 0f, 0.4f), "TopShade");
+            UIKit.PlaceTL(topShade.rectTransform, Side, Crown, CabinetWidth - 2f * Side, 16f);
+            var baseArt = UIKit.MakeArt(cab, "Cabinet/base", "Base");
+            UIKit.PlaceTL(baseArt.rectTransform, 0f, height - Base, CabinetWidth, Base);
+
+            // Raflardaki saatler ve boş yerler
+            for (int i = 0; i < rows * Columns; i++)
+            {
+                int c = i % Columns, r = i / Columns;
+                float x0 = Side + c * ColumnWidth, y0 = Crown + r * RowHeight;
+                if (i < watches.Count) Slot(cab, watches[i], x0, y0, r);
+                else if (i < capacity) EmptySlot(cab, x0, y0);
+                else LockedSlot(cab, x0, y0);
+            }
+
+            // Önde: cam ve plaket
+            var glass = UIKit.MakeArt(cab, "Cabinet/glass", "Glass");
+            UIKit.PlaceTL(glass.rectTransform, Side, Crown, CabinetWidth - 2f * Side, inner);
+
+            var plaque = UIKit.MakeRect("Plaque", cab);
+            UIKit.PlaceTL(plaque, 340f, 20f, 320f, 58f);
+            var h = UIKit.HStack(plaque.gameObject, 12f, 0, TextAnchor.MiddleCenter);
+            h.childControlHeight = false;
+            UIKit.MakeIcon(plaque, "cabinet", 40f, Theme.OnGold);
+            var count = UIKit.MakeBold(plaque, watches.Count + " / " + capacity, 38,
+                watches.Count > capacity ? Theme.Hex(0x8E1E14) : Theme.OnGold, TextAnchor.MiddleCenter);
+            UIKit.FitTextHeight(count, 38);
+        }
+
+        private void Slot(RectTransform cab, WatchItem watch, float x0, float y0, int row)
+        {
+            bool selected = watch.id == _selectedId;
+            if (selected)
+            {
+                _selectedRow = row;
+                var glow = UIKit.MakeArt(cab, "UI/glow", "Glow");
+                glow.color = Theme.WithAlpha(Theme.GoldLight, 0.55f);
+                UIKit.PlaceTL(glow.rectTransform, x0 - 30f, y0 - 10f, ColumnWidth + 60f, RowHeight + 10f);
+                var ring = UIKit.MakeOutline(cab, Theme.GoldLight, 24f, "Selected", true);
+                UIKit.PlaceTL(ring.rectTransform, x0 + 12f, y0 + 14f, ColumnWidth - 24f, RowHeight - 40f);
+            }
+
+            float watchHeight = WatchWidth * WatchIcon.Aspect;
+            var icon = WatchIcon.Create(cab, watch.Model, WatchWidth);
+            UIKit.PlaceTL(icon, x0 + (ColumnWidth - WatchWidth) * 0.5f, y0 + RowHeight - 30f - watchHeight, WatchWidth, watchHeight);
+            var pillow = UIKit.MakeArt(cab, "Shop/pillow", "Pillow");
+            UIKit.PlaceTL(pillow.rectTransform, x0 + (ColumnWidth - 160f) * 0.5f, y0 + RowHeight - 76f, 160f, 50f);
+
+            PriceTag(cab, watch.listPrice, x0 + 30f, y0 + RowHeight - 30f, ColumnWidth - 60f);
+
+            // Dokunma alanı (saat + etiket)
+            var hit = UIKit.MakeImage(cab, null, new Color(0f, 0f, 0f, 0f), "Hit");
+            UIKit.PlaceTL(hit.rectTransform, x0, y0, ColumnWidth, RowHeight + 20f);
             int id = watch.id;
-            var minus = UIKit.MakeButton(priceRow, "-", Theme.Neutral, Act(() => g.AdjustListPrice(id, -1)), Theme.FontTitle, null, 100f, 24f);
-            UIKit.SetLayout(minus.gameObject, minWidth: 120f, preferredWidth: 120f, flexibleWidth: 0f);
+            UIKit.AddButton(hit, () =>
+            {
+                _selectedId = _selectedId == id ? -1 : id;
+                Ui.RefreshNow();
+            });
+        }
 
-            var center = UIKit.MakeColumn(priceRow, 0f);
-            UIKit.MakeLabel(center, "ETİKET", Theme.FontTiny, Theme.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.MakeLabel(center, Money.Format(watch.listPrice), Theme.FontLarge, Theme.Accent, TextAnchor.MiddleCenter, FontStyle.Bold);
-            long profit = watch.listPrice - watch.purchasePrice;
-            UIKit.MakeLabel(center, "Etiketten satarsan: " + Money.FormatSigned(profit), Theme.FontTiny, Theme.SignColor(profit),
-                TextAnchor.MiddleCenter);
+        /// <summary>İpe asılı krem etiket.</summary>
+        private static void PriceTag(RectTransform cab, long price, float x, float y, float width)
+        {
+            var tag = UIKit.MakePanel(cab, Theme.Cream, 8f, "PriceTag");
+            UIKit.MakeOutline(tag.transform, Theme.CreamBorder, 8f);
+            UIKit.AddShadow(tag, new Color(0f, 0f, 0f, 0.45f), 6f);
+            UIKit.PlaceTL(tag.rectTransform, x, y, width, 48f);
+            var hole = UIKit.MakeCircle(tag.transform, TagHole, "Hole");
+            hole.rectTransform.anchorMin = hole.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            hole.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            hole.rectTransform.sizeDelta = new Vector2(10f, 10f);
+            hole.rectTransform.anchoredPosition = new Vector2(14f, 0f);
+            var label = UIKit.MakeBold(tag.transform, Money.Digits(price), 31, Theme.Ink, TextAnchor.MiddleCenter);
+            UIKit.Stretch(label.rectTransform, 18f, 6f, 2f, 0f);
+        }
 
-            var plus = UIKit.MakeButton(priceRow, "+", Theme.Neutral, Act(() => g.AdjustListPrice(id, +1)), Theme.FontTitle, null, 100f, 24f);
-            UIKit.SetLayout(plus.gameObject, minWidth: 120f, preferredWidth: 120f, flexibleWidth: 0f);
+        private void EmptySlot(RectTransform cab, float x0, float y0)
+        {
+            var dashed = UIKit.MakeImage(cab, Art.Sliced("UI/dashed", new Vector4(40f, 40f, 40f, 40f)), VelvetSlot, "Empty");
+            dashed.type = Image.Type.Sliced;
+            UIKit.PlaceTL(dashed.rectTransform, x0 + 22f, y0 + 30f, ColumnWidth - 44f, RowHeight - 64f);
+            var plus = UIKit.MakeIcon(dashed.transform, "plus", 60f, new Color(1f, 1f, 1f, 0.22f));
+            UIKit.Place(plus.rectTransform, 60f, 60f);
+            UIKit.AddButton(dashed, () => Ui.SelectTab(GameUI.Tab.Toptanci));
+        }
+
+        /// <summary>Vitrin kapasitesinin dışındaki raf yeri: vitrini büyütünce açılır.</summary>
+        private void LockedSlot(RectTransform cab, float x0, float y0)
+        {
+            var hit = UIKit.MakeImage(cab, null, new Color(0f, 0f, 0f, 0.18f), "Locked");
+            UIKit.PlaceTL(hit.rectTransform, x0 + 22f, y0 + 30f, ColumnWidth - 44f, RowHeight - 64f);
+            var icon = UIKit.MakeIcon(hit.transform, "lock", 52f, new Color(1f, 1f, 1f, 0.16f));
+            UIKit.Place(icon.rectTransform, 52f, 52f);
+            UIKit.AddButton(hit, () => Ui.SelectTab(GameUI.Tab.Gelistir));
+        }
+
+        // ------------------------------------------------------------------
+        //  Seçili saatin sayfası
+        // ------------------------------------------------------------------
+
+        private void Sheet(RectTransform root, WatchItem watch, bool animate)
+        {
+            var g = Game;
+            var model = watch.Model;
+            var sheet = UIKit.MakeSheet(root, SheetHeight);
+            if (animate) SlideIn.Play((RectTransform)sheet.parent, new Vector2(0f, -80f), 0.22f);
+
+            var icon = WatchIcon.Create(sheet, model, 230f);
+            UIKit.PlaceTL(icon, 36f, -70f, 230f, 230f * WatchIcon.Aspect);
+
+            var brandRow = UIKit.MakeRow(sheet, 16f);
+            UIKit.PlaceTL(brandRow, 290f, 40f, 754f, 48f);
+            UIKit.MakeBold(brandRow, BrandText(model), 28, Theme.TierColor(model.Tier));
+            TierTag(brandRow, model.Tier);
+            var name = UIKit.MakeBold(sheet, model.Name, 56, Theme.Text);
+            UIKit.PlaceTL(name.rectTransform, 290f, 96f, 754f, 70f);
+            UIKit.AddShadow(name);
+            var stars = UIKit.MakeStars(sheet, Stars(watch.Condition), 5, 40f);
+            UIKit.PlaceTL(stars, 292f, 170f, 220f, 40f);
+            var cond = UIKit.MakeBold(sheet, Catalog.ConditionName(watch.Condition), 28, Theme.TextMuted);
+            UIKit.PlaceTL(cond.rectTransform, 530f, 170f, 400f, 40f);
+
+            var buy = UIKit.MakeTile(sheet, "truck", Theme.TextSoft, Money.Format(watch.purchasePrice), "alış fiyatın", 96f, 36);
+            UIKit.PlaceTL(buy, 36f, 256f, 322f, 96f);
+            var market = UIKit.MakeTile(sheet, "search", Theme.TextSoft, Money.Format(watch.MarketValue), "piyasa değeri", 96f, 36);
+            UIKit.PlaceTL(market, 372f, 256f, 322f, 96f);
+            ProfitBox(sheet, watch.listPrice - watch.purchasePrice);
+
+            int id = watch.id;
+            var minus = UIKit.MakeRoundButton(sheet, "minus", Act(() => g.AdjustListPrice(id, -1)));
+            UIKit.PlaceTL((RectTransform)minus.transform, 36f, 372f, 108f, 108f);
+            PriceBox(sheet, watch.listPrice);
+            var plus = UIKit.MakeRoundButton(sheet, "plus", Act(() => g.AdjustListPrice(id, +1)));
+            UIKit.PlaceTL((RectTransform)plus.transform, 698f, 372f, 108f, 108f);
+            var done = UIKit.MakeButton(sheet, "Tamam", ButtonStyle.Green, () =>
+            {
+                _selectedId = -1;
+                Ui.RefreshNow();
+            }, "check", 120f, 40);
+            UIKit.PlaceTL((RectTransform)done.transform, 826f, 366f, 218f, 120f);
+        }
+
+        private static void ProfitBox(RectTransform sheet, long profit)
+        {
+            var color = profit >= 0 ? Theme.Positive : Theme.Negative;
+            var textColor = Theme.SignColor(profit);
+            var box = UIKit.MakePanel(sheet, Theme.WithAlpha(color, 0.18f), 26f, "Profit");
+            UIKit.MakeOutline(box.transform, color, 26f);
+            UIKit.PlaceTL(box.rectTransform, 708f, 254f, 336f, 100f);
+            var h = UIKit.HStack(box.gameObject, 10f, 0, TextAnchor.MiddleCenter);
+            h.childControlHeight = false;
+            UIKit.MakeIcon(box.transform, profit >= 0 ? "arrowup" : "arrowdown", 44f, textColor);
+            var col = UIKit.MakeRect("Text", box.transform);
+            var v = UIKit.VStack(col.gameObject, -4f, 0, TextAnchor.MiddleLeft);
+            v.childForceExpandWidth = false;
+            col.sizeDelta = new Vector2(0f, 84f);
+            var value = UIKit.MakeBold(col, Money.Digits(Math.Abs(profit)) + " TL", 38, textColor);
+            UIKit.AddShadow(value, null, 2f);
+            UIKit.MakeBold(col, profit >= 0 ? "etiketten satarsan kâr" : "etiketten satarsan zarar", 22, Theme.TextMuted);
+        }
+
+        private static void PriceBox(RectTransform sheet, long price)
+        {
+            var box = UIKit.MakePanel(sheet, Theme.Well, 28f, "PriceBox");
+            UIKit.MakeOutline(box.transform, new Color(1f, 1f, 1f, 0.08f), 28f);
+            UIKit.PlaceTL(box.rectTransform, 162f, 372f, 520f, 108f);
+            var h = UIKit.HStack(box.gameObject, 16f, 0, TextAnchor.MiddleCenter);
+            h.childControlHeight = false;
+            UIKit.MakeIcon(box.transform, "tag", 60f, Theme.Gold);
+            var text = UIKit.MakeBold(box.transform, UIKit.BigMoney(price, 34, Theme.TextMuted), 52, Theme.Text, TextAnchor.MiddleCenter);
+            UIKit.FitTextHeight(text, 52);
+            UIKit.AddShadow(text);
+        }
+
+        // ------------------------------------------------------------------
+
+        private void OpenQuickPrices()
+        {
+            var g = Game;
+            var modal = Modal.Open(Ui.OverlayLayer, "Etiketler", "tag");
+            UIKit.MakeLabel(modal.Body, "Vitrindeki bütün saatlerin etiketini piyasa değerine göre ayarla:", 34,
+                Theme.TextSoft, TextAnchor.MiddleCenter);
+            for (int r = 0; r < 2; r++)
+            {
+                var row = UIKit.MakeRow(modal.Body, 18f, true);
+                for (int c = 0; c < 2; c++)
+                {
+                    int i = r * 2 + c;
+                    double markup = QuickMarkups[i];
+                    bool suggested = Math.Abs(markup - ShopGame.DefaultMarkup) < 0.001;
+                    var button = UIKit.MakeButton(row, QuickLabels[i], suggested ? ButtonStyle.Gold : ButtonStyle.Dark, () =>
+                    {
+                        modal.Close();
+                        Ui.Report(g.SetAllListPrices(markup));
+                    }, null, 124f, 46, QuickHints[i]);
+                    UIKit.EqualWidth(button);
+                }
+            }
+            UIKit.MakeButton(modal.Body, "Vazgeç", ButtonStyle.Dark, modal.Close, "x", 110f, 40);
         }
     }
 }

@@ -4,7 +4,9 @@ Unity ile geliştirilen, telefonda (dikey ekran) oynanan bir saat dükkanı işl
 Mahalle arasında markasız, ucuz saatler satan küçük bir dükkanla başlarsın; müşterilerle pazarlık
 ederek para ve itibar kazanır, dükkanını geliştirir ve sonunda Nişantaşı'nda lüks saat satarsın.
 
-Bu ilk sürümdür. Oyun gün gün geliştirilecek.
+Oyun bir dükkânın içinden oynanır: müşteri tezgâhın önüne gelir, konuşma balonunda teklifini söyler, saati
+tezgâhtaki yastığın üstünde görürsün ve fiyatı bir kaydırma çubuğuyla pazarlık edersin. Saatlerin camlı bir dolapta
+etiketleriyle durur; yeni dükkânları İstanbul haritası üzerinden açarsın. Oyun gün gün geliştiriliyor.
 
 ---
 
@@ -79,11 +81,13 @@ Bu adım bir sebeple olmazsa üst menüden **Saat Oyunu → Projeyi Kur (Sahne +
 ### Adım 4: Oyna
 
 1. **Game** sekmesinin üstündeki çözünürlük menüsünden (başta "Free Aspect" yazar) dikey bir boyut seç. Listede yoksa
-   **+** ile `1080 x 1920` ekle. İstersen aynı yerden **Simulator** görünümüne geçip bir telefon modeli seçebilirsin.
+   **+** ile `1080 x 1920` ekle. Daha gerçekçi görmek için aynı yerden **Simulator** görünümüne geçip bir telefon
+   modeli seç: arayüz çentiğe ve alt çubuğa göre kendini ayarlar.
 2. Üstteki **▶ (Play)** tuşuna bas ve fareyle tıklayarak oyna. Durdurmak için ▶'e tekrar bas.
 
-Oyunun tüm arayüzü koddan kurulur; sahneye bir şey sürüklemen gerekmez. Oyun her değişiklikte kendini otomatik
-kaydeder, Play'den çıkıp tekrar girdiğinde kaldığın yerden devam edersin.
+Oyunun tüm arayüzü koddan kurulur; sahneye bir şey sürüklemen gerekmez. Çizimler (dükkân, müşteriler, saatler,
+harita, ikonlar) `Assets/Resources/Art` klasöründen yüklenir. Oyun her değişiklikte kendini otomatik kaydeder,
+Play'den çıkıp tekrar girdiğinde kaldığın yerden devam edersin.
 
 ### Güncellemeleri almak
 
@@ -131,7 +135,12 @@ Her gün üç bölümden oluşur:
   karşı teklif verebilir ya da reddedebilirsin.
 - **Alıcılar** vitrindeki bir saati almak ister ve etiket fiyatına göre teklif verir.
   Kabul edebilir, daha yüksek bir fiyat isteyebilir ya da satmayabilirsin.
-- Her müşterinin **sabrı** vardır (ekrandaki noktalar). Çok pazarlık edersen kızıp gider ve itibarın düşer.
+- **Pazarlık:** alttaki paneldeki kaydırma çubuğuyla (ya da **−** / **+** tuşlarıyla) fiyatını seçip
+  **TEKLİF VER**'e basarsın. Çubuğun altında müşterinin teklifi, saatin piyasa değeri ve (satarken) etiket fiyatı
+  işaretlidir; büyük rakamın altında alırken piyasa değerinin yüzde kaçını önerdiğin, satarken kârın yazar.
+  Çubuk müşterinin kabul edebileceği aralıkla sınırlıdır ve önceki teklifinden geri adım attırmaz.
+- Her müşterinin **sabrı** vardır (yüzünün yanındaki yeşil noktalar). Çok pazarlık edersen yüzü asılır,
+  sabrı biterse kızıp gider ve itibarın düşer.
 - Aradığını vitrinde bulamayan alıcı eli boş döner. Sonuç ekranında ne aradığını ve bütçesini görürsün:
   vitrine ne koyman gerektiğini buradan anlarsın.
 
@@ -146,11 +155,11 @@ ama tutar olarak büyür.
 
 | Sekme | Ne işe yarar? |
 |---|---|
-| **Dükkan** | Sabah hazırlığı, müşterilerle pazarlık, gün sonu raporu |
-| **Vitrin** | Eldeki saatler ve etiket fiyatları (tek tek ya da toplu: piyasa, +%15, +%30, +%50) |
+| **Dükkân** | Dükkânın içi: sabah hazırlığı, tezgâhta müşterilerle pazarlık, akşam gün sonu fişi |
+| **Vitrin** | Camlı dolaptaki saatlerin. Bir saate dokun: alttan açılan sayfada etiketini − / + ile ayarla. Sağ üstteki **Etiketler** ile hepsini birden ayarla (piyasa, +%15, +%30, +%50). Boş rafa dokunmak Toptancı'ya, kilitli rafa dokunmak Geliştir'e götürür |
 | **Toptancı** | Her sabah yenilenen sıfır saat teklifleri (pazarlıksız) |
-| **Geliştir** | Aktif dükkanın geliştirmeleri |
-| **Semtler** | Yeni dükkan açma ve çalışılacak dükkanı seçme |
+| **Geliştir** | Aktif dükkânın geliştirmeleri |
+| **Semtler** | İstanbul haritası: bir raptiyeye dokun, semtin bilgilerini gör, dükkân aç ya da o gün hangi dükkânında çalışacağını seç |
 
 ### Geliştirmeler (her dükkan için ayrı)
 
@@ -210,13 +219,18 @@ Assets/Scripts/
     Money.cs, Rng.cs Para biçimi, tekrarlanabilir rastgele sayılar
   App/         Unity bağlantısı: oyunu başlatma, kaydetme/yükleme
   Views/       Arayüz (tamamen koddan kurulur, prefab yok)
-    GameUI.cs        Üst çubuk, sekmeler, ekran değiştirme
+    GameUI.cs        Üst çubuk, sekmeler, ekran değiştirme, güvenli alan (çentik)
     Theme.cs         Renkler, yazı boyutları
-    UIKit.cs         Panel, yazı, buton, liste gibi yapı taşları
-    WatchIcon.cs     Saat çizimi (model renklerine göre)
-    CustomerAvatar.cs Müşteri portresi
-    Screens/         Dükkan, Vitrin, Toptancı, Geliştir, Semtler ekranları ve Menü
-  Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti
+    UIKit.cs         Panel, yazı, buton, çip, alt sayfa, liste gibi yapı taşları
+    Art.cs           Çizimleri Resources/Art'tan yükler
+    ArtManifest.cs   Müşteri parçalarının yerleri (çizim üretici yazar, elle değiştirme)
+    CustomerAvatar.cs Parçalardan müşteri kurar: ten/saç/kıyafet renkleri, 5 yüz ifadesi, göz kırpma
+    WatchIcon.cs     Saat resmi (çizimi yoksa koddan çizer)
+    UIEffects.cs     Küçük animasyonlar: kayarak giriş, nabız, kısa ekranda sahneyi küçültme
+    Screens/         Dükkân, Vitrin, Toptancı, Geliştir, Semtler ekranları ve Menü
+  Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
+Assets/Resources/Art/  Çizimler (PNG): Shop, Customer, Watches, Cabinet, Map, Icons, UI
+Tools/ArtGen/          Çizim üretici: çizimler SVG olarak kodda tanımlı, PNG'ye çevrilip yukarıdaki klasöre yazılır
 Tests/
   CoreTests/         Oyun kuralları testleri + ekonomi simülasyonu
   UnityCompileCheck/ Unity olmadan tüm kodun derlendiğini kontrol eden araç
@@ -237,8 +251,33 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Başlangıç parası, pazarlık davranışı, itibar kuralları | `Core/ShopGame.cs` |
 | Müşteri isimleri ve konuşmaları | `Core/Dialogue.cs` |
 | Renkler ve yazı boyutları | `Views/Theme.cs` |
+| Çizimler (dükkân, müşteri parçaları, saatler, harita, ikonlar) | `Tools/ArtGen/art.js`, sonra çizimleri yeniden üret (aşağıda) |
+| Ekranların düzeni | `Views/Screens/*.cs` |
 
 Ekonomide değişiklik yaptıktan sonra simülasyonu çalıştırıp (bkz. Testler) oyunun hızını kontrol etmek iyi olur.
+
+### Çizimleri yeniden üretmek
+
+Çizimler elle değil koddan çizilir: `Tools/ArtGen/art.js` her şeyi SVG olarak tanımlar, `build.js` bunları
+tarayıcı motoruyla (Playwright/Chromium) PNG'ye çevirip `Assets/Resources/Art` klasörüne sprite ayarlı `.meta`
+dosyalarıyla birlikte yazar. **Oyunu oynamak için gerekmez**; sadece bir çizimi değiştirdiğinde ya da kataloğa yeni
+saat eklediğinde çalıştırılır. [Node.js 18+](https://nodejs.org) gerekir.
+
+```bash
+# Bir kerelik kurulum
+cd Tools/ArtGen
+npm install
+npx playwright install chromium
+cd ../..
+
+# Kataloğa saat eklediysen önce saat listesini güncelle
+dotnet run --project Tests/CoreTests -- catalog > Tools/ArtGen/catalog.json
+
+# Çizimleri üret
+node Tools/ArtGen/build.js
+```
+
+Sadece değişen PNG'ler yeniden yazılır; Unity'ye döndüğünde kendiliğinden yüklenir.
 
 ---
 
@@ -256,6 +295,8 @@ dotnet run --project Tests/CoreTests -- sim
 
 Şu anki dengede otomatik oyuncu genellikle (medyan) Kapalıçarşı'yı ~18., Kadıköy'ü ~50., Bağdat Caddesi'ni ~88.,
 Nişantaşı'nı ~116. günde açıyor.
+
+Pazarlık kuralları (kaydırma çubuğundaki fiyat aralığı dahil) de bu testlerin içindedir.
 
 Unity kodunun (arayüz, kayıt, editör scripti) derlendiğini Unity olmadan kontrol etmek için:
 
@@ -277,6 +318,9 @@ Bu araç NuGet'ten Unity'nin referans kütüphanelerini indirir (ilk seferde int
   Oyun aslında hangi sahnede olursan ol Play'e basınca kendini kurar.
 - **Sıfırdan başlamak:** Oyunda **MENÜ → YENİ OYUN**, ya da editörde **Saat Oyunu → Kayıt Dosyasını Sil**.
 - **Kayıt dosyası nerede?** **Saat Oyunu → Kayıt Klasörünü Aç** menüsü klasörü açar (`save.json`).
+- **Çizimler yerine boş/beyaz kutular ya da hiç resim yok:** `Assets/Resources/Art` klasörünün indirildiğinden emin ol
+  (ZIP ile indirdiysen Assets klasörünü tamamen kopyala). Unity'de **Project** penceresinde bu klasöre sağ tıklayıp
+  **Reimport** de. Console'daki "Görsel bulunamadı" uyarısı hangi dosyanın eksik olduğunu yazar.
 
 ---
 
@@ -287,5 +331,6 @@ Bu araç NuGet'ten Unity'nin referans kütüphanelerini indirir (ilk seferde int
 - Tezgâhtar / çalışan tutma, şubelerin yönetimi
 - Farklı müşteri tipleri: koleksiyoncu, turist, acil parası olan satıcı
 - Özel günler ve kampanyalar (bayram, sevgililer günü, indirim günleri)
-- Ses efektleri, animasyonlar, gerçek saat ve dükkan görselleri
+- Ses efektleri ve müzik, daha fazla animasyon (müşterinin kapıdan girişi, para sayma)
+- Dükkân geliştirmelerinin görüntüye yansıması (dekorasyon arttıkça dükkânın içi değişsin)
 - Oyunun ileri aşamaları için yeni hedefler: prestij, koleksiyon, yatırım, başarımlar

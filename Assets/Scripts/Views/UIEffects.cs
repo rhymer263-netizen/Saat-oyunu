@@ -1,0 +1,124 @@
+using UnityEngine;
+
+namespace SaatOyunu.Views
+{
+    /// <summary>
+    /// Sahnedeki bir grubu (müşteri, balon, tezgâhtaki saat) ekran kısa kaldığında orantılı küçültür.
+    /// Grup ebeveyninin altına göre konumlanır; pivotunun üstünde DesignHeight kadar yer kaplar.
+    /// </summary>
+    public sealed class FitScale : MonoBehaviour
+    {
+        /// <summary>Grubun pivotundan yukarı kapladığı yükseklik.</summary>
+        public float DesignHeight = 1000f;
+
+        /// <summary>Pivotun ebeveynin alt kenarından yüksekliği.</summary>
+        public float BottomOffset;
+
+        /// <summary>Üstte boş kalması gereken alan (üst bilgi çubuğu).</summary>
+        public float ReservedTop;
+
+        public float MinScale = 0.7f;
+
+        private RectTransform _rt;
+        private float _lastHeight = -1f;
+
+        public static FitScale Attach(RectTransform target, float designHeight, float bottomOffset, float reservedTop)
+        {
+            var fit = target.gameObject.AddComponent<FitScale>();
+            fit.DesignHeight = designHeight;
+            fit.BottomOffset = bottomOffset;
+            fit.ReservedTop = reservedTop;
+            fit.Apply();
+            return fit;
+        }
+
+        private void LateUpdate()
+        {
+            Apply();
+        }
+
+        public void Apply()
+        {
+            if (_rt == null) _rt = (RectTransform)transform;
+            var parent = _rt.parent as RectTransform;
+            if (parent == null) return;
+            float h = parent.rect.height;
+            if (h <= 0f || Mathf.Approximately(h, _lastHeight)) return;
+            _lastHeight = h;
+            float available = h - BottomOffset - ReservedTop;
+            float s = Mathf.Clamp(available / Mathf.Max(1f, DesignHeight), MinScale, 1f);
+            _rt.localScale = new Vector3(s, s, 1f);
+        }
+    }
+
+    /// <summary>Hafifçe büyüyüp küçülen nesne (haritada bulunduğun semt, dikkat çeken buton).</summary>
+    public sealed class Pulse : MonoBehaviour
+    {
+        public float Amount = 0.08f;
+        public float Period = 1.4f;
+
+        private Vector3 _base;
+        private bool _ready;
+
+        public static Pulse Attach(Component target, float amount, float period)
+        {
+            var p = target.gameObject.AddComponent<Pulse>();
+            p.Amount = amount;
+            p.Period = period;
+            return p;
+        }
+
+        private void Update()
+        {
+            if (!_ready)
+            {
+                _base = transform.localScale;
+                _ready = true;
+            }
+            float k = 1f + Amount * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI / Mathf.Max(0.1f, Period)));
+            transform.localScale = _base * k;
+        }
+    }
+
+    /// <summary>Ekrana kayarak ve belirerek giriş (yeni gelen müşteri, açılan sayfa).</summary>
+    public sealed class SlideIn : MonoBehaviour
+    {
+        private RectTransform _rt;
+        private CanvasGroup _group;
+        private Vector2 _target;
+        private Vector2 _from;
+        private float _duration;
+        private float _delay;
+        private float _time;
+
+        /// <summary>Nesneyi şu anki konumuna, from kadar uzaktan kaydırarak getirir.</summary>
+        public static SlideIn Play(RectTransform rt, Vector2 from, float duration = 0.3f, float delay = 0f)
+        {
+            var s = rt.gameObject.AddComponent<SlideIn>();
+            s._rt = rt;
+            s._target = rt.anchoredPosition;
+            s._from = from;
+            s._duration = Mathf.Max(0.01f, duration);
+            s._delay = delay;
+            s._group = rt.GetComponent<CanvasGroup>();
+            if (s._group == null) s._group = rt.gameObject.AddComponent<CanvasGroup>();
+            s.Apply(0f); // ilk karede yanlış yerde görünmesin
+            return s;
+        }
+
+        private void Update()
+        {
+            _time += Time.unscaledDeltaTime;
+            float p = Mathf.Clamp01((_time - _delay) / _duration);
+            Apply(p);
+            if (p >= 1f) Destroy(this);
+        }
+
+        private void Apply(float p)
+        {
+            float e = 1f - (1f - p) * (1f - p) * (1f - p); // yavaşlayarak dur
+            _rt.anchoredPosition = _target + _from * (1f - e);
+            _group.alpha = e;
+        }
+    }
+}
