@@ -44,6 +44,7 @@ namespace SaatOyunu.Core
         private const int SaltSupplier = 2;
         private const int SaltStartingStock = 3;
         private const int SaltCustomerBase = 1000;
+        private const int SaltTradeBase = 7000;
 
         private Negotiation _current;
 
@@ -202,6 +203,19 @@ namespace SaatOyunu.Core
         {
             if (InventoryFull) return ActionResult.Fail("Vitrin dolu! Önce saat sat ya da vitrini büyüt.");
             if (State.money < price) return ActionResult.Fail("Kasada yeterli para yok.");
+            return ActionResult.Success();
+        }
+
+        /// <summary>
+        /// Pazarlıktaki fiyatı karşılayabilir misin? Alışta: kasa ve vitrinde yer. Takasta: vitrinde yer açılır
+        /// (bir saat çıkar, bir saat girer); kasadan yalnızca aradaki fark (onun saati daha değerliyse) çıkar.
+        /// </summary>
+        public ActionResult CanAfford(Negotiation n, long price)
+        {
+            if (n == null || !n.PlayerBuys) return ActionResult.Success();
+            if (!n.IsTrade) return CanBuyWatch(price);
+            long pay = -n.TradeCash(price);
+            if (pay > 0 && State.money < pay) return ActionResult.Fail("Kasada yeterli para yok: aradaki " + Money.Format(pay) + "'yi sen vermelisin.");
             return ActionResult.Success();
         }
 
@@ -490,11 +504,8 @@ namespace SaatOyunu.Core
                 var tried = LetTryOn(); // saat hâlâ bileğinde: yankesiciyse kaçar
                 if (!n.IsOpen) return tried;
             }
-            if (n.PlayerBuys)
-            {
-                var check = CanBuyWatch(n.Offer);
-                if (!check.Ok) return check;
-            }
+            var check = CanAfford(n, n.Offer);
+            if (!check.Ok) return check;
             return CloseDeal(n, n.Offer);
         }
 
@@ -509,11 +520,8 @@ namespace SaatOyunu.Core
                 var tried = LetTryOn();
                 if (!n.IsOpen) return tried;
             }
-            if (n.PlayerBuys)
-            {
-                var check = CanBuyWatch(price);
-                if (!check.Ok) return check;
-            }
+            var afford = CanAfford(n, price);
+            if (!afford.Ok) return afford;
 
             n.Rounds++;
             n.LastPlayerPrice = price;
@@ -528,7 +536,7 @@ namespace SaatOyunu.Core
                     if (WillAccept(n, price, n.Offer)) return CloseDeal(n, Math.Min(price, n.Offer));
                     n.Offer = MeetHalfway(n.Offer, price, n.Reservation, true);
                     n.History.Add(new PriceMove(false, n.Offer));
-                    n.Line = Dialogue.SellerHalfwayLine(n.Rng, n.Offer);
+                    n.Line = n.IsTrade ? Trades.HalfwayLine(n.Rng, n.Offer) : Dialogue.SellerHalfwayLine(n.Rng, n.Offer);
                     NotifyChanged();
                     return ActionResult.Success();
                 }
@@ -540,9 +548,14 @@ namespace SaatOyunu.Core
                 long next = Concede(n, n.Offer, Math.Max(price, n.Reservation), true);
                 n.Offer = next;
                 n.History.Add(new PriceMove(false, next));
-                n.Line = insult ? Dialogue.SellerInsultedLine(n.Rng, next)
-                    : next == n.Reservation ? Dialogue.SellerFloorLine(n.Rng, next)
-                    : Dialogue.SellerCounterLine(n.Rng, next);
+                if (n.IsTrade)
+                    n.Line = insult ? Trades.InsultedLine(n.Rng, next)
+                        : next == n.Reservation ? Trades.FloorLine(n.Rng, next)
+                        : Trades.CounterLine(n.Rng, next);
+                else
+                    n.Line = insult ? Dialogue.SellerInsultedLine(n.Rng, next)
+                        : next == n.Reservation ? Dialogue.SellerFloorLine(n.Rng, next)
+                        : Dialogue.SellerCounterLine(n.Rng, next);
             }
             else
             {
@@ -640,8 +653,8 @@ namespace SaatOyunu.Core
             }
 
             n.State = DealState.Rejected;
-            n.Line = n.PlayerBuys ? Dialogue.SellerRejectedLine(n.Rng) : Dialogue.BuyerRejectedLine(n.Rng);
-            n.ResultText = n.PlayerBuys ? "Saati almadın." : "Saati satmadın.";
+            n.Line = n.IsTrade ? Trades.RejectedLine(n.Rng) : n.PlayerBuys ? Dialogue.SellerRejectedLine(n.Rng) : Dialogue.BuyerRejectedLine(n.Rng);
+            n.ResultText = n.IsTrade ? "Takas yapmadın." : n.PlayerBuys ? "Saati almadın." : "Saati satmadın.";
             Resolve(n);
             NotifyChanged();
             return ActionResult.Success();
@@ -686,7 +699,7 @@ namespace SaatOyunu.Core
             {
                 n.State = DealState.Left;
                 n.Line = Dialogue.FalseAccusedLine(n.Rng);
-                n.ResultText = "Saat orijinaldi! Satıcı kırıldı ve gitti. İtibar -" + Fakes.FalseAccuseReputation;
+                n.ResultText = "Saat orijinaldi! " + (n.IsTrade ? "Müşteri" : "Satıcı") + " kırıldı ve gitti. İtibar -" + Fakes.FalseAccuseReputation;
                 AddReputation(-Fakes.FalseAccuseReputation);
             }
             Resolve(n);
@@ -775,6 +788,14 @@ namespace SaatOyunu.Core
             customer.Kind = rng.Chance(sellerChance) ? CustomerKind.Seller : CustomerKind.Buyer;
             ApplyIdentity(customer, index); // ünlü müşteri ya da seni hatırlayan biri olabilir
 
+            // Arada bir takas isteyen gelir: kendi saatini getirir, vitrindeki bir saatini ister.
+            if (customer.Celebrity == null && State.day >= Trades.FirstDay
+                && Rng.For(State.seed, State.day, SaltTradeBase + index).Chance(Trades.Chance))
+            {
+                var trade = CreateTraderDeal(customer, rng, shop);
+                if (trade != null) return trade;
+            }
+
             return customer.Kind == CustomerKind.Seller
                 ? CreateSellerDeal(customer, rng, shop)
                 : CreateBuyerDeal(customer, rng, district, shop, dayEvent);
@@ -847,6 +868,136 @@ namespace SaatOyunu.Core
             var n = new Negotiation(customer, rng, ask, floor, patience, 0);
             n.Line = RegularGreeting(customer, rng) + Dialogue.SellerOpeningLine(rng, ask) + Repairs.SellerRemark(defects)
                      + (hot ? rng.Pick(Security.HotSellerLines) : "");
+            return n;
+        }
+
+        /// <summary>
+        /// Takasçı: vitrinden kendi sınıfına yakın bir saat ister, karşılığında kendi saatini verir. Vitrinde uygun saat
+        /// yoksa null (müşteri normal alıcı ya da satıcı olarak gelir).
+        /// </summary>
+        private Negotiation CreateTraderDeal(Customer customer, Rng rng, ShopState shop)
+        {
+            int tier = (int)customer.Tier;
+            WatchItem wanted = null;
+            double bestScore = double.MinValue;
+            foreach (var item in State.inventory)
+            {
+                if (item.IsBroken || item.KnownFake || item.listPrice <= 0) continue;
+                int diff = (int)item.Model.Tier - tier;
+                if (diff < -1 || diff > 1) continue;
+                double score = (diff == 0 ? 2.0 : 1.0) + rng.NextDouble() + (TrendMultiplier(item.Model) > 1.0 ? 1.5 : 0.0);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    wanted = item;
+                }
+            }
+            if (wanted == null) return null;
+
+            customer.Kind = CustomerKind.Trader;
+            customer.Wants = wanted;
+            // Senin saatin etiketinden gider; etiket piyasaya göre fazla yüksekse takasçı kendi fiyatını sayar.
+            long label = Math.Min(wanted.listPrice, Money.RoundNice(TrendValue(wanted) * rng.NextRange(Trades.LabelMin, Trades.LabelMax)));
+            if (label <= 0) label = wanted.listPrice;
+
+            if (wanted.fake)
+            {
+                // Takasçı da senin saatini inceler: taklit olduğunu anlarsa dükkânın adı kötüye çıkar.
+                RevealFake(wanted);
+                AddReputation(-Fakes.SoldFakeReputation);
+                customer.Watch = wanted;
+                customer.MarketValue = wanted.MarketValue;
+                var caught = new Negotiation(customer, rng, 0, 0, 0, 0);
+                caught.State = DealState.NoMatch;
+                caught.Line = Trades.SpotsFakeLine(rng, wanted.Model.FullName);
+                caught.ResultText = "Takas için gelen müşteri vitrindeki " + wanted.Model.FullName + " saatinin sahte olduğunu anladı! İtibar -" +
+                                    Fakes.SoldFakeReputation + ". Saat artık taklit fiyatında (" + Money.Format(wanted.MarketValue) + ").";
+                return caught;
+            }
+
+            // Getirdiği saat: çoğunlukla seninkinden ucuz ("üstüne veririm"), bazen pahalı ("farkı siz verin").
+            bool fake = false;
+            var condition = (WatchCondition)rng.WeightedIndex(Catalog.SellerConditionWeights);
+            int defects = Repairs.Roll(rng, condition);
+            double ratio = rng.Chance(Trades.UpgradeChance)
+                ? rng.NextRange(Trades.UpgradeMin, Trades.UpgradeMax)
+                : rng.NextRange(Trades.DowngradeMin, Trades.DowngradeMax);
+            double target = Math.Max(1.0, label * ratio);
+            WatchModel own = null;
+            double ownScore = double.MaxValue;
+            int maxTier = Math.Min(MaxTradeTier, (int)wanted.Model.Tier + 1);
+            for (int t = Math.Max(0, (int)wanted.Model.Tier - 1); t <= maxTier; t++)
+            {
+                foreach (var m in Catalog.ModelsOfTier((WatchTier)t))
+                {
+                    if (m.Id == wanted.modelId) continue;
+                    long v = Catalog.MarketValue(m, condition, defects);
+                    if (v <= 0) continue;
+                    double score = Math.Abs(Math.Log(v / target)) + rng.NextRange(0.0, 0.35);
+                    if (score < ownScore)
+                    {
+                        ownScore = score;
+                        own = m;
+                    }
+                }
+            }
+            if (own == null) return null;
+
+            // Markalı saatlerde bazen taklit getirir: temiz görünür, takas değeri cazip.
+            if (Fakes.CanBeFaked(own) && rng.Chance(Fakes.Chance(own.Tier)))
+            {
+                fake = true;
+                condition = (WatchCondition)rng.NextInt((int)WatchCondition.Iyi, (int)WatchCondition.Sifir + 1);
+                defects = 0;
+            }
+            long value = Catalog.MarketValue(own, condition, defects);
+            double trend = TrendMultiplier(own);
+            if (trend > 1.0) value = Money.RoundNice(value * (1 + (trend - 1) * Trends.SellerShare));
+
+            // Takasçı, senin saatini etiketinden aldığı için kendi saatine satıcılardan daha fazla sayılmasını bekler.
+            double k = MarketKnowledge((WatchTier)Math.Max(tier, (int)own.Tier));
+            long ask = fake
+                ? Money.RoundNice(value * rng.NextRange(0.8, 0.98))
+                : Money.RoundNice(value * rng.NextRange(Lerp(0.9, 0.95, k), 1.15));
+            long floor = fake
+                ? Money.RoundNice(value * rng.NextRange(0.55, 0.7))
+                : Money.RoundNice(value * rng.NextRange(Lerp(0.7, 0.8, k), Lerp(0.88, 0.95, k)));
+            double discount = Math.Min(0.3, Furniture.Total(shop, FurnitureEffect.BuyDiscount));
+            if (discount > 0)
+            {
+                ask = Money.RoundNice(ask * (1 - discount));
+                floor = Money.RoundNice(floor * (1 - discount));
+            }
+            if (customer.LikesYou)
+            {
+                ask = Money.RoundNice(ask * 0.95);
+                floor = Money.RoundNice(floor * 0.95);
+            }
+            else if (customer.HatesYou)
+            {
+                ask = Money.RoundNice(ask * 1.06);
+                floor = Money.RoundNice(floor * 1.1);
+            }
+            if (floor > ask) floor = ask;
+            int patience = rng.NextInt(4, 8) + FurniturePatience(shop) + Calendar.WeatherPatience(TodayWeather) + RegularPatience(customer)
+                           + Property.DirtPatience(shop.dirt);
+
+            customer.Watch = new WatchItem
+            {
+                modelId = own.Id,
+                condition = (int)condition,
+                defects = defects,
+                acquiredDay = State.day,
+                fake = fake,
+                fakeTells = fake ? Fakes.RollTells(rng) : 0,
+                serial = Fakes.MakeSerial(own, rng),
+            };
+            customer.MarketValue = value;
+
+            var n = new Negotiation(customer, rng, ask, floor, patience, 0) { TradeLabel = label };
+            n.Line = RegularGreeting(customer, rng) + Trades.OpeningLine(rng, ask, wanted.Model.FullName, own.FullName, n.TradeCash(ask),
+                         label, wanted.listPrice)
+                     + Repairs.SellerRemark(defects);
             return n;
         }
 
@@ -971,6 +1122,7 @@ namespace SaatOyunu.Core
 
         private ActionResult CloseDeal(Negotiation n, long price)
         {
+            if (n.IsTrade) return CloseTrade(n, price);
             var customer = n.Customer;
             var watch = customer.Watch;
             var model = watch.Model;
@@ -1042,6 +1194,75 @@ namespace SaatOyunu.Core
             return ActionResult.Success();
         }
 
+        /// <summary>Takas tamam: senin saatin etiketinden satılır, onunki takas değerinden alınır, aradaki para el değiştirir.</summary>
+        private ActionResult CloseTrade(Negotiation n, long credit)
+        {
+            var customer = n.Customer;
+            var theirs = customer.Watch;
+            var mine = customer.Wants;
+            if (mine == null || FindWatch(mine.id) == null)
+            {
+                // Güvenlik: istediği saat bu arada başka yoldan (ör. mezatta) gittiyse takas olmaz.
+                n.State = DealState.Left;
+                n.Line = Trades.RejectedLine(n.Rng);
+                n.ResultText = "İstediği saat artık vitrinde yok, takas olmadı.";
+                Resolve(n);
+                NotifyChanged();
+                return ActionResult.Success();
+            }
+
+            long label = n.TradeLabel;
+            long cash = n.TradeCash(credit);
+            n.State = DealState.Deal;
+            n.FinalPrice = credit;
+            State.money += cash;
+
+            // Senin saatin: etiket fiyatından satıldı.
+            State.inventory.RemoveAll(w => w.id == mine.id);
+            long profit = label - mine.purchasePrice;
+            State.today.sold++;
+            State.today.revenue += label;
+            State.today.profit += profit;
+            State.stats.watchesSold++;
+            State.stats.totalRevenue += label;
+            State.stats.totalProfit += profit;
+            if (label > State.stats.bestSale) State.stats.bestSale = label;
+
+            // Onun saati: takas değerinden alındı ve vitrine kondu.
+            theirs.id = State.nextWatchId++;
+            theirs.purchasePrice = credit;
+            theirs.listPrice = Money.RoundNice(theirs.MarketValue * DefaultMarkup);
+            theirs.acquiredDay = State.day;
+            State.inventory.Add(theirs);
+            State.today.bought++;
+            State.today.spent += credit;
+            State.today.trades++;
+            State.stats.watchesBought++;
+            State.stats.trades++;
+            if (theirs.fake) State.stats.fakesBought++;
+
+            AddReputation(mine.Model.Tier >= WatchTier.Premium ? 2 : 1);
+            if (credit >= customer.MarketValue * FairPurchaseRatio) AddReputation(Trades.Reputation);
+
+            n.Line = Trades.DealLine(n.Rng);
+            n.ResultText = "Takas: " + mine.Model.FullName + " gitti (" + Money.Format(label) + "), " + theirs.Model.FullName + " geldi (" +
+                           Money.Format(credit) + "). " +
+                           (cash > 0 ? "Üstüne " + Money.Format(cash) + " aldın. " : cash < 0 ? "Üstüne " + Money.Format(-cash) + " verdin. " : "") +
+                           "Satış kârı: " + Money.FormatSigned(profit);
+
+            AfterDeal(n, credit);
+            double repChance = Furniture.Total(ActiveShop, FurnitureEffect.Reputation) + TrophyRepChance;
+            if (repChance > 0 && n.Rng.Chance(Math.Min(1.0, repChance)))
+            {
+                AddReputation(1);
+                n.ResultText += " (+1 itibar)";
+            }
+
+            Resolve(n);
+            NotifyChanged();
+            return ActionResult.Success();
+        }
+
         private static int FurniturePatience(ShopState shop)
         {
             return (int)Math.Round(Furniture.Total(shop, FurnitureEffect.Patience));
@@ -1050,7 +1271,7 @@ namespace SaatOyunu.Core
         private ActionResult Walkout(Negotiation n)
         {
             n.State = DealState.Left;
-            n.Line = n.PlayerBuys ? Dialogue.SellerLeavesLine(n.Rng) : Dialogue.BuyerLeavesLine(n.Rng);
+            n.Line = n.IsTrade ? Trades.LeavesLine(n.Rng) : n.PlayerBuys ? Dialogue.SellerLeavesLine(n.Rng) : Dialogue.BuyerLeavesLine(n.Rng);
             n.ResultText = "Müşterinin sabrı tükendi ve gitti. İtibar -1";
             State.today.walkouts++;
             AddReputation(-1);

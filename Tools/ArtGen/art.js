@@ -1535,6 +1535,8 @@
         return `<path d="M64 14 L108 62 L80 62 L80 112 L48 112 L48 62 L20 62 Z" fill="${c}"/>`;
       case 'arrowleft':
         return `<path d="M14 64 L62 20 L62 48 L112 48 L112 80 L62 80 L62 108 Z" fill="${c}"/>`;
+      case 'swap':
+        return `<path d="M16 34 L84 34 L84 18 L116 44 L84 70 L84 54 L16 54 Z" fill="${c}"/><path d="M112 74 L44 74 L44 58 L12 84 L44 110 L44 94 L112 94 Z" fill="${c}"/>`;
       case 'arrowdown':
         return `<path d="M64 114 L108 66 L80 66 L80 16 L48 16 L48 66 L20 66 Z" fill="${c}"/>`;
       case 'warning':
@@ -1785,7 +1787,7 @@
   // ------------------------------------------------------------------
   const TINTED_ICONS = ['menu', 'shop', 'cabinet', 'truck', 'hammer', 'map', 'check', 'x', 'chat', 'lock', 'people', 'search',
     'flag', 'tag', 'plus', 'minus', 'shield', 'sun', 'moon', 'megaphone', 'sparkle', 'key', 'box', 'arrowup', 'arrowdown',
-    'warning', 'info', 'watch', 'sofa', 'arrowleft',
+    'warning', 'info', 'watch', 'sofa', 'arrowleft', 'swap',
     'phone', 'heart', 'bank', 'gavel', 'wrench', 'camera', 'clock', 'home',
     'cloud', 'rain', 'snow', 'gift', 'trophy', 'mask', 'crown', 'tent'];
 

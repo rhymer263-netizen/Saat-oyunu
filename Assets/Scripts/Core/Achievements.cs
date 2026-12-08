@@ -74,6 +74,7 @@ namespace SaatOyunu.Core
             new AchievementDef("hediye", "Hediye Ustası", "10 hediye paketi yap.", "gift", 500, 1, s => s.stats.giftWraps >= 10),
             new AchievementDef("hazine", "Hazine Avcısı", "Bit pazarında değerli bir saat bul.", "sparkle", 1_000, 2,
                 s => s.stats.gemsFound >= 1),
+            new AchievementDef("takas", "Takas Ustası", "10 kez takas yap.", "swap", 1_500, 2, s => s.stats.trades >= 10),
             new AchievementDef("sadik", "Sadık Müşteriler", "Geri gelen müşterilerle 10 kez anlaş.", "people", 1_000, 2,
                 s => s.stats.regularsServed >= 10),
             new AchievementDef("itibar_300", "Adı Çıkmış Saatçi", "300 itibara ulaş.", "star", 3_000, 0, s => s.reputation >= 300),

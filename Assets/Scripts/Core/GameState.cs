@@ -188,6 +188,7 @@ namespace SaatOyunu.Core
         public long invested;      // geliştirme + yeni dükkan
         public int missedBuyers;   // aradığını bulamayan alıcı
         public int walkouts;       // pazarlıkta sabrı tükenip giden
+        public int trades;         // yapılan takaslar (satılan ve alınan saatler yukarıda da sayılır)
         public long rent;
         public long branchIncome;
         public long moneyStart;
@@ -272,6 +273,7 @@ namespace SaatOyunu.Core
         public int gemsFound;      // bit pazarından çıkan değerli saatler
         public int policeTurnIns;  // polise teslim edilen çalıntı saatler
         public int regularsServed; // geri gelen müşterilerle yapılan anlaşmalar
+        public int trades;         // yapılan takaslar
     }
 
     /// <summary>Senden çalınan bir saat. Bazen birkaç gün sonra mezatta çıkar.</summary>

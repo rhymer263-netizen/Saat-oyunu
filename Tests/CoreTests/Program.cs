@@ -155,6 +155,7 @@ namespace SaatOyunu.Tests
             TestAchievements();
             TestNewStateReload();
             TestWatchShapes();
+            TestTrades();
         }
 
         private static void TestMoney()
@@ -1889,11 +1890,11 @@ namespace SaatOyunu.Tests
                 var sw = n.Customer.Watch;
                 if (sw != null && sw.IsBroken && !g.CanDoRepair(WatchDefect.Bozuk)) { g.Reject(); return; }
                 double value = n.Customer.MarketValue;
-                if (n.Offer <= value * 0.7 && g.CanBuyWatch(n.Offer).Ok) { g.AcceptOffer(); return; }
-                long pick = opts.Where(p => g.CanBuyWatch(p).Ok)
+                if (n.Offer <= value * 0.7 && g.CanAfford(n, n.Offer).Ok) { g.AcceptOffer(); return; }
+                long pick = opts.Where(p => g.CanAfford(n, p).Ok)
                     .OrderBy(p => Math.Abs(p - value * 0.62)).FirstOrDefault();
                 if (pick > 0 && n.Patience > 1) g.Counter(pick);
-                else if (n.Offer <= value * 0.85 && g.CanBuyWatch(n.Offer).Ok) g.AcceptOffer();
+                else if (n.Offer <= value * 0.85 && g.CanAfford(n, n.Offer).Ok) g.AcceptOffer();
                 else g.Reject();
             }
             else
@@ -1949,6 +1950,7 @@ namespace SaatOyunu.Tests
             long ordersOffered = 0, ordersDelivered = 0, ordersFailed = 0;
             long robberies = 0, stolenValue = 0, caught = 0, pickpocketed = 0, photos = 0, cups = 0, trophies = 0, gems = 0;
             long hires = 0, buyOuts = 0, calls = 0, evicted = 0, hikes = 0, dirtyDays = 0, wagesSum = 0, rentSum = 0;
+            long trades = 0;
             long wraps = 0, turnIns = 0, raids = 0, fairBuys = 0, fleaBuys = 0, regulars = 0, badges = 0, rareTools = 0, other = 0;
 
             for (int seed = 1; seed <= seeds; seed++)
@@ -1970,7 +1972,7 @@ namespace SaatOyunu.Tests
                         pickpocketed += g.State.stolen.Count(x => x.pickpocket);
                         stolenValue += g.State.stolen.Sum(x => x.watch.MarketValue);
                         cups += g.Cups; trophies += g.State.trophies.Count; gems += st.gemsFound; wraps += st.giftWraps;
-                        turnIns += st.policeTurnIns; fairBuys += bot.FairBuys; fleaBuys += bot.FleaBuys; regulars += st.regularsServed;
+                        turnIns += st.policeTurnIns; fairBuys += bot.FairBuys; fleaBuys += bot.FleaBuys; regulars += st.regularsServed; trades += st.trades;
                         badges += g.State.achievements.Count; rareTools += g.State.rareTools.Count;
                     }
                     if (g.State.lastReport.other < 0) other += g.State.lastReport.other;
@@ -2025,7 +2027,7 @@ namespace SaatOyunu.Tests
                               $"çalınan değer {Money.Format((long)(stolenValue / s))}, polis baskını {raids / s:0.0}, polise teslim {turnIns / s:0.0}");
             Console.WriteLine($"  Yeni sistemler (oyun başına): ünlü foto {photos / s:0.0}, kupa {cups / s:0.0}/{trophies / s:0.0} derece, nadir alet {rareTools / s:0.0}, " +
                               $"fuar alımı {fairBuys / s:0.0}, bit pazarı {fleaBuys / s:0.0} (hazine {gems / s:0.0}), hediye paketi {wraps / s:0.0}, " +
-                              $"tanıdık müşteri {regulars / s:0.0}, rozet {badges / s:0.0}/{Achievements.All.Count}");
+                              $"tanıdık müşteri {regulars / s:0.0}, takas {trades / s:0.0}, rozet {badges / s:0.0}/{Achievements.All.Count}");
             Console.WriteLine($"  Sarı Site (oyun başına): eleman alımı {hires / s:0.0}, ev sahibinden satın alma {buyOuts / s:0.0}, zam isteği {hikes / s:0.0}, " +
                               $"tahliye {evicted / s:0.0}, cevaplanan arama {calls / s:0.0}, kirli gün {dirtyDays / s:0.0}, " +
                               $"maaş {Money.Format((long)(wagesSum / s))}, kira {Money.Format((long)(rentSum / s))}");

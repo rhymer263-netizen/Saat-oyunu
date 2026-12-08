@@ -135,6 +135,7 @@ Her gün üç bölümden oluşur:
   karşı teklif verebilir ya da reddedebilirsin.
 - **Alıcılar** vitrindeki bir saati almak ister ve etiket fiyatına göre teklif verir.
   Kabul edebilir, daha yüksek bir fiyat isteyebilir ya da satmayabilirsin.
+- **Takasçılar** (arada bir, 2. günden itibaren) kendi saatini getirip vitrindeki bir saatini ister; bkz. Takas.
 - **Pazarlık:** alttaki paneldeki kaydırma çubuğuyla (ya da **−** / **+** tuşlarıyla) fiyatını seçip
   **TEKLİF VER**'e basarsın. Çubuğun altında müşterinin teklifi, saatin piyasa değeri ve (satarken) etiket fiyatı
   işaretlidir; büyük rakamın altında alırken piyasa değerinin yüzde kaçını önerdiğin, satarken kârın yazar.
@@ -147,6 +148,27 @@ Her gün üç bölümden oluşur:
   Sabrı biterse kızıp gider ve itibarın düşer.
 - Aradığını vitrinde bulamayan alıcı eli boş döner. Sonuç ekranında ne aradığını ve bütçesini görürsün:
   vitrine ne koyman gerektiğini buradan anlarsın.
+
+### Takas
+
+Arada bir gelen müşteri (müşterilerin yaklaşık %6'sı) kendi saatini getirir ve vitrindeki bir saatini ister: "Benim
+Sekio saatimi 8.000 TL sayın, üstüne 4.000 TL vereyim, değişelim mi?" Üstünde mavi **TAKAS İSTİYOR** etiketi
+vardır. İstediği saat tezgâhın solunda (**SENİN SAATİN** etiketiyle), getirdiği saat yastığın üstünde durur.
+
+- Senin saatin **etiket fiyatından** gider. Etiket piyasaya göre fahişse takasçı "etiketiniz biraz yüksek" deyip
+  kendi fiyatını sayar (piyasa değerinin en fazla 1,2 katı).
+- **Pazarlık onun saatine kaç para sayacağın üzerinedir** (takas değeri). Kaydırma çubuğuyla daha düşük bir takas
+  değeri önerirsin. Büyük rakamın altında bunun piyasa değerinin yüzde kaçı olduğu ve aradaki para yazar.
+  Bu para ya "müşteri üstüne 4.000 TL verir" ya da "sen 2.000 TL eklersin" olur. Çubukta **başa baş** noktası da
+  işaretlidir. **Takas** düğmesinin altında aradaki para görünür (+ sana gelir, − senden çıkar).
+- Takasçının saati çoğunlukla seninkinden ucuzdur; bazen daha pahalıdır ve farkı sen verirsin. Kasada o fark yoksa
+  takas olmaz.
+- Getirdiği saat de satıcılarınki gibi **kusurlu ya da taklit** olabilir: **İNCELE** ile büyüteç, arka kapak ve
+  seri numarasına bak, şüphelenirsen sahte de. Takasçı da senin saatini inceler: vitrindeki saat taklitse anlar ve
+  itibarın düşer.
+- Takasta vitrin dolmaz (bir saat çıkar, bir saat girer). Satış ve alış ikisi de sayılır; adil takasta itibar biraz
+  daha artar. Gün sonu raporunda takaslar ayrı bir satırda yazar. 10 takas yapınca **Takas Ustası** rozeti açılır.
+- Ayarlar: `Core/Trades.cs` (sıklık, saatlerin değer oranı, konuşmalar).
 
 ### Saatler
 
@@ -402,7 +424,7 @@ kendininkini seçer. Kaliteli seçenekler zengin müşterinin gözünü dükkân
 
 ### Başarımlar (rozet duvarı)
 
-Telefondaki **Rozetler** uygulamasında 23 başarım var: ilk satış, 500 saat, 250.000 TL'lik tek satış, sahteci ve hırsız
+Telefondaki **Rozetler** uygulamasında 24 başarım var: ilk satış, 500 saat, 250.000 TL'lik tek satış, sahteci ve hırsız
 yakalamak, polise çalıntı saat teslim etmek, bütün semtlerde dükkân, 1.000 takipçi, ünlüyle fotoğraf, ustanın
 sınavında 3 yıldız, yarışmada birincilik, 10 hediye paketi, bit pazarında hazine, 100. gün... Rozet açılınca bildirim
 gelir; **ÖDÜLÜ AL** ile parası ve itibarı kasana eklenir.
@@ -624,6 +646,7 @@ Assets/Scripts/
     ShopGame.Staff.cs Kirala/satın al/bırak, zam ve tahliye, eleman al/gönder/çıkar, şube günü, aramalar, temizlik
     ShopGame.Events.cs Yukarıdaki sistemlerin oyun içi eylemleri (takvim, hırsızlık, fuar, sınav, rozet...)
     Phone.cs         Telefon uygulamalarının kuralları (SocialMedia, Bank, Auctions)
+    Trades.cs        Takas: takasçının sıklığı, saatlerin değer oranları, konuşmaları
     WatchShape.cs    3D saatin şekli (kasa, çerçeve, kadran, kulplar, kayış, cam, yazılar), Unity'siz kurulur
     WatchFaces.cs    3D ölçüler; WatchFaces.Generated.cs çizim üreticisinden gelir (elle değiştirme)
     Negotiation.cs   Pazarlık durumu (teklif, sabır, sonuç)
@@ -680,6 +703,7 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Başarımlar ve ödülleri | `Core/Achievements.cs` |
 | Kira, depozito, satın alma fiyatı, zam/tahliye olasılığı, eleman maaşı ve yıldızları, şube müşterisi, arama, kir | `Core/Property.cs` |
 | Reklam kampanyaları | `Core/Campaigns.cs` |
+| Takas: takasçının sıklığı, getirdiği saatin değeri, senin saatine saydığı fiyat, konuşmalar | `Core/Trades.cs` (takasçının saati ve pazarlık sınırları: `Core/ShopGame.cs`, `CreateTraderDeal`) |
 | Saat kusurları, bakım bedelleri, kusur olasılıkları, malzeme fiyatları | `Core/Repairs.cs` |
 | Gizemli kutuların içeriği ve ikramiye olasılığı | `Core/MysteryBoxes.cs` |
 | Saatgram, banka faizleri ve kredi limiti, mezat kuralları | `Core/Phone.cs` |

@@ -121,7 +121,8 @@ namespace SaatOyunu.Views
 
             // Tezgâhın camlı bölmesinde vitrindeki saatlerimiz (yastıktaki saat hariç), üstünde cam.
             int hiddenId = n != null && n.Customer.Watch != null ? n.Customer.Watch.id : 0;
-            CounterDisplay(host.Root, hiddenId);
+            int wantedId = n != null && n.IsOpen && n.Customer.Wants != null ? n.Customer.Wants.id : 0; // takasta tezgâhın üstünde
+            CounterDisplay(host.Root, hiddenId, wantedId);
             var glass = UIKit.MakeArt(host.Root, "Shop/counter_glass", "CounterGlass");
             glass.color = GlassTint(Game.ActiveShop);
             UIKit.PlaceBottom(glass.rectTransform, 0f, PanelHeight, 1080f, CounterHeight);
@@ -138,12 +139,12 @@ namespace SaatOyunu.Views
         private const float GlassHeight = 150f;
         private const int GlassSlots = 8;
 
-        private void CounterDisplay(RectTransform root, int hiddenId)
+        private void CounterDisplay(RectTransform root, int hiddenId, int hiddenId2 = 0)
         {
             var shown = new List<WatchItem>();
             foreach (var w in Game.State.inventory)
             {
-                if (w.id == hiddenId || w.Model == null) continue;
+                if (w.id == hiddenId || w.id == hiddenId2 || w.Model == null) continue;
                 shown.Add(w);
                 if (shown.Count >= GlassSlots) break;
             }
@@ -405,16 +406,49 @@ namespace SaatOyunu.Views
             WatchOnCounter(front, customer.Watch, n);
             InfoCard(front, customer.Watch, n.PlayerBuys ? 0 : n.ListPrice,
                 customer.Watch.KnownFake ? 0 : Mathf.RoundToInt((float)(Game.TrendMultiplier(customer.Watch.Model) - 1) * 100f));
+            if (n.IsTrade) WantedWatch(front, n);
 
             DistrictChips(host, n);
             NegotiationPanel(host.Root, n);
+        }
+
+        /// <summary>Takas: müşterinin vitrinden istediği saat tezgâhın solunda, etiket fiyatıyla.</summary>
+        private void WantedWatch(RectTransform front, Negotiation n)
+        {
+            var item = n.Customer.Wants;
+            if (item == null || item.Model == null) return;
+            var shadow = UIKit.MakeArt(front, "UI/shadow", "WantedShadow");
+            shadow.color = new Color(1f, 1f, 1f, 0.6f);
+            UIKit.PlaceBottom(shadow.rectTransform, -340f, -40f, 220f, 50f);
+            var watch = WatchIcon.Create(front, item.Model, 210f, item.defects);
+            UIKit.PlaceBottom(watch, -340f, -20f, 210f, 210f * WatchIcon.Aspect);
+            var img = watch.GetComponent<Image>();
+            if (img != null)
+            {
+                img.raycastTarget = true;
+                UIKit.AddButton(img, () => Watch3DViewer.Open(Ui.OverlayLayer, item));
+            }
+
+            // Takas işareti ve "senin saatin" etiketi
+            var tag = UIKit.MakeTag(front, "SENİN SAATİN  ·  " + Money.Format(n.TradeLabel), Theme.Hex(0x2F6F8F), Theme.Text, 26, 58f, "tag");
+            UIKit.FitContent(tag.gameObject, true, false);
+            tag.anchorMin = tag.anchorMax = new Vector2(0.5f, 0f);
+            tag.pivot = new Vector2(0.5f, 0.5f);
+            tag.anchoredPosition = new Vector2(-340f, -60f);
+            UIKit.AddShadow(tag.GetComponent<Image>(), new Color(0f, 0f, 0f, 0.4f), 4f);
+
+            var swap = UIKit.MakeCircle(front, Theme.Hex(0x2F6F8F), "Swap");
+            UIKit.PlaceBottom(swap.rectTransform, -70f, 290f, 92f, 92f, new Vector2(0.5f, 0.5f));
+            UIKit.AddShadow(swap, new Color(0f, 0f, 0f, 0.4f), 5f);
+            var icon = UIKit.MakeIcon(swap.transform, "swap", 60f, Theme.Text);
+            UIKit.Place(icon.rectTransform, 60f, 60f);
         }
 
         /// <summary>Kaydırmayla seçilebilecek karşı teklifler (alırken kasanın ve vitrinin yettikleri).</summary>
         private List<long> AllowedPrices(Negotiation n)
         {
             var prices = new List<long>(n.CounterPrices());
-            if (n.PlayerBuys) prices.RemoveAll(p => !Game.CanBuyWatch(p).Ok);
+            if (n.PlayerBuys) prices.RemoveAll(p => !Game.CanAfford(n, p).Ok);
             return prices;
         }
 
@@ -436,11 +470,11 @@ namespace SaatOyunu.Views
             UIKit.PlaceTL((RectTransform)reject.transform, 36f, 376f, 236f, 132f);
             var offer = UIKit.MakeButton(panel, "TEKLİF VER", ButtonStyle.Gold, null, "chat", 132f, 50);
             UIKit.PlaceTL((RectTransform)offer.transform, 290f, 376f, 500f, 132f);
-            var accept = UIKit.MakeButton(panel, "Kabul", ButtonStyle.Green, Act(g.AcceptOffer), "check", 132f, 42,
-                Money.Digits(n.Offer));
+            var accept = UIKit.MakeButton(panel, n.IsTrade ? "Takas" : "Kabul", ButtonStyle.Green, Act(g.AcceptOffer),
+                n.IsTrade ? "swap" : "check", 132f, 42, n.IsTrade ? CashShort(n.TradeCash(n.Offer)) : Money.Digits(n.Offer));
             UIKit.PlaceTL((RectTransform)accept.transform, 808f, 376f, 236f, 132f);
 
-            var canAccept = buying ? g.CanBuyWatch(n.Offer) : ActionResult.Success();
+            var canAccept = g.CanAfford(n, n.Offer);
             UIKit.SetInteractable(accept, canAccept.Ok);
 
             var prices = AllowedPrices(n);
@@ -462,9 +496,10 @@ namespace SaatOyunu.Views
                 }
                 else
                 {
-                    info = buying ? "Son fiyatını söyledi: kabul et ya da reddet." : "Bundan fazlasını vermiyor: kabul et ya da reddet.";
+                    info = n.IsTrade ? "Saatine bundan azını saydırmıyor: takas et ya da reddet."
+                        : buying ? "Son fiyatını söyledi: kabul et ya da reddet." : "Bundan fazlasını vermiyor: kabul et ya da reddet.";
                 }
-                sub.text = buying ? MarketText(customer, n.Offer) : ProfitText(customer, n.Offer, sub);
+                sub.text = n.IsTrade ? TradeText(n, n.Offer, sub) : buying ? MarketText(customer, n.Offer) : ProfitText(customer, n.Offer, sub);
                 var note = UIKit.MakeLabel(panel, info, Theme.FontBody, infoColor, TextAnchor.MiddleCenter, FontStyle.Bold);
                 UIKit.PlaceTL(note.rectTransform, 60f, 200f, 960f, 150f);
                 return;
@@ -479,7 +514,11 @@ namespace SaatOyunu.Views
             {
                 long p = prices[Mathf.Clamp(i, 0, prices.Count - 1)];
                 value.text = UIKit.BigMoney(p, 50, UnitColor);
-                if (buying)
+                if (n.IsTrade)
+                {
+                    sub.text = TradeText(n, p, sub);
+                }
+                else if (buying)
                 {
                     sub.text = MarketText(customer, p);
                     sub.color = Theme.TextMuted;
@@ -500,6 +539,18 @@ namespace SaatOyunu.Views
 
             SliderMarkers(panel, n, prices);
         }
+
+        /// <summary>Takas: onun saatine saydığın para (piyasaya göre) ve aradaki para.</summary>
+        private static string TradeText(Negotiation n, long credit, Text target)
+        {
+            long cash = n.TradeCash(credit);
+            target.color = cash >= 0 ? Theme.PositiveText : Theme.Warning;
+            string market = MarketText(n.Customer, credit);
+            return (market.Length > 0 ? "saatine " + market + "  ·  " : "") + Trades.CashText(cash);
+        }
+
+        /// <summary>Takas düğmesinin altı: "+3.000 TL" (müşteri öder) ya da "-2.000 TL" (sen eklersin).</summary>
+        private static string CashShort(long cash) => cash == 0 ? "başa baş" : Money.FormatSigned(cash);
 
         private static string MarketText(Customer customer, long price)
         {
@@ -626,6 +677,7 @@ namespace SaatOyunu.Views
             {
                 mark(TrackRight, "chat", Money.Digits(n.Offer), Theme.TextSoft);
                 mark(TrackLeft, null, Money.Digits(lo), Theme.TextDim);
+                if (n.IsTrade && n.TradeLabel > lo && n.TradeLabel < hi) mark(xOf(n.TradeLabel), "swap", "başa baş", Theme.TextSoft);
                 if (market >= lo && market <= hi) mark(xOf(market), "search", Money.Digits(market), Theme.TextSoft);
             }
             else
@@ -657,7 +709,7 @@ namespace SaatOyunu.Views
             {
                 WatchOnCounter(front, customer.Watch);
                 InfoCard(front, customer.Watch, 0);
-                if (n.State == DealState.Deal) Stamp(front, n.Wrapped ? "PAKETLENDİ" : n.PlayerBuys ? "ALINDI" : "SATILDI");
+                if (n.State == DealState.Deal) Stamp(front, n.Wrapped ? "PAKETLENDİ" : n.IsTrade ? "TAKAS" : n.PlayerBuys ? "ALINDI" : "SATILDI");
             }
             else
             {
@@ -709,7 +761,7 @@ namespace SaatOyunu.Views
 
             if (!string.IsNullOrEmpty(n.ResultText))
                 UIKit.MakeLabel(panel, n.ResultText, 36, Theme.TextSoft, TextAnchor.MiddleLeft, FontStyle.Bold);
-            if (n.State == DealState.NoMatch)
+            if (n.State == DealState.NoMatch && !n.IsTrade)
             {
                 UIKit.MakeLabel(panel, "Aradığı: " + Catalog.TierName(customer.Tier) + " saat  ·  Bütçesi: ~" +
                                        Money.Format(customer.Budget), Theme.FontSmall, Theme.TextMuted);
@@ -757,6 +809,11 @@ namespace SaatOyunu.Views
                 tags.Add(new KeyValuePair<string, string>(c.HatesYou ? "mood0" : c.LikesYou ? "heart" : "people",
                     c.HatesYou ? "TANIDIK  ·  KÜS" : c.LikesYou ? "TANIDIK  ·  MEMNUN" : "TANIDIK"));
                 colors.Add(c.HatesYou ? Theme.Hex(0x8A2E2E) : Theme.Hex(0x2E6B4A));
+            }
+            if (n.IsTrade)
+            {
+                tags.Add(new KeyValuePair<string, string>("swap", "TAKAS İSTİYOR"));
+                colors.Add(Theme.Hex(0x2F6F8F));
             }
             if (c.Gift && !n.PlayerBuys)
             {
@@ -1225,6 +1282,7 @@ namespace SaatOyunu.Views
             Row(paper, "Satış cirosu", "+" + Money.Format(r.revenue), r.revenue);
             Row(paper, "Satışlardan kâr", Money.FormatSigned(r.profit), r.profit);
             Row(paper, "Alınan saat", r.bought + " adet", 0);
+            if (r.trades > 0) Row(paper, "Takas (alış + satış)", r.trades + " adet", 0);
             if (r.spent > 0) Row(paper, "Saat alımları", "-" + Money.Format(r.spent), -1);
             if (r.invested > 0) Row(paper, "Yatırım (geliştirme, dükkân)", "-" + Money.Format(r.invested), -1);
             if (r.rent > 0) Row(paper, "Haftalık kira", "-" + Money.Format(r.rent), -1);

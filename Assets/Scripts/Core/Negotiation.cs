@@ -7,6 +7,7 @@ namespace SaatOyunu.Core
     {
         Seller = 0, // kendi saatini satmaya gelir (sen alırsın)
         Buyer = 1,  // vitrinden saat almaya gelir (sen satarsın)
+        Trader = 2, // kendi saatini vitrindeki bir saatle değiştirmek ister (takas)
     }
 
     public enum DealState
@@ -29,9 +30,12 @@ namespace SaatOyunu.Core
         public WatchTier Tier;    // ilgilendiği saat sınıfı
         public long Budget;       // sadece alıcılar için
 
-        /// <summary>Satıcı: getirdiği saat (henüz envanterde değil). Alıcı: vitrinden beğendiği saat.</summary>
+        /// <summary>Satıcı ve takasçı: getirdiği saat (henüz envanterde değil). Alıcı: vitrinden beğendiği saat.</summary>
         public WatchItem Watch;
         public long MarketValue;
+
+        /// <summary>Takasçı: vitrinden istediği saat (yoksa null).</summary>
+        public WatchItem Wants;
 
         public bool Gift;                 // hediye arıyor (paket yaptırabilir)
         public RegularCustomer Regular;   // daha önce gelmiş, seni hatırlayan müşteri (yoksa null)
@@ -104,8 +108,19 @@ namespace SaatOyunu.Core
         /// <summary>Sonuç özeti (ör. "Saat 1.200 TL'ye satıldı").</summary>
         public string ResultText { get; internal set; }
 
-        /// <summary>Satıcı müşteride: oyuncu saat alıyor.</summary>
-        public bool PlayerBuys => Customer.Kind == CustomerKind.Seller;
+        /// <summary>
+        /// Satıcı ve takasçı müşteride: oyuncu onun saatini alıyor (takasta fiyat, onun saatine sayılan takas değeridir).
+        /// </summary>
+        public bool PlayerBuys => Customer.Kind != CustomerKind.Buyer;
+
+        /// <summary>Takas: müşteri kendi saatini vitrindeki bir saatle değiştirmek istiyor.</summary>
+        public bool IsTrade => Customer.Kind == CustomerKind.Trader;
+
+        /// <summary>Takasta senin saatinin fiyatı (müşteri geldiğindeki etiketi); takas değilse 0.</summary>
+        public long TradeLabel { get; internal set; }
+
+        /// <summary>Takasta bu takas değeriyle aradaki para: müşteri öder (+) ya da sen eklersin (-).</summary>
+        public long TradeCash(long credit) => Trades.Cash(TradeLabel, credit);
 
         /// <summary>Alıcı saati bileğine takmış deniyor: "Bir bakayım" deyip geri al ya da denemesine izin ver.</summary>
         public bool TryOn { get; internal set; }
