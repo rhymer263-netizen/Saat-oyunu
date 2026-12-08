@@ -220,7 +220,15 @@
       rubber: ['#222222', '#2E86DE'].includes(strap.toUpperCase()) || m.id === 't0_silikon',
       luxury: m.tier >= 4,
       gold: lum(caseC) > 0.45 && rgb(caseC)[0] > rgb(caseC)[2] + 40,
+      // Marka imzaları: lion (aslan madalyonu), greek (Grek deseni), roman (Roma rakamları + demiryolu), cabochon (mavi
+      // taşlı kurma kolu), guard (kurma kolu siperi), tank (dikey kenarlı dikdörtgen kasa), screws (vidalı kare çerçeve),
+      // octagon (vidalı sekizgen çerçeve), grid (kareli kadran), skeleton (iskelet kadran)
+      lion: has('lion'), greek: has('greek'), roman: has('roman'), cabochon: has('cabochon'), guard: has('guard'),
+      tank: has('tank'), screws: has('screws'), octagon: has('octagon'), grid: has('grid'), skeleton: has('skeleton'),
     };
+    const oct = (r, rot) => Array.from({ length: 8 }, (_, i) => { const a = (i * 45 + (rot || 22.5)) * Math.PI / 180; return (200 + r * Math.cos(a)).toFixed(1) + ',' + (280 + r * Math.sin(a)).toFixed(1); }).join(' ');
+    const dialShape = f.octagon ? `<polygon points="${oct(112)}"/>` : f.tank ? '<rect x="128" y="172" width="144" height="216" rx="10"/>'
+      : st.square ? '<rect x="104" y="184" width="192" height="192" rx="26"/>' : '<circle cx="200" cy="280" r="114"/>';
     const idx = f.luxury || (f.gold && lum(dial) > 0.5) ? '#C9A13B' : lum(dial) < 0.5 ? '#F1F1EC' : '#262626';
     const handFill = lum(dial) < 0.5 ? '#F4F4EE' : '#1E1E1E';
     const defs = `
@@ -232,7 +240,9 @@
         <stop offset="0" stop-color="${shade(dial, 0.2)}"/><stop offset="1" stop-color="${shade(dial, -0.25)}"/></radialGradient>
       <linearGradient id="strapG" x1="0" x2="1">
         <stop offset="0" stop-color="${shade(strap, -0.3)}"/><stop offset="0.5" stop-color="${shade(strap, 0.1)}"/><stop offset="1" stop-color="${shade(strap, -0.3)}"/></linearGradient>
- <clipPath id="dialClip">${st.square ? '<rect x="104" y="184" width="192" height="192" rx="26"/>' : '<circle cx="200" cy="280" r="114"/>'}</clipPath>
+ <clipPath id="dialClip">${dialShape}</clipPath>
+      <pattern id="grid" width="11" height="11" patternUnits="userSpaceOnUse"><rect width="11" height="11" fill="${shade(dial, -0.3)}"/><rect x="1.5" y="1.5" width="8" height="8" rx="1" fill="${shade(dial, 0.12)}"/></pattern>
+      <radialGradient id="gem" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#9DB8FF"/><stop offset="0.5" stop-color="#2A4FBF"/><stop offset="1" stop-color="#0E1F5C"/></radialGradient>
       <pattern id="mesh" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <rect width="9" height="9" fill="${shade(strap, 0.1)}"/><path d="M0 0 L0 9" stroke="${shade(strap, -0.35)}" stroke-width="3"/></pattern>`;
     if (st.digital) return svg(400, 560, digitalWatch(m), defs);
@@ -246,11 +256,25 @@
       b += `<rect x="${x}" y="${y}" width="24" height="58" rx="9" fill="url(#metal)"/>`;
     if (f.chrono)
       for (const a of [-40, 40]) b += `<rect x="334" y="268" width="30" height="24" rx="5" fill="url(#metalH)" transform="rotate(${a} 200 280)"/>`;
-    b += `<rect x="334" y="264" width="30" height="32" rx="6" fill="url(#metalH)"/>`;
-    for (let i = 0; i < 4; i++) b += `<path d="M${341 + i * 6} 266 L${341 + i * 6} 294" stroke="${shade(caseC, -0.45)}" stroke-width="2" opacity="0.6"/>`;
+    if (f.cabochon) {
+      const cx = f.tank ? 312 : 336;
+      b += `<rect x="${cx - 6}" y="272" width="16" height="16" rx="3" fill="url(#metalH)"/>`;
+      b += `<circle cx="${cx + 16}" cy="280" r="13" fill="url(#metal)"/><circle cx="${cx + 17}" cy="280" r="9" fill="url(#gem)"/><circle cx="${cx + 14}" cy="276" r="2.5" fill="#FFF" opacity="0.8"/>`;
+      if (f.guard) b += `<path d="M326 248 Q378 250 374 280 Q378 310 326 312" stroke="url(#metal)" stroke-width="9" fill="none" stroke-linecap="round"/>`;
+    } else {
+      b += `<rect x="334" y="264" width="30" height="32" rx="6" fill="url(#metalH)"/>`;
+      for (let i = 0; i < 4; i++) b += `<path d="M${341 + i * 6} 266 L${341 + i * 6} 294" stroke="${shade(caseC, -0.45)}" stroke-width="2" opacity="0.6"/>`;
+    }
 
     // Kasa ve çerçeve
-    if (f.square) {
+    if (f.octagon) {
+      b += `<rect x="76" y="156" width="248" height="248" rx="70" fill="url(#metal)"/>`;
+      b += `<rect x="78" y="158" width="244" height="244" rx="68" fill="none" stroke="${shade(caseC, 0.55)}" stroke-width="3" opacity="0.7"/>`;
+    } else if (f.tank) {
+      b += `<rect x="92" y="150" width="216" height="260" rx="18" fill="url(#metal)"/>`;
+      for (const x of [92, 276]) b += `<rect x="${x}" y="150" width="32" height="260" rx="14" fill="url(#metalH)"/><rect x="${x + 6}" y="160" width="4" height="240" rx="2" fill="#FFF" opacity="0.35"/>`;
+      b += `<rect x="118" y="162" width="164" height="236" rx="12" fill="${shade(caseC, -0.15)}"/>`;
+    } else if (f.square) {
       b += `<rect x="70" y="150" width="260" height="260" rx="46" fill="url(#metal)"/>`;
       b += `<rect x="72" y="152" width="256" height="256" rx="44" fill="none" stroke="${shade(caseC, 0.55)}" stroke-width="3" opacity="0.7"/>`;
       b += `<rect x="88" y="168" width="224" height="224" rx="34" fill="${shade(caseC, -0.12)}"/>`;
@@ -258,8 +282,30 @@
       b += `<circle cx="200" cy="280" r="142" fill="url(#metal)"/>`;
       b += `<circle cx="200" cy="280" r="140" fill="none" stroke="${shade(caseC, 0.55)}" stroke-width="3" opacity="0.7"/>`;
     }
-    if (f.square) {
-      // kare kasa: çerçeve yukarıda çizildi
+    if (f.octagon) {
+      // Sekizgen çerçeve ve sekiz altıgen vida
+      b += `<polygon points="${oct(146)}" fill="${shade(caseC, -0.3)}"/><polygon points="${oct(142)}" fill="url(#metal)"/>`;
+      b += `<polygon points="${oct(142)}" fill="none" stroke="${shade(caseC, 0.6)}" stroke-width="2.5" opacity="0.8"/>`;
+      b += `<polygon points="${oct(118)}" fill="${shade(caseC, -0.25)}"/>`;
+      for (let i = 0; i < 8; i++) {
+        const a = (i * 45 + 22.5) * Math.PI / 180, x = 200 + 130 * Math.cos(a), y = 280 + 130 * Math.sin(a);
+        b += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7.5" fill="${shade(caseC, 0.45)}" stroke="${shade(caseC, -0.45)}" stroke-width="1.5"/>`;
+        b += `<polygon points="${Array.from({ length: 6 }, (_, k) => { const t = k * Math.PI / 3 + a; return (x + 4 * Math.cos(t)).toFixed(1) + ',' + (y + 4 * Math.sin(t)).toFixed(1); }).join(' ')}" fill="${shade(caseC, -0.4)}"/>`;
+      }
+    } else if (f.tank) {
+      // dikey kenarlar kasada çizildi
+    } else if (f.square) {
+      if (f.screws) {
+        b += `<rect x="80" y="160" width="240" height="240" rx="38" fill="${shade(caseC, 0.12)}" stroke="${shade(caseC, -0.35)}" stroke-width="2"/>`;
+        for (const [x, y] of [[100, 180], [200, 172], [300, 180], [308, 280], [300, 380], [200, 388], [100, 380], [92, 280]])
+          b += `<circle cx="${x}" cy="${y}" r="6.5" fill="${shade(caseC, 0.5)}" stroke="${shade(caseC, -0.45)}" stroke-width="1.5"/><path d="M${x - 4} ${y} L${x + 4} ${y}" stroke="${shade(caseC, -0.5)}" stroke-width="2" transform="rotate(35 ${x} ${y})"/>`;
+      }
+    } else if (f.greek) {
+      // Siyah mineli çerçevede altın Grek (meander) deseni
+      b += `<circle cx="200" cy="280" r="131" fill="#141414"/><circle cx="200" cy="280" r="131" fill="none" stroke="#D4AF37" stroke-width="3"/>`;
+      for (let i = 0; i < 28; i++)
+        b += `<path d="M-7 ${-110} L-7 ${-124} L7 ${-124} L7 ${-114} L0 ${-114} L0 ${-119}" stroke="#E2BE55" stroke-width="2.6" fill="none" stroke-linejoin="miter" transform="translate(200 280) rotate(${i * 360 / 28})"/>`;
+      b += `<circle cx="200" cy="280" r="109" fill="none" stroke="#D4AF37" stroke-width="2.5"/>`;
     } else if (f.bezel) {
       // Renkli dönen çerçeve (iki renkliyse üst yarı / alt yarı)
       const c1 = f.bezel, c2 = f.bezel2 || f.bezel;
@@ -296,8 +342,11 @@
     }
 
     // Kadran
-    const dr = f.square ? 100 : f.diver || f.diamonds || f.bezel ? 108 : 114;
-    if (f.square) {
+    const dr = f.octagon ? 104 : f.square ? 100 : f.greek ? 104 : f.diver || f.diamonds || f.bezel ? 108 : 114;
+    if (f.octagon || f.tank) {
+      b += dialShape.replace('/>', ` fill="url(#dialG)"/>`);
+      b += dialShape.replace('/>', ` fill="none" stroke="${shade(dial, -0.45)}" stroke-width="3" opacity="0.6"/>`);
+    } else if (f.square) {
       b += `<rect x="104" y="184" width="192" height="192" rx="26" fill="url(#dialG)"/>`;
       b += `<rect x="104" y="184" width="192" height="192" rx="26" fill="none" stroke="${shade(dial, -0.45)}" stroke-width="4" opacity="0.6"/>`;
     } else {
@@ -309,11 +358,48 @@
       for (let y = 160; y < 400; y += 9) lines += `<rect x="60" y="${y}" width="280" height="3.5" fill="${lum(dial) < 0.5 ? '#FFFFFF' : '#000000'}" opacity="0.09"/>`;
       b += `<g clip-path="url(#dialClip)">${lines}</g>`;
     }
+    if (f.grid) b += `<g clip-path="url(#dialClip)"><rect x="60" y="150" width="280" height="270" fill="url(#grid)" opacity="0.85"/></g>`;
+    if (f.skeleton) {
+      // İskelet: köprüler ve dişliler görünür
+      const gear = (cx, cy, r, n, c) => {
+        let g = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c}" stroke-width="3"/>`;
+        for (let i = 0; i < n; i++) g += `<rect x="${cx - 2}" y="${cy - r - 5}" width="4" height="6" fill="${c}" transform="rotate(${i * 360 / n} ${cx} ${cy})"/>`;
+        for (let i = 0; i < 4; i++) g += `<rect x="${cx - 1.5}" y="${cy - r}" width="3" height="${r}" fill="${c}" transform="rotate(${i * 90 + 20} ${cx} ${cy})"/>`;
+        return g;
+      };
+      b += `<g clip-path="url(#dialClip)"><rect x="60" y="150" width="280" height="270" fill="#0E0F12" opacity="0.55"/>` +
+        gear(150, 232, 30, 18, '#C9A24A') + gear(252, 236, 24, 14, '#A8ADB3') + gear(248, 318, 16, 10, '#C9A24A') + gear(156, 314, 20, 12, '#A8ADB3') +
+        `<path d="M110 270 Q200 236 290 274 M120 330 Q200 300 284 348" stroke="${shade(caseC, 0.2)}" stroke-width="10" fill="none" opacity="0.9"/></g>`;
+    }
+    // Kadranın sınırına doğru bir noktayı bul (yuvarlak, kare ya da dikdörtgen kadran)
+    const hx = f.tank ? 72 : (f.square && !f.octagon) ? 96 : dr, hy = f.tank ? 108 : hx;
+    const edge = (a, inset) => {
+      const dx = Math.sin(a), dy = -Math.cos(a);
+      const t = (f.square || f.tank) && !f.octagon ? Math.min((hx - inset) / Math.max(1e-6, Math.abs(dx)), (hy - inset) / Math.max(1e-6, Math.abs(dy))) : hx - inset;
+      return [200 + dx * t, 280 + dy * t];
+    };
+    if (f.roman) {
+      const ink = lum(dial) < 0.5 ? '#EDE6D2' : '#1B1B1B';
+      const RN = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+      // demiryolu dakika izi
+      if (f.square || f.tank) {
+        const ix = hx - 34, iy = hy - 34;
+        b += `<rect x="${200 - ix}" y="${280 - iy}" width="${2 * ix}" height="${2 * iy}" fill="none" stroke="${ink}" stroke-width="1.4"/><rect x="${200 - ix + 6}" y="${280 - iy + 6}" width="${2 * ix - 12}" height="${2 * iy - 12}" fill="none" stroke="${ink}" stroke-width="1.4"/>`;
+      } else {
+        b += `<circle cx="200" cy="280" r="${dr - 36}" fill="none" stroke="${ink}" stroke-width="1.4"/><circle cx="200" cy="280" r="${dr - 42}" fill="none" stroke="${ink}" stroke-width="1.4"/>`;
+        for (let i = 0; i < 60; i++) b += `<rect x="199.4" y="${280 - dr + 36}" width="1.2" height="6" fill="${ink}" transform="rotate(${i * 6} 200 280)"/>`;
+      }
+      for (let h = 0; h < 12; h++) {
+        const a = h * Math.PI / 6, [x, y] = edge(a, f.tank ? 16 : 18);
+        const fs = f.tank ? 19 : 22;
+        b += `<text x="${x.toFixed(1)}" y="${(y + fs * 0.36).toFixed(1)}" font-family="Georgia, 'DejaVu Serif', serif" font-size="${fs}" fill="${ink}" text-anchor="middle">${RN[h]}</text>`;
+      }
+    } else
     for (let i = 0; i < 60; i++) {
       if (i % 5 === 0) continue;
       b += `<rect x="199.2" y="${280 - dr + 4}" width="1.6" height="6" fill="${idx}" opacity="0.55" transform="rotate(${i * 6} 200 280)"/>`;
     }
-    for (let h = 0; h < 12; h++) {
+    if (!f.roman) for (let h = 0; h < 12; h++) {
       const quarter = h % 3 === 0;
       if (f.pilot && quarter) {
         const a = h * Math.PI / 6, r = dr - 26;
@@ -328,8 +414,25 @@
     if (f.pilot) b += `<path d="M186 ${280 - dr + 8} L214 ${280 - dr + 8} L200 ${280 - dr + 32} Z" fill="${idx}"/>`;
 
     // Marka ve alt yazı
-    if (m.brand) b += `<text x="200" y="${f.bigdate ? 352 : 222}" ${FONT} font-size="19" font-weight="bold" letter-spacing="2.5" fill="${idx}" text-anchor="middle">${m.brand.toLocaleUpperCase('tr-TR')}</text>`;
-    if (m.tier >= 2 && !f.bigdate) b += `<text x="200" y="240" ${FONT} font-size="10" letter-spacing="2" fill="${idx}" opacity="0.7" text-anchor="middle">${f.diver ? '200 M' : f.chrono ? 'KRONOGRAF' : 'OTOMATİK'}</text>`;
+    if (f.lion) {
+      // Aslan başı madalyonu (Versene'nin imzası): iki kat yele, kulaklar, badem gözler, geniş burun
+      const cy = f.chrono ? 210 : 226, R = f.chrono ? 21 : 31, k = R / 30;
+      let L = `<g transform="translate(200 ${cy}) scale(${k})">`;
+      for (let i = 0; i < 14; i++) L += `<path d="M-7 -20 Q0 -40 7 -20 Z" fill="#B8862A" transform="rotate(${i * 360 / 14 + 12})"/>`;
+      for (let i = 0; i < 14; i++) L += `<path d="M-6 -18 Q0 -33 6 -18 Z" fill="#E2BE55" transform="rotate(${i * 360 / 14})"/>`;
+      L += `<circle cx="-13" cy="-15" r="5" fill="#C9A24A" stroke="#7A5A18" stroke-width="1.5"/><circle cx="13" cy="-15" r="5" fill="#C9A24A" stroke="#7A5A18" stroke-width="1.5"/>`;
+      L += `<path d="M-15 -8 Q-16 -19 0 -19 Q16 -19 15 -8 Q16 6 9 14 Q0 20 -9 14 Q-16 6 -15 -8 Z" fill="#E8C96A" stroke="#7A5A18" stroke-width="1.8"/>`;
+      L += `<path d="M-10 -6 L-4 -4 L-10 -2 Z M10 -6 L4 -4 L10 -2 Z" fill="#3A2608"/>`;
+      L += `<path d="M-5 0 L5 0 L3 5 L-3 5 Z" fill="#5A3E10"/><path d="M0 5 L0 9 M-6 9 Q-3 13 0 9 Q3 13 6 9" stroke="#5A3E10" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+      L += `<path d="M-4 -12 L0 -8 L4 -12" stroke="#B8862A" stroke-width="1.5" fill="none"/></g>`;
+      b += L;
+    }
+    const brandFont = f.roman ? "font-family=\"Georgia, 'DejaVu Serif', serif\" font-style=\"italic\"" : f.lion || f.octagon ? "font-family=\"Georgia, 'DejaVu Serif', serif\"" : FONT;
+    const brandText = f.roman ? m.brand : m.brand.toLocaleUpperCase('tr-TR');
+    const brandY = f.bigdate ? 352 : f.lion ? (f.chrono ? 248 : 340) : f.roman ? (f.tank ? 336 : 328) : 222;
+    if (f.octagon) b += `<rect x="176" y="${brandY - 18}" width="48" height="24" rx="4" fill="${shade(dial, -0.45)}" stroke="#D4AF37" stroke-width="1.5"/>`;
+    if (m.brand) b += `<text x="200" y="${brandY}" ${brandFont} font-size="${f.roman ? 24 : f.lion && f.chrono ? 14 : 19}" font-weight="bold" letter-spacing="${f.roman ? 0.5 : 2.5}" fill="${f.roman ? (lum(dial) < 0.5 ? '#EDE6D2' : '#1B1B1B') : idx}" text-anchor="middle">${brandText}</text>`;
+    if (m.tier >= 2 && !f.bigdate && !f.roman && !f.lion) b += `<text x="200" y="240" ${FONT} font-size="10" letter-spacing="2" fill="${idx}" opacity="0.7" text-anchor="middle">${f.diver ? '200 M' : f.chrono ? 'KRONOGRAF' : 'OTOMATİK'}</text>`;
 
     // Komplikasyonlar
     const sub = lum(dial) < 0.5 ? shade(dial, 0.16) : shade(dial, -0.1);
@@ -356,6 +459,13 @@
     // Akrep, yelkovan, saniye (vitrin saatlerinin klasik 10:10 duruşu)
     const handStroke = lum(dial) < 0.5 ? shade(dial, -0.5) : '#000000';
     const hand = (a, pts) => `<polygon points="${pts}" fill="${handFill}" stroke="${handStroke}" stroke-width="2" transform="translate(200 280) rotate(${a})"/>`;
+    if (f.roman) {
+      const blue = (a, len) => `<polygon points="-5,10 -4,${-len + 16} 0,${-len} 4,${-len + 16} 5,10" fill="#1E3C9A" stroke="#0E1F5C" stroke-width="1.5" transform="translate(200 280) rotate(${a})"/>`;
+      b += blue(305, f.tank ? 58 : 62) + blue(60, f.tank ? 86 : 96);
+      b += `<circle cx="200" cy="280" r="6" fill="#1E3C9A"/>`;
+      b += `<path d="M112 230 A${dr} ${dr} 0 0 1 238 172" stroke="#FFFFFF" stroke-width="16" fill="none" opacity="0.12" stroke-linecap="round"/>`;
+      return svg(400, 560, b, defs);
+    }
     b += hand(305, '-7,12 -6,-50 0,-62 6,-50 7,12');
     b += hand(60, '-5,14 -4,-86 0,-98 4,-86 5,14');
     if (f.gmt) b += `<g transform="translate(200 280) rotate(128)"><rect x="-1.5" y="-84" width="3" height="84" fill="#C8372D"/><path d="M-9 -80 L9 -80 L0 -98 Z" fill="#C8372D"/></g>`;

@@ -426,7 +426,7 @@
       "strapColor": "#3B2A1E",
       "square": false,
       "digital": false,
-      "features": "leather",
+      "features": "leather,lion,greek",
       "bezel": "",
       "bezel2": ""
     }
@@ -442,7 +442,7 @@
       "strapColor": "#D4AF37",
       "square": false,
       "digital": false,
-      "features": "date,bracelet",
+      "features": "date,bracelet,lion",
       "bezel": "",
       "bezel2": ""
     }
@@ -458,7 +458,7 @@
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "date,bracelet,stripes",
+      "features": "bracelet,lion,greek",
       "bezel": "",
       "bezel2": ""
     }
@@ -474,7 +474,7 @@
       "strapColor": "#222222",
       "square": false,
       "digital": false,
-      "features": "chrono",
+      "features": "chrono,lion",
       "bezel": "",
       "bezel2": ""
     }
@@ -698,7 +698,7 @@
       "strapColor": "#3B2A1E",
       "square": true,
       "digital": false,
-      "features": "leather",
+      "features": "leather,tank,roman,cabochon",
       "bezel": "",
       "bezel2": ""
     }
@@ -714,7 +714,7 @@
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "date,bracelet",
+      "features": "bracelet,roman,cabochon,guard",
       "bezel": "",
       "bezel2": ""
     }
@@ -810,7 +810,7 @@
       "strapColor": "#B8BEC6",
       "square": true,
       "digital": false,
-      "features": "date,bracelet",
+      "features": "bracelet,screws,roman,cabochon",
       "bezel": "",
       "bezel2": ""
     }
@@ -822,11 +822,11 @@
     "tier": 4,
     "style": {
       "caseColor": "#D4AF37",
-      "dialColor": "#E8D7A9",
+      "dialColor": "#EFE6CF",
       "strapColor": "#D4AF37",
       "square": true,
       "digital": false,
-      "features": "bracelet",
+      "features": "bracelet,roman,cabochon",
       "bezel": "",
       "bezel2": ""
     }
@@ -842,7 +842,7 @@
       "strapColor": "#B8BEC6",
       "square": true,
       "digital": false,
-      "features": "date,bracelet,stripes",
+      "features": "date,bracelet,octagon,grid",
       "bezel": "",
       "bezel2": ""
     }
@@ -858,7 +858,7 @@
       "strapColor": "#222222",
       "square": true,
       "digital": false,
-      "features": "chrono,date,stripes",
+      "features": "chrono,octagon,grid",
       "bezel": "",
       "bezel2": ""
     }
@@ -870,11 +870,11 @@
     "tier": 4,
     "style": {
       "caseColor": "#D4AF37",
-      "dialColor": "#D4AF37",
+      "dialColor": "#E8D7A9",
       "strapColor": "#D4AF37",
       "square": true,
       "digital": false,
-      "features": "date,bracelet,stripes",
+      "features": "date,bracelet,octagon,grid",
       "bezel": "",
       "bezel2": ""
     }
@@ -890,7 +890,7 @@
       "strapColor": "#8C9196",
       "square": true,
       "digital": false,
-      "features": "tourbillon,bracelet",
+      "features": "tourbillon,bracelet,octagon,skeleton",
       "bezel": "",
       "bezel2": ""
     }
