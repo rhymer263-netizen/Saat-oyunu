@@ -259,15 +259,30 @@ Tezgâhtaki saate dokun (ya da yanındaki **3D** düğmesine bas), vitrinde de s
 saat 3 boyutlu açılır. Parmağınla kaydırarak çevir (arkasına, yanına bak), iki parmakla ya da **+/−** ile yakınlaştır;
 **Ön / Yan / Arka** düğmeleri hazır açılara götürür. Saat gerçek saati gösterir (saniye ilerler).
 
-Model koddan kurulur (`Views/Watch3D.cs`): kasa (yuvarlak ya da kare), bezel (dalgıç işaretleri, iki renkli GMT,
-tırtıklı), kadran (çizgili, kronograf alt kadranları, tarih penceresi, ay fazı, tourbillon kafesi, dijital ekran),
-marka yazısı, kurma kolu, kulplar ve kayış (deri, delikli ve tokalı; ya da çelik bilezik). Kusurlar da görünür:
-kirli saatte lekeler, çizikte camda/bezelde çizgiler, eski kayışta aşınma ve kopuk uç, bozuk saatte çatlak cam ve
-duran akrep-yelkovan. Satıcının getirdiği saati almadan önce incelemek için idealdir.
+3D saat, **resimdeki saatin aynısıdır**: kadran, çerçeve (bezel) yazıları, akrep-yelkovan ve kayış deseni saatin kendi
+çiziminden üretilen dokulardır; kasa, çerçeve ve kadran da çizimdeki hatlardan (yuvarlak, kare, sekizgen, yastık,
+lombar, tank...) döndürülerek kurulur. Kurma kolları ve kronograf düğmeleri, koruyucular, helyum valfi, kulplar,
+kayış (deri, kauçuk, NATO, hasır, çelik bilezik; delikli ve tokalı), cam ve tarih büyüteci de vardır. Marka yazısı,
+tarih ve dijital ekran gerçek yazıdır: tarih bugünü, dijital ekran saati gösterir; taklit saatte kadrandaki marka
+yazısının harf hatası görünür. Arka kapakta marka, seri numarası ve makine (OTOMATİK / QUARTZ) kazılıdır.
+Kusurlar da görünür: kirli saatte lekeler, çizikte camda çizgiler, eski kayışta aşınma ve kopuk uç, bozuk saatte
+çatlak cam ve 10:08'de duran akrep-yelkovan. Satıcının getirdiği saati almadan önce incelemek için idealdir.
 
-Teknik: saat ayrı bir kamerayla (katman 31, sahnenin uzak bir köşesinde) bir RenderTexture'a çizilir ve arayüzde
-gösterilir. Malzeme `Resources/Materials/Watch3D.mat` (Unity'nin Standard shader'ı; oyunda shader'ın
-derlemeye girmesini de bu dosya sağlar).
+Teknik:
+- Şekil Unity'siz kurulur (`Core/WatchShape.cs`): ağlar, malzemeler, yazılar ve dönme noktaları. Ölçüler
+  `Core/WatchFaces.Generated.cs` dosyasından gelir (çizim üreticisi her saatin kasa/çerçeve/kadran hattını, kulplarını,
+  kurma kollarını, kayış türünü ve yazı yerlerini buraya yazar). `Views/Watch3D.cs` bunu Unity ağlarına çevirir.
+- Dokular `Resources/Art/Watch3D/<model>_face.jpg` (kadran+çerçeve, yazısız), `_hands.png` (akrep, yelkovan,
+  saniye, GMT) ve `_strap.jpg` (kayışın tekrar eden deseni). `node Tools/ArtGen/build.js` ile 2D çizimlerle birlikte üretilir.
+- Saat ayrı bir kamerayla (katman 31, sahnenin uzak bir köşesinde) bir RenderTexture'a çizilir. Metalin parlaması için
+  stüdyo ışığı gibi bir küp doku üretilip yansıma kaynağı (ReflectionProbe) olarak konur.
+- Malzemeler `Resources/Materials/`: `Watch3D.mat` (Standard, opak), `Watch3DCutout.mat` (akrep-yelkovan),
+  `Watch3DFade.mat` (cam, lekeler) ve `WatchText.mat`. Bu dosyalar gölgelendiricilerin derlemeye girmesini de sağlar.
+- Yazılar `Shaders/WatchText.shader` ile çizilir: derinliğe uyar, böylece kadran yazısı kasanın arkasından, arka kapak
+  yazısı da kadranın önünden görünmez (Unity'nin hazır yazı gölgelendiricisi her şeyin üstüne çizer).
+- Unity olmadan görsel kontrol: `cd Tools/ArtGen && npm install && node preview3d/run.js t4_roler_gmt t4_petek_gezgin`
+  (three.js ile aynı ışıklarla çizip PNG yazar; model verilmezse bütün saatler; `--defects 15` kusurlu hâli).
+  Şekli JSON olarak almak için: `dotnet run --project Tests/CoreTests -c Release -- shape3d <modelId>`.
 
 ### Trendler (Saatgram gündemi)
 
@@ -609,6 +624,8 @@ Assets/Scripts/
     ShopGame.Staff.cs Kirala/satın al/bırak, zam ve tahliye, eleman al/gönder/çıkar, şube günü, aramalar, temizlik
     ShopGame.Events.cs Yukarıdaki sistemlerin oyun içi eylemleri (takvim, hırsızlık, fuar, sınav, rozet...)
     Phone.cs         Telefon uygulamalarının kuralları (SocialMedia, Bank, Auctions)
+    WatchShape.cs    3D saatin şekli (kasa, çerçeve, kadran, kulplar, kayış, cam, yazılar), Unity'siz kurulur
+    WatchFaces.cs    3D ölçüler; WatchFaces.Generated.cs çizim üreticisinden gelir (elle değiştirme)
     Negotiation.cs   Pazarlık durumu (teklif, sabır, sonuç)
     Dialogue.cs      Müşteri isimleri ve konuşmaları
     GameState.cs     Kaydedilen oyun durumu
@@ -622,6 +639,7 @@ Assets/Scripts/
     ArtManifest.cs   Müşteri parçalarının yerleri (çizim üretici yazar, elle değiştirme)
     CustomerAvatar.cs Parçalardan müşteri kurar: ten/saç/kıyafet renkleri, 5 yüz ifadesi, göz kırpma
     WatchIcon.cs     Saat resmi (çizimi yoksa koddan çizer)
+    Watch3D.cs, Watch3DViewer.cs 3D saat (WatchShape'ten ağ, malzeme, yazı) ve inceleme penceresi
     UIEffects.cs     Küçük animasyonlar: kayarak giriş, nabız, kısa ekranda sahneyi küçültme
     CleaningMinigame.cs Dükkân temizliği mini oyunu (önce tezgâh camını bezle sil, sonra yeri süpür)
     ChaseMinigame.cs Kapkaç kovalamacası: üç şeritli koşu (zıpla, kay, şerit değiştir), görevli ya da sen koşarsın
@@ -630,8 +648,10 @@ Assets/Scripts/
                      bit pazarı: MarketScreens.cs), telefon (Sarı Site: PhoneScreen.SariSite.cs) ve Menü;
                      ShopScreen.Staff.cs: kir görünümü, Temizle düğmesi, şubeden gelen arama
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
-Assets/Resources/Art/  Çizimler (PNG): Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI, Minigame (temizlik ve kovalamaca)
+Assets/Resources/Art/  Çizimler (PNG): Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI, Minigame (temizlik ve kovalamaca), Watch3D (3D saat dokuları)
+Assets/Resources/Materials/, Assets/Shaders/  3D saatin malzemeleri ve yazı gölgelendiricisi
 Tools/ArtGen/          Çizim üretici: çizimler SVG olarak kodda tanımlı, PNG'ye çevrilip yukarıdaki klasöre yazılır
+                       (preview3d/: 3D saatleri Unity olmadan görmek için önizleme)
 Tests/
   CoreTests/         Oyun kuralları testleri (yeni sistemler: EventTests.cs) + ekonomi simülasyonu
   UnityCompileCheck/ Unity olmadan tüm kodun derlendiğini kontrol eden araç
@@ -670,6 +690,7 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Çizimler (dükkân, müşteri parçaları, saatler, harita, ikonlar) | `Tools/ArtGen/art.js`, sonra çizimleri yeniden üret (aşağıda) |
 | Temizlik ve kovalamaca çizimleri (tezgâh, süpürge, sokak, koşucular, engeller) | `Tools/ArtGen/minigame-art.js` |
 | Saatlerin görünüşü (kasa, bezel, kadran deseni, rakamlar, akrep-yelkovan, kordon, marka amblemi) | Modelin özellik listesi `Core/Catalog.cs`, çizim `Tools/ArtGen/watch-art.js` (özelliklerin listesi `Catalog.cs` başında) |
+| 3D saat: kasa kalınlığı, kayış uzunluğu, malzemeler (metal/parlaklık), cam, arka kapak yazıları | `Core/WatchShape.cs`; ışıklar, kamera ve yansıma: `Views/Watch3DViewer.cs` (ölçüler çizimden gelir: `watch-art.js`, sonra çizimleri yeniden üret) |
 | Kovalamaca: süre, mesafe, engel sıklığı | `Views/ChaseMinigame.cs`; görevli hızı ve itibar: `Core/Security.cs` |
 | Ekranların düzeni | `Views/Screens/*.cs` |
 
@@ -696,7 +717,8 @@ dotnet run --project Tests/CoreTests -- catalog > Tools/ArtGen/catalog.json
 node Tools/ArtGen/build.js
 ```
 
-Sadece değişen PNG'ler yeniden yazılır; Unity'ye döndüğünde kendiliğinden yüklenir.
+Sadece değişen PNG'ler yeniden yazılır; Unity'ye döndüğünde kendiliğinden yüklenir. Aynı komut 3D saatin dokularını
+(`Art/Watch3D`) ve ölçülerini (`Core/WatchFaces.Generated.cs`) de üretir; böylece 3D saat her zaman resmiyle aynı kalır.
 
 ---
 

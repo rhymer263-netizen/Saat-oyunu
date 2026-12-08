@@ -25,6 +25,7 @@ namespace SaatOyunu.Views
         private Transform _pivot;
         private Camera _camera;
         private RenderTexture _texture;
+        private Cubemap _studio;
         private Watch3D _watch;
 
         private float _yaw = -25f;
@@ -175,8 +176,79 @@ namespace SaatOyunu.Views
             AddLight("Rim", new Vector3(20f, 170f, 0f), new Color(1f, 0.9f, 0.75f), 0.6f, false);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.42f, 0.4f, 0.38f);
+            AddReflections();
 
             ApplyTransform();
+        }
+
+        /// <summary>
+        /// Metal kasa ve bilezik ancak yansıtacak bir şey olunca metal gibi görünür. Sahnede gökyüzü olmadığından
+        /// stüdyo ışığı gibi bir küp doku üretilip saatin çevresine yansıma kaynağı olarak konur.
+        /// </summary>
+        private void AddReflections()
+        {
+            _studio = StudioCubemap(128);
+            var go = new GameObject("Reflections");
+            go.layer = Layer;
+            go.transform.SetParent(_rig.transform, false);
+            var probe = go.AddComponent<ReflectionProbe>();
+            probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Custom;
+            probe.customBakedTexture = _studio;
+            probe.size = new Vector3(60f, 60f, 60f);
+            probe.boxProjection = false;
+            probe.importance = 100;
+            probe.intensity = 1f;
+            probe.blendDistance = 0f;
+        }
+
+        /// <summary>Stüdyo ortamı: aydınlık tavan, gri ufuk, koyu zemin, kameranın arkasında iki dikey ışık panosu.</summary>
+        private static Cubemap StudioCubemap(int size)
+        {
+            var cube = new Cubemap(size, TextureFormat.RGBA32, true) { name = "Watch3DStudio" };
+            var px = new Color[size * size];
+            for (int face = 0; face < 6; face++)
+            {
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        // Küp yüzü ızgarası (satır 0 yüzün üstü): sc sağa, tc aşağı
+                        float sc = 2f * (x + 0.5f) / size - 1f, tc = 2f * (y + 0.5f) / size - 1f;
+                        Vector3 d;
+                        switch ((CubemapFace)face)
+                        {
+                            case CubemapFace.PositiveX: d = new Vector3(1f, -tc, -sc); break;
+                            case CubemapFace.NegativeX: d = new Vector3(-1f, -tc, sc); break;
+                            case CubemapFace.PositiveY: d = new Vector3(sc, 1f, tc); break;
+                            case CubemapFace.NegativeY: d = new Vector3(sc, -1f, -tc); break;
+                            case CubemapFace.PositiveZ: d = new Vector3(sc, -tc, 1f); break;
+                            default: d = new Vector3(-sc, -tc, -1f); break;
+                        }
+                        px[y * size + x] = StudioColor(d.normalized);
+                    }
+                cube.SetPixels(px, (CubemapFace)face);
+            }
+            cube.Apply(true, true);
+            return cube;
+        }
+
+        private static Color StudioColor(Vector3 d)
+        {
+            float c = 0.10f + 0.32f * Smooth(-0.7f, 0.05f, d.y) + 0.45f * Smooth(0.05f, 0.85f, d.y);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float dx = d.x - 0.62f * side, dz = d.z + 0.78f;
+                float dist = Mathf.Sqrt(dx * dx + dz * dz);
+                c += 0.75f * (1f - Smooth(0.12f, 0.30f, dist)) * Smooth(-0.35f, -0.1f, d.y);
+            }
+            c += 0.25f * Smooth(0.75f, 0.97f, d.y);
+            c = Mathf.Min(1f, c);
+            return new Color(c, c * 0.985f, c * 0.95f, 1f);
+        }
+
+        private static float Smooth(float a, float b, float t)
+        {
+            t = Mathf.Clamp01((t - a) / (b - a));
+            return t * t * (3f - 2f * t);
         }
 
         private void AddLight(string name, Vector3 euler, Color color, float intensity, bool shadows)
@@ -309,6 +381,7 @@ namespace SaatOyunu.Views
                 _texture.Release();
                 Destroy(_texture);
             }
+            if (_studio != null) Destroy(_studio);
         }
     }
 }

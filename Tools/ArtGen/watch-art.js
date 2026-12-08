@@ -28,6 +28,20 @@
   const GOLD = '#C9A13B', BLUE = '#1E3C9A', RED = '#C8372D', CREAM = '#E9DCA8';
   const DAYS = 'PZT';
 
+  // 3D için çizim kipleri: '' (normal önden görünüş), 'face' (üstten kasa + çerçeve + kadran; akrep-yelkovan,
+  // kayış, kulplar, marka yazısı, tarih rakamı ve cam parlaması yok), 'hands' (akrep, yelkovan, saniye, GMT ayrı
+  // hücrelerde). INFO her çizimde 3D modelin ölçülerini toplar (kasa/çerçeve/kadran hatları, kurma kolları, yazılar).
+  let MODE = '', INFO = {};
+  const isFace = () => MODE === 'face';
+  const PATH = {
+    circle: r => `M${f1(CX - r)} ${CY} A${r} ${r} 0 1 1 ${f1(CX + r)} ${CY} A${r} ${r} 0 1 1 ${f1(CX - r)} ${CY} Z`,
+    rect: (x, y, w, h, rx) => `M${x + rx} ${y} H${x + w - rx} A${rx} ${rx} 0 0 1 ${x + w} ${y + rx} V${y + h - rx} A${rx} ${rx} 0 0 1 ${x + w - rx} ${y + h} ` +
+      `H${x + rx} A${rx} ${rx} 0 0 1 ${x} ${y + h - rx} V${y + rx} A${rx} ${rx} 0 0 1 ${x + rx} ${y} Z`,
+    poly: pts => 'M' + pts.map(p => p.map(f1).join(' ')).join(' L') + ' Z',
+    of: el => (el.match(/ d="([^"]+)"/) || [])[1],
+  };
+  const pushTo = (key, v) => { (INFO[key] = INFO[key] || []).push(v); };
+
   // Kavisli yazı: her harf tek tek döndürülerek çember üstüne dizilir
   function arcText(text, r, centerDeg, stepDeg, size, color, extra) {
     let s = '';
@@ -39,8 +53,14 @@
     return s;
   }
 
-  function watch(m) {
-    if (LEGACY_BRANDS.includes(m.brand)) return legacyWatch(m);
+  function watch(m, opt) {
+    if (LEGACY_BRANDS.includes(m.brand)) return legacyWatch(m, opt);
+    const prevMode = MODE, prevInfo = INFO;
+    MODE = (opt && opt.mode) || ''; INFO = (opt && opt.info) || {};
+    try { return watchBody(m); } finally { MODE = prevMode; INFO = prevInfo; }
+  }
+
+  function watchBody(m) {
     const st = m.style, nm = m.name || '';
     const caseC = st.caseColor, dial = st.dialColor, strap = st.strapColor;
     const feat = (st.features || '').split(',').map(x => x.trim()).filter(Boolean);
@@ -60,7 +80,12 @@
     };
     for (const k of feat) if (!(k in f)) f[k] = true;
     if (f.mesh) f.bracelet = false;
-    if (st.digital) return svg(400, 560, digital(m, f), metalDefs(caseC, dial, strap));
+    INFO.digital = !!st.digital;
+    if (st.digital) {
+      INFO.hands = { gmt: false, second: false, any: false };
+      if (MODE === 'hands') return svg(160, 160, '', '');
+      return svg(400, 560, digital(m, f), metalDefs(caseC, dial, strap, isFace()));
+    }
 
     const big = f.oversize ? 1.08 : 1;
     // Kadran yarıçapı
@@ -72,22 +97,28 @@
     const handFill = f.bluehands ? BLUE : f.goldhands || (f.gold && !dark) ? '#B8903A' : dark ? '#F4F4EE' : '#1E1E1E';
     const accent = f.redaccents ? '#D2302A' : null;
 
-    let defs = metalDefs(caseC, dial, strap);
+    let defs = metalDefs(caseC, dial, strap, isFace());
+    if (MODE === 'hands') return handsAtlas(f, dial, dr, handFill, accent, defs);
     const dialShape = f.porthole ? portholePath(dr, 0)
       : f.square ? `<rect x="104" y="184" width="192" height="192" rx="26"/>` : `<circle cx="${CX}" cy="${CY}" r="${dr}"/>`;
     defs += `<clipPath id="dialClip">${dialShape}</clipPath>`;
+    INFO.dial = [f.porthole ? PATH.of(portholePath(dr, 0)) : f.square ? PATH.rect(104, 184, 192, 192, 26) : PATH.circle(dr)];
+    strapTile(f);
 
     let b = '';
     // ---- Kayış ve kulplar --------------------------------------------------------------------------
-    b += straps(f, strap, caseC, big);
+    if (!isFace()) b += straps(f, strap, caseC, big);
     if (!f.integrated && !f.porthole) {
       const lw = f.oversize ? 30 : 24, lx = f.oversize ? [124, 246] : [134, 242];
-      for (const x of lx) for (const y of [116, 386])
-        b += `<rect x="${x}" y="${y}" width="${lw}" height="58" rx="9" fill="url(#metal)"/>`;
+      for (const x of lx) for (const y of [116, 386]) {
+        pushTo('blocks', { kind: 'lug', x, y, w: lw, h: 58 });
+        if (!isFace()) b += `<rect x="${x}" y="${y}" width="${lw}" height="58" rx="9" fill="url(#metal)"/>`;
+      }
     }
 
     // ---- Kurma kolu, düğmeler, valf -------------------------------------------------------------
-    b += crowns(f, caseC, big);
+    const cr = crowns(f, caseC, big);
+    if (!isFace()) b += cr;
 
     // ---- Kasa -------------------------------------------------------------------------------------
     b += caseBody(f, caseC, big);
@@ -121,6 +152,8 @@
     b += hands(f, dial, dr, handFill, accent);
 
     // ---- Büyüteç (tarih penceresinin üstünde, camın içinde) --------------------------------------
+    if (f.cyclops) INFO.cyclops = { x: 244, y: 260, w: 48, h: 40 };
+    if (isFace()) return svg(400, 560, b, defs);
     if (f.cyclops) {
       b += `<rect x="244" y="260" width="48" height="40" rx="9" fill="#FFFFFF" opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2"/>`;
       b += `<path d="M250 268 Q262 262 284 264" stroke="#FFFFFF" stroke-width="3" opacity="0.55" fill="none" stroke-linecap="round"/>`;
@@ -137,12 +170,14 @@
   //  Parçalar
   // ==================================================================
 
-  function metalDefs(caseC, dial, strap) {
+  // flat: 3D dokusu için metal geçişleri yumuşak (ışığı 3D motoru verir)
+  function metalDefs(caseC, dial, strap, flat) {
+    const k = flat ? 0.3 : 1;
     return `
       <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="${shade(caseC, 0.5)}"/><stop offset="0.45" stop-color="${caseC}"/><stop offset="1" stop-color="${shade(caseC, -0.4)}"/></linearGradient>
+        <stop offset="0" stop-color="${shade(caseC, 0.5 * k)}"/><stop offset="0.45" stop-color="${caseC}"/><stop offset="1" stop-color="${shade(caseC, -0.4 * k)}"/></linearGradient>
       <linearGradient id="metalH" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="${shade(caseC, -0.35)}"/><stop offset="0.5" stop-color="${shade(caseC, 0.35)}"/><stop offset="1" stop-color="${shade(caseC, -0.35)}"/></linearGradient>
+        <stop offset="0" stop-color="${shade(caseC, -0.35 * k)}"/><stop offset="0.5" stop-color="${shade(caseC, 0.35 * k)}"/><stop offset="1" stop-color="${shade(caseC, -0.35 * k)}"/></linearGradient>
       <radialGradient id="dialG" cx="0.42" cy="0.36" r="0.75">
         <stop offset="0" stop-color="${shade(dial, 0.2)}"/><stop offset="1" stop-color="${shade(dial, -0.25)}"/></radialGradient>
       <linearGradient id="strapG" x1="0" x2="1">
@@ -232,13 +267,15 @@
   function crowns(f, caseC) {
     let b = '';
     const main = f.leftcrown ? 270 : f.crown4 ? 120 : 90;
-    if (f.guards) b += `<path d="M322 246 L352 254 L352 306 L322 314 Z" fill="url(#metal)" ${rot(main - 90)}/>`;
-    if (f.twocrown) { b += crownAt(60, 0.85, caseC) + crownAt(120, 0.85, caseC); }
-    else b += crownAt(main, f.bigcrown ? 1.45 : f.oversize ? 1.15 : 1, caseC, f.bigcrown ? 6 : 4);
-    if (f.valve) b += crownAt(300, 0.7, caseC, 3);
+    const crown = (deg, size) => pushTo('crowns', { deg, size, kind: 'crown' });
+    if (f.guards) { b += `<path d="M322 246 L352 254 L352 306 L322 314 Z" fill="url(#metal)" ${rot(main - 90)}/>`; pushTo('crowns', { deg: main, size: 1, kind: 'guard' }); }
+    if (f.twocrown) { b += crownAt(60, 0.85, caseC) + crownAt(120, 0.85, caseC); crown(60, 0.85); crown(120, 0.85); }
+    else { const sz = f.bigcrown ? 1.45 : f.oversize ? 1.15 : 1; b += crownAt(main, sz, caseC, f.bigcrown ? 6 : 4); crown(main, sz); }
+    if (f.valve) { b += crownAt(300, 0.7, caseC, 3); crown(300, 0.7); }
     if (f.chrono || f.mrdaddy) {
       const pw = f.screwpush ? 34 : 30, ph = f.screwpush ? 26 : 22;
       for (const a of [-40, 40]) {
+        pushTo('crowns', { deg: 90 + a, size: ph / 32, len: pw / 30, kind: f.screwpush ? 'screwpush' : 'pusher' });
         b += `<rect x="334" y="${CY - ph / 2}" width="${pw}" height="${ph}" rx="5" fill="url(#metalH)" ${rot(a)}/>`;
         if (f.screwpush) b += `<rect x="334" y="${CY - ph / 2}" width="12" height="${ph}" rx="3" fill="${shade(caseC, -0.25)}" ${rot(a)}/>`;
       }
@@ -248,8 +285,15 @@
 
   function caseBody(f, caseC, big) {
     let b = '';
+    if (f.porthole) INFO.case = [PATH.of(portholePath(118, 22))];
+    else if (f.cushion) INFO.case = ['M90 186 Q100 140 200 138 Q300 140 310 186 Q338 280 310 374 Q300 420 200 422 Q100 420 90 374 Q62 280 90 186 Z'];
+    else if (f.square) INFO.case = [PATH.rect(70, 150, 260, 260, 46)];
+    else INFO.case = [PATH.circle(Math.round(142 * big))];
     if (f.porthole) {
-      if (f.ears) for (const s of [-1, 1]) b += `<rect x="${s < 0 ? 52 : 318}" y="246" width="30" height="68" rx="12" fill="url(#metalH)"/>`;
+      if (f.ears) for (const s of [-1, 1]) {
+        b += `<rect x="${s < 0 ? 52 : 318}" y="246" width="30" height="68" rx="12" fill="url(#metalH)"/>`;
+        pushTo('blocks', { kind: 'ear', x: s < 0 ? 52 : 318, y: 246, w: 30, h: 68 });
+      }
       b += portholePath(118, 22).replace('/>', ` fill="url(#metal)"/>`);
       b += portholePath(118, 20).replace('/>', ` fill="none" stroke="${shade(caseC, 0.6)}" stroke-width="2.5" opacity="0.7"/>`);
     } else if (f.cushion) {
@@ -272,6 +316,18 @@
   }
 
   function bezelRing(f, m, caseC, dial, dr) {
+    // 3D: çerçevenin dış hattı ve kasanın üstünden yüksekliği
+    const ringBezel = f.bezel || f.diver || f.tachy || f.bezel24 || f.bezelnums || f.sliderule;
+    if (f.porthole) { INFO.bezel = [PATH.of(portholePath(118, 6))]; INFO.bezelH = 0.04; }
+    else if (f.square) { INFO.bezel = [PATH.rect(88, 168, 224, 224, 34)]; INFO.bezelH = 0.012; }
+    else if (f.dodeca) { INFO.bezel = [PATH.poly(Array.from({ length: 12 }, (_, i) => pol(136, i * 30 + 15)))]; INFO.bezelH = 0.1; }
+    else if (f.scallop) { INFO.bezel = [PATH.circle(137)]; INFO.bezelH = 0.09; }
+    else if (f.grip) { INFO.bezel = [PATH.circle(136)]; INFO.bezelH = 0.11; }
+    else if (ringBezel) { INFO.bezel = [PATH.circle(130)]; INFO.bezelH = 0.1; }
+    else if (f.fluted || f.coinedge) { INFO.bezel = [PATH.circle(130)]; INFO.bezelH = 0.075; }
+    else if (f.claws) { INFO.bezel = [PATH.circle(128)]; INFO.bezelH = 0.05; }
+    else if (f.thin) { INFO.bezel = [PATH.circle(dr + 6)]; INFO.bezelH = 0.015; }
+    else { INFO.bezel = [PATH.circle(128)]; INFO.bezelH = 0.05; }
     let b = '';
     const mark = '#EDEDED';
     if (f.porthole) {
@@ -588,7 +644,9 @@
         brand = 'PEOPLE'; spacing = nums ? 2 : f.dots ? 1.5 : 3; if (f.dots) size = 17;
         break;
     }
-    b += `<text x="200" y="${top}" ${font} font-size="${size}" font-weight="${weight}" letter-spacing="${spacing}" fill="${m.brand === 'Tagg' ? (dark(dial) ? '#F1F1EC' : '#1E1E1E') : col}" text-anchor="middle" ${style}>${brand}</text>`;
+    const brandFill = m.brand === 'Tagg' ? (dark(dial) ? '#F1F1EC' : '#1E1E1E') : col;
+    INFO.brand = { x: 200, y: top, size, serif: font === SERIF, italic: !!style, bold: weight === 'bold', color: brandFill, text: brand };
+    if (!isFace()) b += `<text x="200" y="${top}" ${font} font-size="${size}" font-weight="${weight}" letter-spacing="${spacing}" fill="${brandFill}" text-anchor="middle" ${style}>${brand}</text>`;
 
     // Alt yazı (tier 2+): modelin karakteri
     if (m.tier >= 1 && !f.mrdaddy) {
@@ -613,6 +671,23 @@
 
   function dark(c) { return lum(c) < 0.5; }
 
+  /** Tarih rakamı: 3D'de gerçek günü göstermek için dokuda çizilmez, yeri kaydedilir. */
+  function dateText(x, y, size, color) {
+    INFO.date = { x, y, size, color, bold: true };
+    return isFace() ? '' : `<text x="${x}" y="${y}" ${FONT} font-size="${size}" font-weight="bold" fill="${color}" text-anchor="middle">17</text>`;
+  }
+
+  /** Kayışın tekrar eden bir parçası (üst kayış, kasaya bitişik olmayan temiz bölge): 3D kayış bu desenle kaplanır. */
+  function strapTile(f) {
+    const x0 = f.oversize ? 140 : 150, x1 = f.oversize ? 260 : 250;
+    let y0 = 0, y1 = 96, kind = f.rubber ? 'rubber' : 'leather';
+    if (f.nato) { y1 = 48; kind = 'nato'; }
+    else if (f.bracelet) { kind = 'bracelet'; if (f.president) { y0 = 20; y1 = 98; } else { y0 = 26; y1 = 116; } }
+    else if (f.mesh) { y1 = 101.8; kind = 'mesh'; }
+    else if (f.checkerstrap) y1 = 99;
+    INFO.strap = { kind, x0, x1, y0, y1 };
+  }
+
   function subdial(x, y, r, fill, line, handDeg, opts) {
     let s = `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${line}" stroke-width="2"/>`;
     if (opts && opts.square) s = `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" rx="6" fill="${fill}" stroke="${line}" stroke-width="2"/>`;
@@ -632,7 +707,7 @@
       for (const [x, d] of [[150, 40], [250, 200]]) b += subdial(x, 280, 28, panda, pline, d, { square: f.square, hand: accent || '#D2302A' });
     } else if (f.mega) {
       for (const [x, y, d] of [[150, 284, 30], [250, 284, 150], [200, 336, 250]]) b += subdial(x, y, 29, sub, idxCol, d, { hand: accent });
-      b += `<circle cx="200" cy="236" r="14" fill="${sub}" stroke="${accent || idxCol}" stroke-width="2"/><text x="200" y="241" ${FONT} font-size="12" font-weight="bold" fill="${ink}" text-anchor="middle">17</text>`;
+      b += `<circle cx="200" cy="236" r="14" fill="${sub}" stroke="${accent || idxCol}" stroke-width="2"/>` + dateText(200, 241, 12, ink);
     } else if (f.chrono) {
       const pos = [[154, 284], [246, 284], [200, 334]];
       pos.forEach(([x, y], i) => { b += subdial(x, y, 25, panda, pline, (x * 7 + y) % 360, {}); });
@@ -645,14 +720,14 @@
     if (dateAt3(f)) {
       if (f.daydate) {
         b += `<rect x="226" y="268" width="62" height="24" rx="3" fill="#FAFAF6" stroke="${shade(caseC, -0.3)}" stroke-width="2"/>`;
-        b += `<text x="245" y="286" ${FONT} font-size="13" font-weight="bold" fill="#222" text-anchor="middle">${DAYS}</text><line x1="263" y1="270" x2="263" y2="290" stroke="#999" stroke-width="1"/><text x="276" y="286" ${FONT} font-size="15" font-weight="bold" fill="#222" text-anchor="middle">17</text>`;
+        b += `<text x="245" y="286" ${FONT} font-size="13" font-weight="bold" fill="#222" text-anchor="middle">${DAYS}</text><line x1="263" y1="270" x2="263" y2="290" stroke="#999" stroke-width="1"/>` + dateText(276, 286, 15, '#222');
       } else if (f.cyclops) {
-        b += `<rect x="250" y="266" width="36" height="28" rx="3" fill="#FAFAF6" stroke="${idxCol}" stroke-width="2"/><text x="268" y="288" ${FONT} font-size="22" font-weight="bold" fill="#222" text-anchor="middle">17</text>`;
+        b += `<rect x="250" y="266" width="36" height="28" rx="3" fill="#FAFAF6" stroke="${idxCol}" stroke-width="2"/>` + dateText(268, 288, 22, '#222');
       } else {
-        b += `<rect x="252" y="268" width="30" height="24" rx="3" fill="#FAFAF6" stroke="${shade(caseC, -0.3)}" stroke-width="2"/><text x="267" y="286" ${FONT} font-size="16" font-weight="bold" fill="#222" text-anchor="middle">17</text>`;
+        b += `<rect x="252" y="268" width="30" height="24" rx="3" fill="#FAFAF6" stroke="${shade(caseC, -0.3)}" stroke-width="2"/>` + dateText(267, 286, 16, '#222');
       }
     }
-    if (f.date6) b += `<rect x="186" y="334" width="28" height="24" rx="3" fill="#FAFAF6" stroke="${shade(caseC, -0.3)}" stroke-width="2"/><text x="200" y="352" ${FONT} font-size="16" font-weight="bold" fill="#222" text-anchor="middle">17</text>`;
+    if (f.date6) b += `<rect x="186" y="334" width="28" height="24" rx="3" fill="#FAFAF6" stroke="${shade(caseC, -0.3)}" stroke-width="2"/>` + dateText(200, 352, 16, '#222');
     if (f.dayarc) {
       b += `<path d="M156 206 A62 62 0 0 1 244 206 L234 222 A46 46 0 0 0 166 222 Z" fill="#FAFAF6" stroke="${idxCol}" stroke-width="2"/>`;
       b += `<text x="200" y="218" ${FONT} font-size="11" font-weight="bold" letter-spacing="0.5" fill="#222" text-anchor="middle">PAZARTESİ</text>`;
@@ -685,7 +760,9 @@
       b += `<circle cx="188" cy="328" r="8" fill="#F7C744"/><circle cx="212" cy="348" r="6" fill="#F3E2A0"/><circle cx="216" cy="346" r="5" fill="#14244A"/>`;
       b += `<path d="M172 338 L228 338" stroke="${idxCol}" stroke-width="2"/>`;
     }
-    if (f.tourbillon)
+    if (f.tourbillon) INFO.tourbillon = { x: 200, y: 336, r: 26 };
+    if (f.tourbillon && isFace()) b += `<circle cx="200" cy="336" r="32" fill="#151515" stroke="${idxCol}" stroke-width="3"/>`;
+    else if (f.tourbillon)
       b += `<circle cx="200" cy="336" r="32" fill="#151515" stroke="${idxCol}" stroke-width="3"/>` +
         `<circle cx="200" cy="336" r="22" fill="none" stroke="#D9B44A" stroke-width="3"/>` +
         `<path d="M200 314 L200 358 M181 325 L219 347 M181 347 L219 325" stroke="#D9B44A" stroke-width="2.5"/>` +
@@ -741,19 +818,34 @@
       hour = poly(`-7,12 -6,${-H + 12} 0,${-H} 6,${-H + 12} 7,12`, fill);
       minute = poly(`-5,14 -4,${-M + 12} 0,${-M} 4,${-M + 12} 5,14`, fill);
     }
-    let b = g(305, hour) + g(60, minute);
-    if (f.gmt) b += g(128, `<rect x="-1.5" y="${-M + 12}" width="3" height="${M - 12}" fill="${RED}"/><path d="M-10 ${-M + 16} L10 ${-M + 16} L0 ${-M - 4} Z" fill="${RED}" stroke="#7A1A14" stroke-width="1"/>`);
-    if (f.pointerdate) b += g(17 * 360 / 31 - 360 / 31, `<rect x="-1.2" y="${-dr + 18}" width="2.4" height="${dr - 18}" fill="${RED}"/><path d="M-6 ${-dr + 22} A7 7 0 1 1 6 ${-dr + 22}" stroke="${RED}" stroke-width="3" fill="none"/>`);
+    const gmt = f.gmt ? `<rect x="-1.5" y="${-M + 12}" width="3" height="${M - 12}" fill="${RED}"/><path d="M-10 ${-M + 16} L10 ${-M + 16} L0 ${-M - 4} Z" fill="${RED}" stroke="#7A1A14" stroke-width="1"/>` : '';
+    const pointer = f.pointerdate ? g(17 * 360 / 31 - 360 / 31, `<rect x="-1.2" y="${-dr + 18}" width="2.4" height="${dr - 18}" fill="${RED}"/><path d="M-6 ${-dr + 22} A7 7 0 1 1 6 ${-dr + 22}" stroke="${RED}" stroke-width="3" fill="none"/>`) : '';
     // Saniye
     const sc = f.bluesec ? '#2B5BD7' : f.redsec || f.chrono || f.pilot || f.field || accent ? (accent || RED) : f.goldhands || f.gold ? '#B8903A' : dark(dial) ? '#F4F4EE' : '#B02A22';
+    let second = '';
     if (!f.smallsec && !f.mrdaddy && !f.tourbillon) {
       const lolly = f.mercedes || f.dots || f.subdots;
-      b += g(212, `<rect x="-1.2" y="${-M - 4}" width="2.4" height="${M + 28}" fill="${sc}"/>` +
+      second = `<rect x="-1.2" y="${-M - 4}" width="2.4" height="${M + 28}" fill="${sc}"/>` +
         (lolly ? `<circle cx="0" cy="${-M + 22}" r="5.5" fill="${lume}" stroke="${sc}" stroke-width="2"/>` : '') +
-        `<circle cx="0" cy="18" r="${f.pilot || f.field ? 6 : 4.5}" fill="${sc}"/>`);
+        `<circle cx="0" cy="18" r="${f.pilot || f.field ? 6 : 4.5}" fill="${sc}"/>`;
     }
+    if (MODE === 'hands') return { hour, minute, gmt, second };
+    // 3D dokusunda yalnız sabit tarih ibresi kalır; akrep-yelkovan ayrı çizilip döner.
+    if (isFace()) return pointer;
+    let b = g(305, hour) + g(60, minute);
+    if (gmt) b += g(128, gmt);
+    b += pointer;
+    if (second) b += g(212, second);
     b += `<circle cx="200" cy="280" r="8" fill="url(#metal)"/><circle cx="200" cy="280" r="3" fill="#333"/>`;
     return b;
+  }
+
+  /** 3D akrep-yelkovan dokusu: 4 hücre (akrep, yelkovan, saniye, GMT), her biri 40x160, mil (20, 130)'da, yukarıyı gösterir. */
+  function handsAtlas(f, dial, dr, fill, accent, defs) {
+    const p = hands(f, dial, dr, fill, accent);
+    INFO.hands = { gmt: !!p.gmt, second: !!p.second, any: true };
+    const cell = (i, body) => body ? `<g transform="translate(${20 + 40 * i} 130)">${body}</g>` : '';
+    return svg(160, 160, cell(0, p.hour) + cell(1, p.minute) + cell(2, p.second) + cell(3, p.gmt), defs);
   }
 
   // ------------------------------------------------------------------
@@ -762,41 +854,55 @@
   function digital(m, f) {
     const caseC = m.style.caseColor, strap = m.style.strapColor;
     let b = '';
+    const face = isFace();
+    const button = (x, y, w, h, body) => { pushTo('blocks', { kind: 'button', x, y, w, h }); return face ? '' : body; };
+    const brandAt = (x, y, size, color, bold, body) => { INFO.brand = { x, y, size, serif: false, italic: false, bold, color, text: (m.brand || '').toLocaleUpperCase('tr-TR') }; return face ? '' : body; };
+    const lcd = (x, y, size, body) => { INFO.lcd = { x, y, size, color: '#1E2A1E', bold: true }; return face ? '' : body; };
     if (f.vintage) {
       // Köşeli kasa, düz halkalı bilezik
-      for (const [y0, y1] of [[0, 176], [384, 560]])
+      INFO.strap = { kind: 'bracelet', x0: 144, x1: 256, y0: 0, y1: 132 };
+      if (!face) for (const [y0, y1] of [[0, 176], [384, 560]])
         for (let y = y0; y < y1; y += 22) b += `<rect x="144" y="${y + 1}" width="112" height="20" rx="3" fill="url(#metalH)"/><rect x="198" y="${y + 1}" width="4" height="20" fill="${shade(caseC, -0.35)}"/>`;
+      INFO.case = ['M98 168 L302 168 L318 200 L318 360 L302 392 L98 392 L82 360 L82 200 Z'];
+      INFO.bezel = [PATH.rect(108, 196, 184, 168, 8)]; INFO.bezelH = 0.01;
+      INFO.dial = [PATH.rect(124, 240, 152, 90, 4)];
       b += `<path d="M98 168 L302 168 L318 200 L318 360 L302 392 L98 392 L82 360 L82 200 Z" fill="url(#metal)"/>`;
       b += `<path d="M98 168 L302 168 L318 200 L318 360 L302 392 L98 392 L82 360 L82 200 Z" fill="none" stroke="${shade(caseC, 0.5)}" stroke-width="3" opacity="0.6"/>`;
-      for (const [x, y] of [[70, 210], [70, 330], [318, 210], [318, 330]]) b += `<rect x="${x}" y="${y}" width="12" height="22" rx="3" fill="url(#metalH)"/>`;
+      for (const [x, y] of [[70, 210], [70, 330], [318, 210], [318, 330]]) b += button(x, y, 12, 22, `<rect x="${x}" y="${y}" width="12" height="22" rx="3" fill="url(#metalH)"/>`);
       b += `<rect x="108" y="196" width="184" height="168" rx="8" fill="#121212"/>`;
-      b += `<text x="200" y="216" ${FONT} font-size="11" letter-spacing="1.5" fill="#E9D27A" text-anchor="middle">KASI</text>`;
+      b += brandAt(200, 216, 11, '#E9D27A', false, `<text x="200" y="216" ${FONT} font-size="11" letter-spacing="1.5" fill="#E9D27A" text-anchor="middle">KASI</text>`);
       b += `<text x="140" y="232" ${FONT} font-size="7.5" fill="#BDBDBD">IŞIKLI</text><text x="262" y="232" ${FONT} font-size="7.5" fill="#BDBDBD" text-anchor="middle">ALARM KRONO</text>`;
       b += `<rect x="124" y="240" width="152" height="90" rx="4" fill="${m.style.dialColor}"/>`;
       b += `<text x="200" y="306" font-family="DejaVu Sans Mono, monospace" font-size="44" font-weight="bold" fill="#1E2A1E" opacity="0.08" text-anchor="middle">88:88</text>`;
-      b += `<text x="200" y="306" font-family="DejaVu Sans Mono, monospace" font-size="44" font-weight="bold" fill="#1E2A1E" text-anchor="middle">10:10</text>`;
+      b += lcd(200, 306, 44, `<text x="200" y="306" font-family="DejaVu Sans Mono, monospace" font-size="44" font-weight="bold" fill="#1E2A1E" text-anchor="middle">10:10</text>`);
       b += `<text x="150" y="262" ${FONT} font-size="12" font-weight="bold" fill="#1E2A1E">PZT</text><text x="252" y="262" ${FONT} font-size="12" font-weight="bold" fill="#1E2A1E" text-anchor="middle">17</text>`;
       b += `<text x="200" y="352" ${FONT} font-size="8" letter-spacing="2" fill="#BDBDBD" text-anchor="middle">SUYA DAYANIKLI</text>`;
       return b;
     }
     if (f.gshock) {
       const acc = shade(strap, 0.1);
-      b += `<path d="M140 0 L260 0 L256 170 L144 170 Z" fill="url(#strapG)"/><path d="M144 390 L256 390 L260 560 L140 560 Z" fill="url(#strapG)"/>`;
-      for (let i = 0; i < 4; i++) b += `<ellipse cx="200" cy="${450 + i * 28}" rx="6" ry="7" fill="${shade(strap, -0.55)}"/>`;
-      for (let y = 10; y < 160; y += 22) b += `<rect x="150" y="${y}" width="100" height="8" rx="4" fill="${shade(strap, -0.25)}"/>`;
+      INFO.strap = { kind: 'rubber', x0: 144, x1: 256, y0: 10, y1: 120 };
+      INFO.case = ['M110 132 L290 132 Q340 140 340 200 L340 360 Q340 420 290 428 L110 428 Q60 420 60 360 L60 200 Q60 140 110 132 Z'];
+      INFO.bezel = ['M96 160 L304 160 L320 200 L320 360 L304 400 L96 400 L80 360 L80 200 Z']; INFO.bezelH = 0.03;
+      INFO.dial = [PATH.rect(124, 216, 152, 112, 6)];
+      if (!face) {
+        b += `<path d="M140 0 L260 0 L256 170 L144 170 Z" fill="url(#strapG)"/><path d="M144 390 L256 390 L260 560 L140 560 Z" fill="url(#strapG)"/>`;
+        for (let i = 0; i < 4; i++) b += `<ellipse cx="200" cy="${450 + i * 28}" rx="6" ry="7" fill="${shade(strap, -0.55)}"/>`;
+        for (let y = 10; y < 160; y += 22) b += `<rect x="150" y="${y}" width="100" height="8" rx="4" fill="${shade(strap, -0.25)}"/>`;
+      }
       // Butonlar
-      for (const [x, y] of [[56, 200], [56, 330], [322, 200], [322, 330]]) b += `<rect x="${x}" y="${y}" width="22" height="34" rx="6" fill="#9A9A9A" stroke="#444" stroke-width="2"/>`;
+      for (const [x, y] of [[56, 200], [56, 330], [322, 200], [322, 330]]) b += button(x, y, 22, 34, `<rect x="${x}" y="${y}" width="22" height="34" rx="6" fill="#9A9A9A" stroke="#444" stroke-width="2"/>`);
       // Kalın reçine kasa
       b += `<path d="M110 132 L290 132 Q340 140 340 200 L340 360 Q340 420 290 428 L110 428 Q60 420 60 360 L60 200 Q60 140 110 132 Z" fill="#1A1A1A"/>`;
       b += `<path d="M110 132 L290 132 Q340 140 340 200 L340 360 Q340 420 290 428 L110 428 Q60 420 60 360 L60 200 Q60 140 110 132 Z" fill="none" stroke="#3A3A3A" stroke-width="4"/>`;
       b += `<path d="M96 160 L304 160 L320 200 L320 360 L304 400 L96 400 L80 360 L80 200 Z" fill="#232323" stroke="#0E0E0E" stroke-width="3"/>`;
       for (const [x, y] of [[100, 178], [300, 178], [100, 382], [300, 382]]) b += `<circle cx="${x}" cy="${y}" r="7" fill="#8A8A8A" stroke="#333" stroke-width="2"/><path d="M${x - 4} ${y} L${x + 4} ${y}" stroke="#333" stroke-width="2"/>`;
-      b += `<text x="200" y="184" ${FONT} font-size="13" font-weight="bold" letter-spacing="2" fill="#E5E5E5" text-anchor="middle">KASI</text>`;
+      b += brandAt(200, 184, 13, '#E5E5E5', true, `<text x="200" y="184" ${FONT} font-size="13" font-weight="bold" letter-spacing="2" fill="#E5E5E5" text-anchor="middle">KASI</text>`);
       b += `<text x="122" y="196" ${FONT} font-size="8" fill="${acc}" font-weight="bold">ŞOK</text><text x="278" y="196" ${FONT} font-size="8" fill="${acc}" font-weight="bold" text-anchor="middle">DİRENÇ</text>`;
       b += `<rect x="112" y="204" width="176" height="140" rx="10" fill="#0B0B0B"/>`;
       b += `<rect x="124" y="216" width="152" height="112" rx="6" fill="${m.style.dialColor}"/>`;
       b += `<text x="200" y="300" font-family="DejaVu Sans Mono, monospace" font-size="46" font-weight="bold" fill="#1E2A1E" opacity="0.08" text-anchor="middle">88:88</text>`;
-      b += `<text x="200" y="300" font-family="DejaVu Sans Mono, monospace" font-size="46" font-weight="bold" fill="#1E2A1E" text-anchor="middle">10:10</text>`;
+      b += lcd(200, 300, 46, `<text x="200" y="300" font-family="DejaVu Sans Mono, monospace" font-size="46" font-weight="bold" fill="#1E2A1E" text-anchor="middle">10:10</text>`);
       b += `<text x="200" y="244" ${FONT} font-size="14" font-weight="bold" fill="#1E2A1E" text-anchor="middle" opacity="0.85">PZT 17</text>`;
       b += `<rect x="124" y="318" width="152" height="10" fill="#1E2A1E" opacity="0.15"/>`;
       b += `<text x="200" y="372" ${FONT} font-size="20" font-weight="bold" font-style="italic" letter-spacing="1" fill="${acc}" text-anchor="middle">G-DARBE</text>`;
@@ -804,23 +910,91 @@
       return b;
     }
     // Klasik (markasız)
-    b += `<path d="M146 0 L254 0 L250 170 L150 170 Z" fill="url(#strapG)"/><path d="M150 390 L250 390 L254 560 L146 560 Z" fill="url(#strapG)"/>`;
-    for (let i = 0; i < 4; i++) b += `<ellipse cx="200" cy="${450 + i * 28}" rx="6" ry="7" fill="${shade(strap, -0.55)}"/>`;
-    b += `<path d="M168 0 L168 170 M232 0 L232 170 M168 390 L168 560 M232 390 L232 560" stroke="${shade(strap, 0.2)}" stroke-width="3" opacity="0.4"/>`;
-    for (const [x, y] of [[80, 196], [80, 330], [306, 196], [306, 330]]) b += `<rect x="${x}" y="${y}" width="14" height="34" rx="5" fill="url(#metalH)"/>`;
+    INFO.strap = { kind: 'rubber', x0: 150, x1: 250, y0: 0, y1: 112 };
+    INFO.case = [PATH.rect(88, 140, 224, 280, 54)];
+    INFO.bezel = [PATH.rect(110, 176, 180, 208, 30)]; INFO.bezelH = 0.01;
+    INFO.dial = [PATH.rect(126, 214, 148, 128, 14)];
+    if (!face) {
+      b += `<path d="M146 0 L254 0 L250 170 L150 170 Z" fill="url(#strapG)"/><path d="M150 390 L250 390 L254 560 L146 560 Z" fill="url(#strapG)"/>`;
+      for (let i = 0; i < 4; i++) b += `<ellipse cx="200" cy="${450 + i * 28}" rx="6" ry="7" fill="${shade(strap, -0.55)}"/>`;
+      b += `<path d="M168 0 L168 170 M232 0 L232 170 M168 390 L168 560 M232 390 L232 560" stroke="${shade(strap, 0.2)}" stroke-width="3" opacity="0.4"/>`;
+    }
+    for (const [x, y] of [[80, 196], [80, 330], [306, 196], [306, 330]]) b += button(x, y, 14, 34, `<rect x="${x}" y="${y}" width="14" height="34" rx="5" fill="url(#metalH)"/>`);
     b += `<rect x="88" y="140" width="224" height="280" rx="54" fill="url(#metal)"/>`;
     b += `<rect x="88" y="140" width="224" height="280" rx="54" fill="none" stroke="${shade(caseC, 0.5)}" stroke-width="3" opacity="0.5"/>`;
     b += `<rect x="110" y="176" width="180" height="208" rx="30" fill="#151515"/>`;
     b += `<rect x="126" y="214" width="148" height="128" rx="14" fill="${m.style.dialColor}"/>`;
     b += `<rect x="126" y="214" width="148" height="44" rx="14" fill="#FFFFFF" opacity="0.08"/>`;
     b += `<text x="200" y="314" font-family="DejaVu Sans Mono, monospace" font-size="52" font-weight="bold" fill="#1E2A1E" opacity="0.08" text-anchor="middle">88:88</text>`;
-    b += `<text x="200" y="314" font-family="DejaVu Sans Mono, monospace" font-size="52" font-weight="bold" fill="#1E2A1E" text-anchor="middle">10:10</text>`;
+    b += lcd(200, 314, 52, `<text x="200" y="314" font-family="DejaVu Sans Mono, monospace" font-size="52" font-weight="bold" fill="#1E2A1E" text-anchor="middle">10:10</text>`);
     b += `<text x="200" y="244" ${FONT} font-size="17" font-weight="bold" fill="#1E2A1E" text-anchor="middle" opacity="0.85">PZT 17</text>`;
     b += m.brand
-      ? `<text x="200" y="372" ${FONT} font-size="15" font-weight="bold" letter-spacing="2" fill="#BDBDBD" text-anchor="middle">${m.brand.toLocaleUpperCase('tr-TR')}</text>`
+      ? brandAt(200, 372, 15, '#BDBDBD', true, `<text x="200" y="372" ${FONT} font-size="15" font-weight="bold" letter-spacing="2" fill="#BDBDBD" text-anchor="middle">${m.brand.toLocaleUpperCase('tr-TR')}</text>`)
       : `<text x="200" y="372" ${FONT} font-size="13" letter-spacing="2" fill="#8A8A8A" text-anchor="middle">DIGITAL</text>`;
     return b;
   }
 
+  // 3D modelin ölçüleri: hatlar kutupsal yarıçap tablosuna çevrilir (0 = saat 12, saat yönünde; SVG birimi)
+  const N_POLAR = 120;
+  function polarOf(paths) {
+    const out = new Array(N_POLAR).fill(0);
+    const host = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    document.body.appendChild(host);
+    for (const d of paths) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      el.setAttribute('d', d);
+      host.appendChild(el);
+      const L = el.getTotalLength(), n = 720, pts = [];
+      for (let i = 0; i < n; i++) { const p = el.getPointAtLength(L * i / n); pts.push([p.x - CX, p.y - CY]); }
+      for (let k = 0; k < N_POLAR; k++) {
+        const a = k * 2 * Math.PI / N_POLAR, dx = Math.sin(a), dy = -Math.cos(a);
+        let best = 0;
+        for (let i = 0; i < n; i++) {
+          const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % n];
+          const ex = bx - ax, ey = by - ay, den = dx * ey - dy * ex;
+          if (Math.abs(den) < 1e-9) continue;
+          const t = (ax * ey - ay * ex) / den, u = (ax * dy - ay * dx) / den;
+          if (t > best && u >= -1e-6 && u <= 1 + 1e-6) best = t;
+        }
+        out[k] = Math.max(out[k], best);
+      }
+    }
+    host.remove();
+    return out.map(v => Math.round(v * 10) / 10);
+  }
+
+  function watchInfo(m) {
+    const info = {}, hi = {};
+    watch(m, { mode: 'face', info });
+    watch(m, { mode: 'hands', info: hi });
+    return {
+      id: m.id, digital: !!info.digital,
+      caseR: polarOf(info.case), bezelR: polarOf(info.bezel || info.case), dialR: polarOf(info.dial), bezelH: info.bezelH || 0,
+      blocks: info.blocks || [], crowns: info.crowns || [], strap: info.strap,
+      brand: info.brand || null, date: info.date || null, lcd: info.lcd || null,
+      tourbillon: info.tourbillon || null, cyclops: info.cyclops || null,
+      hands: hi.hands || { gmt: false, second: false, any: false },
+    };
+  }
+
   Art.watch = watch;
+  Art.watchFace = m => watch(m, { mode: 'face' });
+  Art.watchHands = m => watch(m, { mode: 'hands' });
+  Art.watchInfo = watchInfo;
+  const baseJobs = Art.jobs;
+  Art.jobs = function (catalog) {
+    const J = baseJobs(catalog);
+    const add = (file, fn, args, w, h, opt) => J.push(Object.assign({ file, fn, args, w, h, scale: 1, trim: false }, opt || {}));
+    for (const m of catalog) {
+      const info = {};
+      watch(m, { mode: 'face', info });
+      // Üstten görünüş: SVG'de (40,120)-(360,440) karesi; 3D'de kasanın merkezine oturur.
+      add('Watch3D/' + m.id + '_face', 'watchFace', [m], 320, 320, { scale: 3.2, crop: [40, 120, 320, 320], format: 'jpg', bg: '#1A1A1A', tex3d: true });
+      if (!m.style.digital) add('Watch3D/' + m.id + '_hands', 'watchHands', [m], 160, 160, { scale: 3.2, tex3d: true });
+      const t = info.strap;
+      add('Watch3D/' + m.id + '_strap', 'watch', [m], t.x1 - t.x0, t.y1 - t.y0,
+        { scale: 3, crop: [t.x0, t.y0, t.x1 - t.x0, t.y1 - t.y0], format: 'jpg', bg: shade(m.style.strapColor, -0.5), tex3d: true, wrap: true });
+    }
+    return J;
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

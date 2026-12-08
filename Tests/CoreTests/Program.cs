@@ -42,6 +42,18 @@ namespace SaatOyunu.Tests
                 return 0;
             }
 
+            if (args.Length > 0 && args[0] == "shape3d")
+            {
+                // 3D önizleme (Tools/ArtGen/preview3d) için saat şekilleri.
+                Console.OutputEncoding = System.Text.Encoding.UTF8;
+                int di = Array.IndexOf(args, "--defects");
+                int defects = di > 0 && di + 1 < args.Length ? int.Parse(args[di + 1], CultureInfo.InvariantCulture) : 0;
+                var ids = args.Skip(1).Where((a, i) => !a.StartsWith("--") && (di < 0 || i + 1 != di + 1)).ToList();
+                if (ids.Count == 0) ids = Catalog.Models.Select(m => m.Id).ToList();
+                Console.WriteLine(ShapeJson(ids, defects));
+                return 0;
+            }
+
             bool simOnly = args.Contains("sim");
             if (!simOnly)
             {
@@ -142,6 +154,7 @@ namespace SaatOyunu.Tests
             TestLooks();
             TestAchievements();
             TestNewStateReload();
+            TestWatchShapes();
         }
 
         private static void TestMoney()

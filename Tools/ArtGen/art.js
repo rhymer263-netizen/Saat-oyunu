@@ -196,7 +196,17 @@
   // ------------------------------------------------------------------
   //  Saat (önden), 400 x 560. m: katalogdaki model (catalog.json)
   // ------------------------------------------------------------------
-  function watch(m) {
+  // opt.mode: '' (önden), 'face' (3D için üstten kasa+çerçeve+kadran), 'hands' (3D akrep-yelkovan hücreleri).
+  // opt.info: 3D modelin ölçüleri buraya yazılır (bkz. watch-art.js).
+  function watch(m, opt) {
+    const mode = (opt && opt.mode) || '', info = (opt && opt.info) || {}, face = mode === 'face';
+    const push = (k, v) => { (info[k] = info[k] || []).push(v); };
+    const P = {
+      circle: r => `M${200 - r} 280 A${r} ${r} 0 1 1 ${200 + r} 280 A${r} ${r} 0 1 1 ${200 - r} 280 Z`,
+      rect: (x, y, w, h, rx) => `M${x + rx} ${y} H${x + w - rx} A${rx} ${rx} 0 0 1 ${x + w} ${y + rx} V${y + h - rx} A${rx} ${rx} 0 0 1 ${x + w - rx} ${y + h} ` +
+        `H${x + rx} A${rx} ${rx} 0 0 1 ${x} ${y + h - rx} V${y + rx} A${rx} ${rx} 0 0 1 ${x + rx} ${y} Z`,
+      pts: s => 'M' + s.trim().split(' ').map(p => p.replace(',', ' ')).join(' L') + ' Z',
+    };
     const st = m.style, nm = m.name || '';
     const caseC = st.caseColor, dial = st.dialColor, strap = st.strapColor;
     const feat = (st.features || '').split(',').map(x => x.trim()).filter(Boolean);
@@ -226,6 +236,7 @@
       lion: has('lion'), greek: has('greek'), roman: has('roman'), cabochon: has('cabochon'), guard: has('guard'),
       tank: has('tank'), screws: has('screws'), octagon: has('octagon'), grid: has('grid'), skeleton: has('skeleton'),
     };
+    const mk = face ? 0.3 : 1; // 3D dokusunda metal geçişi yumuşak
     const oct = (r, rot) => Array.from({ length: 8 }, (_, i) => { const a = (i * 45 + (rot || 22.5)) * Math.PI / 180; return (200 + r * Math.cos(a)).toFixed(1) + ',' + (280 + r * Math.sin(a)).toFixed(1); }).join(' ');
     const dialShape = f.octagon ? `<polygon points="${oct(112)}"/>` : f.tank ? '<rect x="128" y="172" width="144" height="216" rx="10"/>'
       : st.square ? '<rect x="104" y="184" width="192" height="192" rx="26"/>' : '<circle cx="200" cy="280" r="114"/>';
@@ -233,9 +244,9 @@
     const handFill = lum(dial) < 0.5 ? '#F4F4EE' : '#1E1E1E';
     const defs = `
       <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="${shade(caseC, 0.5)}"/><stop offset="0.45" stop-color="${caseC}"/><stop offset="1" stop-color="${shade(caseC, -0.4)}"/></linearGradient>
+        <stop offset="0" stop-color="${shade(caseC, 0.5 * mk)}"/><stop offset="0.45" stop-color="${caseC}"/><stop offset="1" stop-color="${shade(caseC, -0.4 * mk)}"/></linearGradient>
       <linearGradient id="metalH" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="${shade(caseC, -0.35)}"/><stop offset="0.5" stop-color="${shade(caseC, 0.35)}"/><stop offset="1" stop-color="${shade(caseC, -0.35)}"/></linearGradient>
+        <stop offset="0" stop-color="${shade(caseC, -0.35 * mk)}"/><stop offset="0.5" stop-color="${shade(caseC, 0.35 * mk)}"/><stop offset="1" stop-color="${shade(caseC, -0.35 * mk)}"/></linearGradient>
       <radialGradient id="dialG" cx="0.42" cy="0.36" r="0.75">
         <stop offset="0" stop-color="${shade(dial, 0.2)}"/><stop offset="1" stop-color="${shade(dial, -0.25)}"/></radialGradient>
       <linearGradient id="strapG" x1="0" x2="1">
@@ -246,12 +257,24 @@
       <pattern id="mesh" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <rect width="9" height="9" fill="${shade(strap, 0.1)}"/><path d="M0 0 L0 9" stroke="${shade(strap, -0.35)}" stroke-width="3"/></pattern>`;
     if (st.digital) return svg(400, 560, digitalWatch(m), defs);
+    if (mode === 'hands') return legacyHands(f, dial, handFill, defs, info);
 
     let b = '';
-    b += strapPart(f, strap, 0, 176, true);
-    b += strapPart(f, strap, 384, 560, false);
+    info.digital = false;
+    info.strap = f.bracelet ? { kind: 'bracelet', x0: 150, x1: 250, y0: 26, y1: 116 } : f.mesh ? { kind: 'mesh', x0: 150, x1: 250, y0: 0, y1: 101.8 }
+      : { kind: f.rubber ? 'rubber' : 'leather', x0: 150, x1: 250, y0: 0, y1: 96 };
+    if (!face) {
+      b += strapPart(f, strap, 0, 176, true);
+      b += strapPart(f, strap, 384, 560, false);
+    }
 
     // Kulplar, kurma kolu ve kronograf düğmeleri
+    for (const [x, y] of [[134, 116], [242, 116], [134, 386], [242, 386]]) push('blocks', { kind: 'lug', x, y, w: 24, h: 58 });
+    if (f.chrono) for (const a of [-40, 40]) push('crowns', { deg: 90 + a, size: 24 / 32, len: 1, kind: 'pusher' });
+    push('crowns', { deg: 90, size: f.cabochon ? 0.85 : 1, kind: f.cabochon ? 'cabochon' : 'crown' });
+    if (f.guard) push('crowns', { deg: 90, size: 1, kind: 'guard' });
+    if (face) b += '';
+    else {
     for (const [x, y] of [[134, 116], [242, 116], [134, 386], [242, 386]])
       b += `<rect x="${x}" y="${y}" width="24" height="58" rx="9" fill="url(#metal)"/>`;
     if (f.chrono)
@@ -264,6 +287,17 @@
     } else {
       b += `<rect x="334" y="264" width="30" height="32" rx="6" fill="url(#metalH)"/>`;
       for (let i = 0; i < 4; i++) b += `<path d="M${341 + i * 6} 266 L${341 + i * 6} 294" stroke="${shade(caseC, -0.45)}" stroke-width="2" opacity="0.6"/>`;
+    }
+    }
+
+    // 3D hatları: kasa, çerçeve, kadran
+    if (f.octagon) { info.case = [P.rect(76, 156, 248, 248, 70), P.pts(oct(146))]; info.bezel = [P.pts(oct(142))]; info.bezelH = 0.06; }
+    else if (f.tank) { info.case = [P.rect(92, 150, 216, 260, 18)]; info.bezel = [P.rect(118, 162, 164, 236, 12)]; info.bezelH = 0.01; }
+    else if (f.square) { info.case = [P.rect(70, 150, 260, 260, 46)]; info.bezel = [f.screws ? P.rect(80, 160, 240, 240, 38) : P.rect(88, 168, 224, 224, 34)]; info.bezelH = f.screws ? 0.03 : 0.012; }
+    else {
+      info.case = [P.circle(142)];
+      info.bezel = [P.circle(f.greek ? 131 : f.bezel || f.fluted || f.diver || f.diamonds ? 130 : 128)];
+      info.bezelH = f.bezel || f.diver ? 0.1 : f.fluted ? 0.075 : 0.05;
     }
 
     // Kasa ve çerçeve
@@ -343,6 +377,7 @@
 
     // Kadran
     const dr = f.octagon ? 104 : f.square ? 100 : f.greek ? 104 : f.diver || f.diamonds || f.bezel ? 108 : 114;
+    info.dial = [f.octagon ? P.pts(oct(112)) : f.tank ? P.rect(128, 172, 144, 216, 10) : st.square ? P.rect(104, 184, 192, 192, 26) : P.circle(dr)];
     if (f.octagon || f.tank) {
       b += dialShape.replace('/>', ` fill="url(#dialG)"/>`);
       b += dialShape.replace('/>', ` fill="none" stroke="${shade(dial, -0.45)}" stroke-width="3" opacity="0.6"/>`);
@@ -431,7 +466,9 @@
     const brandText = f.roman ? m.brand : m.brand.toLocaleUpperCase('tr-TR');
     const brandY = f.bigdate ? 352 : f.lion ? (f.chrono ? 248 : 340) : f.roman ? (f.tank ? 240 : 252) : 222;
     if (f.octagon) b += `<rect x="176" y="${brandY - 18}" width="48" height="24" rx="4" fill="${shade(dial, -0.45)}" stroke="#D4AF37" stroke-width="1.5"/>`;
-    if (m.brand) b += `<text x="200" y="${brandY}" ${brandFont} font-size="${f.roman ? (f.tank ? 19 : 23) : f.lion && f.chrono ? 14 : 19}" font-weight="bold" letter-spacing="${f.roman ? 0.5 : 2.5}" fill="${f.roman ? (lum(dial) < 0.5 ? '#EDE6D2' : '#1B1B1B') : idx}" text-anchor="middle">${brandText}</text>`;
+    const brandSize = f.roman ? (f.tank ? 19 : 23) : f.lion && f.chrono ? 14 : 19, brandFill = f.roman ? (lum(dial) < 0.5 ? '#EDE6D2' : '#1B1B1B') : idx;
+    if (m.brand) info.brand = { x: 200, y: brandY, size: brandSize, serif: !!(f.roman || f.lion || f.octagon), italic: !!f.roman, bold: true, color: brandFill, text: brandText };
+    if (m.brand && !face) b += `<text x="200" y="${brandY}" ${brandFont} font-size="${brandSize}" font-weight="bold" letter-spacing="${f.roman ? 0.5 : 2.5}" fill="${brandFill}" text-anchor="middle">${brandText}</text>`;
     if (m.tier >= 2 && !f.bigdate && !f.roman && !f.lion) b += `<text x="200" y="240" ${FONT} font-size="10" letter-spacing="2" fill="${idx}" opacity="0.7" text-anchor="middle">${f.diver ? '200 M' : f.chrono ? 'KRONOGRAF' : 'OTOMATİK'}</text>`;
 
     // Komplikasyonlar
@@ -443,18 +480,25 @@
         b += `<rect x="${x - 1.5}" y="${y - 19}" width="3" height="21" fill="${idx}" transform="rotate(${(x * 7 + y) % 360} ${x} ${y})"/>`;
       }
     }
-    if (f.date && !f.chrono) b += `<rect x="252" y="268" width="30" height="24" rx="3" fill="#FAFAF6" stroke="${shade(caseC, -0.3)}" stroke-width="2"/><text x="267" y="286" ${FONT} font-size="16" font-weight="bold" fill="#222" text-anchor="middle">17</text>`;
+    if (f.date && !f.chrono) {
+      info.date = { x: 267, y: 286, size: 16, color: '#222', bold: true };
+      b += `<rect x="252" y="268" width="30" height="24" rx="3" fill="#FAFAF6" stroke="${shade(caseC, -0.3)}" stroke-width="2"/>` + (face ? '' : `<text x="267" y="286" ${FONT} font-size="16" font-weight="bold" fill="#222" text-anchor="middle">17</text>`);
+    }
     if (f.bigdate)
       for (const [x, d] of [[180, '2'], [204, '4']])
         b += `<rect x="${x - 2}" y="204" width="22" height="30" rx="3" fill="#FAFAF6" stroke="${idx}" stroke-width="2"/><text x="${x + 9}" y="227" ${FONT} font-size="22" font-weight="bold" fill="#222" text-anchor="middle">${d}</text>`;
     if (f.moon)
       b += `<path d="M168 340 A32 32 0 0 1 232 340 Z" fill="#14244A" stroke="${idx}" stroke-width="2"/>` +
            `<circle cx="190" cy="326" r="11" fill="#F3E2A0"/><circle cx="214" cy="322" r="1.8" fill="#FFF"/><circle cx="222" cy="333" r="1.4" fill="#FFF"/><circle cx="178" cy="334" r="1.2" fill="#FFF"/>`;
-    if (f.tourbillon)
+    if (f.tourbillon) info.tourbillon = { x: 200, y: 336, r: 26 };
+    if (f.tourbillon && face) b += `<circle cx="200" cy="336" r="32" fill="#151515" stroke="${idx}" stroke-width="3"/>`;
+    else if (f.tourbillon)
       b += `<circle cx="200" cy="336" r="32" fill="#151515" stroke="${idx}" stroke-width="3"/>` +
            `<circle cx="200" cy="336" r="22" fill="none" stroke="#D9B44A" stroke-width="3"/>` +
            `<path d="M200 314 L200 358 M181 325 L219 347 M181 347 L219 325" stroke="#D9B44A" stroke-width="2.5"/>` +
            `<circle cx="200" cy="336" r="9" fill="none" stroke="#E8D9A8" stroke-width="2"/><circle cx="200" cy="336" r="3" fill="#C2283A"/>`;
+
+    if (face) return svg(400, 560, b, defs);
 
     // Akrep, yelkovan, saniye (vitrin saatlerinin klasik 10:10 duruşu)
     const handStroke = lum(dial) < 0.5 ? shade(dial, -0.5) : '#000000';
@@ -476,6 +520,24 @@
     b += `<path d="M112 230 A${dr} ${dr} 0 0 1 238 172" stroke="#FFFFFF" stroke-width="16" fill="none" opacity="0.12" stroke-linecap="round"/>`;
     b += `<path d="M120 262 A${dr - 14} ${dr - 14} 0 0 1 150 206" stroke="#FFFFFF" stroke-width="6" fill="none" opacity="0.18" stroke-linecap="round"/>`;
     return svg(400, 560, b, defs);
+  }
+
+  /** 3D akrep-yelkovan hücreleri (watch-art.js'teki handsAtlas ile aynı düzen). */
+  function legacyHands(f, dial, handFill, defs, info) {
+    const handStroke = lum(dial) < 0.5 ? shade(dial, -0.5) : '#000000';
+    const cell = (i, body) => body ? `<g transform="translate(${20 + 40 * i} 130)">${body}</g>` : '';
+    let hour, minute, second = '', gmt = '';
+    if (f.roman) {
+      const blue = len => `<polygon points="-5,10 -4,${-len + 16} 0,${-len} 4,${-len + 16} 5,10" fill="#1E3C9A" stroke="#0E1F5C" stroke-width="1.5"/>`;
+      hour = blue(f.tank ? 58 : 62); minute = blue(f.tank ? 86 : 96);
+    } else {
+      const hand = pts => `<polygon points="${pts}" fill="${handFill}" stroke="${handStroke}" stroke-width="2"/>`;
+      hour = hand('-7,12 -6,-50 0,-62 6,-50 7,12'); minute = hand('-5,14 -4,-86 0,-98 4,-86 5,14');
+      if (f.gmt) gmt = `<rect x="-1.5" y="-84" width="3" height="84" fill="#C8372D"/><path d="M-9 -80 L9 -80 L0 -98 Z" fill="#C8372D"/>`;
+      second = `<rect x="-1.2" y="-102" width="2.4" height="124" fill="#C8372D"/><circle cx="0" cy="16" r="5" fill="#C8372D"/>`;
+    }
+    info.hands = { gmt: !!gmt, second: !!second, any: true };
+    return svg(160, 160, cell(0, hour) + cell(1, minute) + cell(2, second) + cell(3, gmt), defs);
   }
 
   function strapPart(f, strap, y0, y1, top) {

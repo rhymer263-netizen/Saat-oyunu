@@ -19,6 +19,7 @@ const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..', '..');
 const ART_DIR = 'Assets/Resources/Art';
 const MANIFEST = 'Assets/Scripts/Views/ArtManifest.cs';
+const FACES = 'Assets/Scripts/Core/WatchFaces.Generated.cs';
 
 function guidFor(rel) {
   return crypto.createHash('md5').update('saat-oyunu/' + rel).digest('hex');
@@ -174,9 +175,23 @@ TextureImporter:
 `);
 }
 
-/** Tarayıcıda çalışır: SVG'yi istenen boyutta çizer, istenirse boş kenarları kırpar, PNG döndürür. */
+/**
+ * 3D dokusu (Watch3D): mipmap'li, sprite değil; kayış deseni tekrar eder (wrap), diğerleri kenarda kesilir.
+ */
+function texture3DMeta(rel, maxSize, wrap) {
+  return textureMeta(rel, maxSize)
+    .replace('enableMipMap: 0', 'enableMipMap: 1')
+    .replace('alphaIsTransparency: 1', 'alphaIsTransparency: ' + (rel.endsWith('.png') ? 1 : 0))
+    .replace('spriteMode: 1', 'spriteMode: 0')
+    .replace('textureType: 8', 'textureType: 0')
+    .replace('aniso: 1', 'aniso: 4')
+    .replace(/wrapU: 1\n    wrapV: 1/, wrap ? 'wrapU: 1\n    wrapV: 0' : 'wrapU: 1\n    wrapV: 1');
+}
+
+/** Tarayıcıda çalışır: SVG'yi istenen boyutta çizer, istenirse boş kenarları kırpar, PNG (ya da JPEG) döndürür. */
 async function renderInPage(job) {
-  const text = window.Art[job.fn].apply(null, job.args);
+  let text = window.Art[job.fn].apply(null, job.args);
+  if (job.crop) text = text.replace(/viewBox="[^"]*"/, `viewBox="${job.crop.join(' ')}"`);
   const W = Math.round(job.w * job.scale), H = Math.round(job.h * job.scale);
   const sized = text.replace(/^<svg([^>]*?) width="[^"]*" height="[^"]*"/, `<svg$1 width="${W}" height="${H}"`);
   const img = new Image();
@@ -185,6 +200,7 @@ async function renderInPage(job) {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d');
+  if (job.bg) { ctx.fillStyle = job.bg; ctx.fillRect(0, 0, W, H); }
   ctx.drawImage(img, 0, 0, W, H);
   let x0 = 0, y0 = 0, x1 = W, y1 = H;
   if (job.trim) {
@@ -207,7 +223,8 @@ async function renderInPage(job) {
   const out = document.createElement('canvas');
   out.width = x1 - x0; out.height = y1 - y0;
   out.getContext('2d').drawImage(c, x0, y0, x1 - x0, y1 - y0, 0, 0, x1 - x0, y1 - y0);
-  return { png: out.toDataURL('image/png').split(',')[1], rect: [x0, y0, x1 - x0, y1 - y0], canvas: [W, H], size: [x1 - x0, y1 - y0] };
+  const jpg = job.format === 'jpg';
+  return { png: out.toDataURL(jpg ? 'image/jpeg' : 'image/png', 0.9).split(',')[1], rect: [x0, y0, x1 - x0, y1 - y0], canvas: [W, H], size: [x1 - x0, y1 - y0] };
 }
 
 const TINTS = { null: 'None', skin: 'Skin', hair: 'Hair', cloth: 'Cloth', shirt: 'Shirt', tie: 'Tie', cap: 'Cap' };
@@ -238,6 +255,52 @@ ${lines.join('\n')}
 `;
 }
 
+/** 3D saat ölçüleri (watch-art.js watchInfo): Core/WatchFaces.Generated.cs */
+function facesSource(faces) {
+  const num = v => (Math.round(v * 1000) / 1000).toString();
+  const fl = v => num(v) + 'f';
+  const arr = a => '{ ' + a.map(fl).join(', ') + ' }';
+  const str = v => JSON.stringify(v || '');
+  const hex6 = c => { let h = (c || '#222222').replace('#', '').toUpperCase(); if (h.length === 3) h = h.split('').map(x => x + x).join(''); return h.slice(0, 6); };
+  const label = l => l ? `new WatchFaceLabel(${fl(l.x)}, ${fl(l.y)}, ${fl(l.size)}, 0x${hex6(l.color)}u, ${!!l.bold}, ${!!l.italic}, ${!!l.serif}, ${str(l.text)})` : 'null';
+  const block = b => `new WatchFaceBlock(WatchFaceBlockKind.${b.kind[0].toUpperCase() + b.kind.slice(1)}, ${fl(b.x)}, ${fl(b.y)}, ${fl(b.w)}, ${fl(b.h)})`;
+  const crown = c => `new WatchFaceCrown(WatchFaceCrownKind.${c.kind[0].toUpperCase() + c.kind.slice(1)}, ${fl(c.deg)}, ${fl(c.size)}, ${fl(c.len || 1)})`;
+  const items = faces.map(f => `            Add(new WatchFace
+            {
+                Id = ${str(f.id)},
+                Digital = ${!!f.digital},
+                CaseR = new float[] ${arr(f.caseR)},
+                BezelR = new float[] ${arr(f.bezelR)},
+                DialR = new float[] ${arr(f.dialR)},
+                BezelHeight = ${fl(f.bezelH)},
+                Blocks = new WatchFaceBlock[] { ${f.blocks.map(block).join(', ')} },
+                Crowns = new WatchFaceCrown[] { ${f.crowns.map(crown).join(', ')} },
+                Strap = new WatchFaceStrap(WatchFaceStrapKind.${f.strap.kind[0].toUpperCase() + f.strap.kind.slice(1)}, ${fl(f.strap.x0)}, ${fl(f.strap.x1)}, ${fl(f.strap.y0)}, ${fl(f.strap.y1)}),
+                Brand = ${label(f.brand)},
+                Date = ${label(f.date)},
+                Lcd = ${label(f.lcd)},
+                Tourbillon = ${f.tourbillon ? `new float[] { ${fl(f.tourbillon.x)}, ${fl(f.tourbillon.y)}, ${fl(f.tourbillon.r)} }` : 'null'},
+                Cyclops = ${f.cyclops ? `new float[] { ${fl(f.cyclops.x)}, ${fl(f.cyclops.y)}, ${fl(f.cyclops.w)}, ${fl(f.cyclops.h)} }` : 'null'},
+                Hands = ${!!f.hands.any},
+                GmtHand = ${!!f.hands.gmt},
+                SecondHand = ${!!f.hands.second},
+            });`);
+  return `// <auto-generated>
+// Tools/ArtGen/build.js tarafından saat çizimlerinden üretildi; elle değiştirme. Yeniden üretmek için: node Tools/ArtGen/build.js
+// </auto-generated>
+namespace SaatOyunu.Core
+{
+    public static partial class WatchFaces
+    {
+        static partial void Fill()
+        {
+${items.join('\n')}
+        }
+    }
+}
+`;
+}
+
 function ensureFolderMetas(rel) {
   // rel: Assets/... altındaki bir klasör; kendisi ve üstleri için .meta yaz (Assets'in kendisi hariç).
   const parts = rel.split('/');
@@ -254,7 +317,7 @@ function listPngs(dirRel) {
   for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
     const rel = dirRel + '/' + e.name;
     if (e.isDirectory()) out.push(...listPngs(rel));
-    else if (e.name.endsWith('.png')) out.push(rel);
+    else if (e.name.endsWith('.png') || e.name.endsWith('.jpg')) out.push(rel);
   }
   return out;
 }
@@ -268,18 +331,20 @@ function listPngs(dirRel) {
   await page.addScriptTag({ path: path.join(__dirname, 'minigame-art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'watch-art.js') });
   const jobs = await page.evaluate(cat => window.Art.jobs(cat), catalog);
+  const faces = await page.evaluate(cat => cat.map(m => window.Art.watchInfo(m)), catalog);
 
   const parts = [];
   let canvas = null, changed = 0;
   const produced = new Set();
   for (const job of jobs) {
     const r = await page.evaluate(renderInPage, job);
-    const rel = `${ART_DIR}/${job.file}.png`;
+    const rel = `${ART_DIR}/${job.file}.${job.format === 'jpg' ? 'jpg' : 'png'}`;
     produced.add(rel);
     if (writeIfChanged(rel, Buffer.from(r.png, 'base64'))) changed++;
     ensureFolderMetas(path.posix.dirname(rel));
     // .meta her seferinde aynı içerikle yazılır (üretilen görselin ayarı da üretilir).
-    writeIfChanged(rel + '.meta', textureMeta(rel, Math.max(r.size[0], r.size[1]) > 2048 ? 4096 : 2048));
+    const maxSize = Math.max(r.size[0], r.size[1]) > 2048 ? 4096 : 2048;
+    writeIfChanged(rel + '.meta', job.tex3d ? texture3DMeta(rel, Math.min(maxSize, 1024), job.wrap) : textureMeta(rel, maxSize));
     if (job.file.startsWith('Customer/')) {
       parts.push({ name: job.file.slice('Customer/'.length), tint: job.tint, rect: r.rect });
       canvas = r.canvas;
@@ -296,6 +361,8 @@ function listPngs(dirRel) {
   }
 
   writeIfChanged(MANIFEST, manifestSource(parts, canvas));
+  writeIfChanged(FACES, facesSource(faces));
+  if (!fs.existsSync(path.join(ROOT, FACES + '.meta'))) writeIfChanged(FACES + '.meta', scriptMeta(FACES));
   if (!fs.existsSync(path.join(ROOT, MANIFEST + '.meta'))) writeIfChanged(MANIFEST + '.meta', scriptMeta(MANIFEST));
   console.log(`${jobs.length} görsel üretildi (${changed} tanesi değişti), ${parts.length} müşteri parçası.`);
 })().catch(e => { console.error(e); process.exit(1); });
