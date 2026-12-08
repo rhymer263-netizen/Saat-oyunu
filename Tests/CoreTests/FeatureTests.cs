@@ -430,6 +430,35 @@ namespace SaatOyunu.Tests
         //  Müzik
         // ------------------------------------------------------------------
 
+        /// <summary>Özilinti ile temel frekans (parabolik ara değerle).</summary>
+        private static double MeasurePitch(float[] x, int rate, double from, double to)
+        {
+            int a = (int)(from * rate), b = Math.Min(x.Length, (int)(to * rate));
+            int minLag = rate / 1500, maxLag = rate / 60;
+            var r = new double[maxLag + 2];
+            for (int lag = minLag; lag <= maxLag + 1; lag++)
+            {
+                double s = 0, e1 = 0, e2 = 0;
+                for (int i = a; i + lag < b; i++)
+                {
+                    s += x[i] * x[i + lag];
+                    e1 += x[i] * x[i];
+                    e2 += x[i + lag] * x[i + lag];
+                }
+                r[lag] = s / Math.Sqrt(Math.Max(1e-12, e1 * e2));
+            }
+            // ilk güçlü tepe (oktav hatasına karşı)
+            double best = 0;
+            for (int lag = minLag + 1; lag <= maxLag; lag++) best = Math.Max(best, r[lag]);
+            int pick = -1;
+            for (int lag = minLag + 1; lag <= maxLag; lag++)
+                if (r[lag] >= r[lag - 1] && r[lag] >= r[lag + 1] && r[lag] > best * 0.9) { pick = lag; break; }
+            if (pick < 0) return 0;
+            double y0 = r[pick - 1], y1 = r[pick], y2 = r[pick + 1];
+            double shift = 0.5 * (y0 - y2) / (y0 - 2 * y1 + y2);
+            return rate / (pick + shift);
+        }
+
         private static void TestMusic()
         {
             foreach (MusicTrack t in Enum.GetValues(typeof(MusicTrack)))
@@ -460,6 +489,19 @@ namespace SaatOyunu.Tests
                 }
                 Check(!silent, $"{t}: sessiz boşluk yok");
             }
+            // Perdeler doğru: tam ses ve koma aralığı (Uşşak segâhı: La'dan 181 sent yukarısı)
+            foreach (string inst in new[] { "Saz", "Kanun", "Oud", "Cumbus", "Ney", "Klarnet" })
+                foreach (double midi in new[] { 57.0, 57 + 1.81, 69.0, 69 + 4.07 })
+                {
+                    var note = MusicSynth.RenderNote(inst, midi, 0.8);
+                    // Ney'de bilerek nefes titremesi (flutter) ve vibrato var: uzun pencerede ortalama perdeye bak, payı geniş tut
+                    bool ney = inst == "Ney";
+                    double hz = MeasurePitch(note, MusicSynth.DefaultRate, 0.15, 0.55);
+                    double want = 440 * Math.Pow(2, (midi - 69) / 12);
+                    double cents = 1200 * Math.Log(hz / want, 2);
+                    Check(Math.Abs(cents) < (ney ? 15 : 6), $"{inst} {midi:0.00}: perde {hz:0.0} Hz, olması gereken {want:0.0} Hz ({cents:+0.0;-0.0} sent)");
+                }
+
             var a = MusicSynth.Render(MusicTrack.Chase);
             var b = MusicSynth.Render(MusicTrack.Chase);
             Check(a.SequenceEqual(b), "Müzik her seferinde aynı üretilir");

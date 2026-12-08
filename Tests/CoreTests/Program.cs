@@ -63,6 +63,13 @@ namespace SaatOyunu.Tests
                 var tracks = names.Count == 0
                     ? Enum.GetValues(typeof(MusicTrack)).Cast<MusicTrack>().ToList()
                     : names.Select(n => (MusicTrack)Enum.Parse(typeof(MusicTrack), n, true)).ToList();
+                if (args.Contains("--stems"))
+                    foreach (var t in tracks)
+                    {
+                        Console.WriteLine(t + " çalgıları (rms / tepe):");
+                        foreach (var kv in MusicSynth.StemLevels(t))
+                            Console.WriteLine($"  {kv.Key,-8} {kv.Value[0]:0.0000}  {kv.Value[1]:0.000}");
+                    }
                 foreach (var t in tracks)
                 {
                     var sw = System.Diagnostics.Stopwatch.StartNew();
