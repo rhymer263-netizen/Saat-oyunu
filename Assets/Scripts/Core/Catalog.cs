@@ -188,9 +188,9 @@ namespace SaatOyunu.Core
                 S(Steel, Blue, Leather, "chrono,leather", 0, 0, CaseShape.Square)),
             M("t3_psi_hizusta", "Psi", "Hız Ustası Krono", WatchTier.Premium, 105_000, S(Steel, Black, Steel, "chrono,bracelet", BezelBlack)),
             M("t3_psi_takimyildiz", "Psi", "Takımyıldız", WatchTier.Premium, 120_000, S(Gold, Champagne, Gold, "date,bracelet")),
-            M("t3_kartal_kare", "Kartal", "Kare Klasik", WatchTier.Premium, 110_000,
+            M("t3_kartal_kare", "Kartiye", "Kare Klasik", WatchTier.Premium, 110_000,
                 S(Gold, Cream, DarkLeather, "leather,tank,roman,cabochon", 0, 0, CaseShape.Square)),
-            M("t3_kartal_balon", "Kartal", "Mavi Balon", WatchTier.Premium, 115_000, S(Steel, White, Steel, "bracelet,roman,cabochon,guard")),
+            M("t3_kartal_balon", "Kartiye", "Mavi Balon", WatchTier.Premium, 115_000, S(Steel, White, Steel, "bracelet,roman,cabochon,guard")),
 
             // ---------------- Lüks ----------------
             M("t4_roler_tarihci", "Roler", "Tarihçi", WatchTier.Luks, 380_000, S(Steel, Blue, Steel, "date,bracelet,fluted")),
@@ -199,9 +199,9 @@ namespace SaatOyunu.Core
             M("t4_roler_gmt", "Roler", "Seyyah GMT", WatchTier.Luks, 650_000, S(Steel, Black, Steel, "gmt,date,bracelet", BezelRed, BezelBlue)),
             M("t4_roler_kozmograf", "Roler", "Kozmograf Krono", WatchTier.Luks, 950_000, S(Steel, White, Steel, "chrono,bracelet", BezelBlack)),
             M("t4_roler_gunluk", "Roler", "Günlük Tarih", WatchTier.Luks, 1_250_000, S(Gold, Champagne, Gold, "date,bracelet,fluted")),
-            M("t4_kartal_aziz", "Kartal", "Aziz Kare", WatchTier.Luks, 420_000,
+            M("t4_kartal_aziz", "Kartiye", "Aziz Kare", WatchTier.Luks, 420_000,
                 S(Steel, White, Steel, "bracelet,screws,roman,cabochon", 0, 0, CaseShape.Square)),
-            M("t4_kartal_panter", "Kartal", "Panter Altın", WatchTier.Luks, 900_000,
+            M("t4_kartal_panter", "Kartiye", "Panter Altın", WatchTier.Luks, 900_000,
                 S(Gold, Cream, Gold, "bracelet,roman,cabochon", 0, 0, CaseShape.Square)),
             M("t4_ad_mese", "Ad", "Kraliyet Meşe", WatchTier.Luks, 1_400_000,
                 S(Steel, Blue, Steel, "date,bracelet,octagon,grid", 0, 0, CaseShape.Square)),

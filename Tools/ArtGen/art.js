@@ -429,9 +429,9 @@
     }
     const brandFont = f.roman ? "font-family=\"Georgia, 'DejaVu Serif', serif\" font-style=\"italic\"" : f.lion || f.octagon ? "font-family=\"Georgia, 'DejaVu Serif', serif\"" : FONT;
     const brandText = f.roman ? m.brand : m.brand.toLocaleUpperCase('tr-TR');
-    const brandY = f.bigdate ? 352 : f.lion ? (f.chrono ? 248 : 340) : f.roman ? (f.tank ? 336 : 328) : 222;
+    const brandY = f.bigdate ? 352 : f.lion ? (f.chrono ? 248 : 340) : f.roman ? (f.tank ? 240 : 252) : 222;
     if (f.octagon) b += `<rect x="176" y="${brandY - 18}" width="48" height="24" rx="4" fill="${shade(dial, -0.45)}" stroke="#D4AF37" stroke-width="1.5"/>`;
-    if (m.brand) b += `<text x="200" y="${brandY}" ${brandFont} font-size="${f.roman ? 24 : f.lion && f.chrono ? 14 : 19}" font-weight="bold" letter-spacing="${f.roman ? 0.5 : 2.5}" fill="${f.roman ? (lum(dial) < 0.5 ? '#EDE6D2' : '#1B1B1B') : idx}" text-anchor="middle">${brandText}</text>`;
+    if (m.brand) b += `<text x="200" y="${brandY}" ${brandFont} font-size="${f.roman ? (f.tank ? 19 : 23) : f.lion && f.chrono ? 14 : 19}" font-weight="bold" letter-spacing="${f.roman ? 0.5 : 2.5}" fill="${f.roman ? (lum(dial) < 0.5 ? '#EDE6D2' : '#1B1B1B') : idx}" text-anchor="middle">${brandText}</text>`;
     if (m.tier >= 2 && !f.bigdate && !f.roman && !f.lion) b += `<text x="200" y="240" ${FONT} font-size="10" letter-spacing="2" fill="${idx}" opacity="0.7" text-anchor="middle">${f.diver ? '200 M' : f.chrono ? 'KRONOGRAF' : 'OTOMATİK'}</text>`;
 
     // Komplikasyonlar

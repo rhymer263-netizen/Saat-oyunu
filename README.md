@@ -157,8 +157,8 @@ Beş sınıf vardır: **Markasız → Ekonomik → Orta Segment → Premium → 
 | Markasız | Dijital, klasik, silikon, hasır, altın görünümlü (200 – 600 TL) |
 | Ekonomik | Kasi, People, Sekio, Lorien (900 – 3.800 TL) |
 | Orta Segment | People, Sekio, Kissot, Versene, Mango (6.200 – 19.000 TL) |
-| Premium | Tagg, Shortines, Sekio, Psi, Kartal (36.000 – 120.000 TL) |
-| Lüks | Roler, Kartal, Ad, Petek (380.000 – 9.500.000 TL) |
+| Premium | Tagg, Shortines, Sekio, Psi, Kartiye (36.000 – 120.000 TL) |
+| Lüks | Roler, Kartiye, Ad, Petek (380.000 – 9.500.000 TL) |
 
 Her markanın 3-5 modeli var (dalgıç, kronograf, pilot, GMT, ay fazı, tourbillon...); toplam 49 model.
 Toptancı ve Canlı Mezat, o gün çalıştığın dükkânın semtine uygun saatler getirir: Nişantaşı'nda markasız saat çıkmaz.
@@ -512,7 +512,7 @@ Her dükkanın günlük kirası vardır; kasa eksiye düşerse saat satarak topa
 
 ### Markalar hakkında
 
-Oyundaki markalar (Kasi, Sekio, People, Lorien, Psi, Tagg, Shortines, Mango, Kissot, Versene, Kartal, Ad, Roler, Petek) gerçek
+Oyundaki markalar (Kasi, Sekio, People, Lorien, Psi, Tagg, Shortines, Mango, Kissot, Versene, Kartiye, Ad, Roler, Petek) gerçek
 markalara gönderme yapan **oyun içi isimlerdir**; modeller de sevilen saatlerden esinlenip yeniden adlandırıldı.
 Oyunu bir mağazada yayınlamayı düşünürsen gerçek markalara bu kadar yakın isimler hukuki sorun çıkarabilir;
 yayından önce gözden geçir. Bütün isimler ve fiyatlar `Assets/Scripts/Core/Catalog.cs` içinde, istediğin gibi

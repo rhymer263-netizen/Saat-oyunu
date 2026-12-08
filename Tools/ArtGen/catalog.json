@@ -689,7 +689,7 @@
   },
   {
     "id": "t3_kartal_kare",
-    "brand": "Kartal",
+    "brand": "Kartiye",
     "name": "Kare Klasik",
     "tier": 3,
     "style": {
@@ -705,7 +705,7 @@
   },
   {
     "id": "t3_kartal_balon",
-    "brand": "Kartal",
+    "brand": "Kartiye",
     "name": "Mavi Balon",
     "tier": 3,
     "style": {
@@ -801,7 +801,7 @@
   },
   {
     "id": "t4_kartal_aziz",
-    "brand": "Kartal",
+    "brand": "Kartiye",
     "name": "Aziz Kare",
     "tier": 4,
     "style": {
@@ -817,7 +817,7 @@
   },
   {
     "id": "t4_kartal_panter",
-    "brand": "Kartal",
+    "brand": "Kartiye",
     "name": "Panter Altın",
     "tier": 4,
     "style": {
