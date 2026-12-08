@@ -1260,6 +1260,27 @@ namespace SaatOyunu.Core
             NotifyChanged();
         }
 
+        /// <summary>Test: vitrindeki en ucuz saati bir yankesici kapıp kaçar (gerçek kovalamaca, sonuçlarıyla).</summary>
+        public ActionResult DebugStartChase()
+        {
+            if (State.chaseWatch != null) return ActionResult.Fail("Zaten bir yankesici kovalanıyor.");
+            WatchItem watch = null;
+            foreach (var w in State.inventory)
+                if (watch == null || w.MarketValue < watch.MarketValue) watch = w;
+            if (watch == null) return ActionResult.Fail("Vitrinde saat yok, yankesici çalacak bir şey bulamadı.");
+            State.inventory.Remove(watch);
+            State.chaseWatch = watch;
+            NotifyChanged();
+            return ActionResult.Success("Yankesici " + watch.Model.FullName + " ile kaçıyor!");
+        }
+
+        /// <summary>Test: dükkânın kirini ayarla (temizlik oyununu ve kir görünümünü denemek için).</summary>
+        public void DebugSetDirt(int dirt)
+        {
+            ActiveShop.dirt = Property.ClampDirt(dirt);
+            NotifyChanged();
+        }
+
         // =====================================================================
 
         private void GiveStartingStock()

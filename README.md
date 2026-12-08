@@ -561,6 +561,19 @@ değiştirebilirsin (eski kayıtlardaki saatler yeni modellere otomatik taşın�
 Editörde ve "Development Build" sürümlerinde **MENÜ** penceresinde test için **+10 bin TL**, **+1 milyon TL** ve
 **+100 itibar** tuşları görünür. Normal sürümde görünmezler.
 
+Aynı yerdeki **MİNİ OYUN TESTİ** düğmesi, mini oyunları beklemeden denemek için ayrı bir pencere açar:
+
+| Düğme | Ne yapar |
+|---|---|
+| Kapkaç: sen koş | Kovalamaca antrenmanı; hiçbir şey değişmez, sonunda **TEKRAR** ile yeniden oynarsın |
+| Kapkaç: güvenlik koşsun | Aynı antrenman, koşan güvenlik görevlisi (daha hızlı) |
+| Temizlik | Temizlik antrenmanı (tezgâh camı + yer), kir değişmez |
+| Gerçek kapkaç | Vitrindeki en ucuz saat gerçekten kaçırılır: yakalarsan geri gelir (+3 itibar), kaçarsa çalınmış sayılır |
+| Dükkânı kirlet (%80) | Kir görünümünü ve sabah panelindeki gerçek **Temizle** düğmesini denemek için |
+
+Bilgisayarda (Editor) kovalamaca klavyeyle de oynanır: **← →** ya da **A D** şerit, **↑ / W / boşluk** zıpla,
+**↓ / S** kay. Fareyle sürükleyerek kaydırmak da çalışır.
+
 ---
 
 ## 4. Proje yapısı
@@ -604,6 +617,7 @@ Assets/Scripts/
     UIEffects.cs     Küçük animasyonlar: kayarak giriş, nabız, kısa ekranda sahneyi küçültme
     CleaningMinigame.cs Dükkân temizliği mini oyunu (önce tezgâh camını bezle sil, sonra yeri süpür)
     ChaseMinigame.cs Kapkaç kovalamacası: üç şeritli koşu (zıpla, kay, şerit değiştir), görevli ya da sen koşarsın
+    KeyInput.cs      Editörde mini oyunlar için klavye (ok tuşları, WASD, boşluk; eski ve yeni Input System)
     Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik, fuar ve
                      bit pazarı: MarketScreens.cs), telefon (Sarı Site: PhoneScreen.SariSite.cs) ve Menü;
                      ShopScreen.Staff.cs: kir görünümü, Temizle düğmesi, şubeden gelen arama

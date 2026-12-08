@@ -53,6 +53,12 @@ namespace SaatOyunu.Views
             DebugButton(debug, "+10 bin TL", () => g.DebugAddMoney(10_000));
             DebugButton(debug, "+1 milyon", () => g.DebugAddMoney(1_000_000));
             DebugButton(debug, "+100 itibar", () => g.DebugAddReputation(100));
+
+            UIKit.MakeButton(modal.Body, "MİNİ OYUN TESTİ", ButtonStyle.Blue, () =>
+            {
+                modal.Close();
+                OpenMinigameTests(ui);
+            }, "flag", 88f, 30);
 #endif
 
             UIKit.MakeButton(modal.Body, "KAPAT", ButtonStyle.Dark, modal.Close, "x", 120f, 42);
@@ -66,6 +72,69 @@ namespace SaatOyunu.Views
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Mini oyunları beklemeden denemek için ayrı pencere.</summary>
+        private static void OpenMinigameTests(GameUI ui)
+        {
+            var g = ui.Game;
+            var modal = Modal.Open(ui.OverlayLayer, "Mini oyun testi", "flag");
+            var info = UIKit.MakeLabel(modal.Body, "Antrenman hiçbir şeyi değiştirmez, sonunda TEKRAR ile yeniden oynarsın. " +
+                                                   "Bilgisayarda ok tuşları / WASD / boşluk da çalışır.",
+                Theme.FontSmall, Theme.TextSoft, TextAnchor.MiddleCenter);
+            info.horizontalOverflow = HorizontalWrapMode.Wrap;
+            UIKit.MakeButton(modal.Body, "KAPKAÇ: SEN KOŞ", ButtonStyle.Gold, () => { modal.Close(); PracticeChase(ui, false); },
+                "mask", 104f, 32, "Antrenman · yankesicinin peşinden sen koşarsın");
+            UIKit.MakeButton(modal.Body, "KAPKAÇ: GÜVENLİK KOŞSUN", ButtonStyle.Gold, () => { modal.Close(); PracticeChase(ui, true); },
+                "shield", 104f, 32, "Antrenman · görevliyi sen yönetirsin, daha hızlı koşar");
+            UIKit.MakeButton(modal.Body, "TEMİZLİK", ButtonStyle.Gold, () => { modal.Close(); PracticeCleaning(ui); },
+                "sparkle", 104f, 32, "Antrenman · önce tezgâh camı, sonra yer");
+            UIKit.MakeButton(modal.Body, "GERÇEK KAPKAÇ", ButtonStyle.Red, () => { modal.Close(); RealChase(ui); },
+                "warning", 104f, 32, "Vitrindeki en ucuz saat kaçırılır; yakalarsan geri gelir");
+            UIKit.MakeButton(modal.Body, "DÜKKÂNI KİRLET (%80)", ButtonStyle.Blue, () =>
+            {
+                g.DebugSetDirt(80);
+                modal.Close();
+                ui.ShowMessage("Dükkân %80 kirlendi. Sabah panelindeki Temizle düğmesiyle gerçek temizliği dene.", true);
+            }, "warning", 104f, 32, "Kir görünümünü ve gerçek Temizle düğmesini denemek için");
+            UIKit.MakeButton(modal.Body, "KAPAT", ButtonStyle.Dark, modal.Close, "x", 96f, 36);
+        }
+
+        /// <summary>Kovalamaca antrenmanı: vitrinden bir saat gösterilir ama hiçbir şey değişmez.</summary>
+        private static void PracticeChase(GameUI ui, bool guard)
+        {
+            var g = ui.Game;
+            var inv = g.State.inventory;
+            var watch = inv.Count > 0 ? inv[UnityEngine.Random.Range(0, inv.Count)] : null;
+            double bonus = guard ? SaatOyunu.Core.Security.ChaseSpeedBonus(System.Math.Max(1, g.SecurityLevel)) : 0.0;
+            ChaseMinigame.Open(ui.OverlayLayer, watch, guard, bonus,
+                caught => caught ? ActionResult.Success("Antrenman: yakaladın!") : ActionResult.Fail("Antrenman: kaçtı."),
+                null, true);
+        }
+
+        /// <summary>Gerçek kapkaç: en ucuz saat kaçırılır, sonuç oyuna işlenir.</summary>
+        private static void RealChase(GameUI ui)
+        {
+            var g = ui.Game;
+            var r = g.DebugStartChase();
+            if (!r.Ok)
+            {
+                ui.Report(r);
+                return;
+            }
+            ChaseMinigame.Open(ui.OverlayLayer, g.PendingChase, g.GuardChases, g.ChaseSpeedBonus, caught =>
+            {
+                var res = g.FinishChase(caught);
+                ui.Report(res);
+                return res;
+            }, null);
+        }
+
+        /// <summary>Temizlik antrenmanı: %80 kirli dükkân gibi oynanır, kir değişmez.</summary>
+        private static void PracticeCleaning(GameUI ui)
+        {
+            CleaningMinigame.Open(ui.OverlayLayer, 80, ui.Game.State.inventory,
+                score => ActionResult.Success("Antrenman puanı: %" + UnityEngine.Mathf.RoundToInt((float)score * 100f)), null);
+        }
+
         private static void DebugButton(Transform row, string label, System.Action action)
         {
             var button = UIKit.MakeButton(row, label, ButtonStyle.Blue, action, null, 96f, Theme.FontSmall);

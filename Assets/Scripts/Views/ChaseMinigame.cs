@@ -16,7 +16,8 @@ namespace SaatOyunu.Views
     /// </summary>
     public sealed class ChaseMinigame : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
-        public static bool IsOpen { get; private set; }
+        private static ChaseMinigame _active;
+        public static bool IsOpen => _active != null;
 
         // Sahne (sokak çizimi) 1080 x 1600; ufuk üstten 620, yer çizgisi s=1'de 720 aşağıda
         private const float StageW = 1080f, StageH = 1600f;
@@ -103,11 +104,15 @@ namespace SaatOyunu.Views
         private bool _swiped;
 
         private System.Random _rnd;
+        private Transform _layer;
+        private bool _practice;
+        private Button _quit;
 
-        public static void Open(Transform layer, WatchItem watch, bool guard, double speedBonus, Func<bool, ActionResult> finish, Action closed)
+        /// <param name="practice">Antrenman (geliştirici testi): sonunda TEKRAR / KAPAT düğmeleri çıkar, kendiliğinden kapanmaz.</param>
+        public static void Open(Transform layer, WatchItem watch, bool guard, double speedBonus, Func<bool, ActionResult> finish,
+            Action closed, bool practice = false)
         {
             if (IsOpen) return;
-            IsOpen = true;
             var root = UIKit.MakeRect("ChaseGame", layer);
             UIKit.Stretch(root);
             root.SetAsLastSibling();
@@ -132,6 +137,7 @@ namespace SaatOyunu.Views
             UIKit.Stretch(street.rectTransform);
 
             var mg = street.gameObject.AddComponent<ChaseMinigame>();
+            _active = mg;
             mg._root = root.gameObject;
             mg._stage = stage;
             mg._watch = watch;
@@ -139,6 +145,8 @@ namespace SaatOyunu.Views
             mg._bonus = (float)speedBonus;
             mg._finish = finish;
             mg._closed = closed;
+            mg._layer = layer;
+            mg._practice = practice;
             mg._rnd = new System.Random(Environment.TickCount);
             mg.Build(root);
         }
@@ -194,7 +202,7 @@ namespace SaatOyunu.Views
                 TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.AddShadow(title);
             UIKit.PlaceTop(title.rectTransform, 0f, 40f, 1000f, 64f);
-            var sub = UIKit.MakeLabel(root, (_watch != null ? _watch.Model.FullName + " elinde! " : "") +
+            var sub = UIKit.MakeLabel(root, (_practice ? "[ANTRENMAN] " : "") + (_watch != null ? _watch.Model.FullName + " elinde! " : "") +
                                             (_guard ? "Görevliyi sen yönet, o daha hızlı koşar." : "Peşinden koş, yetiş!"),
                 28, Theme.TextSoft, TextAnchor.MiddleCenter);
             sub.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -226,12 +234,13 @@ namespace SaatOyunu.Views
 
             _status = UIKit.MakeBold(root, "", 30, Theme.TextWarm, TextAnchor.MiddleCenter);
             UIKit.PlaceBottom(_status.rectTransform, 0f, 120f, 1000f, 44f);
-            var help = UIKit.MakeLabel(root, "Kaydır: ← → şerit  ·  ↑ zıpla (küfe)  ·  ↓ kay (pankart)  ·  simit arabasından kaç!",
+            var help = UIKit.MakeLabel(root, "Kaydır: ← → şerit  ·  ↑ zıpla (küfe)  ·  ↓ kay (pankart)  ·  simit arabasından kaç!" +
+                                             (Application.isMobilePlatform ? "" : "\nKlavye: ok tuşları ya da WASD, boşluk zıplar"),
                 24, Theme.TextMuted, TextAnchor.MiddleCenter);
             help.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UIKit.PlaceBottom(help.rectTransform, 0f, 74f, 1000f, 40f);
-            var quit = UIKit.MakeButton(root, "Pes et", ButtonStyle.Dark, () => End(false, "Peşini bıraktın..."), "x", 60f, 26);
-            UIKit.PlaceBottom((RectTransform)quit.transform, 0f, 10f, 260f, 60f);
+            UIKit.PlaceBottom(help.rectTransform, 0f, 74f, 1000f, Application.isMobilePlatform ? 40f : 72f);
+            _quit = UIKit.MakeButton(root, "Pes et", ButtonStyle.Dark, () => End(false, "Peşini bıraktın..."), "x", 60f, 26);
+            UIKit.PlaceBottom((RectTransform)_quit.transform, 0f, 10f, 260f, 60f);
 
             _countText = UIKit.MakeBold(_stage, "", 220, Theme.GoldLight, TextAnchor.MiddleCenter);
             _countText.raycastTarget = false;
@@ -283,6 +292,7 @@ namespace SaatOyunu.Views
         private void Update()
         {
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            ReadKeys();
             if (_done)
             {
                 _endT += dt;
@@ -634,6 +644,14 @@ namespace SaatOyunu.Views
             return canvas != null && canvas.scaleFactor > 0f ? canvas.scaleFactor : 1f;
         }
 
+        private void ReadKeys()
+        {
+            if (KeyInput.Left) Steer(-1);
+            if (KeyInput.Right) Steer(1);
+            if (KeyInput.Up) Jump();
+            if (KeyInput.Down) Slide();
+        }
+
         private bool CanAct => !_done && _countdown <= 0f;
 
         private void Steer(int dir)
@@ -679,20 +697,54 @@ namespace SaatOyunu.Views
                 Sfx.Play(Sfx.Kind.Fanfare, 0.9f, 1f);
             }
             else Sfx.Play(Sfx.Kind.Buzz, 0.8f, 0.7f);
-            StartCoroutine(CloseSoon(result));
+            if (_practice) StartCoroutine(PracticeButtons());
+            else StartCoroutine(CloseSoon(result));
+        }
+
+        private System.Collections.IEnumerator PracticeButtons()
+        {
+            yield return new WaitForSecondsRealtime(1.2f);
+            _quit.gameObject.SetActive(false);
+            var root = (RectTransform)_root.transform;
+            var again = UIKit.MakeButton(root, "TEKRAR", ButtonStyle.Green, Restart, "flag", 72f, 30);
+            UIKit.PlaceBottom((RectTransform)again.transform, -170f, 6f, 320f, 72f);
+            var close = UIKit.MakeButton(root, "KAPAT", ButtonStyle.Dark, Close, "x", 72f, 30);
+            UIKit.PlaceBottom((RectTransform)close.transform, 170f, 6f, 320f, 72f);
+        }
+
+        private void Restart()
+        {
+            var layer = _layer;
+            var watch = _watch;
+            bool guard = _guard;
+            float bonus = _bonus;
+            var finish = _finish;
+            var closed = _closed;
+            Release();
+            Destroy(_root);
+            Open(layer, watch, guard, bonus, finish, closed, true);
+        }
+
+        private void Close()
+        {
+            Release();
+            Destroy(_root);
+            _closed?.Invoke();
         }
 
         private System.Collections.IEnumerator CloseSoon(ActionResult result)
         {
             yield return new WaitForSecondsRealtime(2.2f);
-            IsOpen = false;
+            Release();
             Destroy(_root);
             _closed?.Invoke();
         }
 
-        private void OnDestroy()
+        private void Release()
         {
-            IsOpen = false;
+            if (_active == this) _active = null;
         }
+
+        private void OnDestroy() => Release();
     }
 }

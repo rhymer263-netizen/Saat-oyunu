@@ -503,6 +503,19 @@ namespace SaatOyunu.Tests
         /// <summary>Yankesici kaçınca kovalamaca: yakalarsan saat döner, kaçarsa çalınır, oynamazsan kaçmış sayılır.</summary>
         private static void TestChase()
         {
+            // Geliştirici kısayolu: en ucuz saat kaçar, yakalanınca geri gelir
+            var dg = ShopGame.NewGame(77);
+            int count = dg.State.inventory.Count;
+            long cheapest = dg.State.inventory.Min(w => w.MarketValue);
+            var dr = dg.DebugStartChase();
+            Check(dr.Ok && dg.PendingChase != null && dg.PendingChase.MarketValue == cheapest &&
+                  dg.State.inventory.Count == count - 1, "Test kapkaçı en ucuz saati kaçırır");
+            Check(!dg.DebugStartChase().Ok, "Kovalamaca sürerken ikinci test kapkaçı başlamaz");
+            dg.FinishChase(true);
+            Check(dg.PendingChase == null && dg.State.inventory.Count == count, "Test kapkaçında yakalanan saat geri gelir");
+            dg.DebugSetDirt(80);
+            Check(dg.ActiveShop.dirt == 80, "Test: dükkân kirletilebilir");
+
             int found = 0;
             for (int seed = 1; seed < 400 && found < 3; seed++)
             {
