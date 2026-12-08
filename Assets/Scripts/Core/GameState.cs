@@ -34,6 +34,8 @@ namespace SaatOyunu.Core
         public bool hot;            // çalıntı mal (satıcı çalıntı getirmiş; oyuncu bilmez)
         public int hotNoticeDay;    // polisin kayıp mal ilanını yayınladığı gün (0: yok)
         public bool insured;        // Zaman Bank'ta sigortalı (bir kerelik prim: piyasa değerinin %10'u)
+        public bool box;            // orijinal kutusu var (markalı saatte değere ek, bkz. FullSet)
+        public bool papers;         // garanti belgesi var (kutuyla birlikte "tam takım")
 
         public WatchModel Model => Catalog.Get(modelId);
         public WatchCondition Condition => (WatchCondition)condition;
@@ -41,7 +43,11 @@ namespace SaatOyunu.Core
         public long MarketValue => fake && fakeKnown ? Fakes.FakeValue(Model) : ApparentValue;
         /// <summary>Gerçek değer (taklitte taklit fiyatı).</summary>
         public long TrueValue => fake ? Fakes.FakeValue(Model) : ApparentValue;
-        private long ApparentValue => Repairs.WithCraft(Catalog.MarketValue(Model, Condition, defects), craft);
+        private long ApparentValue => FullSet.Apply(Repairs.WithCraft(Catalog.MarketValue(Model, Condition, defects), craft), Model, box, papers);
+        /// <summary>Tüm kusurları giderilince (bakımdan sonra) değeri.</summary>
+        public long RepairedValue => FullSet.Apply(Repairs.WithCraft(Catalog.MarketValue(Model, Condition), craft), Model, box, papers);
+        /// <summary>Kutu ve belgesi tam mı?</summary>
+        public bool FullSetComplete => box && papers;
         public bool KnownFake => fake && fakeKnown;
         public bool HasDefect(WatchDefect d) => Repairs.Has(defects, d);
         public bool IsBroken => HasDefect(WatchDefect.Bozuk);
@@ -202,6 +208,7 @@ namespace SaatOyunu.Core
         public long other;          // diğer nakit akışı: sigorta, hediye kutusu, ödül, ceza, yarışma (+/-)
         public long stolen;         // çalınan saatlerin değeri (bilgi; kasadan çıkmaz)
         public long wages;          // eleman maaşları
+        public long collection;     // koleksiyon ziyaretçilerinin bilet geliri
 
         public DayReport Clone()
         {
@@ -274,6 +281,9 @@ namespace SaatOyunu.Core
         public int policeTurnIns;  // polise teslim edilen çalıntı saatler
         public int regularsServed; // geri gelen müşterilerle yapılan anlaşmalar
         public int trades;         // yapılan takaslar
+        public int fullSetsSold;   // kutusu ve belgesi tam satılan markalı saatler
+        public int dealerOrders;   // bayiden teslim alınan siparişler
+        public int collected;      // koleksiyona konan saatler
     }
 
     /// <summary>Senden çalınan bir saat. Bazen birkaç gün sonra mezatta çıkar.</summary>
@@ -358,7 +368,7 @@ namespace SaatOyunu.Core
     [Serializable]
     public class GameState
     {
-        public const int CurrentVersion = 9;
+        public const int CurrentVersion = 10;
 
         public int saveVersion = CurrentVersion;
         public int seed;
@@ -436,6 +446,16 @@ namespace SaatOyunu.Core
         public int nextEmployeeId = 1;
         public List<BranchCall> calls = new List<BranchCall>();
         public int nextCallId = 1;
+
+        // Yetkili bayi: daha önce satılan modeller sipariş edilebilir
+        public List<string> soldModels = new List<string>();     // en az bir kez satılan modeller (WatchModel.Id)
+        public List<DealerOrder> dealerOrders = new List<DealerOrder>();
+        public int nextDealerOrderId = 1;
+        public List<string> dealerLoyalty = new List<string>();  // teslim alınan her sipariş için marka (markada en fazla Dealer.MaxLoyalty)
+
+        // Koleksiyon (müze duvarı)
+        public List<WatchItem> collection = new List<WatchItem>();
+        public List<string> collectionSets = new List<string>();  // ödülü alınmış (bir kez tamamlanmış) setler
 
         public DayReport today = new DayReport();
         public DayReport lastReport = new DayReport(); // day == 0 ise henüz yok
@@ -546,12 +566,41 @@ namespace SaatOyunu.Core
             if (customersToday < 0) customersToday = 0;
             if (customerIndex < 0) customerIndex = 0;
 
+            if (soldModels == null) soldModels = new List<string>();
+            for (int i = 0; i < soldModels.Count; i++) soldModels[i] = Catalog.UpgradeId(soldModels[i]);
+            soldModels.RemoveAll(id => Catalog.Get(id) == null);
+            var soldSeen = new HashSet<string>();
+            soldModels.RemoveAll(id => !soldSeen.Add(id));
+            if (dealerOrders == null) dealerOrders = new List<DealerOrder>();
+            foreach (var o in dealerOrders) if (o != null) o.modelId = Catalog.UpgradeId(o.modelId);
+            dealerOrders.RemoveAll(o => o == null || Catalog.Get(o.modelId) == null);
+            foreach (var o in dealerOrders) if (o.id >= nextDealerOrderId) nextDealerOrderId = o.id + 1;
+            while (dealerOrders.Count > 12)
+            {
+                int old = dealerOrders.FindIndex(o => !o.Open);
+                if (old < 0) break;
+                dealerOrders.RemoveAt(old);
+            }
+            if (dealerLoyalty == null) dealerLoyalty = new List<string>();
+            dealerLoyalty.RemoveAll(b => b == null);
+            if (collection == null) collection = new List<WatchItem>();
+            foreach (var w in collection) if (w != null) w.modelId = Catalog.UpgradeId(w.modelId);
+            collection.RemoveAll(w => w == null || Catalog.Get(w.modelId) == null);
+            foreach (var w in collection) w.defects &= Repairs.AllMask;
+            if (collectionSets == null) collectionSets = new List<string>();
+            collectionSets.RemoveAll(id => Collection.GetSet(id) == null);
+            if (saveVersion < 10 && day > 1)
+                news.Add(new NewsItem { day = day, title = "YENİLİKLER", icon = "box", bad = false,
+                    body = "Kutusu ve garanti belgesi olan saatler artık daha değerli. Telefonda Bayi uygulaması açıldı: sattığın " +
+                           "modelleri sipariş et. Vitrinde Koleksiyon'a saat koyup sergileyebilirsin." });
+
             if (saveVersion < 9 && insured) // eski genel sigorta: vitrindeki saatler sigortalı sayılır
                 foreach (var w in inventory) w.insured = true;
             insured = false;
 
             int maxId = 0;
             foreach (var w in inventory) maxId = Math.Max(maxId, w.id);
+            foreach (var w in collection) maxId = Math.Max(maxId, w.id);
             if (nextWatchId <= maxId) nextWatchId = maxId + 1;
 
             saveVersion = CurrentVersion;

@@ -192,6 +192,29 @@ Saatin değeri modeline ve durumuna bağlıdır (Hasarlı, Yıpranmış, İyi, �
 Pahalı saatlerde müşteriler piyasayı daha iyi bilir, bu yüzden kâr marjı yüzde olarak daralır
 ama tutar olarak büyür.
 
+### Kutu ve belge (tam takım)
+
+Markalı saatlerde **orijinal kutu** ve **garanti belgesi** saatin değerini artırır. İkisi birden varsa saat
+**tam takım**dır ve üstüne bir de takım bonusu gelir:
+
+| | Ekonomik | Orta Segment | Premium | Lüks |
+|---|---|---|---|---|
+| Kutu | +%5 | +%6 | +%7 | +%8 |
+| Belge | +%5 | +%7 | +%9 | +%11 |
+| Tam takım (kutu + belge + %3) | +%13 | +%16 | +%19 | +%22 |
+
+- Satıcının getirdiği saat iyi durumdaysa çoğunlukla kutusuyla gelir, belge daha nadirdir; hasarlı saat genelde
+  çıplaktır. Satıcı bunu söyler ("Kutusu da garanti belgesi de yanımda, tam takım."). **Çalıntı mal hiç belgeli gelmez**;
+  taklitçiler ise kutu ve belge de basar, yani kutu orijinalliğin kanıtı değildir.
+- Toptancının saatleri sıfır ve kutuludur ama belgesizdir (paralel ithalat). Belgeli sıfır saat yalnızca **bayiden** gelir.
+- Markasız saatlerde kutu ve belge bir şey değiştirmez.
+- Vitrin dolabında bir saate dokununca **Kutu var/yok**, **Belge var/yok** ve kattıkları değer yazar.
+  Kutusu eksik markalı saat için **KUTU BUL** düğmesi Sarı Site'den ikinci el orijinal kutu bulur (fiyatı düğmede
+  yazar, gün sonu fişinde "bakım, tamir ve kutu" satırına girer). Kutu, kendi fiyatından fazla değer katar.
+  Etiket fiyatı da aynı oranda artar.
+- Tam takım saati gören alıcı bunu fark eder ("Tam takım mı? İşte bu önemli benim için."). Tezgâhtaki kartta da
+  kutu ve belge simgeleri görünür. 5 tam takım saat satınca **Tam Takım** rozeti açılır.
+
 ### Kusurlu saatler ve bakım
 
 Satıcılar bazen **kirli**, **çizik**, **kayışı eski** ya da **bozuk** saat getirir (yıpranmış saatlerde daha sık,
@@ -336,6 +359,44 @@ kasalı, çalışır durumda bir saat bul. 9.000 TL veririm!" Şartlar: kategori
 - Süre dolarsa koleksiyoner küser: **itibar -3**. Sahte saat verirsen lupla anlar: sipariş iptal, **itibar -6**.
 - Aynı anda bir sipariş olur. (Ayarlar: `Core/Orders.cs`.)
 
+### Yetkili bayi (sipariş)
+
+Telefondaki **Bayi** uygulamasından markaların yetkili bayisine sipariş verirsin:
+
+- **Yalnızca daha önce sattığın modeller açıktır.** Bayi "bu modeli satmış dükkâna" mal verir: bir modeli müşteriye
+  (pazarlıkta, takasta, mezatta ya da koleksiyoner siparişinde) satınca o model bayi listesine eklenir. Listenin
+  altında henüz açılmamış modeller markalarına göre kilitli görünür. Markasız saatin bayisi yoktur.
+- Bayiden gelen saat **sıfır, kutulu, garanti belgeli ve orijinaldir** (ekspertize gerek yok). Ama **kâr payı
+  düşüktür**: bayi fiyatı, saatin sıfır tam takım değerinin %93'üdür. Yani bayi malından asıl kâr, etiketi biraz
+  yukarıda tutup pazarlıkta kazanmaktan gelir. Listede her modelin fiyatı, değeri ve kâr payı yazar.
+- Para siparişte peşin ödenir. Ekonomik ve orta segment saatler **ertesi sabah**, premium saatler **2 gün sonra**
+  gelir. **Lüks saatler bekleme listesindedir** (5 gün).
+- **Sadakat**: bir markadan her teslim aldığın siparişte o markanın fiyatı %1 düşer ve lüks bekleme süresi bir gün
+  kısalır (en fazla 4 kez: %89 fiyat, 2 gün bekleme). Listede "sadakat 2/4" gibi görünür.
+- Aynı anda en fazla 3 açık siparişin olabilir. Yoldaki siparişi **İPTAL ET** ile bozabilirsin (%10 kesinti).
+- Saat gelince sabah haberlerde yazar ve vitrine konur. **Vitrin doluysa saat bayinin deposunda bekler**: telefon
+  simgesinde rozet çıkar, yer açınca Bayi'den **TESLİM AL**. Akşam bayi kapalıdır.
+- 5 bayi siparişi teslim alınca **Bayinin Gözdesi** rozeti açılır. (Ayarlar: `Core/Dealer.cs`.)
+
+### Koleksiyon (müze duvarı)
+
+Vitrin dolabında saate dokunup **KOLEKSİYON** dersen saat satıştan çekilir ve dükkânın arkasındaki **müze duvarına**
+asılır. Vitrin dolabının üstündeki **Koleksiyon n/4** çipi duvarı açar (çerçeveye dokun: 3D bak ya da **VİTRİNE AL**).
+
+- **Yer**: başta 4 çerçeve; her 75 itibarda bir yer daha açılır (en fazla 12).
+- Koleksiyondaki saat **satılmaz, vitrinde yer kaplamaz ve gece hırsızı ona dokunamaz**.
+- **Bilet geliri**: her akşam ziyaretçiler koleksiyonun toplam değerinin binde biri kadar bırakır (tamamlanan her
+  set %10 artırır). Gün sonu fişinde "koleksiyon ziyaretçileri" satırında yazar.
+- **Prestij**: saatin sınıfı (markasız 1 ... lüks 8), kutu (+1), belge (+1), kusursuz sıfır olması (+1) ve her
+  tamamlanan set (+5). Prestij **zengin müşteri** gelme şansını artırır (en fazla +%12).
+- **Setler**: bir markanın bütün modelleri (ör. "Sekio Ailesi"), bir kategoriden 3 farklı model (dalgıç, kronograf,
+  altın...) ya da **Sınıf Merdiveni** (her sınıftan bir saat). Bir set ilk kez tamamlanınca setteki saatlerin
+  değerinin %5'i kadar ödül ve itibar gelir (her set bir kez öder). Setlerin ilerlemesi duvarın altında yazar.
+- **Taklit koyma!** Sahte olduğu bilinen saat duvara konmaz; ama bilmeden koyduğun taklidi gelen meraklılardan biri
+  fark edebilir (her akşam %8): itibar -3, saat duvardan inip vitrine döner. Çalıntı mal da duvarda saklanamaz: polis
+  ilanı çıkınca koleksiyondaki saati de bulur. Bozuk saat sergilenmez.
+- İlk saati asınca **İlk Sergi**, 3 set tamamlayınca **Müzeci** rozeti açılır. (Ayarlar: `Core/Collection.cs`.)
+
 ### Takvim, hava ve özel günler
 
 Oyunun bir takvimi var: **bir ay 28 gün** (4 hafta, her ay pazartesi başlar), oyun **1 Şubat**'ta başlar. Sabah
@@ -424,14 +485,15 @@ kendininkini seçer. Kaliteli seçenekler zengin müşterinin gözünü dükkân
 
 ### Başarımlar (rozet duvarı)
 
-Telefondaki **Rozetler** uygulamasında 24 başarım var: ilk satış, 500 saat, 250.000 TL'lik tek satış, sahteci ve hırsız
+Telefondaki **Rozetler** uygulamasında 28 başarım var: ilk satış, 500 saat, 250.000 TL'lik tek satış, sahteci ve hırsız
 yakalamak, polise çalıntı saat teslim etmek, bütün semtlerde dükkân, 1.000 takipçi, ünlüyle fotoğraf, ustanın
-sınavında 3 yıldız, yarışmada birincilik, 10 hediye paketi, bit pazarında hazine, 100. gün... Rozet açılınca bildirim
+sınavında 3 yıldız, yarışmada birincilik, 10 hediye paketi, bit pazarında hazine, 10 takas, 5 tam takım satış,
+5 bayi siparişi, koleksiyonda 3 set, 100. gün... Rozet açılınca bildirim
 gelir; **ÖDÜLÜ AL** ile parası ve itibarı kasana eklenir.
 
 ### Telefon
 
-Üçüncü sekme **Telefon**. Ana ekranda saat, günün bildirimleri ve altı uygulama var:
+Üçüncü sekme **Telefon**. Ana ekranda saat, günün bildirimleri ve yedi uygulama var:
 
 - **Saatgram** (sosyal medya): günde bir kez vitrindeki bir saatin fotoğrafını paylaş. Gönderi gece boyunca beğeni
   toplar: **kaç beğeni aldığını ve kaç takipçi geldiğini ertesi gün telefonu açınca görürsün** (bildirim ve uygulama
@@ -458,6 +520,7 @@ gelir; **ÖDÜLÜ AL** ile parası ve itibarı kasana eklenir.
   4 haftanın olayları.
 - **Rozetler**: başarımlar ve ödülleri (yukarıda).
 - **Sarı Site** (sarı ilan sitesi): dükkân kiralama/satın alma, ev sahibi ve eleman ilanları (aşağıda).
+- **Bayi**: daha önce sattığın modelleri yetkili bayiden sipariş et (yukarıda, "Yetkili bayi").
 
 Telefondan çıkarsan süren mezat o anki en yüksek teklifle biter. Akşam (gün bitince) banka ve mezat kapalıdır.
 
@@ -476,7 +539,8 @@ Altta üç sekme var: **Dükkân**, **Harita** ve **Telefon**.
 | **Güvenlik** (haritada) | Kalkan tabelası | Kasa, alarm, kamera: Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir |
 | **Saat Fuarı** (haritada, ayda bir hafta sonu) | Çadır tabelası | Stant stant gezip fuar fiyatına saat ve indirimli malzeme al |
 | **Bit Pazarı** (haritada, ayın 7'si ve 28'i) | Büyüteç tabelası | Hurdaların arasında değerli saat ara |
-| **Telefon** | Telefon sekmesi | Saatgram, Zaman Bank, Canlı Mezat, Takvim, Rozetler (yukarıda) |
+| **Koleksiyon** | Vitrin dolabının üstündeki **Koleksiyon** çipi | Müze duvarı: sergilenen saatler, prestij, bilet geliri ve setler |
+| **Telefon** | Telefon sekmesi | Saatgram, Zaman Bank, Canlı Mezat, Takvim, Rozetler, Sarı Site, Bayi (yukarıda) |
 
 Mekânlarda aldığın her şey o gün çalıştığın dükkâna gider. Pahalı semtlerde fiyatlar da yüksektir.
 
@@ -593,6 +657,20 @@ Ayarlar `Core/Property.cs`'te, eylemler `Core/ShopGame.Staff.cs`'te.
 - Sabrı tükenip kızarak giden müşteri itibarı düşürür.
 - Yüksek itibar daha çok müşteri getirir ve yeni semtlerin kilidini açar.
 
+### Müzik ve sesler
+
+Oyunda ses dosyası yoktur: ses efektleri de müzik de kodla üretilir. Üç müzik parçası var:
+
+- **Gündüz (dükkân)**: sakin, salınımlı bir caz; elektrik piyano, kontrbas, vibrafon ve vuruşlarda saat tik-takı.
+- **Akşam (gün sonu)**: yavaş, müzik kutusu arpejleri ve yumuşak bir pad.
+- **Kapkaç kovalamacası**: hızlı ve heyecanlı, minör bir parça.
+
+Parçalar oyun açılınca arka planda hazırlanır (ilk birkaç saniye müzik gelmeyebilir) ve aralarında yumuşak geçiş
+yapılır; kovalamacadan dönünce gündüz parçası kaldığı yerden devam eder. **MENÜ**'deki **MÜZİK: AÇIK/KAPALI** düğmesi
+müziği, **SES** düğmesi efektleri ayrı ayrı kapatır. Parçaları Unity açmadan dinlemek için
+`dotnet run --project Tests/CoreTests -c Release -- music --out .` üç WAV dosyası yazar.
+(Besteler ve çalgılar: `Core/MusicSynth.cs`; ses seviyesi ve geçiş süresi: `Views/Music.cs`.)
+
 ### Markalar hakkında
 
 Oyundaki markalar (Kasi, Sekio, People, Lorien, Timeks, Dizel, Psi, Tagg, Shortines, Mango, Kissot, Versene, Cartir, Ad, Roler, Petek) gerçek
@@ -647,6 +725,11 @@ Assets/Scripts/
     ShopGame.Events.cs Yukarıdaki sistemlerin oyun içi eylemleri (takvim, hırsızlık, fuar, sınav, rozet...)
     Phone.cs         Telefon uygulamalarının kuralları (SocialMedia, Bank, Auctions)
     Trades.cs        Takas: takasçının sıklığı, saatlerin değer oranları, konuşmaları
+    FullSet.cs       Kutu ve belge: değere etkisi, satıcının saatinde olma olasılığı, kayıp kutu fiyatı
+    Dealer.cs        Yetkili bayi: fiyat, teslim süresi, sadakat, iptal kesintisi
+    Collection.cs    Koleksiyon (müze duvarı): yerler, prestij, setler, bilet geliri
+    ShopGame.Collection.cs Kutu bulma, bayi siparişleri ve koleksiyon eylemleri
+    MusicSynth.cs    Müzik: üç parçanın notaları ve çalgı sentezi (Unity'siz, WAV olarak da dışa aktarılır)
     WatchShape.cs    3D saatin şekli (kasa, çerçeve, kadran, kulplar, kayış, cam, yazılar), Unity'siz kurulur
     WatchFaces.cs    3D ölçüler; WatchFaces.Generated.cs çizim üreticisinden gelir (elle değiştirme)
     Negotiation.cs   Pazarlık durumu (teklif, sabır, sonuç)
@@ -666,17 +749,20 @@ Assets/Scripts/
     UIEffects.cs     Küçük animasyonlar: kayarak giriş, nabız, kısa ekranda sahneyi küçültme
     CleaningMinigame.cs Dükkân temizliği mini oyunu (önce tezgâh camını bezle sil, sonra yeri süpür)
     ChaseMinigame.cs Kapkaç kovalamacası: üç şeritli koşu (zıpla, kay, şerit değiştir), görevli ya da sen koşarsın
+    Music.cs         Arka plan müziği: parçaları arka planda üretir, geçiş yapar, aç/kapa ayarı
     KeyInput.cs      Editörde mini oyunlar için klavye (ok tuşları, WASD, boşluk; eski ve yeni Input System)
     Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik, fuar ve
                      bit pazarı: MarketScreens.cs), telefon (Sarı Site: PhoneScreen.SariSite.cs) ve Menü;
-                     ShopScreen.Staff.cs: kir görünümü, Temizle düğmesi, şubeden gelen arama
+                     ShopScreen.Staff.cs: kir görünümü, Temizle düğmesi, şubeden gelen arama;
+                     CollectionScreen.cs: müze duvarı; PhoneScreen.Dealer.cs: Bayi uygulaması
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
 Assets/Resources/Art/  Çizimler (PNG): Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI, Minigame (temizlik ve kovalamaca), Watch3D (3D saat dokuları)
 Assets/Resources/Materials/, Assets/Shaders/  3D saatin malzemeleri ve yazı gölgelendiricisi
 Tools/ArtGen/          Çizim üretici: çizimler SVG olarak kodda tanımlı, PNG'ye çevrilip yukarıdaki klasöre yazılır
                        (preview3d/: 3D saatleri Unity olmadan görmek için önizleme)
 Tests/
-  CoreTests/         Oyun kuralları testleri (yeni sistemler: EventTests.cs) + ekonomi simülasyonu
+  CoreTests/         Oyun kuralları testleri (yeni sistemler: EventTests.cs, TradeTests.cs, FeatureTests.cs:
+                     kutu/belge, bayi, koleksiyon, müzik) + ekonomi simülasyonu
   UnityCompileCheck/ Unity olmadan tüm kodun derlendiğini kontrol eden araç
 ```
 
@@ -704,6 +790,10 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Kira, depozito, satın alma fiyatı, zam/tahliye olasılığı, eleman maaşı ve yıldızları, şube müşterisi, arama, kir | `Core/Property.cs` |
 | Reklam kampanyaları | `Core/Campaigns.cs` |
 | Takas: takasçının sıklığı, getirdiği saatin değeri, senin saatine saydığı fiyat, konuşmalar | `Core/Trades.cs` (takasçının saati ve pazarlık sınırları: `Core/ShopGame.cs`, `CreateTraderDeal`) |
+| Kutu ve belgenin değere etkisi, olma olasılıkları, kayıp kutu fiyatı | `Core/FullSet.cs` |
+| Bayi fiyat oranı, teslim süreleri, sadakat, açık sipariş sınırı, iptal kesintisi | `Core/Dealer.cs` |
+| Koleksiyon yerleri, bilet geliri, prestij, setler ve ödülleri, taklidin fark edilme olasılığı | `Core/Collection.cs` |
+| Müzik (tempo, akorlar, melodiler, çalgılar) | `Core/MusicSynth.cs` (ses seviyesi ve geçiş: `Views/Music.cs`) |
 | Saat kusurları, bakım bedelleri, kusur olasılıkları, malzeme fiyatları | `Core/Repairs.cs` |
 | Gizemli kutuların içeriği ve ikramiye olasılığı | `Core/MysteryBoxes.cs` |
 | Saatgram, banka faizleri ve kredi limiti, mezat kuralları | `Core/Phone.cs` |
@@ -758,10 +848,16 @@ dotnet run --project Tests/CoreTests
 dotnet run --project Tests/CoreTests -- sim
 ```
 
-Şu anki dengede otomatik oyuncu genellikle (medyan) Kapalıçarşı'yı ~14., Kadıköy'ü ~42., Bağdat Caddesi'ni ~71.,
-Nişantaşı'nı ~89. günde açıyor (kiralayarak). Simülasyon yeni sistemleri de oynar (soygun, yankesici, fuar, bit pazarı,
-sınav, yarışma, hediye paketi, rozetler, Sarı Site: eleman tutma, zam, aramalar, temizlik) ve sonunda her biri için oyun
-başına ortalamaları yazar.
+Şu anki dengede otomatik oyuncu genellikle (medyan) Kapalıçarşı'yı ~14., Kadıköy'ü ~41., Bağdat Caddesi'ni ~68.,
+Nişantaşı'nı ~83. günde açıyor (kiralayarak). Simülasyon yeni sistemleri de oynar (soygun, yankesici, fuar, bit pazarı,
+sınav, yarışma, hediye paketi, rozetler, Sarı Site: eleman tutma, zam, aramalar, temizlik; takas, kayıp kutu, bayi
+siparişi, koleksiyon) ve sonunda her biri için oyun başına ortalamaları yazar.
+
+Müzik parçalarını WAV olarak dışa aktarmak (ve ses seviyelerini görmek) için:
+
+```bash
+dotnet run --project Tests/CoreTests -c Release -- music --out .
+```
 
 Pazarlık kuralları (kaydırma çubuğundaki fiyat aralığı dahil) de bu testlerin içindedir.
 
@@ -798,6 +894,7 @@ Bu araç NuGet'ten Unity'nin referans kütüphanelerini indirir (ilk seferde int
 - Tezgâhtar / çalışan tutma, şubelerin yönetimi
 - Farklı müşteri tipleri: koleksiyoncu, turist, acil parası olan satıcı
 - Oyuncunun kendisinin başlattığı kampanyalar (indirim günü, ilan)
-- Ses efektleri ve müzik, daha fazla animasyon (müşterinin kapıdan girişi, para sayma)
+- Daha fazla animasyon (müşterinin kapıdan girişi, para sayma), semte göre farklı müzik
 - Eşyaları dükkânda istediğin yere taşıyabilmek, eşya seviyeleri
-- Oyunun ileri aşamaları için yeni hedefler: prestij, koleksiyon, yatırım
+- Oyunun ileri aşamaları için yeni hedefler: yatırım, kendi saat markanı kurmak
+- Koleksiyonu başka bir müzeye ödünç verip sergi geliri almak, koleksiyoncular arası takas

@@ -1596,6 +1596,18 @@
         return '<path d="M16 98 L10 38 L40 64 L64 24 L88 64 L118 38 L112 98 Z" fill="' + c + '"/><rect x="14" y="100" width="100" height="16" rx="5" fill="' + c + '"/>' +
           '<circle cx="10" cy="34" r="8" fill="' + c + '"/><circle cx="64" cy="20" r="9" fill="' + c + '"/><circle cx="118" cy="34" r="8" fill="' + c + '"/>' +
           '<circle cx="64" cy="78" r="8" fill="' + DARK + '" opacity="0.35"/><circle cx="38" cy="84" r="6" fill="' + DARK + '" opacity="0.35"/><circle cx="90" cy="84" r="6" fill="' + DARK + '" opacity="0.35"/>';
+      case 'doc': // garanti belgesi: köşesi kıvrık kâğıt, satırlar ve mühür
+        return `<path d="M26 10 L84 10 L106 32 L106 118 L26 118 Z" fill="${c}"/><path d="M84 10 L84 32 L106 32 Z" fill="${DARK}" opacity="0.35"/>` +
+          `<rect x="40" y="44" width="50" height="8" rx="4" fill="${DARK}" opacity="0.55"/><rect x="40" y="62" width="50" height="8" rx="4" fill="${DARK}" opacity="0.55"/>` +
+          `<rect x="40" y="80" width="30" height="8" rx="4" fill="${DARK}" opacity="0.55"/><circle cx="86" cy="98" r="12" fill="${DARK}" opacity="0.55"/>`;
+      case 'museum': // sütunlu bina
+        return `<path d="M64 8 L120 38 L8 38 Z" fill="${c}"/><rect x="12" y="42" width="104" height="10" fill="${c}"/>` +
+          `<rect x="20" y="56" width="14" height="44" fill="${c}"/><rect x="45" y="56" width="14" height="44" fill="${c}"/>` +
+          `<rect x="70" y="56" width="14" height="44" fill="${c}"/><rect x="95" y="56" width="14" height="44" fill="${c}"/>` +
+          `<rect x="8" y="104" width="112" height="14" rx="3" fill="${c}"/>`;
+      case 'music': // iki bağlı sekizlik nota
+        return `<path d="M44 26 L112 12 L112 30 L44 44 Z" fill="${c}"/><rect x="44" y="26" width="10" height="70" fill="${c}"/><rect x="102" y="12" width="10" height="72" fill="${c}"/>` +
+          `<ellipse cx="34" cy="98" rx="20" ry="15" fill="${c}"/><ellipse cx="92" cy="86" rx="20" ry="15" fill="${c}"/>`;
       case 'tent': {
         let s = '<path d="M64 16 L118 70 L10 70 Z" fill="' + c + '"/><rect x="20" y="70" width="88" height="46" fill="' + c + '" opacity="0.85"/>';
         for (let i = 0; i < 5; i++) s += '<path d="M' + (10 + i * 21.6).toFixed(1) + ' 70 q10.8 13 21.6 0 Z" fill="' + c + '"/>';
@@ -1726,6 +1738,7 @@
     calendar: { from: '#F07A4A', to: '#9A2E14', icon: 'calendar' },
     badges: { from: '#F2C14E', to: '#8A5A10', icon: 'trophy' },
     sarisite: { from: '#FFE45C', to: '#E8B400', icon: 'home', ink: '#2A2200' },
+    dealer: { from: '#4A7BE0', to: '#16245C', icon: 'watch' },
   };
 
   function appIcon(id) {
@@ -1734,10 +1747,11 @@
     let b = `<rect x="8" y="14" width="240" height="240" rx="58" fill="#000" opacity="0.25"/>`;
     b += `<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#ag)"/>`;
     b += `<path d="M40 44 Q70 22 140 22" stroke="#FFFFFF" stroke-width="12" fill="none" opacity="0.25" stroke-linecap="round"/>`;
-    b += `<g transform="translate(56 ${id === 'sarisite' ? 40 : 56}) scale(1.13)">${iconBody(a.icon, a.ink || '#FFFFFF')}</g>`;
+    b += `<g transform="translate(56 ${id === 'sarisite' ? 40 : id === 'dealer' ? 36 : 56}) scale(1.13)">${iconBody(a.icon, a.ink || '#FFFFFF')}</g>`;
     if (id === 'sarisite') b += `<rect x="40" y="184" width="176" height="46" rx="10" fill="#2A2200"/><text x="128" y="217" ${FONT} font-size="27" font-weight="bold" fill="#FFE45C" text-anchor="middle">sarı site</text>`;
     if (id === 'social') b += `<g transform="translate(150 150) scale(0.62)"><circle cx="64" cy="64" r="60" fill="#FFFFFF"/>${iconBody('heart', '#E0457B').replace('<path', '<path transform="translate(14 16) scale(0.78)"')}</g>`;
     if (id === 'auction') b += `<rect x="124" y="176" width="118" height="46" rx="12" fill="#FFFFFF"/><circle cx="144" cy="199" r="8" fill="#E5483D"/><text x="200" y="208" ${FONT} font-size="24" font-weight="bold" fill="#7A1430" text-anchor="middle">CANLI</text>`.replace('x="200" y="208"', 'x="192" y="207"');
+    if (id === 'dealer') b += `<rect x="58" y="180" width="140" height="46" rx="12" fill="#E8C15A"/><text x="128" y="214" ${FONT} font-size="28" font-weight="bold" fill="#16245C" text-anchor="middle">BAYİ</text>`;
     if (id === 'bank') b += `<text x="128" y="232" ${FONT} font-size="40" font-weight="bold" fill="#FFFFFF" text-anchor="middle" opacity="0.9">₺</text>`;
     return svg(256, 256, b, defs);
   }
@@ -1789,7 +1803,7 @@
     'flag', 'tag', 'plus', 'minus', 'shield', 'sun', 'moon', 'megaphone', 'sparkle', 'key', 'box', 'arrowup', 'arrowdown',
     'warning', 'info', 'watch', 'sofa', 'arrowleft', 'swap',
     'phone', 'heart', 'bank', 'gavel', 'wrench', 'camera', 'clock', 'home',
-    'cloud', 'rain', 'snow', 'gift', 'trophy', 'mask', 'crown', 'tent'];
+    'cloud', 'rain', 'snow', 'gift', 'trophy', 'mask', 'crown', 'tent', 'doc', 'museum', 'music'];
 
   function jobs(catalog) {
     const J = [];

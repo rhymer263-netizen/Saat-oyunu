@@ -27,14 +27,25 @@ namespace SaatOyunu.Views
                 Theme.SignColor(stats.totalProfit));
 
             UIKit.MakeSpacer(modal.Body, 4f);
+            var audioRow = UIKit.MakeRow(modal.Body, 16f, true);
             Button sound = null;
-            sound = UIKit.MakeButton(modal.Body, Sfx.Muted ? "SES: KAPALI" : "SES: AÇIK", ButtonStyle.Blue, () =>
+            sound = UIKit.MakeButton(audioRow, Sfx.Muted ? "SES: KAPALI" : "SES: AÇIK", ButtonStyle.Blue, () =>
             {
                 Sfx.Muted = !Sfx.Muted;
                 var label = sound.GetComponentInChildren<Text>();
                 if (label != null) label.text = Sfx.Muted ? "SES: KAPALI" : "SES: AÇIK";
                 Sfx.Play(Sfx.Kind.Pop);
-            }, "megaphone", 96f, 34);
+            }, "megaphone", 96f, 32);
+            UIKit.EqualWidth(sound);
+            Button music = null;
+            music = UIKit.MakeButton(audioRow, Music.Muted ? "MÜZİK: KAPALI" : "MÜZİK: AÇIK", ButtonStyle.Blue, () =>
+            {
+                Music.Muted = !Music.Muted;
+                var label = music.GetComponentInChildren<Text>();
+                if (label != null) label.text = Music.Muted ? "MÜZİK: KAPALI" : "MÜZİK: AÇIK";
+                Sfx.Play(Sfx.Kind.Pop);
+            }, "music", 96f, 32);
+            UIKit.EqualWidth(music);
             UIKit.MakeButton(modal.Body, "YENİ OYUN", ButtonStyle.Red, () =>
             {
                 modal.Close();

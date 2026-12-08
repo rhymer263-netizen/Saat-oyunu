@@ -368,6 +368,13 @@ namespace SaatOyunu.Views
                     FontStyle.Bold);
                 t.horizontalOverflow = HorizontalWrapMode.Wrap;
             }
+            if (FullSet.Applies(model))
+            {
+                // Kutu ve garanti belgesi: varsa yeşil, yoksa soluk ve üstü çizili.
+                var row = UIKit.MakeRow(card.transform, 6f);
+                FullSetMark(row, "box", "kutu", watch.box);
+                FullSetMark(row, "doc", "belge", watch.papers);
+            }
             if (listPrice > 0)
             {
                 var row = UIKit.MakeRow(card.transform, 8f);
@@ -380,6 +387,15 @@ namespace SaatOyunu.Views
                 UIKit.MakeIcon(row, "arrowup", 26f, Theme.Hex(0x2E7D46));
                 UIKit.MakeBold(row, "TREND +%" + trendPercent, 24, Theme.Hex(0x2E7D46));
             }
+        }
+
+        /// <summary>Kâğıt karttaki küçük kutu / belge işareti.</summary>
+        private static void FullSetMark(Transform row, string icon, string label, bool has)
+        {
+            var color = has ? Theme.Hex(0x2E7D46) : Theme.WithAlpha(Theme.InkMuted, 0.55f);
+            UIKit.MakeIcon(row, has ? icon : "x", 24f, color);
+            var t = UIKit.MakeBold(row, label, 22, color);
+            UIKit.FitTextHeight(t, 22);
         }
 
         // ------------------------------------------------------------------
@@ -1288,7 +1304,8 @@ namespace SaatOyunu.Views
             if (r.rent > 0) Row(paper, "Haftalık kira", "-" + Money.Format(r.rent), -1);
             if (r.branchIncome != 0) Row(paper, "Şubelerden (tezgâhtarlar)", Money.FormatSigned(r.branchIncome), r.branchIncome);
             if (r.wages > 0) Row(paper, "Eleman maaşları", "-" + Money.Format(r.wages), -1);
-            if (r.repairs > 0) Row(paper, "Bakım ve tamir", "-" + Money.Format(r.repairs), -1);
+            if (r.repairs > 0) Row(paper, "Bakım, tamir ve kutu", "-" + Money.Format(r.repairs), -1);
+            if (r.collection > 0) Row(paper, "Koleksiyon ziyaretçileri", "+" + Money.Format(r.collection), 1);
             if (r.bank != 0) Row(paper, "Banka (kredi, hesap)", Money.FormatSigned(r.bank), r.bank);
             if (r.interestPaid > 0) Row(paper, "Krediye işleyen faiz", "+" + Money.Format(r.interestPaid) + " borç", -1);
             if (r.interestEarned > 0) Row(paper, "Hesaba işleyen faiz", "+" + Money.Format(r.interestEarned), 1);

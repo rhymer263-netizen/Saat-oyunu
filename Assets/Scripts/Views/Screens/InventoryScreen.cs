@@ -28,7 +28,8 @@ namespace SaatOyunu.Views
         private const float WatchWidth = 172f;
 
         // Seçili saatin sayfası (kusurlu saatte bakım satırı için daha uzun)
-        private const float SheetBaseHeight = 508f;
+        private const float SheetBaseHeight = 612f;
+        private const float ExtrasRowHeight = 104f; // kutu/belge ve koleksiyon satırı
         private const float RepairRowHeight = 104f;
         private float _sheetHeight = SheetBaseHeight;
 
@@ -91,6 +92,9 @@ namespace SaatOyunu.Views
             BackChip(miniRow, "Dükkân", () => Ui.GoTo(GameUI.Place.Shop));
             UIKit.MakeChip(miniRow, "search", Money.Format(g.StockMarketValue), GameUI.MiniChipHeight, 30, Theme.TextSoft,
                 null, true);
+            var museum = UIKit.MakeChip(miniRow, "museum", "Koleksiyon " + g.State.collection.Count + "/" + g.CollectionCapacity,
+                GameUI.MiniChipHeight, 30, Theme.GoldLight, null, true);
+            UIKit.AddButton(museum.GetComponent<Image>(), () => Ui.GoTo(GameUI.Place.Collection));
             if (g.StockCount > 0)
             {
                 var labels = MiniChip(host, true, "tag", "Etiketler", Theme.Gold);
@@ -273,6 +277,8 @@ namespace SaatOyunu.Views
             var pillow = UIKit.MakeArt(cab, "Shop/pillow", "Pillow");
             UIKit.PlaceTL(pillow.rectTransform, x0 + (ColumnWidth - 160f) * 0.5f, y0 + RowHeight - 76f, 160f, 50f);
             if (watch.defects != 0) DefectBadge(cab, watch, x0 + ColumnWidth - 74f, y0 + 22f);
+            if (FullSet.Applies(watch.Model) && (watch.box || watch.papers) && !watch.KnownFake)
+                FullSetBadge(cab, watch, x0 + ColumnWidth - 70f, y0 + RowHeight - 132f);
             if (watch.KnownFake)
             {
                 var fake = UIKit.MakeTag(cab, "SAHTE", Theme.Negative);
@@ -308,6 +314,18 @@ namespace SaatOyunu.Views
             UIKit.AddShadow(badge, new Color(0f, 0f, 0f, 0.45f), 4f);
             var ic = UIKit.MakeIcon(badge.transform, "wrench", 34f, Theme.Text);
             UIKit.Place(ic.rectTransform, 34f, 34f);
+            badge.raycastTarget = false;
+        }
+
+        /// <summary>Kutusu ya da belgesi olan saatin rafındaki küçük rozet (tam takımsa altın).</summary>
+        private static void FullSetBadge(RectTransform cab, WatchItem watch, float x, float y)
+        {
+            bool full = watch.FullSetComplete;
+            var badge = UIKit.MakeCircle(cab, full ? Theme.Gold : Theme.Hex(0x5C6B7A), "FullSetBadge");
+            UIKit.PlaceTL(badge.rectTransform, x, y, 50f, 50f);
+            UIKit.AddShadow(badge, new Color(0f, 0f, 0f, 0.45f), 4f);
+            var ic = UIKit.MakeIcon(badge.transform, watch.box ? "box" : "doc", 30f, full ? Theme.OnGold : Theme.Text);
+            UIKit.Place(ic.rectTransform, 30f, 30f);
             badge.raycastTarget = false;
         }
 
@@ -377,7 +395,7 @@ namespace SaatOyunu.Views
             UIKit.PlaceTL(stars, 292f, 170f, 220f, 40f);
             string condText = Catalog.ConditionName(watch.Condition);
             if (watch.KnownFake) condText += "  ·  <color=#FF8E84>SAHTE</color>";
-            else if (watch.verified) condText += "  ·  <color=#7CE09D>orijinal belgeli</color>";
+            else if (watch.verified) condText += "  ·  <color=#7CE09D>orijinal</color>";
             var cond = UIKit.MakeBold(sheet, condText, 28, Theme.TextMuted);
             cond.supportRichText = true;
             UIKit.PlaceTL(cond.rectTransform, 530f, 170f, 400f, 40f);
@@ -394,11 +412,12 @@ namespace SaatOyunu.Views
             ProfitBox(sheet, watch.listPrice - watch.purchasePrice);
 
             int id = watch.id;
-            float dy = 0f;
+            ExtrasRow(sheet, watch, 372f);
+            float dy = ExtrasRowHeight;
             if (watch.defects != 0)
             {
-                RepairRow(sheet, watch, 372f);
-                dy = RepairRowHeight;
+                RepairRow(sheet, watch, 372f + dy);
+                dy += RepairRowHeight;
             }
             var minus = UIKit.MakeRoundButton(sheet, "minus", Act(() => g.AdjustListPrice(id, -1)));
             UIKit.PlaceTL((RectTransform)minus.transform, 36f, 372f + dy, 108f, 108f);
@@ -411,6 +430,66 @@ namespace SaatOyunu.Views
                 Ui.RefreshNow();
             }, "check", 120f, 40);
             UIKit.PlaceTL((RectTransform)done.transform, 826f, 366f + dy, 218f, 120f);
+        }
+
+        /// <summary>Kutu ve garanti belgesi durumu, kayıp kutuyu bulma ve koleksiyona asma.</summary>
+        private void ExtrasRow(RectTransform sheet, WatchItem watch, float y)
+        {
+            var g = Game;
+            var box = UIKit.MakePanel(sheet, Theme.WithAlpha(Theme.Gold, 0.12f), 26f, "Extras");
+            UIKit.PlaceTL(box.rectTransform, 36f, y, 1008f, 88f);
+            var h = UIKit.HStack(box.gameObject, 12f, 0, TextAnchor.MiddleLeft);
+            h.padding = new RectOffset(18, 10, 0, 0);
+            h.childControlHeight = false;
+            h.childForceExpandWidth = false;
+            int id = watch.id;
+
+            if (FullSet.Applies(watch.Model))
+            {
+                Mark(box.transform, "box", "Kutu", watch.box);
+                Mark(box.transform, "doc", "Belge", watch.papers);
+                string bonus = FullSet.BonusText(watch.Model, watch.box, watch.papers);
+                if (bonus.Length > 0 && !watch.KnownFake)
+                {
+                    var b = UIKit.MakeBold(box.transform, bonus, 26, Theme.PositiveText);
+                    UIKit.FitTextHeight(b, 26);
+                }
+            }
+            else
+            {
+                var t = UIKit.MakeLabel(box.transform, "Markasız: kutu/belge aranmaz", 24, Theme.TextMuted);
+                UIKit.FitTextHeight(t, 24);
+            }
+            UIKit.MakeSpacer(box.transform, -1f, 1f);
+
+            if (FullSet.Applies(watch.Model) && !watch.box && !watch.KnownFake)
+            {
+                long price = FullSet.SpareBoxPrice(watch.Model);
+                var find = UIKit.MakeButton(box.transform, "KUTU BUL", ButtonStyle.Dark, Act(() => g.BuySpareBox(id)), "box", 72f, 24,
+                    Money.Format(price) + " · Sarı Site");
+                UIKit.SetLayout(find.gameObject, minWidth: 250f, preferredWidth: 250f, minHeight: 72f, preferredHeight: 72f);
+                UIKit.SetInteractable(find, g.State.money >= price);
+            }
+            var museum = UIKit.MakeButton(box.transform, "KOLEKSİYON", ButtonStyle.Gold, () =>
+            {
+                var r = g.AddToCollection(id);
+                Ui.Report(r);
+                if (r.Ok)
+                {
+                    _selectedId = -1;
+                    Ui.RefreshNow();
+                }
+            }, "museum", 72f, 24, "duvara as");
+            UIKit.SetLayout(museum.gameObject, minWidth: 250f, preferredWidth: 250f, minHeight: 72f, preferredHeight: 72f);
+        }
+
+        /// <summary>Kutu / belge işareti: varsa yeşil, yoksa soluk.</summary>
+        private static void Mark(Transform parent, string icon, string label, bool has)
+        {
+            var color = has ? Theme.PositiveText : Theme.WithAlpha(Theme.TextMuted, 0.6f);
+            UIKit.MakeIcon(parent, icon, 38f, color);
+            var t = UIKit.MakeBold(parent, label + (has ? " var" : " yok"), 26, color);
+            UIKit.FitTextHeight(t, 26);
         }
 
         /// <summary>Kusurlu saatte: kusurlar + atölyeye götüren BAKIM butonu.</summary>
@@ -446,7 +525,7 @@ namespace SaatOyunu.Views
             var col = UIKit.MakeColumn(head, 2f);
             UIKit.MakeBold(col, watch.Model.FullName, 34, Theme.Text);
             UIKit.MakeLabel(col, "Şu anki değeri " + Money.Format(watch.MarketValue) + ", bakımdan sonra " +
-                                  Money.Format(Catalog.MarketValue(watch.Model, watch.Condition)) + ".", 26, Theme.TextMuted);
+                                  Money.Format(watch.RepairedValue) + ".", 26, Theme.TextMuted);
 
             foreach (var r in Repairs.All)
             {

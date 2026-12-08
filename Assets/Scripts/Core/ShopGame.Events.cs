@@ -337,22 +337,28 @@ namespace SaatOyunu.Core
         private void PoliceMorning()
         {
             var rng = Rng.For(State.seed, State.day, SaltRaid);
-            foreach (var w in State.inventory.ToArray())
+            var all = new List<WatchItem>(State.inventory);
+            all.AddRange(State.collection); // koleksiyondaki saat de aranır
+            foreach (var w in all)
             {
                 if (!w.hot || w.hotNoticeDay <= 0) continue;
+                bool collected = State.collection.Contains(w);
                 if (w.hotNoticeDay == State.day)
                 {
                     AddNews("KAYIP MAL İLANI", "Emniyet duyurusu: seri numarası " + Fakes.SerialOf(w) + " olan " + w.Model.FullName +
-                                               " çalıntı. Vitrinindeki saat bu! Polise teslim edersen itibar kazanırsın.", true, "shield");
+                                               " çalıntı. " + (collected ? "Koleksiyonundaki" : "Vitrinindeki") +
+                                               " saat bu! " + (collected ? "Vitrine alıp polise" : "Polise") +
+                                               " teslim edersen itibar kazanırsın.", true, "shield");
                 }
                 else if (w.hotNoticeDay < State.day && rng.Chance(Security.RaidChance))
                 {
-                    State.inventory.Remove(w);
+                    if (collected) State.collection.Remove(w);
+                    else State.inventory.Remove(w);
                     long fine = Money.RoundNice(w.MarketValue * Security.RaidFineRatio);
                     State.money -= fine;
                     State.today.other -= fine;
                     AddReputation(-Security.RaidReputation);
-                    AddNews("POLİS BASKINI!", "Polis vitrindeki çalıntı " + w.Model.FullName + " saatine el koydu. Ceza " +
+                    AddNews("POLİS BASKINI!", "Polis " + (collected ? "koleksiyonundaki" : "vitrindeki") + " çalıntı " + w.Model.FullName + " saatine el koydu. Ceza " +
                                               Money.Format(fine) + ", itibar -" + Security.RaidReputation + ".", true, "warning");
                 }
             }

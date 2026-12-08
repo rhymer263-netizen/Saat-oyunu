@@ -54,6 +54,30 @@ namespace SaatOyunu.Tests
                 return 0;
             }
 
+            if (args.Length > 0 && args[0] == "music")
+            {
+                // Müzik önizleme: parçaları WAV olarak dışa aktarır ve seviyeleri yazar.
+                int oi = Array.IndexOf(args, "--out");
+                string dir = oi > 0 && oi + 1 < args.Length ? args[oi + 1] : ".";
+                var names = args.Skip(1).Where((a, i) => !a.StartsWith("--") && (oi < 0 || i + 1 != oi + 1)).ToList();
+                var tracks = names.Count == 0
+                    ? Enum.GetValues(typeof(MusicTrack)).Cast<MusicTrack>().ToList()
+                    : names.Select(n => (MusicTrack)Enum.Parse(typeof(MusicTrack), n, true)).ToList();
+                foreach (var t in tracks)
+                {
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    var data = MusicSynth.Render(t);
+                    sw.Stop();
+                    double peak = 0, sum = 0;
+                    foreach (float f in data) { peak = Math.Max(peak, Math.Abs(f)); sum += f * f; }
+                    double rms = Math.Sqrt(sum / data.Length);
+                    string path = System.IO.Path.Combine(dir, "muzik_" + t.ToString().ToLowerInvariant() + ".wav");
+                    WriteWav(path, data, MusicSynth.DefaultRate, 2);
+                    Console.WriteLine($"{t,-8} {data.Length / (double)MusicSynth.DefaultRate,6:0.0} sn  tepe {peak:0.000}  rms {rms:0.000}  üretim {sw.ElapsedMilliseconds} ms  -> {path}");
+                }
+                return 0;
+            }
+
             bool simOnly = args.Contains("sim");
             if (!simOnly)
             {
@@ -107,6 +131,30 @@ namespace SaatOyunu.Tests
             else Failures.Add(what);
         }
 
+        /// <summary>16 bit PCM WAV yazar; döngüyü dinlemek için "loops" kez art arda ekler.</summary>
+        private static void WriteWav(string path, float[] data, int rate, int loops)
+        {
+            int n = data.Length * loops;
+            using (var w = new System.IO.BinaryWriter(System.IO.File.Create(path)))
+            {
+                w.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));
+                w.Write(36 + n * 2);
+                w.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));
+                w.Write(16);
+                w.Write((short)1);
+                w.Write((short)1);
+                w.Write(rate);
+                w.Write(rate * 2);
+                w.Write((short)2);
+                w.Write((short)16);
+                w.Write(System.Text.Encoding.ASCII.GetBytes("data"));
+                w.Write(n * 2);
+                for (int l = 0; l < loops; l++)
+                    foreach (float f in data)
+                        w.Write((short)Math.Round(Math.Max(-1f, Math.Min(1f, f)) * 32767));
+            }
+        }
+
         private static void RunTests()
         {
             TestMoney();
@@ -156,6 +204,11 @@ namespace SaatOyunu.Tests
             TestNewStateReload();
             TestWatchShapes();
             TestTrades();
+            TestFullSet();
+            TestSpareBox();
+            TestDealer();
+            TestCollection();
+            TestMusic();
         }
 
         private static void TestMoney()
@@ -276,14 +329,16 @@ namespace SaatOyunu.Tests
 
                         if (g.State.inventory.Count > g.DisplayCapacity && g.State.shops.Count == 1)
                             Failures.Add($"Vitrin kapasiteyi aştı (seed {seed})");
-                        if (g.State.money < 0 && g.State.today.spent > 0 && g.Current != null && g.Current.State == DealState.Deal && g.Current.PlayerBuys)
-                            Failures.Add($"Parası yetmeden saat aldı (seed {seed})");
+                        // (Takasta müşteri üstüne para verdiyse kasa eksideyken de olur: oyuncu para ödemedi.)
+                        if (g.State.money < 0 && g.State.today.spent > 0 && g.Current != null && g.Current.State == DealState.Deal && g.Current.PlayerBuys
+                            && !(g.Current.IsTrade && g.Current.TradeCash(g.Current.FinalPrice) >= 0))
+                            Failures.Add($"Parası yetmeden saat aldı (seed {seed}, gün {g.State.day}, kasa {g.State.money}, takas {g.Current.IsTrade}, fiyat {g.Current.FinalPrice}, başlangıç {g.State.today.moneyStart})");
                     }
                     Check(g.Phase == DayPhase.Evening, "Gün akşamla bitmeli");
                     var r = g.State.today;
                     Check(r.customers == g.State.customersToday, $"Tüm müşteriler işlenmeli (seed {seed})");
                     long expected = r.moneyStart + r.revenue - r.spent - r.invested - r.rent + r.branchIncome
-                                    - r.repairs + r.bank + r.other - r.wages;
+                                    - r.repairs + r.bank + r.other - r.wages + r.collection;
                     Check(expected == g.State.money && r.moneyEnd == g.State.money,
                         $"Rapor kasayla tutmalı (seed {seed}, gün {g.State.day}): {expected} != {g.State.money}");
                     // Gece olanlar (sigorta ödemesi, polis cezası) sabah kasaya işler ve günün "diğer" kalemine yazılır.
@@ -1677,6 +1732,9 @@ namespace SaatOyunu.Tests
                 }
             }
 
+            if (!Skip.Contains("fullset")) FullSetAndDealer(g);
+            if (!Skip.Contains("museum")) Museum(g);
+
             // Görünüş: sıradaki seçenek paranın %5'inden ucuzsa
             if (!Skip.Contains("looks"))
             foreach (LookPart part in new[] { LookPart.Sign, LookPart.Glass, LookPart.Wall })
@@ -1686,6 +1744,43 @@ namespace SaatOyunu.Tests
                 while (next < list.Count && list[next].Quality <= Looks.Current(g.ActiveShop, part).Quality) next++;
                 if (next < list.Count && g.LookCost(part, next) <= g.State.money * 0.05) g.BuyLook(part, next);
             }
+        }
+
+        public int SpareBoxes, DealerOrders, Collected;
+
+        /// <summary>Kutu ve bayi: temiz saate kayıp kutuyu al, bayiden gelenleri teslim al, parası boldan sipariş ver.</summary>
+        private void FullSetAndDealer(ShopGame g)
+        {
+            foreach (var w in g.State.inventory.ToList())
+            {
+                if (w.box || !FullSet.Applies(w.Model) || w.Condition < WatchCondition.CokIyi || w.defects != 0) continue;
+                long price = FullSet.SpareBoxPrice(w.Model);
+                if (price <= g.State.money * 0.05 && g.BuySpareBox(w.id).Ok) SpareBoxes++;
+            }
+            foreach (var o in g.State.dealerOrders.Where(o => o.Status == DealerOrderStatus.Ready).ToList())
+                g.ClaimDealerOrder(o.id);
+            int free = g.DisplayCapacity - g.State.inventory.Count - g.OpenDealerOrders.Count;
+            if (free < 2 || g.OpenDealerOrders.Count >= 1) return;
+            var pick = g.DealerModels
+                .Where(m => g.ActiveDistrict.TierPercent((int)m.Tier) >= 15 && g.DealerPrice(m) <= g.State.money * 0.15)
+                .OrderByDescending(m => m.BasePrice).FirstOrDefault();
+            if (pick != null && g.OrderFromDealer(pick.Id).Ok) DealerOrders++;
+        }
+
+        /// <summary>Koleksiyon: parası çok bol olunca vitrindeki en prestijli temiz saati duvara as.</summary>
+        private void Museum(ShopGame g)
+        {
+            var w = g.State.inventory
+                .Where(x => !x.IsBroken && !x.KnownFake && !x.hot && x.MarketValue * 30 <= g.State.money)
+                .OrderByDescending(x => Collection.Prestige(x)).ThenByDescending(x => x.MarketValue).FirstOrDefault();
+            if (w == null) return;
+            if (g.CollectionFull)
+            {
+                // Duvar doluysa en sönük saati vitrine indir (sonra satılır), yerine daha prestijlisini as.
+                var worst = g.State.collection.OrderBy(x => Collection.Prestige(x)).ThenBy(x => x.MarketValue).First();
+                if (Collection.Prestige(worst) + 2 > Collection.Prestige(w) || !g.RemoveFromCollection(worst.id).Ok) return;
+            }
+            if (g.AddToCollection(w.id).Ok) Collected++;
         }
 
         public int CallsAnswered, Evictions, BuyOuts, Hires;
@@ -1952,6 +2047,7 @@ namespace SaatOyunu.Tests
             long hires = 0, buyOuts = 0, calls = 0, evicted = 0, hikes = 0, dirtyDays = 0, wagesSum = 0, rentSum = 0;
             long trades = 0;
             long wraps = 0, turnIns = 0, raids = 0, fairBuys = 0, fleaBuys = 0, regulars = 0, badges = 0, rareTools = 0, other = 0;
+            long spareBoxes = 0, dealerOrders = 0, collected = 0, fullSetsSold = 0, museumSets = 0, museumIncome = 0, unlocked = 0;
 
             for (int seed = 1; seed <= seeds; seed++)
             {
@@ -1974,7 +2070,10 @@ namespace SaatOyunu.Tests
                         cups += g.Cups; trophies += g.State.trophies.Count; gems += st.gemsFound; wraps += st.giftWraps;
                         turnIns += st.policeTurnIns; fairBuys += bot.FairBuys; fleaBuys += bot.FleaBuys; regulars += st.regularsServed; trades += st.trades;
                         badges += g.State.achievements.Count; rareTools += g.State.rareTools.Count;
+                        spareBoxes += bot.SpareBoxes; dealerOrders += st.dealerOrders; collected += st.collected; fullSetsSold += st.fullSetsSold;
+                        museumSets += g.State.collectionSets.Count; unlocked += g.State.soldModels.Count;
                     }
+                    museumIncome += g.State.lastReport.collection;
                     if (g.State.lastReport.other < 0) other += g.State.lastReport.other;
                     evicted += g.TodayNews.Count(x => x.title.Contains("ÇIKARILDIN") && x.day == g.State.day);
                     hikes += g.TodayNews.Count(x => x.title.Contains("ZAM İSTİYOR") && x.day == g.State.day);
@@ -2032,6 +2131,9 @@ namespace SaatOyunu.Tests
                               $"tahliye {evicted / s:0.0}, cevaplanan arama {calls / s:0.0}, kirli gün {dirtyDays / s:0.0}, " +
                               $"maaş {Money.Format((long)(wagesSum / s))}, kira {Money.Format((long)(rentSum / s))}");
             Console.WriteLine($"  Diğer gider (prim, ücret, ceza) oyun başına: {Money.Format((long)(other / s))}");
+            Console.WriteLine($"  Kutu/bayi/koleksiyon (oyun başına): kayıp kutu {spareBoxes / s:0.0}, tam takım satış {fullSetsSold / s:0.0}, " +
+                              $"bayide açık model {unlocked / s:0.0}, bayi siparişi {dealerOrders / s:0.0}, koleksiyona konan {collected / s:0.0}, " +
+                              $"tamamlanan set {museumSets / s:0.0}, bilet geliri {Money.Format((long)(museumIncome / s))}");
         }
 
         private static T Median<T>(List<T> values)

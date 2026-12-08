@@ -24,8 +24,9 @@ namespace SaatOyunu.Core
         /// <summary>Şu an pazarlığı süren saat mi? (Alıcı ona bakarken satılamaz, tamire verilemez.)</summary>
         private bool IsInNegotiation(WatchItem watch)
         {
-            return _current != null && _current.IsOpen && _current.Customer.Watch != null
-                   && _current.Customer.Watch.id == watch.id;
+            if (_current == null || !_current.IsOpen) return false;
+            var c = _current.Customer;
+            return (c.Watch != null && c.Watch.id == watch.id) || (c.Wants != null && c.Wants.id == watch.id);
         }
 
         // =====================================================================
@@ -655,6 +656,7 @@ namespace SaatOyunu.Core
 
             State.money += sale.Net;
             State.inventory.Remove(watch);
+            RecordSold(watch);
             State.lastAuctionSellDay = State.day;
             State.today.sold++;
             State.today.revenue += sale.Net;

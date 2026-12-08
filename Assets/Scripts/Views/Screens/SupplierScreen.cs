@@ -33,7 +33,7 @@ namespace SaatOyunu.Views
                 if (!o.sold && o.Model != null) any = true;
             if (!any) return "Bugünlük mal bitti evlat. Yarın sabah kamyon yine gelir!";
             if (g.InventoryFull) return "Vitrinin tıka basa dolu! Önce biraz sat, sonra gel.";
-            return "Hoş geldin! Sıfır saatler kutusunda. Pazarlık yok ama fiyatım piyasanın altında.";
+            return "Hoş geldin! Sıfır saatler kutusunda (garanti belgesi bayide olur). Pazarlık yok ama fiyatım piyasanın altında.";
         }
 
         protected override void BuildList(RectTransform list)
@@ -214,7 +214,8 @@ namespace SaatOyunu.Views
         {
             var g = Game;
             var model = offer.Model;
-            long value = Catalog.MarketValue(model, WatchCondition.Sifir);
+            bool boxed = FullSet.Applies(model); // toptancı malı kutulu gelir, garanti belgesi yoktur
+            long value = FullSet.Value(model, WatchCondition.Sifir, 0, boxed, false);
 
             var card = UIKit.MakeCard(list, null, 28, 20);
             var row = UIKit.MakeRow(card, 26f);
@@ -241,7 +242,7 @@ namespace SaatOyunu.Views
             UIKit.AddShadow(name);
             var stars = UIKit.MakeRow(info, 10f);
             UIKit.MakeStars(stars, Stars(WatchCondition.Sifir), 5, 34f);
-            UIKit.MakeBold(stars, Catalog.ConditionName(WatchCondition.Sifir), 26, Theme.TextMuted);
+            UIKit.MakeBold(stars, Catalog.ConditionName(WatchCondition.Sifir) + (boxed ? "  ·  kutulu, belgesiz" : ""), 26, Theme.TextMuted);
             UIKit.MakeSpacer(info, 6f);
             InfoLine(info, "search", "Piyasa değeri", Money.Format(value));
             InfoLine(info, "tag", "Önerilen etiket", Money.Format(Money.RoundNice(value * ShopGame.DefaultMarkup)));

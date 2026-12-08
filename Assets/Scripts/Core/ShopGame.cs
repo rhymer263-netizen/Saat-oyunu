@@ -288,6 +288,7 @@ namespace SaatOyunu.Core
                 }
             long wages = TotalWages;
             State.money += branch - rent - wages;
+            CollectionEvening(); // koleksiyon ziyaretçileri (bilet geliri kasaya ve rapora yazılır)
 
             var report = State.today;
             // Banka: krediye ve vadeli hesaba günlük faiz (kasadan değil, hesaplara işler).
@@ -323,6 +324,7 @@ namespace SaatOyunu.Core
             NightRobbery();
             PoliceMorning();
             GenerateSupplierOffers();
+            DeliverDealerOrders();
             EnsureAuctionLots();
             RevealPosts();
             RollTrend();
@@ -419,6 +421,7 @@ namespace SaatOyunu.Core
             long price = o.reward;
             State.money += price;
             State.inventory.RemoveAll(w => w.id == watch.id);
+            RecordSold(watch);
             long profit = price - watch.purchasePrice;
             State.today.sold++;
             State.today.revenue += price;
@@ -771,7 +774,8 @@ namespace SaatOyunu.Core
 
             var dayEvent = TodayEvent;
             int tier = rng.WeightedIndex(district.TierWeights);
-            double richChance = Furniture.Total(shop, FurnitureEffect.RichCustomers) + dayEvent.RichChance + Looks.RichBonus(shop);
+            double richChance = Furniture.Total(shop, FurnitureEffect.RichCustomers) + dayEvent.RichChance + Looks.RichBonus(shop)
+                                + Collection.RichChance(CollectionPrestige); // koleksiyonunun ünü zenginleri çeker
             if (tier < district.MaxTier && rng.Chance(richChance))
                 tier++;
             tier = Math.Min(tier, MaxTradeTier);
@@ -810,7 +814,11 @@ namespace SaatOyunu.Core
                 ? (WatchCondition)rng.NextInt((int)WatchCondition.Iyi, (int)WatchCondition.Sifir + 1)
                 : (WatchCondition)rng.WeightedIndex(Catalog.SellerConditionWeights);
             int defects = fake ? 0 : Repairs.Roll(rng, condition); // kirli, çizik, kayışı eski ya da bozuk olabilir
-            long value = Catalog.MarketValue(model, condition, defects); // taklitte: orijinal sanılan değer
+            // Arada çalıntı mal getiren olur: belgesiz, acelesi var, çok ucuz.
+            bool hot = !fake && State.day >= Security.FirstHotDay && model.Tier >= WatchTier.Ekonomik && rng.Chance(Security.HotChance);
+            // Kutusu ve garanti belgesi varsa (tam takım) saat daha değerlidir.
+            FullSet.Roll(rng, model, condition, fake, hot, out bool box, out bool papers);
+            long value = FullSet.Value(model, condition, defects, box, papers); // taklitte: orijinal sanılan değer
             // Trend varsa satıcı da duymuştur: biraz daha pahalı ister (alıcılar kadar abartmaz).
             double trend = TrendMultiplier(model);
             if (trend > 1.0) value = Money.RoundNice(value * (1 + (trend - 1) * Trends.SellerShare));
@@ -830,8 +838,6 @@ namespace SaatOyunu.Core
                 ask = Money.RoundNice(ask * (1 - discount));
                 floor = Money.RoundNice(floor * (1 - discount));
             }
-            // Arada çalıntı mal getiren olur: belgesiz, acelesi var, çok ucuz.
-            bool hot = !fake && State.day >= Security.FirstHotDay && model.Tier >= WatchTier.Ekonomik && rng.Chance(Security.HotChance);
             if (hot)
             {
                 ask = Money.RoundNice(value * rng.NextRange(0.45, 0.6));
@@ -862,12 +868,14 @@ namespace SaatOyunu.Core
                 fakeTells = fake ? Fakes.RollTells(rng) : 0,
                 serial = Fakes.MakeSerial(model, rng),
                 hot = hot,
+                box = box,
+                papers = papers,
             };
             customer.MarketValue = value;
 
             var n = new Negotiation(customer, rng, ask, floor, patience, 0);
             n.Line = RegularGreeting(customer, rng) + Dialogue.SellerOpeningLine(rng, ask) + Repairs.SellerRemark(defects)
-                     + (hot ? rng.Pick(Security.HotSellerLines) : "");
+                     + (hot ? rng.Pick(Security.HotSellerLines) : FullSet.SellerRemark(rng, model, box, papers));
             return n;
         }
 
@@ -950,7 +958,8 @@ namespace SaatOyunu.Core
                 condition = (WatchCondition)rng.NextInt((int)WatchCondition.Iyi, (int)WatchCondition.Sifir + 1);
                 defects = 0;
             }
-            long value = Catalog.MarketValue(own, condition, defects);
+            FullSet.Roll(rng, own, condition, fake, false, out bool ownBox, out bool ownPapers);
+            long value = FullSet.Value(own, condition, defects, ownBox, ownPapers);
             double trend = TrendMultiplier(own);
             if (trend > 1.0) value = Money.RoundNice(value * (1 + (trend - 1) * Trends.SellerShare));
 
@@ -991,13 +1000,15 @@ namespace SaatOyunu.Core
                 fake = fake,
                 fakeTells = fake ? Fakes.RollTells(rng) : 0,
                 serial = Fakes.MakeSerial(own, rng),
+                box = ownBox,
+                papers = ownPapers,
             };
             customer.MarketValue = value;
 
             var n = new Negotiation(customer, rng, ask, floor, patience, 0) { TradeLabel = label };
             n.Line = RegularGreeting(customer, rng) + Trades.OpeningLine(rng, ask, wanted.Model.FullName, own.FullName, n.TradeCash(ask),
                          label, wanted.listPrice)
-                     + Repairs.SellerRemark(defects);
+                     + Repairs.SellerRemark(defects) + FullSet.SellerRemark(rng, own, ownBox, ownPapers);
             return n;
         }
 
@@ -1106,6 +1117,7 @@ namespace SaatOyunu.Core
             n.Line = offer == list
                 ? Dialogue.BuyerFullPriceLine(rng, offer, watchName)
                 : Dialogue.BuyerOpeningLine(rng, offer, watchName);
+            if (best.FullSetComplete && FullSet.Applies(best.Model) && rng.Chance(0.6)) n.Line = FullSet.BuyerLikesLine(rng) + n.Line;
             if (customer.Gift) n.Line = Dialogue.GiftOpeningLine(rng) + n.Line;
             if (customer.Celebrity != null) n.Line = rng.Pick(Regulars.CelebrityLines) + " " + n.Line;
             n.Line = RegularGreeting(customer, rng) + n.Line;
@@ -1164,6 +1176,7 @@ namespace SaatOyunu.Core
             {
                 State.money += price;
                 State.inventory.RemoveAll(w => w.id == watch.id);
+                RecordSold(watch);
                 long profit = price - watch.purchasePrice;
 
                 State.today.sold++;
@@ -1219,6 +1232,7 @@ namespace SaatOyunu.Core
 
             // Senin saatin: etiket fiyatından satıldı.
             State.inventory.RemoveAll(w => w.id == mine.id);
+            RecordSold(mine);
             long profit = label - mine.purchasePrice;
             State.today.sold++;
             State.today.revenue += label;
@@ -1343,15 +1357,18 @@ namespace SaatOyunu.Core
             var model = offer.Model;
             State.money -= offer.price;
             offer.sold = true;
-            State.inventory.Add(new WatchItem
+            // Toptancı malı sıfır ve kutusundadır ama garanti belgesi yoktur (paralel ithalat).
+            var w = new WatchItem
             {
                 id = State.nextWatchId++,
                 modelId = model.Id,
                 condition = (int)WatchCondition.Sifir,
                 purchasePrice = offer.price,
-                listPrice = Money.RoundNice(model.BasePrice * DefaultMarkup),
                 acquiredDay = State.day,
-            });
+                box = FullSet.Applies(model),
+            };
+            w.listPrice = Money.RoundNice(w.MarketValue * DefaultMarkup);
+            State.inventory.Add(w);
             State.today.bought++;
             State.today.spent += offer.price;
             State.stats.watchesBought++;

@@ -35,6 +35,7 @@ namespace SaatOyunu.Views
             Calendar = 4,
             Badges = 5,
             SariSite = 6,
+            Dealer = 7,
         }
 
         // Telefonun ölçüleri
@@ -45,15 +46,16 @@ namespace SaatOyunu.Views
         private const float AppBarHeight = 112f;
         private const float HomeBarHeight = 54f;
 
-        private static readonly string[] AppNames = { "", SocialMedia.AppName, Bank.AppName, Auctions.AppName, "Takvim", "Rozetler", "Sarı Site" };
-        private static readonly string[] AppIds = { "", "social", "bank", "auction", "calendar", "badges", "sarisite" };
-        private static readonly string[] AppGlyphs = { "", "camera", "bank", "gavel", "calendar", "trophy", "home" };
+        private static readonly string[] AppNames =
+            { "", SocialMedia.AppName, Bank.AppName, Auctions.AppName, "Takvim", "Rozetler", "Sarı Site", Core.Dealer.AppName };
+        private static readonly string[] AppIds = { "", "social", "bank", "auction", "calendar", "badges", "sarisite", "dealer" };
+        private static readonly string[] AppGlyphs = { "", "camera", "bank", "gavel", "calendar", "trophy", "home", "watch" };
         private static readonly Color[] AppColors =
         {
             Theme.Hex(0x1B1F4A), Theme.Hex(0xC8357A), Theme.Hex(0x11505A), Theme.Hex(0x9A1D34), Theme.Hex(0xC2552B), Theme.Hex(0x8A6420),
-            Theme.Hex(0xE8B400),
+            Theme.Hex(0xE8B400), Theme.Hex(0x1F3A8A),
         };
-        private const int AppCount = 6;
+        private const int AppCount = 7;
 
         // Takvimde gösterilen ay (bugünün ayına göre 0, +1, +2)
         private int _calendarOffset;
@@ -244,6 +246,8 @@ namespace SaatOyunu.Views
                 Notification(list, App.Badges, g.UnclaimedAchievements + " rozetin ödülü seni bekliyor. Almak için dokun!", true);
             if (SariSiteBadge > 0)
                 Notification(list, App.SariSite, SariSiteAlert(), true);
+            if (g.ReadyDealerOrders > 0 || g.OpenDealerOrders.Count > 0)
+                Notification(list, App.Dealer, DealerAlert(), g.ReadyDealerOrders > 0);
 
             var results = g.UnseenPostResults;
             if (results.Count > 0)
@@ -308,7 +312,7 @@ namespace SaatOyunu.Views
 
             // Uygulama simgeleri (alt rafta)
             var dock = UIKit.MakePanel(screen, new Color(1f, 1f, 1f, 0.16f), 60f, "Dock");
-            UIKit.PlaceBottom(dock.rectTransform, 0f, HomeBarHeight + 14f, 880f, 250f);
+            UIKit.PlaceBottom(dock.rectTransform, 0f, HomeBarHeight + 14f, 920f, 250f);
             var h = UIKit.HStack(dock.gameObject, 0f, 0, TextAnchor.MiddleCenter, true);
             h.childControlHeight = false;
             for (int i = 1; i <= AppCount; i++) AppIcon(dock.transform, (App)i);
@@ -320,24 +324,25 @@ namespace SaatOyunu.Views
             UIKit.SetLayout(cell.gameObject, flexibleWidth: 1f, minHeight: 230f, preferredHeight: 230f);
             cell.sizeDelta = new Vector2(0f, 230f);
             var icon = UIKit.MakeArt(cell, "Phone/app_" + AppIds[(int)app], "Icon");
-            UIKit.PlaceTop(icon.rectTransform, 0f, 18f, 124f, 124f);
+            UIKit.PlaceTop(icon.rectTransform, 0f, 22f, 112f, 112f);
             icon.raycastTarget = true;
             UIKit.AddButton(icon, () => Open(app));
             int badge = app == App.Social ? Game.UnseenPostResults.Count + Game.UnseenTrends
                 : app == App.Badges ? Game.UnclaimedAchievements
                 : app == App.Calendar ? Game.TodayNews.Count
-                : app == App.SariSite ? SariSiteBadge : 0;
+                : app == App.SariSite ? SariSiteBadge
+                : app == App.Dealer ? Game.ReadyDealerOrders : 0;
             if (badge > 0)
             {
                 var dot = UIKit.MakeCircle(cell, Live, "Badge");
-                UIKit.PlaceTop(dot.rectTransform, 64f, 0f, 54f, 54f);
+                UIKit.PlaceTop(dot.rectTransform, 56f, 2f, 50f, 50f);
                 UIKit.AddShadow(dot, new Color(0f, 0f, 0f, 0.4f), 3f);
                 var n = UIKit.MakeBold(dot.transform, badge.ToString(), 30, Theme.Text, TextAnchor.MiddleCenter);
                 UIKit.Stretch(n.rectTransform);
             }
-            var label = UIKit.MakeBold(cell, AppNames[(int)app], 23, Theme.Text, TextAnchor.MiddleCenter);
+            var label = UIKit.MakeBold(cell, AppNames[(int)app], 21, Theme.Text, TextAnchor.MiddleCenter);
             UIKit.AddShadow(label, new Color(0f, 0f, 0f, 0.5f), 2f);
-            UIKit.PlaceTop(label.rectTransform, 0f, 160f, 170f, 40f);
+            UIKit.PlaceTop(label.rectTransform, 0f, 152f, 140f, 40f);
         }
 
         private void Notification(RectTransform list, App app, string text, bool highlight = false)
@@ -419,6 +424,9 @@ namespace SaatOyunu.Views
                     break;
                 case App.SariSite:
                     BuildSariSite(host, area);
+                    break;
+                case App.Dealer:
+                    BuildDealer(host, area);
                     break;
             }
         }

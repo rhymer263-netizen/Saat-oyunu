@@ -36,6 +36,7 @@ namespace SaatOyunu.Views
             Phone = 7,     // telefon: Saatgram, Zaman Bank, Canlı Mezat, Takvim, Rozetler
             Fair = 8,      // saat fuarı (ayda bir hafta sonu)
             Flea = 9,      // bit pazarı (ayın ilk ve son pazarı)
+            Collection = 10, // koleksiyon duvarı (vitrinden açılır)
         }
 
         private static readonly string[] TabNames = { "Dükkân", "Harita", "Telefon" };
@@ -80,7 +81,7 @@ namespace SaatOyunu.Views
         public static Tab TabOf(Place place)
         {
             if (place == Place.Phone) return Tab.Telefon;
-            return place == Place.Shop || place == Place.Cabinet ? Tab.Dukkan : Tab.Harita;
+            return place == Place.Shop || place == Place.Cabinet || place == Place.Collection ? Tab.Dukkan : Tab.Harita;
         }
 
         /// <summary>Açılır pencerelerin ve bildirimlerin eklendiği en üst katman (tüm ekranı kaplar).</summary>
@@ -155,6 +156,7 @@ namespace SaatOyunu.Views
                 new PhoneScreen(this),         // Place.Phone
                 new FairScreen(this),          // Place.Fair
                 new FleaScreen(this),          // Place.Flea
+                new CollectionScreen(this),    // Place.Collection
             };
 
             _fitter.Changed += OnLayoutChanged;
@@ -327,6 +329,7 @@ namespace SaatOyunu.Views
         public void RefreshNow()
         {
             _refreshQueued = false;
+            Music.Request(Game.Phase == DayPhase.Evening ? MusicTrack.Evening : MusicTrack.Shop);
             RefreshHud();
             RefreshTabs();
             RebuildScreen();
