@@ -18,6 +18,7 @@ namespace SaatOyunu.Core
         private const int SaltExam = 45;
         private const int SaltCompetition = 46;
         private const int SaltStolenLot = 47;
+        private const int SaltChase = 48;
         private const int SaltRegularBase = 5000;
 
         public const int GiftBoxPack = 5;
@@ -390,23 +391,56 @@ namespace SaatOyunu.Core
             var watch = n.Customer.Watch;
             n.State = DealState.Left;
             n.Line = Dialogue.ThiefRunsLine(n.Rng);
-            if (n.Rng.Chance(Security.AlarmCatchChance(SecurityLevel)))
-            {
-                n.ResultText = "Yankesici saatle kapıya koştu ama alarm çaldı, yakalandı! Saat vitrine döndü. İtibar +" + Security.CatchReputation;
-                AddReputation(Security.CatchReputation);
-                State.stats.thievesCaught++;
-            }
-            else
-            {
-                State.inventory.Remove(watch);
-                RecordStolen(watch, true, n.Rng);
-                long pay = InsurancePayout(watch.MarketValue);
-                n.ResultText = "Yankesici " + watch.Model.FullName + " ile kaçtı! " +
-                               (pay > 0 ? "Sigorta " + Money.Format(pay) + " ödedi." : "Sigortan yoktu.");
-            }
+            // Saat elden çıktı: peşinden koşulacak (yakalanırsa geri gelir).
+            State.inventory.Remove(watch);
+            State.chaseWatch = watch;
+            n.ResultText = "Yankesici " + watch.Model.FullName + " ile kaçıyor! " +
+                           (GuardChases ? "Güvenlik görevlisi peşinde!" : "Peşinden koş!");
             Resolve(n);
             NotifyChanged();
             return ActionResult.Fail(n.ResultText);
+        }
+
+        /// <summary>Yankesicinin kaçırdığı, peşinden koşulan saat (yoksa null).</summary>
+        public WatchItem PendingChase => State.chaseWatch;
+
+        /// <summary>Dükkânda güvenlik varsa yankesiciyi görevli kovalar (daha hızlı koşar).</summary>
+        public bool GuardChases => SecurityLevel >= 1;
+
+        public double ChaseSpeedBonus => Security.ChaseSpeedBonus(SecurityLevel);
+
+        /// <summary>Kovalamaca bitti: yakalandıysa saat vitrine döner, kaçtıysa çalınmış sayılır.</summary>
+        public ActionResult FinishChase(bool caught)
+        {
+            var watch = State.chaseWatch;
+            if (watch == null) return ActionResult.Fail("Kovalanan kimse yok.");
+            State.chaseWatch = null;
+            string text;
+            if (caught)
+            {
+                State.inventory.Add(watch);
+                AddReputation(Security.ChaseCatchReputation);
+                State.stats.thievesCaught++;
+                text = (GuardChases ? "Güvenlik görevlisi yankesiciyi yakaladı! " : "Yankesiciyi yakaladın! ") +
+                       watch.Model.FullName + " vitrine döndü. Çarşıda adın kahramana çıktı: itibar +" + Security.ChaseCatchReputation + ".";
+            }
+            else
+            {
+                RecordStolen(watch, true, Rng.For(State.seed, State.day, SaltChase + State.customerIndex));
+                long pay = InsurancePayout(watch.MarketValue);
+                text = "Yankesici " + watch.Model.FullName + " ile kalabalığa karışıp kaçtı! " +
+                       (pay > 0 ? "Sigorta " + Money.Format(pay) + " ödedi." : "Sigortan yoktu.");
+            }
+            var n = _current;
+            if (n != null && n.Customer != null && n.Customer.Watch == watch) n.ResultText = text;
+            NotifyChanged();
+            return caught ? ActionResult.Success(text) : ActionResult.Fail(text);
+        }
+
+        /// <summary>Kovalamaca oynanmadan geçildiyse (gün kapandı, uygulama kapandı): yankesici kaçmış sayılır.</summary>
+        private void AbandonChase()
+        {
+            if (State.chaseWatch != null) FinishChase(false);
         }
 
         // =====================================================================

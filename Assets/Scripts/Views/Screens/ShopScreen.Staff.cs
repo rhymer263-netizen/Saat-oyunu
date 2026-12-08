@@ -63,7 +63,7 @@ namespace SaatOyunu.Views
         private void OpenCleaning()
         {
             var g = Game;
-            CleaningMinigame.Open(Ui.OverlayLayer, g.ActiveShop.dirt, score =>
+            CleaningMinigame.Open(Ui.OverlayLayer, g.ActiveShop.dirt, g.State.inventory, score =>
             {
                 var r = g.Clean(score);
                 Ui.Report(r);

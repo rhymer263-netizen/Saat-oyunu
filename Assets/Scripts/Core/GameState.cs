@@ -393,6 +393,7 @@ namespace SaatOyunu.Core
         public int nextStolenId = 1;
         public int lastRobberyDay;       // en son gece soygunu (art arda olmasın)
         public List<StolenWatch> stolen = new List<StolenWatch>();
+        public WatchItem chaseWatch;     // yankesicinin kaçırdığı, peşinden koşulan saat (null: kovalamaca yok)
         public List<NewsItem> news = new List<NewsItem>();
 
         // Müşteriler
@@ -489,6 +490,7 @@ namespace SaatOyunu.Core
             if (giftBoxes < 0) giftBoxes = 0;
             if (rareTools == null) rareTools = new List<string>();
             rareTools.RemoveAll(t => Contests.GetRareTool(t) == null);
+            if (chaseWatch != null && (string.IsNullOrEmpty(chaseWatch.modelId) || Catalog.Get(chaseWatch.modelId) == null)) chaseWatch = null;
             if (stolen == null) stolen = new List<StolenWatch>();
             stolen.RemoveAll(st => st == null || st.watch == null || Catalog.Get(st.watch.modelId) == null);
             if (stolen.Count > 20) stolen.RemoveRange(0, stolen.Count - 20);

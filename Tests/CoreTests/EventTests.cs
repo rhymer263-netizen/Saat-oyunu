@@ -338,8 +338,10 @@ namespace SaatOyunu.Tests
             Check(n2.Thief && n2.TryOn, "Kayıttan dönünce aynı yankesici");
             g2.ActiveShop.upgrades[(int)UpgradeType.Guvenlik] = 0;
             g2.LetTryOn();
-            Check(n2.State == DealState.Left && g2.FindWatch(watch.id) == null && g2.State.stolen.Any(s => s.pickpocket),
-                "Aldırmazsan saatle kaçar");
+            Check(n2.State == DealState.Left && g2.FindWatch(watch.id) == null && g2.PendingChase != null && !g2.GuardChases,
+                "Aldırmazsan saatle kaçar, peşinden koşarsın");
+            g2.FinishChase(false);
+            Check(g2.State.stolen.Any(s => s.pickpocket), "Yetişemezsen saat çalınmış sayılır");
 
             var honest = FindCustomer(x => x.TryOn && !x.Thief, SetupThieves, 400, 10);
             Check(honest != null, "Dürüst müşteri de dener");

@@ -58,6 +58,7 @@ namespace SaatOyunu.Core
             State.Normalize();
             if (Phase == DayPhase.Open) BeginCurrentCustomer();
             EnsureAuctionLots();
+            AbandonChase();
         }
 
         public static ShopGame NewGame(int seed)
@@ -248,6 +249,7 @@ namespace SaatOyunu.Core
         {
             if (Phase != DayPhase.Open) return ActionResult.Fail("Dükkan kapalı.");
             if (_current != null && _current.IsOpen) return ActionResult.Fail("Önce bu müşteriyle işini bitir.");
+            AbandonChase();
             if (!HasMoreCustomers) return CloseDay();
 
             BeginCurrentCustomer();
@@ -260,6 +262,7 @@ namespace SaatOyunu.Core
         {
             if (Phase != DayPhase.Open) return ActionResult.Fail("Dükkan zaten kapalı.");
             if (_current != null && _current.IsOpen) return ActionResult.Fail("İçeride bekleyen bir müşteri var.");
+            AbandonChase();
 
             long branch = RunBranches();
             long rent = 0;

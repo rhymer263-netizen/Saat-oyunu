@@ -107,6 +107,7 @@ namespace SaatOyunu.Tests
             TestCounterPrices();
             TestShopsAndUpgrades();
             TestSariSite();
+            TestChase();
             TestNormalize();
             TestFurniture();
             TestDayVariety();
@@ -497,6 +498,57 @@ namespace SaatOyunu.Tests
                 if (n.IsOpen) g.Reject(); else g.NextCustomer();
             }
             g.AdvanceToNextDay();
+        }
+
+        /// <summary>Yankesici kaçınca kovalamaca: yakalarsan saat döner, kaçarsa çalınır, oynamazsan kaçmış sayılır.</summary>
+        private static void TestChase()
+        {
+            int found = 0;
+            for (int seed = 1; seed < 400 && found < 3; seed++)
+            {
+                var g = ShopGame.NewGame(seed);
+                g.State.day = 10;
+                g.DebugAddMoney(50_000);
+                for (int day = 0; day < 6 && found < 3; day++)
+                {
+                    g.StartDay();
+                    int guard = 0;
+                    while (g.Phase == DayPhase.Open && guard++ < 200)
+                    {
+                        var n = g.Current;
+                        if (n == null) { g.CloseDay(); break; }
+                        if (n.IsOpen && n.TryOn && n.Thief)
+                        {
+                            var watch = n.Customer.Watch;
+                            int rep = g.State.reputation, stolen = g.State.stolen.Count;
+                            g.LetTryOn();
+                            Check(g.PendingChase == watch && !g.State.inventory.Contains(watch) && !n.IsOpen, "Kovalamaca başlar");
+                            if (found == 0)
+                            {
+                                Check(g.FinishChase(true).Ok, "Yakalandı");
+                                Check(g.State.inventory.Contains(watch) && g.State.reputation == rep + Security.ChaseCatchReputation, "Saat döner, itibar artar");
+                            }
+                            else if (found == 1)
+                            {
+                                Check(!g.FinishChase(false).Ok, "Kaçtı");
+                                Check(!g.State.inventory.Contains(watch) && g.State.stolen.Count == stolen + 1, "Çalınmış sayılır");
+                            }
+                            else
+                            {
+                                g.NextCustomer(); // oynamadan geçti
+                                Check(g.PendingChase == null && g.State.stolen.Count == stolen + 1, "Oynanmayan kovalamaca kaçmış sayılır");
+                            }
+                            Check(g.PendingChase == null && !g.FinishChase(true).Ok, "Kovalamaca bir kez biter");
+                            found++;
+                            continue;
+                        }
+                        if (n.IsOpen) { if (n.TryOn) g.TakeBackWatch(); else g.Reject(); }
+                        else g.NextCustomer();
+                    }
+                    g.AdvanceToNextDay();
+                }
+            }
+            Check(found == 3, "Kovalamaca testi için yankesici bulunmalı");
         }
 
         private static void TestSariSite()
@@ -1648,6 +1700,12 @@ namespace SaatOyunu.Tests
 
         public void Phone(ShopGame g)
         {
+            if (g.PendingChase != null)
+            {
+                // Kovalamaca mini oyunu: güvenlik ne kadar iyiyse yakalama o kadar olası
+                var rng = new Random(g.State.day * 131 + g.State.customerIndex);
+                g.FinishChase(rng.NextDouble() < Security.ChaseCatchChance(g.SecurityLevel));
+            }
             var c = g.IncomingCall;
             if (c == null) return;
             CallsAnswered++;

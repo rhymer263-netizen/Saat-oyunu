@@ -68,8 +68,14 @@ namespace SaatOyunu.Core
         /// <summary>Gündüz bir alıcının yankesici olma olasılığı.</summary>
         public static double PickpocketChance(District d, int securityLevel) => Crime(d) * 1.1 * SecurityFactor(securityLevel);
 
-        /// <summary>Saatle kaçan yankesiciyi alarmın yakalama olasılığı.</summary>
-        public static double AlarmCatchChance(int securityLevel) => Math.Min(0.6, 0.25 * securityLevel);
+        // Kovalamaca: yankesici saatle kaçınca peşinden koşulur (güvenlik varsa görevli kovalar).
+        public const int ChaseCatchReputation = 3;
+
+        /// <summary>Kovalayanın hızı: güvenlik görevlisi seviyeye göre daha hızlı koşar (mini oyun bunu kullanır).</summary>
+        public static double ChaseSpeedBonus(int securityLevel) => 0.25 * Math.Max(0, securityLevel);
+
+        /// <summary>Mini oyun oynanmadığında (otomatik oyuncu) yakalama olasılığı.</summary>
+        public static double ChaseCatchChance(int securityLevel) => Math.Min(0.85, 0.45 + 0.15 * Math.Max(0, securityLevel));
 
         public static long Premium(long stockValue) =>
             stockValue <= 0 ? 0 : Math.Max(InsuranceMinPremium, Money.RoundNice(stockValue * InsuranceRate));

@@ -68,7 +68,8 @@ namespace SaatOyunu.Views
         }
 
         public override string StateKey => Game.Phase + "|" + Game.State.day + "|" + Game.State.customerIndex + "|" +
-                                           (Game.IncomingCall != null ? Game.IncomingCall.id : 0) + "|" + Game.ActiveShop.dirt;
+                                           (Game.IncomingCall != null ? Game.IncomingCall.id : 0) + "|" + Game.ActiveShop.dirt + "|" +
+                                           (Game.PendingChase != null);
 
         public override void Build(ScreenHost host)
         {
@@ -83,11 +84,26 @@ namespace SaatOyunu.Views
                     else if (n.IsOpen) BuildNegotiation(host, n);
                     else BuildOutcome(host, n);
                     if (n == null || !n.IsOpen) CallOverlay(host);
+                    OpenChase();
                     break;
                 default:
                     BuildEvening(host);
                     break;
             }
+        }
+
+        /// <summary>Yankesici saatle kaçtıysa kovalamaca hemen açılır (güvenlik varsa görevli koşar).</summary>
+        private void OpenChase()
+        {
+            var g = Game;
+            if (g.PendingChase == null || ChaseMinigame.IsOpen) return;
+            ChaseMinigame.Open(Ui.OverlayLayer, g.PendingChase, g.GuardChases, g.ChaseSpeedBonus,
+                caught =>
+                {
+                    var r = g.FinishChase(caught);
+                    Ui.Report(r);
+                    return r;
+                }, null);
         }
 
         // ------------------------------------------------------------------

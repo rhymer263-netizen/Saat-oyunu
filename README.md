@@ -327,8 +327,14 @@ Hırsıza karşı üç silahın var: dikkat (yankesicinin hareketleri), kasa ve 
   hareketleri yazar (gözü kapıda, ceketi kalın, telaşlı...). Yankesicinin 2 şüpheli hareketi olur; dürüst müşteri
   de bazen tek bir şüpheli hareket yapar.
   - **BİR BAKAYIM**: saati geri alırsın. Yankesiciyse kaçar (**+2 itibar**); dürüstse biraz bozulur ama pazarlık sürer.
-  - **DENESİN**: dürüst müşteri memnun olur (+1 tur sabır); yankesici saatle kaçar. Güvenlik (alarm) varsa
-    yakalanma şansı vardır.
+  - **DENESİN**: dürüst müşteri memnun olur (+1 tur sabır); yankesici saatle kaçar ve **kovalamaca** başlar.
+- **Kapkaç kovalamacası**: yankesici saatle kaçınca üç şeritli çarşı sokağında peşinden koşarsın (sonsuz koşu
+  tarzı mini oyun). Ekranı kaydır: **← →** şerit değiştir, **↑** meyve küfesinin üstünden zıpla, **↓** "BÜYÜK İNDİRİM"
+  pankartının altından kay; **simit arabasına** çarpmamak için şerit değiştir. Engele çarparsan hırsız açılır,
+  **çay bardağı** toplarsan hızlanırsın. Yakalarsan saat geri gelir ve **+3 itibar**; hırsız çok açılırsa ya da süre
+  biterse kaçar (saat çalınmış sayılır, sigortan varsa öder). Dükkânda **güvenlik** varsa kovalayan **güvenlik
+  görevlisidir**: onu sen yönetirsin ama daha hızlı koşar (her güvenlik seviyesi koşu hızını artırır). Kovalamacayı
+  oynamadan geçersen hırsız kaçmış sayılır.
 - **Kayıp mal ilanı**: satıcılar arada ucuza **çalıntı** saat getirir ("Faturası yok ama sağlam saat..."). Birkaç gün
   sonra polis o saatin seri numarasını ilan edebilir; vitrin dolabının üstünde **KAYIP MAL İLANI** kartı çıkar.
   **POLİSE VER** dersen saat gider ama **+6 itibar** kazanırsın. Saklarsan her sabah %18 olasılıkla **polis baskını**:
@@ -528,7 +534,11 @@ Dükkânlar artık **Sarı Site**'den (telefon uygulaması ya da haritada semte 
   Müşteriyi çok kazıklamak ya da sahte almak itibarı düşürür. Açmadığın aramaya eleman kendi karar verir.
 - **Kir ve temizlik**: her müşteri dükkânı biraz kirletir. Kirli dükkânda (%60+) müşteriler daha sabırsız ve daha az
   istekli olur, daha az müşteri gelir; çok pis dükkânda (%85+) şikâyet eder, itibar düşer. Sabah panelindeki
-  **Temizle** ile mini oyunu oyna (lekeleri parmağınla ovala, 12 saniye) ya da temizlikçi tut: her akşam sıfırlar.
+  **Temizle** ile iki bölümlü mini oyunu oyna ya da temizlikçi tut: her akşam sıfırlar.
+  1. **Tezgâhı sil**: vitrin camının altında kendi saatlerin durur; bezle tozu, parmak izlerini ve bardak
+     halkalarını sil (inatçı lekeler birkaç kez ister).
+  2. **Yerleri süpür**: süpürgeyle tozları, fişleri, kâğıtları ve yaprakları faraşa it.
+  İki bölümün ortalama puanı kadar kir temizlenir.
 
 Ayarlar `Core/Property.cs`'te, eylemler `Core/ShopGame.Staff.cs`'te.
 
@@ -592,12 +602,13 @@ Assets/Scripts/
     CustomerAvatar.cs Parçalardan müşteri kurar: ten/saç/kıyafet renkleri, 5 yüz ifadesi, göz kırpma
     WatchIcon.cs     Saat resmi (çizimi yoksa koddan çizer)
     UIEffects.cs     Küçük animasyonlar: kayarak giriş, nabız, kısa ekranda sahneyi küçültme
-    CleaningMinigame.cs Dükkân temizliği mini oyunu (lekeleri ovala)
+    CleaningMinigame.cs Dükkân temizliği mini oyunu (önce tezgâh camını bezle sil, sonra yeri süpür)
+    ChaseMinigame.cs Kapkaç kovalamacası: üç şeritli koşu (zıpla, kay, şerit değiştir), görevli ya da sen koşarsın
     Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik, fuar ve
                      bit pazarı: MarketScreens.cs), telefon (Sarı Site: PhoneScreen.SariSite.cs) ve Menü;
                      ShopScreen.Staff.cs: kir görünümü, Temizle düğmesi, şubeden gelen arama
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
-Assets/Resources/Art/  Çizimler (PNG): Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI
+Assets/Resources/Art/  Çizimler (PNG): Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI, Minigame (temizlik ve kovalamaca)
 Tools/ArtGen/          Çizim üretici: çizimler SVG olarak kodda tanımlı, PNG'ye çevrilip yukarıdaki klasöre yazılır
 Tests/
   CoreTests/         Oyun kuralları testleri (yeni sistemler: EventTests.cs) + ekonomi simülasyonu
@@ -635,6 +646,8 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Müşteri isimleri ve konuşmaları | `Core/Dialogue.cs` |
 | Renkler ve yazı boyutları | `Views/Theme.cs` |
 | Çizimler (dükkân, müşteri parçaları, saatler, harita, ikonlar) | `Tools/ArtGen/art.js`, sonra çizimleri yeniden üret (aşağıda) |
+| Temizlik ve kovalamaca çizimleri (tezgâh, süpürge, sokak, koşucular, engeller) | `Tools/ArtGen/minigame-art.js` |
+| Kovalamaca: süre, mesafe, engel sıklığı | `Views/ChaseMinigame.cs`; görevli hızı ve itibar: `Core/Security.cs` |
 | Ekranların düzeni | `Views/Screens/*.cs` |
 
 Ekonomide değişiklik yaptıktan sonra simülasyonu çalıştırıp (bkz. Testler) oyunun hızını kontrol etmek iyi olur.
