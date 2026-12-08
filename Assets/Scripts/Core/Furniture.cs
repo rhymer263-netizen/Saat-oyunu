@@ -11,6 +11,7 @@ namespace SaatOyunu.Core
         Patience = 3,      // pazarlıkta müşterinin sabrı +N tur
         RichCustomers = 4, // bir üst sınıftan müşteri gelme şansı (+%)
         Reputation = 5,    // her anlaşmada fazladan +1 itibar şansı (+%)
+        Safe = 6,          // gece en değerli N saat kasada kilitli (hırsız alamaz)
     }
 
     /// <summary>Eşya mağazasındaki bir mobilya / süs eşyası.</summary>
@@ -75,6 +76,12 @@ namespace SaatOyunu.Core
             new FurnitureDef("portre", "Klasik Portre",
                 "Yaldızlı çerçevede eski bir usta portresi. Dükkânın havası değişir, fiyatlar yükselir.",
                 9_000, FurnitureEffect.SellPrice, 0.08),
+            new FurnitureDef("kasa", "Çelik Kasa",
+                "Gece kapanışta en değerli 2 saatin kasaya kilitlenir. Hırsız girse de onları alamaz.",
+                2_000, FurnitureEffect.Safe, 2),
+            new FurnitureDef("buyuk_kasa", "Kombinasyonlu Büyük Kasa",
+                "Duvara gömülü dev kasa: en değerli 6 saat gece güvende.",
+                12_000, FurnitureEffect.Safe, 6),
             new FurnitureDef("avize", "Kristal Avize",
                 "Tavandan sarkan kristal avize. Zengin müşteriler bu ışıltıya dayanamaz.",
                 15_000, FurnitureEffect.RichCustomers, 0.15),
@@ -117,6 +124,7 @@ namespace SaatOyunu.Core
                 case FurnitureEffect.Patience: return "Sabır";
                 case FurnitureEffect.RichCustomers: return "Zengin müşteri";
                 case FurnitureEffect.Reputation: return "İtibar";
+                case FurnitureEffect.Safe: return "Kasa";
                 default: return "";
             }
         }
@@ -133,6 +141,7 @@ namespace SaatOyunu.Core
                 case FurnitureEffect.Patience: return "Pazarlıkta +" + (int)value + " tur sabır";
                 case FurnitureEffect.RichCustomers: return "Zengin müşteri şansı +%" + pct;
                 case FurnitureEffect.Reputation: return "Anlaşmalarda +1 itibar şansı %" + pct;
+                case FurnitureEffect.Safe: return "Gece en değerli " + (int)value + " saat kasada";
                 default: return "";
             }
         }

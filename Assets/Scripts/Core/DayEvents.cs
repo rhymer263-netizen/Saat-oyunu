@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace SaatOyunu.Core
 {
-    /// <summary>Günün havası: müşteri sayısını ve müşterilerin davranışını değiştiren olay.</summary>
+    /// <summary>Günün olayı: müşteri sayısını ve müşterilerin davranışını değiştirir (hava ayrıdır: Calendar).</summary>
     public sealed class DayEvent
     {
         public readonly string Id;
@@ -54,8 +54,6 @@ namespace SaatOyunu.Core
         {
             new DayEvent(NoneId, "Sıradan bir gün", "Bugün olağan bir gün.",
                 "sun", 40, 1.0, 0, 0, 0, true),
-            new DayEvent("yagmur", "Sağanak yağmur", "Yağmurda pek kimse dışarı çıkmaz.",
-                "warning", 9, 0.7, 0, 0, 0, false),
             new DayEvent("maas", "Maaş günü", "Cüzdanlar dolu: alıcılar daha cömert.",
                 "tag", 8, 1.1, 0.08, -0.08, 0, true),
             new DayEvent("turist", "Turist kafilesi", "Bir tur otobüsü yanaştı! Kalabalık ve varlıklı müşteriler.",
@@ -64,7 +62,7 @@ namespace SaatOyunu.Core
                 "arrowdown", 8, 0.8, -0.05, 0.05, 0, false),
             new DayEvent("koleksiyon", "Koleksiyoncu buluşması", "Yakında bir buluşma var; saatini satmak isteyen çok.",
                 "search", 7, 1.0, 0, 0.22, 0.05, true),
-            new DayEvent("hediye", "Hediye sezonu", "Sevgililer günü yaklaşıyor. Herkes hediye arıyor!",
+            new DayEvent("hediye", "Düğün sezonu", "Mahallede düğün var! Takı ve saat hediyesi arayan çok.",
                 "sparkle", 6, 1.2, 0.04, -0.15, 0, true),
             new DayEvent("mac", "Derbi akşamı", "Herkes maça hazırlanıyor, sokaklar boş.",
                 "flag", 6, 0.75, 0, 0, 0, false),

@@ -31,6 +31,8 @@ namespace SaatOyunu.Core
         public int fakeTells;       // taklidi ele veren izler (FakeTell)
         public bool fakeKnown;      // sahte olduğu ortaya çıktı
         public bool verified;       // ekspertizden orijinal belgesi aldı
+        public bool hot;            // çalıntı mal (satıcı çalıntı getirmiş; oyuncu bilmez)
+        public int hotNoticeDay;    // polisin kayıp mal ilanını yayınladığı gün (0: yok)
 
         public WatchModel Model => Catalog.Get(modelId);
         public WatchCondition Condition => (WatchCondition)condition;
@@ -52,6 +54,9 @@ namespace SaatOyunu.Core
         public int[] upgrades = new int[Upgrades.Count];
         public List<string> furniture = new List<string>(); // eşya mağazasından alınanlar (FurnitureDef.Id)
         public int openedDay;
+        public int wall;            // görünüş: duvar rengi (Looks.Walls indeksi)
+        public int glass;           // görünüş: vitrin camı (Looks.Glasses)
+        public int sign;            // görünüş: tabela (Looks.Signs)
 
         public District District => Districts.Get(districtId);
 
@@ -96,6 +101,9 @@ namespace SaatOyunu.Core
             if (district != null && security < upgrades.Length && upgrades[security] < district.BuiltInSecurity)
                 upgrades[security] = Math.Min(district.BuiltInSecurity, Upgrades.All[security].MaxLevel);
 
+            wall = Looks.Clamp(wall, Looks.Walls.Count);
+            glass = Looks.Clamp(glass, Looks.Glasses.Count);
+            sign = Looks.Clamp(sign, Looks.Signs.Count);
             if (furniture == null) furniture = new List<string>();
             var seen = new HashSet<string>();
             furniture.RemoveAll(id => id == null || Furniture.Get(id) == null || !seen.Add(id));
@@ -167,6 +175,8 @@ namespace SaatOyunu.Core
         public long bank;           // bankayla nakit akışı (+ kredi çekme / para çekme, - ödeme / yatırma)
         public long interestPaid;   // krediye işleyen faiz (borca eklenir, kasadan çıkmaz)
         public long interestEarned; // mevduata işleyen faiz (hesaba eklenir)
+        public long other;          // diğer nakit akışı: sigorta, hediye kutusu, ödül, ceza, yarışma (+/-)
+        public long stolen;         // çalınan saatlerin değeri (bilgi; kasadan çıkmaz)
 
         public DayReport Clone()
         {
@@ -204,6 +214,7 @@ namespace SaatOyunu.Core
         public int box;          // MysteryBoxes: 0 saat, 1 saatçi çekmecesi, 2 miras kutusu
         public int boxTier;      // kutunun sınıfı (semtin en yüksek saat sınıfı)
         public int boxSeed;      // içeriği belirleyen tohum
+        public int stolenId;     // senden çalınan saat geri satışa çıktıysa StolenWatch.id (0: değil)
 
         public bool IsBox => box != MysteryBoxes.None;
         public WatchModel Model => IsBox ? null : Catalog.Get(modelId);
@@ -228,13 +239,100 @@ namespace SaatOyunu.Core
         public long bestSale;
         public int fakesCaught;    // yakalanan sahteciler
         public int fakesBought;    // fark etmeden alınan taklitler
+        public int thievesCaught;  // yakalanan / kovulan hırsızlar
+        public int robberies;      // yaşanan soygunlar (gece + yankesici)
+        public int giftWraps;      // yapılan hediye paketleri
+        public int ordersDelivered;
+        public int celebrityPhotos;
+        public int perfectRepairs;
+        public int gemsFound;      // bit pazarından çıkan değerli saatler
+        public int policeTurnIns;  // polise teslim edilen çalıntı saatler
+        public int regularsServed; // geri gelen müşterilerle yapılan anlaşmalar
+    }
+
+    /// <summary>Senden çalınan bir saat. Bazen birkaç gün sonra mezatta çıkar.</summary>
+    [Serializable]
+    public class StolenWatch
+    {
+        public int id;
+        public WatchItem watch;
+        public int day;
+        public int auctionDay;    // mezatta çıkacağı gün (0: çıkmayacak)
+        public bool pickpocket;   // gündüz yankesici mi aldı
+        public int result;        // 0: kayıp, 1: geri alındı, 2: başkası aldı
+    }
+
+    /// <summary>Sabah duvardaki notta / telefonda gösterilen haber (gece soygunu, polis baskını, basın...).</summary>
+    [Serializable]
+    public class NewsItem
+    {
+        public int day;
+        public string title;
+        public string body;
+        public bool bad;
+        public string icon;
+    }
+
+    /// <summary>Daha önce gelmiş, hatırlanan müşteri.</summary>
+    [Serializable]
+    public class RegularCustomer
+    {
+        public string name;
+        public bool female;
+        public int look;
+        public int tier;
+        public string district;
+        public int mood;      // +1 memnun (adil fiyat), -1 kazıklanmış
+        public int lastDay;
+        public int visits;
+    }
+
+    /// <summary>Saat fuarında bir stantta satılan saat.</summary>
+    [Serializable]
+    public class FairOffer
+    {
+        public int stand;
+        public string modelId;
+        public int condition;
+        public int defects;
+        public long price;
+        public bool sold;
+
+        public WatchModel Model => Catalog.Get(modelId);
+        public long MarketValue => Catalog.MarketValue(Model, (WatchCondition)condition, defects);
+    }
+
+    /// <summary>Bit pazarındaki bir tezgâhta duran eski saat. Yakından bakılmadan ne olduğu tam belli olmaz.</summary>
+    [Serializable]
+    public class FleaItem
+    {
+        public int stall;
+        public string modelId;
+        public int condition;
+        public int defects;
+        public bool fake;
+        public int fakeTells;
+        public long price;
+        public bool looked;
+        public bool sold;
+
+        public WatchModel Model => Catalog.Get(modelId);
+        public long TrueValue => fake ? Fakes.FakeValue(Model) : Catalog.MarketValue(Model, (WatchCondition)condition, defects);
+    }
+
+    /// <summary>Tamirci yarışmasından kazanılan derece.</summary>
+    [Serializable]
+    public class Trophy
+    {
+        public int day;
+        public int place;   // 1, 2, 3
     }
 
     /// <summary>Oyunun kaydedilen tüm durumu.</summary>
     [Serializable]
     public class GameState
     {
-        public const int CurrentVersion = 6;
+        public const int CurrentVersion = 7;
 
         public int saveVersion = CurrentVersion;
         public int seed;
@@ -264,6 +362,36 @@ namespace SaatOyunu.Core
         public List<TrendState> trends = new List<TrendState>(); // Saatgram gündemi: kategori fiyat artışları
         public List<CollectorOrder> orders = new List<CollectorOrder>(); // koleksiyoner siparişleri (son birkaçı)
         public int[] supplies;           // atölye malzemesi stoku: Repairs.SupplySlot(kusur, kalite) -> adet
+        public int giftBoxes;            // hediye paketi kutusu stoku
+        public List<string> rareTools = new List<string>(); // ustanın sınavından kazanılan nadir aletler
+
+        // Hırsızlık ve polis
+        public bool insured;             // Zaman Bank sigortası açık mı
+        public int nextStolenId = 1;
+        public int lastRobberyDay;       // en son gece soygunu (art arda olmasın)
+        public List<StolenWatch> stolen = new List<StolenWatch>();
+        public List<NewsItem> news = new List<NewsItem>();
+
+        // Müşteriler
+        public List<RegularCustomer> regulars = new List<RegularCustomer>();
+        public int lastCelebrityDay;
+
+        // Fuar, bit pazarı, usta, yarışma (ay numaraları +1 saklanır: 0 = hiç)
+        public int fairMonth;
+        public List<FairOffer> fairOffers = new List<FairOffer>();
+        public int fleaDay;
+        public int fleaLooks;
+        public List<FleaItem> fleaItems = new List<FleaItem>();
+        public int examMonth;            // ustanın sınavına cevap verilen ay
+        public int examStars;            // o sınavda alınan yıldız (-1: reddedildi)
+        public int examsPassed;          // 3 yıldızla geçilen sınav sayısı
+        public int competitionMonth;     // katılınan son yarışmanın ayı
+        public int competitionPlace;     // o yarışmadaki derece (0: bitmedi)
+        public List<Trophy> trophies = new List<Trophy>();
+
+        // Başarımlar
+        public List<string> achievements = new List<string>();        // açılan rozetler
+        public List<string> achievementsClaimed = new List<string>(); // ödülü alınanlar
 
         // Telefon: banka
         public long bankDebt;            // kredi borcu
@@ -327,6 +455,30 @@ namespace SaatOyunu.Core
             if (orders.Count > 10) orders.RemoveRange(0, orders.Count - 10);
             if (trends == null) trends = new List<TrendState>();
             trends.RemoveAll(t => t == null || t.category < 0 || t.category >= Trends.CategoryCount || t.endDay < day - 3);
+            if (giftBoxes < 0) giftBoxes = 0;
+            if (rareTools == null) rareTools = new List<string>();
+            rareTools.RemoveAll(t => Contests.GetRareTool(t) == null);
+            if (stolen == null) stolen = new List<StolenWatch>();
+            stolen.RemoveAll(st => st == null || st.watch == null || Catalog.Get(st.watch.modelId) == null);
+            if (stolen.Count > 20) stolen.RemoveRange(0, stolen.Count - 20);
+            foreach (var st in stolen) if (st.id >= nextStolenId) nextStolenId = st.id + 1;
+            if (news == null) news = new List<NewsItem>();
+            news.RemoveAll(n => n == null);
+            if (news.Count > 12) news.RemoveRange(0, news.Count - 12);
+            if (regulars == null) regulars = new List<RegularCustomer>();
+            regulars.RemoveAll(r => r == null || string.IsNullOrEmpty(r.name));
+            if (regulars.Count > Regulars.MaxRemembered) regulars.RemoveRange(0, regulars.Count - Regulars.MaxRemembered);
+            if (fairOffers == null) fairOffers = new List<FairOffer>();
+            fairOffers.RemoveAll(o => o == null || Catalog.Get(o.modelId) == null);
+            if (fleaItems == null) fleaItems = new List<FleaItem>();
+            fleaItems.RemoveAll(o => o == null || Catalog.Get(o.modelId) == null);
+            if (fleaLooks < 0) fleaLooks = 0;
+            if (trophies == null) trophies = new List<Trophy>();
+            trophies.RemoveAll(t => t == null);
+            if (achievements == null) achievements = new List<string>();
+            achievements.RemoveAll(a => Achievements.Get(a) == null);
+            if (achievementsClaimed == null) achievementsClaimed = new List<string>();
+            achievementsClaimed.RemoveAll(a => !achievements.Contains(a));
             if (bankDebt < 0) bankDebt = 0;
             if (bankSavings < 0) bankSavings = 0;
             if (auctionLots == null) auctionLots = new List<AuctionLot>();

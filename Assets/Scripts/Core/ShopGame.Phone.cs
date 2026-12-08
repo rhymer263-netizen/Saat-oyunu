@@ -219,6 +219,7 @@ namespace SaatOyunu.Core
             }
 
             watch.defects &= ~mask;
+            if (grade == RepairGrade.Perfect) State.stats.perfectRepairs++;
             int bonus = Repairs.CraftBonus(grade);
             int craftBefore = watch.craft;
             watch.craft = Math.Min(Repairs.MaxCraft, watch.craft + bonus);
@@ -376,6 +377,7 @@ namespace SaatOyunu.Core
             if (State.auctionDay == State.day && State.auctionLots.Count > 0) return;
             var rng = Rng.For(State.seed, State.day, SaltAuctionLots);
             State.auctionLots = Auctions.Generate(rng, ActiveDistrict.TierWeights, MaxTradeTier);
+            AddStolenLots(); // senden çalınan saat bugün satışa çıktıysa
             State.auctionDay = State.day;
             _auction = null;
         }
@@ -396,6 +398,7 @@ namespace SaatOyunu.Core
 
             var rng = Rng.For(State.seed, State.day, SaltAuctionLotBase + lotIndex);
             long rivalMax = Money.RoundNice(lot.MarketValue * (lot.IsBox ? rng.NextRange(0.6, 1.2) : rng.NextRange(0.65, 1.1)));
+            if (lot.stolenId > 0) rivalMax = Money.RoundNice(rivalMax * 0.85); // çalıntı olduğu sezilen saate az kişi girer
             _auction = new AuctionSession(lotIndex, lot, rng, Math.Max(rivalMax, lot.startPrice));
             _auction.Add(Auctions.RivalName(rng, null), lot.startPrice, false);
             NotifyChanged();
@@ -458,16 +461,30 @@ namespace SaatOyunu.Core
                 if (lot.IsBox) return OpenBox(a, lot, price);
                 var model = lot.Model;
                 State.money -= price;
-                State.inventory.Add(new WatchItem
+                var stolen = FindStolen(lot.stolenId);
+                if (stolen != null && stolen.result == 0)
                 {
-                    id = State.nextWatchId++,
-                    modelId = lot.modelId,
-                    condition = lot.condition,
-                    defects = lot.defects,
-                    purchasePrice = price,
-                    listPrice = Money.RoundNice(lot.MarketValue * DefaultMarkup),
-                    acquiredDay = State.day,
-                });
+                    // Senin çalınan saatin: seri numarası, bakımı, belgesi aynen geri gelir.
+                    var w = stolen.watch;
+                    w.id = State.nextWatchId++;
+                    w.purchasePrice = price;
+                    w.acquiredDay = State.day;
+                    State.inventory.Add(w);
+                    stolen.result = 1;
+                }
+                else
+                {
+                    State.inventory.Add(new WatchItem
+                    {
+                        id = State.nextWatchId++,
+                        modelId = lot.modelId,
+                        condition = lot.condition,
+                        defects = lot.defects,
+                        purchasePrice = price,
+                        listPrice = Money.RoundNice(lot.MarketValue * DefaultMarkup),
+                        acquiredDay = State.day,
+                    });
+                }
                 State.today.bought++;
                 State.today.spent += price;
                 State.stats.watchesBought++;
@@ -475,7 +492,9 @@ namespace SaatOyunu.Core
                 lot.finalPrice = price;
                 lot.winner = Auctions.PlayerName;
                 a.PlayerWon = true;
-                a.ResultText = "Kazandın! " + model.FullName + " " + Money.Format(price) + "'ye senin. Vitrine kondu.";
+                a.ResultText = stolen != null
+                    ? "Çalınan saatin geri geldi! " + model.FullName + " " + Money.Format(price) + "'ye tekrar senin."
+                    : "Kazandın! " + model.FullName + " " + Money.Format(price) + "'ye senin. Vitrine kondu.";
                 NotifyChanged();
                 return ActionResult.Success(a.ResultText);
             }
@@ -483,6 +502,8 @@ namespace SaatOyunu.Core
             lot.result = 2;
             lot.finalPrice = a.Price;
             lot.winner = a.Leader;
+            var lost = FindStolen(lot.stolenId);
+            if (lost != null && lost.result == 0) lost.result = 2;
             a.ResultText = "Mezatı " + a.Leader + " " + Money.Format(a.Price) + " ile kazandı.";
             NotifyChanged();
             return ActionResult.Success(a.ResultText);
@@ -593,6 +614,8 @@ namespace SaatOyunu.Core
             var watch = FindWatch(watchId);
             if (watch == null) return ActionResult.Fail("Saat bulunamadı.");
             if (IsInNegotiation(watch)) return ActionResult.Fail("Müşteri şu an bu saate bakıyor.");
+            if (IsWanted(watch))
+                return ActionResult.Fail("Bu saatin seri numarası polisin kayıp mal ilanında! Mezat kabul etmiyor.");
 
             var rng = Rng.For(State.seed, State.day, SaltAuctionSell);
             long value = watch.TrueValue; // mezat ekspertizi taklidi her zaman yakalar

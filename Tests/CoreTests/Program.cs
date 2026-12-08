@@ -13,7 +13,7 @@ namespace SaatOyunu.Tests
     ///   dotnet run --project Tests/CoreTests          -> testler + simülasyon özeti
     ///   dotnet run --project Tests/CoreTests -- sim   -> ayrıntılı simülasyon
     /// </summary>
-    public static class Program
+    public static partial class Program
     {
         private static int _passed;
         private static readonly List<string> Failures = new List<string>();
@@ -124,6 +124,22 @@ namespace SaatOyunu.Tests
             TestSupplies();
             TestFakes();
             TestLuxuryDistrictSecurity();
+            TestCalendar();
+            TestWeatherEffects();
+            TestGiftWrap();
+            TestNightRobbery();
+            TestStolenLotBuyBack();
+            TestPickpocket();
+            TestPolice();
+            TestRegulars();
+            TestCelebrity();
+            TestFair();
+            TestFleaMarket();
+            TestMasterExam();
+            TestCompetition();
+            TestLooks();
+            TestAchievements();
+            TestNewStateReload();
         }
 
         private static void TestMoney()
@@ -250,10 +266,11 @@ namespace SaatOyunu.Tests
                     var r = g.State.today;
                     Check(r.customers == g.State.customersToday, $"Tüm müşteriler işlenmeli (seed {seed})");
                     long expected = r.moneyStart + r.revenue - r.spent - r.invested - r.rent + r.branchIncome
-                                    - r.repairs + r.bank;
+                                    - r.repairs + r.bank + r.other;
                     Check(expected == g.State.money && r.moneyEnd == g.State.money,
                         $"Rapor kasayla tutmalı (seed {seed}, gün {g.State.day}): {expected} != {g.State.money}");
-                    Check(r.moneyStart == start || day == 0, "moneyStart");
+                    // Gece olanlar (sigorta ödemesi, polis cezası) sabah kasaya işler ve günün "diğer" kalemine yazılır.
+                    Check(r.moneyStart == start || day == 0 || g.TodayNews.Count > 0, "moneyStart");
                     Check(g.AdvanceToNextDay().Ok, "AdvanceToNextDay");
                     Check(g.State.lastReport.day == g.State.day - 1, "lastReport günü");
                 }
@@ -1428,9 +1445,86 @@ namespace SaatOyunu.Tests
         }
 
         public int OrdersDelivered, OrdersFailed, OrdersOffered;
+        public int GiftWraps, ThievesCaught, TurnIns, ExamsTaken, Competitions, FairBuys, FleaBuys;
+        private readonly Random _hand = new Random(777);
+        internal static readonly string Skip = Environment.GetEnvironmentVariable("BOT_SKIP") ?? "";
+
+        /// <summary>Yeni sistemler: rozetler, polis, sigorta, hediye kutusu, usta, yarışma, fuar, bit pazarı, görünüş.</summary>
+        private void Extras(ShopGame g)
+        {
+            foreach (var id in g.State.achievements.ToList())
+                if (!g.IsClaimed(id)) g.ClaimAchievement(id);
+
+            foreach (var w in g.WantedWatches.ToList())
+                if (g.TurnInToPolice(w.id).Ok) TurnIns++;
+
+            bool wantInsurance = g.StockMarketValue > 20_000 && g.InsurancePremium <= g.State.money * 0.02;
+            if (wantInsurance != g.State.insured) g.SetInsurance(wantInsurance);
+
+            int left;
+            if (g.UpcomingGiftDay(out left) != null && g.State.giftBoxes < 3 && g.State.money > 2_000) g.BuyGiftBoxes();
+
+            // Usta sınavı: insan eli, 0.55-1.0 arası puan
+            if (!Skip.Contains("exam"))
+            if (g.MasterVisitToday)
+            {
+                ExamsTaken++;
+                g.FinishExam(0.55 + _hand.NextDouble() * 0.45);
+            }
+
+            // Tamirci yarışması: ücret paranın %10'undan azsa katıl
+            if (!Skip.Contains("comp"))
+            if (g.CompetitionToday && g.CompetitionFee <= g.State.money * 0.1 && g.EnterCompetition().Ok)
+            {
+                Competitions++;
+                var scores = new double[Contests.CompetitionRounds];
+                for (int i = 0; i < scores.Length; i++) scores[i] = 0.5 + _hand.NextDouble() * 0.45;
+                g.FinishCompetition(scores);
+            }
+
+            // Fuar: vintage ve japon standından değerinin %75'inden ucuz olanı al
+            if (!Skip.Contains("fair"))
+            if (g.FairOpen)
+            {
+                for (int stand = 0; stand < Markets.PartsStand; stand++)
+                    foreach (int i in g.FairOfferIndices(stand))
+                    {
+                        var o = g.State.fairOffers[i];
+                        if (o.sold || g.State.inventory.Count >= g.DisplayCapacity - 1) continue;
+                        if (g.ActiveDistrict.TierPercent((int)o.Model.Tier) < 10) continue;
+                        if (o.price <= o.MarketValue * 0.75 && o.price <= g.State.money * 0.2 && g.BuyFairOffer(i).Ok) FairBuys++;
+                    }
+            }
+
+            // Bit pazarı: bakabildiği kadar bak, gerçek ve orta segment olanı al
+            if (!Skip.Contains("flea"))
+            if (g.FleaOpen)
+            {
+                var items = g.FleaItems;
+                for (int i = 0; i < items.Count && g.FleaLooksLeft > 0; i++) g.LookAtFlea(i);
+                for (int i = 0; i < items.Count; i++)
+                {
+                    var it = items[i];
+                    if (!it.looked || it.sold || it.fake || it.Model.Tier < WatchTier.OrtaSegment) continue;
+                    if (g.State.inventory.Count >= g.DisplayCapacity - 1 || it.price > g.State.money * 0.2) continue;
+                    if (g.BuyFlea(i).Ok) FleaBuys++;
+                }
+            }
+
+            // Görünüş: sıradaki seçenek paranın %5'inden ucuzsa
+            if (!Skip.Contains("looks"))
+            foreach (LookPart part in new[] { LookPart.Sign, LookPart.Glass, LookPart.Wall })
+            {
+                var list = Looks.Options(part);
+                int next = Looks.Selected(g.ActiveShop, part) + 1;
+                while (next < list.Count && list[next].Quality <= Looks.Current(g.ActiveShop, part).Quality) next++;
+                if (next < list.Count && g.LookCost(part, next) <= g.State.money * 0.05) g.BuyLook(part, next);
+            }
+        }
 
         public void Morning(ShopGame g)
         {
+            Extras(g);
             // 0) Koleksiyoner: siparişi kabul et, elinde uyan saat varsa hemen teslim et
             if (g.OfferedOrder != null)
             {
@@ -1548,8 +1642,20 @@ namespace SaatOyunu.Tests
             return spotted;
         }
 
+        public void AfterDeal(ShopGame g, Negotiation n)
+        {
+            if (n.State == DealState.Deal && g.CanGiftWrap && g.State.giftBoxes > 0 && g.GiftWrap().Ok) GiftWraps++;
+        }
+
         public void Negotiate(ShopGame g, Negotiation n)
         {
+            // Saati takıp denemek isteyen: iki şüpheli hareket varsa geri al
+            if (n.TryOn)
+            {
+                if (n.Tells.Count >= 2) { if (g.TakeBackWatch().Ok && n.State == DealState.Left) ThievesCaught++; }
+                else g.LetTryOn();
+                return;
+            }
             var opts = n.CounterOptions();
             if (n.PlayerBuys && n.Rounds == 0 && n.Checks == 0 && SpotsFake(g, n))
             {
@@ -1569,6 +1675,8 @@ namespace SaatOyunu.Tests
             else
             {
                 long cost = n.Customer.Watch.purchasePrice;
+                if (n.Customer.Celebrity != null && n.Offer >= n.Customer.MarketValue && n.Offer <= n.Customer.MarketValue * Regulars.CelebrityFairRatio)
+                { g.AcceptOffer(); return; }
                 if (n.Offer >= n.ListPrice) { g.AcceptOffer(); return; }
                 if (opts.Count > 0 && n.Patience > 1) g.Counter(opts[opts.Count / 2]);
                 else if (n.Offer >= cost * 0.9) g.AcceptOffer();
@@ -1588,7 +1696,7 @@ namespace SaatOyunu.Tests
             {
                 var n = g.Current;
                 if (n == null) { g.CloseDay(); break; }
-                if (n.IsOpen) bot.Negotiate(g, n);
+                if (n.IsOpen) { bot.Negotiate(g, n); if (!n.IsOpen) bot.AfterDeal(g, n); }
                 else { bot.DeliverOrder(g); g.NextCustomer(); }
             }
             g.AdvanceToNextDay();
@@ -1614,6 +1722,8 @@ namespace SaatOyunu.Tests
             foreach (int c in checkpoints) repAt[c] = new List<int>();
             long totalSold = 0, totalBought = 0, totalCustomers = 0, totalWalkouts = 0, totalMissed = 0, negativeDays = 0;
             long ordersOffered = 0, ordersDelivered = 0, ordersFailed = 0;
+            long robberies = 0, stolenValue = 0, caught = 0, pickpocketed = 0, photos = 0, cups = 0, trophies = 0, gems = 0;
+            long wraps = 0, turnIns = 0, raids = 0, fairBuys = 0, fleaBuys = 0, regulars = 0, badges = 0, rareTools = 0, other = 0;
 
             for (int seed = 1; seed <= seeds; seed++)
             {
@@ -1629,7 +1739,16 @@ namespace SaatOyunu.Tests
                         ordersOffered += bot.OrdersOffered;
                         ordersDelivered += bot.OrdersDelivered;
                         ordersFailed += bot.OrdersFailed;
+                        var st = g.State.stats;
+                        robberies += st.robberies; caught += st.thievesCaught; photos += st.celebrityPhotos;
+                        pickpocketed += g.State.stolen.Count(x => x.pickpocket);
+                        stolenValue += g.State.stolen.Sum(x => x.watch.MarketValue);
+                        cups += g.Cups; trophies += g.State.trophies.Count; gems += st.gemsFound; wraps += st.giftWraps;
+                        turnIns += st.policeTurnIns; fairBuys += bot.FairBuys; fleaBuys += bot.FleaBuys; regulars += st.regularsServed;
+                        badges += g.State.achievements.Count; rareTools += g.State.rareTools.Count;
                     }
+                    if (g.State.lastReport.other < 0) other += g.State.lastReport.other;
+                    raids += g.TodayNews.Count(x => x.title.Contains("BASKIN") && x.day == g.State.day);
                     var r = g.State.lastReport;
                     long worthAfter = g.State.money + g.StockMarketValue;
                     string active = g.ActiveDistrict.Id;
@@ -1670,6 +1789,13 @@ namespace SaatOyunu.Tests
             Console.WriteLine($"  Kasa eksiye düşen gün sayısı: {negativeDays}");
             Console.WriteLine($"  Koleksiyoner siparişleri (oyun başına): {ordersOffered / (double)seeds:0.0} geldi, " +
                               $"{ordersDelivered / (double)seeds:0.0} teslim, {ordersFailed / (double)seeds:0.0} kaçtı");
+            double s = seeds;
+            Console.WriteLine($"  Hırsızlık (oyun başına): gece soygunu {robberies / s:0.0}, yankesici kaçtı {pickpocketed / s:0.0}, yakalandı {caught / s:0.0}, " +
+                              $"çalınan değer {Money.Format((long)(stolenValue / s))}, polis baskını {raids / s:0.0}, polise teslim {turnIns / s:0.0}");
+            Console.WriteLine($"  Yeni sistemler (oyun başına): ünlü foto {photos / s:0.0}, kupa {cups / s:0.0}/{trophies / s:0.0} derece, nadir alet {rareTools / s:0.0}, " +
+                              $"fuar alımı {fairBuys / s:0.0}, bit pazarı {fleaBuys / s:0.0} (hazine {gems / s:0.0}), hediye paketi {wraps / s:0.0}, " +
+                              $"tanıdık müşteri {regulars / s:0.0}, rozet {badges / s:0.0}/{Achievements.All.Count}");
+            Console.WriteLine($"  Diğer gider (prim, ücret, ceza) oyun başına: {Money.Format((long)(other / s))}");
         }
 
         private static T Median<T>(List<T> values)

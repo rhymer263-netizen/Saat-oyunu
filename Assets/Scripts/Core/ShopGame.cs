@@ -127,13 +127,14 @@ namespace SaatOyunu.Core
         public int FurnitureCustomers => (int)Math.Round(Furniture.Total(ActiveShop, FurnitureEffect.Customers));
 
         /// <summary>Bugünün olayı (yağmur, maaş günü, turist kafilesi...).</summary>
-        public DayEvent TodayEvent => DayEvents.For(State.seed, State.day);
+        public DayEvent TodayEvent => EventFor(State.day);
 
         public string WeekdayName => DayEvents.WeekdayName(State.day);
 
         /// <summary>Haftanın günü ve günün olayı hesaba katılmış ortalama müşteri sayısı.</summary>
         public double TodayCustomerAverage =>
-            ExpectedCustomers * DayEvents.WeekdayFactor(State.day) * TodayEvent.CustomerFactor;
+            ExpectedCustomers * DayEvents.WeekdayFactor(State.day) * TodayEvent.CustomerFactor
+            * Calendar.WeatherCustomers(TodayWeather) * Calendar.SpecialCustomers(State.day);
 
         /// <summary>Bugün gelebilecek en az / en çok müşteri (sabah panelinde gösterilir).</summary>
         public int TodayCustomersMin => Math.Max(MinCustomersPerDay, (int)Math.Round(TodayCustomerAverage * (1 - CustomerSpread)));
@@ -234,6 +235,11 @@ namespace SaatOyunu.Core
             State.customerIndex = 0;
             var offered = OfferedOrder;
             if (offered != null) offered.status = (int)OrderStatus.Declined; // cevap vermeden dükkânı açtın: gitti
+            if (MasterVisitToday)
+            {
+                State.examMonth = MonthNumber + 1; // usta bekledi, sonra gitti
+                State.examStars = -1;
+            }
             State.phase = (int)DayPhase.Open;
             BeginCurrentCustomer();
             NotifyChanged();
@@ -261,6 +267,7 @@ namespace SaatOyunu.Core
             long rent = TotalDailyRent;
             long branch = TotalBranchIncome;
             State.money += branch - rent;
+            ChargeInsurance();
 
             var report = State.today;
             // Banka: krediye ve vadeli hesaba günlük faiz (kasadan değil, hesaplara işler).
@@ -291,6 +298,8 @@ namespace SaatOyunu.Core
             State.customersToday = 0;
             State.customerIndex = 0;
             ResetTodayReport();
+            NightRobbery();
+            PoliceMorning();
             GenerateSupplierOffers();
             EnsureAuctionLots();
             RevealPosts();
@@ -397,6 +406,7 @@ namespace SaatOyunu.Core
             State.stats.totalProfit += profit;
             if (price > State.stats.bestSale) State.stats.bestSale = price;
             AddReputation(o.reputation);
+            State.stats.ordersDelivered++;
             o.status = (int)OrderStatus.Delivered;
             o.resultDay = State.day;
             NotifyChanged();
@@ -467,6 +477,11 @@ namespace SaatOyunu.Core
         {
             var n = _current;
             if (Phase != DayPhase.Open || n == null || !n.IsOpen) return ActionResult.Fail("Bekleyen bir teklif yok.");
+            if (n.TryOn)
+            {
+                var tried = LetTryOn(); // saat hâlâ bileğinde: yankesiciyse kaçar
+                if (!n.IsOpen) return tried;
+            }
             if (n.PlayerBuys)
             {
                 var check = CanBuyWatch(n.Offer);
@@ -481,6 +496,11 @@ namespace SaatOyunu.Core
             var n = _current;
             if (Phase != DayPhase.Open || n == null || !n.IsOpen) return ActionResult.Fail("Bekleyen bir teklif yok.");
             if (price <= 0) return ActionResult.Fail("Geçersiz teklif.");
+            if (n.TryOn)
+            {
+                var tried = LetTryOn();
+                if (!n.IsOpen) return tried;
+            }
             if (n.PlayerBuys)
             {
                 var check = CanBuyWatch(price);
@@ -605,6 +625,11 @@ namespace SaatOyunu.Core
         {
             var n = _current;
             if (Phase != DayPhase.Open || n == null || !n.IsOpen) return ActionResult.Fail("Bekleyen bir teklif yok.");
+            if (n.TryOn)
+            {
+                var back = TakeBackWatch(); // önce saati geri al
+                if (!n.IsOpen) return back;
+            }
 
             n.State = DealState.Rejected;
             n.Line = n.PlayerBuys ? Dialogue.SellerRejectedLine(n.Rng) : Dialogue.BuyerRejectedLine(n.Rng);
@@ -629,7 +654,7 @@ namespace SaatOyunu.Core
             int bit = 1 << (int)check;
             if ((n.Checks & bit) != 0) return ActionResult.Success();
             n.Checks |= bit;
-            if (n.PlayerBuys && check != FakeCheck.Dial && n.Patience > 1) n.Patience--;
+            if (n.PlayerBuys && check != FakeCheck.Dial && n.Patience > 1 && !State.rareTools.Contains("usta_lupu")) n.Patience--;
             NotifyChanged();
             return ActionResult.Success();
         }
@@ -725,7 +750,7 @@ namespace SaatOyunu.Core
 
             var dayEvent = TodayEvent;
             int tier = rng.WeightedIndex(district.TierWeights);
-            double richChance = Furniture.Total(shop, FurnitureEffect.RichCustomers) + dayEvent.RichChance;
+            double richChance = Furniture.Total(shop, FurnitureEffect.RichCustomers) + dayEvent.RichChance + Looks.RichBonus(shop);
             if (tier < district.MaxTier && rng.Chance(richChance))
                 tier++;
             tier = Math.Min(tier, MaxTradeTier);
@@ -736,8 +761,11 @@ namespace SaatOyunu.Core
             double sellerChance = 0.42 + dayEvent.SellerChance;
             if (fill < 0.25) sellerChance += 0.15;
             else if (fill >= 1.0) sellerChance -= 0.15;
+            var special = Calendar.ActiveSpecial(State.day);
+            if (special != null) sellerChance -= 0.1; // özel günlerde herkes almaya gelir
             sellerChance = Math.Max(0.1, Math.Min(0.85, sellerChance));
             customer.Kind = rng.Chance(sellerChance) ? CustomerKind.Seller : CustomerKind.Buyer;
+            ApplyIdentity(customer, index); // ünlü müşteri ya da seni hatırlayan biri olabilir
 
             return customer.Kind == CustomerKind.Seller
                 ? CreateSellerDeal(customer, rng, shop)
@@ -773,8 +801,26 @@ namespace SaatOyunu.Core
                 ask = Money.RoundNice(ask * (1 - discount));
                 floor = Money.RoundNice(floor * (1 - discount));
             }
+            // Arada çalıntı mal getiren olur: belgesiz, acelesi var, çok ucuz.
+            bool hot = !fake && State.day >= Security.FirstHotDay && model.Tier >= WatchTier.Ekonomik && rng.Chance(Security.HotChance);
+            if (hot)
+            {
+                ask = Money.RoundNice(value * rng.NextRange(0.45, 0.6));
+                floor = Money.RoundNice(value * rng.NextRange(0.32, 0.42));
+            }
+            // Seni hatırlayan müşteri: memnunsa daha ucuza verir, kazıklandıysa daha pahalı.
+            if (customer.LikesYou)
+            {
+                ask = Money.RoundNice(ask * 0.95);
+                floor = Money.RoundNice(floor * 0.95);
+            }
+            else if (customer.HatesYou)
+            {
+                ask = Money.RoundNice(ask * 1.06);
+                floor = Money.RoundNice(floor * 1.1);
+            }
             if (floor > ask) floor = ask;
-            int patience = rng.NextInt(4, 8) + FurniturePatience(shop);
+            int patience = rng.NextInt(4, 8) + FurniturePatience(shop) + Calendar.WeatherPatience(TodayWeather) + RegularPatience(customer);
 
             customer.Watch = new WatchItem
             {
@@ -785,11 +831,13 @@ namespace SaatOyunu.Core
                 fake = fake,
                 fakeTells = fake ? Fakes.RollTells(rng) : 0,
                 serial = Fakes.MakeSerial(model, rng),
+                hot = hot,
             };
             customer.MarketValue = value;
 
             var n = new Negotiation(customer, rng, ask, floor, patience, 0);
-            n.Line = Dialogue.SellerOpeningLine(rng, ask) + Repairs.SellerRemark(defects);
+            n.Line = RegularGreeting(customer, rng) + Dialogue.SellerOpeningLine(rng, ask) + Repairs.SellerRemark(defects)
+                     + (hot ? rng.Pick(Security.HotSellerLines) : "");
             return n;
         }
 
@@ -802,9 +850,30 @@ namespace SaatOyunu.Core
             double k = MarketKnowledge(customer.Tier);
             double willingness = rng.NextRange(Lerp(0.95, 0.9, k), Lerp(1.35, 1.2, k))
                                  + Furniture.Total(shop, FurnitureEffect.SellPrice)
-                                 + dayEvent.Willingness;
-            bool haggler = rng.Chance(0.55);
-            int patience = rng.NextInt(4, 8) + FurniturePatience(shop);
+                                 + dayEvent.Willingness
+                                 + Calendar.WeatherWillingness(TodayWeather);
+            var weather = TodayWeather;
+            var special = Calendar.ActiveSpecial(State.day);
+            bool haggler = rng.Chance(special != null && !special.Gift ? 0.85 : Calendar.HagglerChance(weather));
+            if (special != null && !special.Gift) willingness -= 0.05; // indirim günü: herkes pazarlıkçı
+            int patience = rng.NextInt(4, 8) + FurniturePatience(shop) + Calendar.WeatherPatience(weather) + RegularPatience(customer);
+            customer.Gift = customer.Celebrity == null && rng.Chance(GiftChanceToday);
+            if (customer.LikesYou) willingness += Regulars.GoodWillingness;
+            else if (customer.HatesYou) willingness += Regulars.BadWillingness;
+            if (customer.Celebrity != null)
+            {
+                // Ünlü: cüzdan kalın, pazarlıkla uğraşmaz. Fiyatı fazla yüksek tutarsan basına konuşur!
+                customer.Budget = Money.RoundNice(customer.Budget * 3);
+                willingness = rng.NextRange(1.45, 1.6);
+                haggler = rng.Chance(0.3);
+            }
+            // Yankesici: saati "denemek" ister, sonra kaçar. Dürüst müşteri de arada denemek ister.
+            bool thief = false, tryOn = false;
+            if (State.day >= Security.FirstPickpocketDay && customer.Celebrity == null && customer.Regular == null)
+            {
+                thief = rng.Chance(Security.PickpocketChance(district, SecurityLevel));
+                tryOn = thief || rng.Chance(Security.TryOnChance);
+            }
 
             // Vitrinden kendi sınıfına (ya da bir alt/üst sınıfa) ve bütçesine uyan saati seçer.
             WatchItem best = null;
@@ -821,7 +890,9 @@ namespace SaatOyunu.Core
                 if (diff == 1 && item.listPrice > budget) continue;
 
                 double score = (diff == 0 ? 3.0 : 1.0) + (item.listPrice <= budget ? 1.0 : 0.0) + rng.NextDouble()
-                               + (trend > 1.0 ? 2.0 : 0.0); // herkes trenddeki saati soruyor
+                               + (trend > 1.0 ? 2.0 : 0.0) // herkes trenddeki saati soruyor
+                               + (customer.Gift && special != null && special.Likes(item.Model) ? 1.5 : 0.0)
+                               + (thief ? item.MarketValue / (double)Math.Max(1, customer.Budget) : 0.0); // hırsız pahalıya göz diker
                 if (score > bestScore)
                 {
                     bestScore = score;
@@ -838,7 +909,7 @@ namespace SaatOyunu.Core
                 return none;
             }
 
-            if (best.fake)
+            if (best.fake && !thief)
             {
                 // Alıcı saati inceler ve taklit olduğunu anlar: dükkânın adı kötüye çıkar.
                 RevealFake(best);
@@ -858,6 +929,7 @@ namespace SaatOyunu.Core
             double bestTrend = TrendMultiplier(best.Model);
             if (bestTrend > 1.0) customer.Budget = Money.RoundNice(customer.Budget * bestTrend);
 
+            if (customer.Gift && special != null && special.Likes(best.Model)) willingness += 0.06; // tam aradığı hediye
             long list = best.listPrice;
             long reservation = Math.Min(customer.Budget, Money.RoundNice(customer.MarketValue * willingness));
             long ceiling = Math.Min(reservation, list); // etiketin üstüne asla çıkmaz
@@ -872,6 +944,17 @@ namespace SaatOyunu.Core
             n.Line = offer == list
                 ? Dialogue.BuyerFullPriceLine(rng, offer, watchName)
                 : Dialogue.BuyerOpeningLine(rng, offer, watchName);
+            if (customer.Gift) n.Line = Dialogue.GiftOpeningLine(rng) + n.Line;
+            if (customer.Celebrity != null) n.Line = rng.Pick(Regulars.CelebrityLines) + " " + n.Line;
+            n.Line = RegularGreeting(customer, rng) + n.Line;
+            if (tryOn)
+            {
+                n.TryOn = true;
+                n.Thief = thief;
+                if (thief) n.Tells.AddRange(Security.RollTells(rng, Security.ThiefTells));
+                else if (rng.Chance(Security.HonestTellChance)) n.Tells.AddRange(Security.RollTells(rng, 1));
+                n.Line = rng.Pick(Security.TryOnLines);
+            }
             return n;
         }
 
@@ -890,6 +973,7 @@ namespace SaatOyunu.Core
                 watch.purchasePrice = price;
                 watch.listPrice = Money.RoundNice(watch.MarketValue * DefaultMarkup); // trendsiz değer üstünden
                 watch.acquiredDay = State.day;
+                if (watch.hot) watch.hotNoticeDay = State.day + n.Rng.NextInt(1, 4); // polis birkaç gün içinde ilan eder
                 State.inventory.Add(watch);
 
                 State.today.bought++;
@@ -932,8 +1016,10 @@ namespace SaatOyunu.Core
                 n.ResultText = model.FullName + " " + Money.Format(price) + "'ye satıldı. Kâr: " + Money.FormatSigned(profit);
             }
 
-            // Sertifika duvarı, saksı bitkisi gibi eşyalar: anlaşmadan sonra fazladan itibar şansı.
-            double repChance = Furniture.Total(ActiveShop, FurnitureEffect.Reputation);
+            AfterDeal(n, price);
+
+            // Sertifika duvarı, saksı bitkisi gibi eşyalar ve kupalar: anlaşmadan sonra fazladan itibar şansı.
+            double repChance = Furniture.Total(ActiveShop, FurnitureEffect.Reputation) + TrophyRepChance;
             if (repChance > 0 && n.Rng.Chance(Math.Min(1.0, repChance)))
             {
                 AddReputation(1);
@@ -966,6 +1052,7 @@ namespace SaatOyunu.Core
         private void Resolve(Negotiation n)
         {
             State.customerIndex = n.Customer.Index + 1;
+            if (n.Customer.Celebrity != null) State.lastCelebrityDay = State.day;
             State.today.customers++;
             State.stats.customersServed++;
         }
@@ -1235,7 +1322,19 @@ namespace SaatOyunu.Core
 
         private void NotifyChanged()
         {
+            CheckAchievements();
             Changed?.Invoke();
+        }
+
+        private static int RegularPatience(Customer c) =>
+            c.LikesYou ? Regulars.GoodPatience : c.HatesYou ? -Regulars.BadPatience : 0;
+
+        /// <summary>Hatırlayan müşterinin selamı (yoksa boş).</summary>
+        private static string RegularGreeting(Customer c, Rng rng)
+        {
+            if (c.LikesYou) return rng.Pick(Regulars.GoodReturnLines) + " ";
+            if (c.HatesYou) return rng.Pick(Regulars.BadReturnLines) + " ";
+            return "";
         }
     }
 }

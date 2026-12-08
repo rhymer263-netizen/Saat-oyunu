@@ -224,6 +224,55 @@ namespace SaatOyunu.Core
         public static string FakeCaughtLine(Rng rng) => rng.Pick(FakeCaught);
         public static string FalseAccusedLine(Rng rng) => rng.Pick(FalseAccused);
         public static string BuyerSpotsFakeLine(Rng rng, string watch) => Say(rng, BuyerSpotsFake, 0, watch);
+        // ---- Hediye, deneme, yankesici ----
+        private static readonly string[] GiftOpening =
+        {
+            "Hediye için bakıyorum. ",
+            "Eşime hediye alacağım. ",
+            "Özel bir gün için hediye arıyorum. ",
+        };
+
+        private static readonly string[] GiftWrapped =
+        {
+            "Ay ne güzel paketlediniz! Kurdeleye bayıldım.",
+            "Harika olmuş, hediye kutusuyla bir başka!",
+            "Çok şık! Bunu açınca çok sevinecek.",
+        };
+
+        private static readonly string[] TriedOn =
+        {
+            "Çok yakıştı! Peki, {0} olur mu?",
+            "Tam bileğime göre. Hâlâ {0} diyorum ama.",
+            "Bayıldım! {0} verebilirim.",
+        };
+
+        private static readonly string[] HonestTakenBack =
+        {
+            "Tabii, buyurun... Ben sadece bakıyordum. {0} olur mu?",
+            "Peki peki, alın. Yine de {0} veririm.",
+        };
+
+        private static readonly string[] ThiefFoiled =
+        {
+            "Aa, telefonum çaldı! Ben sonra gelirim...",
+            "Tch... Boş ver, vazgeçtim.",
+            "Neyse, ben bir dolaşayım dönerim!",
+        };
+
+        private static readonly string[] ThiefRuns =
+        {
+            "Hoşça kal ustam!",
+            "Görüşürüz enayi!",
+            "...",
+        };
+
+        public static string GiftOpeningLine(Rng rng) => rng.Pick(GiftOpening);
+        public static string GiftWrappedLine(Rng rng) => rng.Pick(GiftWrapped);
+        public static string TriedOnLine(Rng rng, long price) => Say(rng, TriedOn, price);
+        public static string HonestTakenBackLine(Rng rng, long price) => Say(rng, HonestTakenBack, price);
+        public static string ThiefFoiledLine(Rng rng) => rng.Pick(ThiefFoiled);
+        public static string ThiefRunsLine(Rng rng) => rng.Pick(ThiefRuns);
+
         public static string BuyerNoMatchLine(Rng rng, bool shopEmpty) => rng.Pick(shopEmpty ? BuyerEmptyShop : BuyerNoMatch);
 
         private static string Say(Rng rng, IReadOnlyList<string> lines, long price, string watch = "")

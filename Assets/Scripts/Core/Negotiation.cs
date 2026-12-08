@@ -32,6 +32,14 @@ namespace SaatOyunu.Core
         /// <summary>Satıcı: getirdiği saat (henüz envanterde değil). Alıcı: vitrinden beğendiği saat.</summary>
         public WatchItem Watch;
         public long MarketValue;
+
+        public bool Gift;                 // hediye arıyor (paket yaptırabilir)
+        public RegularCustomer Regular;   // daha önce gelmiş, seni hatırlayan müşteri (yoksa null)
+        public Celebrity Celebrity;       // ünlü müşteri (yoksa null)
+
+        public bool IsRegular => Regular != null;
+        public bool LikesYou => Regular != null && Regular.mood > 0;
+        public bool HatesYou => Regular != null && Regular.mood < 0;
     }
 
     /// <summary>
@@ -98,6 +106,18 @@ namespace SaatOyunu.Core
 
         /// <summary>Satıcı müşteride: oyuncu saat alıyor.</summary>
         public bool PlayerBuys => Customer.Kind == CustomerKind.Seller;
+
+        /// <summary>Alıcı saati bileğine takmış deniyor: "Bir bakayım" deyip geri al ya da denemesine izin ver.</summary>
+        public bool TryOn { get; internal set; }
+
+        /// <summary>Denemek isteyen aslında yankesici mi (oyuncu bilmez; hareketlerinden anlar).</summary>
+        internal bool Thief;
+
+        /// <summary>Müşterinin dikkat çeken hareketleri (Security.Tells indeksleri).</summary>
+        public List<int> Tells { get; } = new List<int>();
+
+        /// <summary>Satılan saat hediye paketi yapıldı mı.</summary>
+        public bool Wrapped { get; internal set; }
 
         public bool IsOpen => State == DealState.Negotiating;
 
