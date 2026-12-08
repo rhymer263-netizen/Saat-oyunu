@@ -36,6 +36,26 @@ namespace SaatOyunu.Core
         }
     }
 
+    /// <summary>Eksik atölye malzemesi: hangi bakım, hangi kalite, kaç adet.</summary>
+    public readonly struct SupplyNeed
+    {
+        public readonly WatchDefect Defect;
+        public readonly int Grade;
+        public readonly int Count;
+
+        public SupplyNeed(WatchDefect defect, int grade, int count)
+        {
+            Defect = defect;
+            Grade = grade;
+            Count = count;
+        }
+
+        public long Cost => Repairs.SupplyPrice(Defect, Grade) * Count;
+
+        /// <summary>"2 Standart solüsyon" gibi kısa yazı.</summary>
+        public string ShortText => Count + " " + Repairs.SupplyGradeName(Grade) + " " + Repairs.SupplyShortName(Defect);
+    }
+
     /// <summary>Atölye aleti: bir bakımı yapabilmek için gerekir (temizlik için alet gerekmez).</summary>
     public sealed class ToolDef
     {
@@ -162,6 +182,19 @@ namespace SaatOyunu.Core
                 case WatchDefect.KayisEski: return "Yedek Kayış";
                 case WatchDefect.Bozuk: return "Yedek Parça Kiti";
                 default: return "Malzeme";
+            }
+        }
+
+        /// <summary>Raftaki kısa adı: solüsyon, pasta, kayış, parça kiti.</summary>
+        public static string SupplyShortName(WatchDefect defect)
+        {
+            switch (defect)
+            {
+                case WatchDefect.Kirli: return "solüsyon";
+                case WatchDefect.Cizik: return "pasta";
+                case WatchDefect.KayisEski: return "kayış";
+                case WatchDefect.Bozuk: return "parça kiti";
+                default: return "malzeme";
             }
         }
 

@@ -1035,6 +1035,37 @@ namespace SaatOyunu.Tests
             g.DebugAddMoney(-g.State.money);
             Check(!g.BuySupply(WatchDefect.Kirli, 0, 1).Ok, "Parasız malzeme alınmaz");
             Check(!g.BuySupply(WatchDefect.Kirli, 9, 1).Ok, "Geçersiz kalite");
+
+            // Raf önerisi: vitrindeki kusurlu saatler için eksik malzeme (stok düşülür, aleti olmayan bakım sayılmaz)
+            var s = ShopGame.NewGame(78);
+            foreach (var w in s.State.inventory) w.defects = 0;
+            for (int i = 0; i < s.State.supplies.Length; i++) s.State.supplies[i] = 0;
+            Check(s.MissingSupplies().Count == 0 && !s.BuyMissingSupplies().Ok, "Kusursuz vitrinde eksik yok");
+            var w0 = s.State.inventory[0];
+            var w1 = s.State.inventory[1];
+            w0.defects = (int)(WatchDefect.Kirli | WatchDefect.Cizik);
+            w1.defects = (int)WatchDefect.Kirli;
+            int g0 = Repairs.SupplyGrade(w0.Model), g1 = Repairs.SupplyGrade(w1.Model);
+            var need = s.MissingSupplies();
+            Check(need.TrueForAll(n => n.Defect == WatchDefect.Kirli), "Aletsiz polisaj eksik sayılmaz");
+            int kirli = 0;
+            foreach (var n in need) kirli += n.Count;
+            Check(kirli == 2 && s.WatchesNeeding(WatchDefect.Kirli, g0) == (g0 == g1 ? 2 : 1), "İki saate iki solüsyon");
+            s.State.supplies[Repairs.SupplySlot(WatchDefect.Kirli, g0)] = 1;
+            Check(s.MissingSupplies().Count == 1 && s.MissingSupplies()[0].Count == 1 && s.MissingSupplies()[0].Grade == g1, "Stoktaki düşülür");
+            long cost = s.MissingSuppliesCost();
+            Check(cost == Repairs.SupplyPrice(WatchDefect.Kirli, g1), "Eksik fiyatı: " + cost);
+            s.DebugAddMoney(-s.State.money + cost - 1);
+            Check(!s.BuyMissingSupplies().Ok && s.SupplyCount(WatchDefect.Kirli, g1) == (g0 == g1 ? 1 : 0), "Para yetmezse hiçbiri alınmaz");
+            s.DebugAddMoney(1);
+            long repairs = s.State.today.repairs;
+            Check(s.BuyMissingSupplies().Ok && s.State.money == 0 && s.State.today.repairs == repairs + cost, "Hepsini al");
+            Check(s.MissingSupplies().Count == 0, "Artık eksik yok");
+            GiveAllTools(s);
+            need = s.MissingSupplies();
+            Check(need.Count == 1 && need[0].Defect == WatchDefect.Cizik && need[0].Grade == g0 && need[0].Count == 1,
+                "Alet gelince polisaj pastası eksik görünür");
+            Check(need[0].ShortText == "1 " + Repairs.SupplyGradeName(g0) + " pasta", "Kısa yazı: " + need[0].ShortText);
         }
 
         private static void GiveAllTools(ShopGame g)

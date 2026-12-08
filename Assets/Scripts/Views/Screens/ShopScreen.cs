@@ -255,7 +255,6 @@ namespace SaatOyunu.Views
             }
         }
 
-        /// <summary>Konuşma balonu: üstte isim etiketi, müşterinin sözü ve (varsa) büyük fiyat.</summary>
         /// <summary>Son söylenen fiyatlar: "Sen 900 · O 1.300 · Sen 1.000 · O 1.200".</summary>
         private static string HistoryText(Negotiation n)
         {
@@ -272,31 +271,50 @@ namespace SaatOyunu.Views
             return sb.ToString();
         }
 
+        // Balon tezgâhtaki saatin (ve 3D düğmesinin) hemen üstünden başlar, yukarı doğru büyür: uzun konuşma saati
+        // kapatmaz. Sahnenin tepesine sığmazsa yazı küçülür.
+        private const float BubbleBottom = 408f;
+        private const float BubbleTopLimit = StageHeight + 6f;
+        private const float BubbleLeft = 80f;
+        private const float BubbleWidth = 440f;
+        private const int BubblePadTop = 42;
+        private const int BubblePadBottom = 26;
+        private const int BubblePadSide = 34;
+        private const float BubbleSpacing = 4f;
+        private const int BubbleMinFont = 24;
+
+        /// <summary>Konuşma balonu: üstte isim etiketi, müşterinin sözü ve (varsa) büyük fiyat.</summary>
         private static void SpeechBubble(RectTransform back, string name, string line, long price, string history = null)
         {
             var tail = UIKit.MakeArt(back, "UI/bubble_tail", "BubbleTail");
             tail.color = Theme.Bubble;
-            UIKit.PlaceBottom(tail.rectTransform, 10f, 420f, 110f, 160f, new Vector2(0f, 0f));
+            UIKit.PlaceBottom(tail.rectTransform, 10f, BubbleBottom + 12f, 110f, 160f, new Vector2(0f, 0f));
 
             var bubble = UIKit.MakePanel(back, Theme.Bubble, 42f, "Bubble");
             UIKit.AddShadow(bubble, new Color(0f, 0f, 0f, 0.3f), 8f);
-            UIKit.PlaceBottom(bubble.rectTransform, 80f, 718f, 428f, 0f, new Vector2(0f, 1f));
-            var v = UIKit.VStack(bubble.gameObject, 4f, 0, TextAnchor.UpperLeft);
-            v.padding = new RectOffset(34, 34, 42, 28);
+            UIKit.PlaceBottom(bubble.rectTransform, BubbleLeft, BubbleBottom, BubbleWidth, 0f, new Vector2(0f, 0f));
+            var v = UIKit.VStack(bubble.gameObject, BubbleSpacing, 0, TextAnchor.UpperLeft);
+            v.padding = new RectOffset(BubblePadSide, BubblePadSide, BubblePadTop, BubblePadBottom);
             UIKit.FitContent(bubble.gameObject, false, true);
 
-            UIKit.MakeLabel(bubble.transform, line ?? "", Theme.FontBody, SayColor);
+            float textWidth = BubbleWidth - BubblePadSide * 2;
+            float room = BubbleTopLimit - BubbleBottom - BubblePadTop - BubblePadBottom;
+            var say = UIKit.MakeLabel(bubble.transform, line ?? "", Theme.FontBody, SayColor);
             if (price > 0)
             {
                 var ask = UIKit.MakeLabel(bubble.transform, UIKit.BigMoney(price, 40, Theme.InkMuted), 66, AskColor,
                     TextAnchor.MiddleLeft, FontStyle.Bold);
                 ask.horizontalOverflow = HorizontalWrapMode.Overflow;
+                room -= TextHeight(ask, textWidth) + BubbleSpacing;
             }
             if (!string.IsNullOrEmpty(history))
             {
                 var trail = UIKit.MakeLabel(bubble.transform, history, 26, Theme.InkMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
                 trail.supportRichText = true;
+                room -= TextHeight(trail, textWidth) + BubbleSpacing;
             }
+            // Uzun konuşma: balon sahneden taşmasın diye yazı küçülür.
+            while (say.fontSize > BubbleMinFont && TextHeight(say, textWidth) > room) say.fontSize -= 2;
 
             var who = UIKit.MakeTag(bubble.transform, name, Theme.NameTag, Theme.Text, 30, 56f);
             UIKit.IgnoreLayout(who.gameObject);
@@ -305,6 +323,14 @@ namespace SaatOyunu.Views
             who.pivot = new Vector2(0f, 0.5f);
             who.anchoredPosition = new Vector2(28f, 0f);
             UIKit.AddShadow(who.GetComponent<Image>(), new Color(0f, 0f, 0f, 0.35f), 4f);
+        }
+
+        /// <summary>Yazının verilen genişlikte kaplayacağı yükseklik (yerleşim hesaplanmadan önce).</summary>
+        private static float TextHeight(Text text, float width)
+        {
+            text.rectTransform.sizeDelta = new Vector2(width, text.rectTransform.sizeDelta.y);
+            float h = text.preferredHeight;
+            return h > 0f ? h : text.fontSize * 1.25f;
         }
 
         /// <summary>Tezgâhın üstünde yastık ve saat.</summary>

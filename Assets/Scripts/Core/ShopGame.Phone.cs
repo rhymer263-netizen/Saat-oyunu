@@ -163,6 +163,60 @@ namespace SaatOyunu.Core
                                         Repairs.SupplyName(defect).ToLowerInvariant() + " atölyene geldi.");
         }
 
+        /// <summary>Bu malzeme hangi kusurlu saatlerin bakımında kullanılır (aleti olan bakımlar)?</summary>
+        public int WatchesNeeding(WatchDefect defect, int grade)
+        {
+            if (!CanDoRepair(defect)) return 0;
+            int n = 0;
+            foreach (var w in State.inventory)
+                if (w.HasDefect(defect) && Repairs.SupplyGrade(w.Model) == grade) n++;
+            return n;
+        }
+
+        /// <summary>
+        /// Vitrindeki kusurlu saatlerin hepsini kendin yapmak için eksik kalan malzemeler (stoktakiler düşülür;
+        /// aleti olmayan bakımlar sayılmaz). Sıra: bakım, sonra kalite.
+        /// </summary>
+        public List<SupplyNeed> MissingSupplies()
+        {
+            var list = new List<SupplyNeed>();
+            foreach (var r in Repairs.All)
+                for (int grade = 0; grade < Repairs.SupplyGrades; grade++)
+                {
+                    int missing = WatchesNeeding(r.Defect, grade) - SupplyCount(r.Defect, grade);
+                    if (missing > 0) list.Add(new SupplyNeed(r.Defect, grade, missing));
+                }
+            return list;
+        }
+
+        /// <summary>Eksik malzemelerin toptancıdaki toplam fiyatı.</summary>
+        public long MissingSuppliesCost()
+        {
+            long sum = 0;
+            foreach (var n in MissingSupplies()) sum += n.Cost;
+            return sum;
+        }
+
+        /// <summary>Eksik malzemelerin hepsini tek seferde al (para yetmezse hiçbiri alınmaz).</summary>
+        public ActionResult BuyMissingSupplies()
+        {
+            var needs = MissingSupplies();
+            if (needs.Count == 0) return ActionResult.Fail("Eksik malzeme yok: vitrindeki bütün bakımlara yetiyor.");
+            long cost = 0;
+            int count = 0;
+            foreach (var n in needs)
+            {
+                cost += n.Cost;
+                count += n.Count;
+            }
+            if (State.money < cost) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(cost) + ").");
+            foreach (var n in needs) State.supplies[Repairs.SupplySlot(n.Defect, n.Grade)] += n.Count;
+            State.money -= cost;
+            State.today.repairs += cost;
+            NotifyChanged();
+            return ActionResult.Success(count + " adet malzeme atölyene geldi. Vitrindeki bütün bakımlara yeter!");
+        }
+
         /// <summary>
         /// Bakıma başlanabilir mi? selfMade: kendin yapacaksın (mini oyun): malzeme gerekir. Değilse ustaya
         /// verilir: para gerekir.

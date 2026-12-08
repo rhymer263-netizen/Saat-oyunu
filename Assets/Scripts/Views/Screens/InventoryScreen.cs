@@ -40,6 +40,9 @@ namespace SaatOyunu.Views
         private int _selectedRow = -1;
         private int _shownId = -1; // sayfası en son açılan saat (sayfa her yenilemede yeniden kaymasın)
 
+        /// <summary>Toptancıdan "BAKIMA DÖN" ile gelince bakım penceresi bu saat için yeniden açılır (0: yok).</summary>
+        public static int PendingRepair;
+
         public InventoryScreen(GameUI ui) : base(ui)
         {
         }
@@ -55,6 +58,7 @@ namespace SaatOyunu.Views
         public override void Build(ScreenHost host)
         {
             var g = Game;
+            if (PendingRepair != 0 && g.FindWatch(PendingRepair) != null) _selectedId = PendingRepair;
             ShopBackdrop(host.Root, Game.ActiveShop, 0.42f);
 
             var watches = new List<WatchItem>(g.State.inventory);
@@ -176,6 +180,12 @@ namespace SaatOyunu.Views
 
         public override void AfterLayout(ScreenHost host)
         {
+            if (PendingRepair != 0)
+            {
+                int id = PendingRepair;
+                PendingRepair = 0;
+                OpenRepairs(id);
+            }
             // Seçili saat sayfanın arkasında kalmasın: gerekirse listeyi kaydır.
             var scroll = host.Scroll;
             if (scroll == null || _selectedRow < 0) return;
@@ -556,10 +566,9 @@ namespace SaatOyunu.Views
                     : UIKit.MakeButton(buttons, "MALZEME YOK", ButtonStyle.Dark, () =>
                         {
                             modal.Close();
-                            SupplierScreen.CurrentTab = SupplierScreen.Tab.Workshop;
-                            Ui.GoTo(GameUI.Place.Supplier);
+                            SupplierScreen.OpenForRepair(Ui, defect, grade, watchId);
                         }, "truck", 80f, 28,
-                        Repairs.SupplyGradeName(grade).ToLowerInvariant() + " · toptancıya git");
+                        Repairs.SupplyGradeName(grade).ToLowerInvariant() + " " + Repairs.SupplyShortName(defect) + " · hemen al");
                 UIKit.EqualWidth(self);
                 var master = UIKit.MakeButton(buttons, "USTAYA VER", ButtonStyle.Dark, () => DoRepair(modal, watchId,
                     () => g.Repair(watchId, defect)), "wrench", 80f, 28, "anında, bonussuz");

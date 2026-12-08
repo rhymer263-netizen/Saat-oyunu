@@ -144,6 +144,8 @@ Her gün üç bölümden oluşur:
   karşı teklifinde müşteri kendi fiyatından **biraz** geri adım atar (yorgunlaştıkça daha çok). Fiyatın onun sınırına
   girse bile ilk turlarda hemen "tamam" demeyip **ortada buluşmayı** önerebilir. Konuşma balonunun altında o ana kadar
   söylenen fiyatlar sırayla yazar ("Sen 900 › O 1.300 › Sen 1.000 …").
+  Balon tezgâhtaki saatin hemen üstünden başlar ve yukarı doğru büyür: müşteri uzun konuşsa da saat kapanmaz
+  (sahneye sığmazsa yazı küçülür).
 - Müşterinin fiyatından çok uzak (%25'ten fazla) bir teklif onu **kızdırır**: sabrı bir değil iki azalır.
   Sabrı biterse kızıp gider ve itibarın düşer.
 - Aradığını vitrinde bulamayan alıcı eli boş döner. Sonuç ekranında ne aradığını ve bütçesini görürsün:
@@ -255,13 +257,28 @@ Her bakımı iki şekilde yaptırabilirsin:
 - **USTAYA VER**: anında biter, bonus yok; bedeli (yukarıdaki tablo) kasadan ödenir.
 - **KENDİN YAP**: mini oyun açılır; para yerine atölyedeki **malzemeden 1 adet** harcanır (vazgeçersen gitmez).
 
-**Atölye malzemesi (toptancıdan).** Haritadaki **Toptancı**'da **ATÖLYE** sekmesi var: aletler ve
-bakım malzemeleri burada satılır (1'li ve 5'li paket). Her bakımın kendi malzemesi vardır: *Temizlik Solüsyonu*,
-*Polisaj Pastası*, *Yedek Kayış*, *Yedek Parça Kiti*. Malzemenin kalitesi saatin sınıfına uymalıdır: markasız saate
-**Basit**, ekonomiğe **Standart**, orta segmente **Kaliteli**, premiuma **Premium**, lükse **Lüks** malzeme. Malzeme,
-ustaya vereceğin paranın yaklaşık **%60**'ına gelir. Yeni oyunda atölyede 3 basit ve 2 standart temizlik solüsyonu
-hazırdır. Bakım penceresinde malzeme yoksa **MALZEME YOK** düğmesi seni doğrudan toptancıya götürür.
-(Ayarlar: `Repairs.SupplyPrice`, `Repairs.SupplyDiscount`.)
+**Atölye malzemesi (toptancıdan).** Haritadaki **Toptancı**'da **ATÖLYE** sekmesi var. Her bakımın kendi malzemesi
+vardır: *Temizlik Solüsyonu*, *Polisaj Pastası*, *Yedek Kayış*, *Yedek Parça Kiti*. Malzemenin kalitesi saatin sınıfına
+uymalıdır: markasız saate **Basit**, ekonomiğe **Standart**, orta segmente **Kaliteli**, premiuma **Premium**, lükse
+**Lüks** malzeme. Malzeme, ustaya vereceğin paranın yaklaşık **%60**'ına gelir. Yeni oyunda atölyede 3 basit ve
+2 standart temizlik solüsyonu hazırdır. Atölye sekmesi yukarıdan aşağı şöyledir:
+
+- **Rıza Usta'nın listesi** (kâğıt not): vitrinindeki kusurlu saatlerin hepsini kendin yapmak için eksik kalan
+  malzemeler (stoktakiler düşülür, aleti olmayan bakımlar sayılmaz), ör. *2 Standart solüsyon, 1 Kaliteli pasta*.
+  **HEPSİNİ AL** tek seferde alır (para yetmezse hiçbiri alınmaz).
+- **Aletler şeridi**: üç ince kart (atölyende / fiyatı / kilitliyse ilk şart ve ilerleme çubuğu). Dokununca aletin
+  penceresi açılır: açıklama, tecrübe çubukları ve **ALETİ AL**.
+- **Malzeme rafı**: iki katlı ahşap rafta dört büyük çizimli bölme (şişe, tüp, kayış, parça kutusu). Her bölmede toplam
+  stok rozeti, kalite başına renkli stok noktaları, vitrin için eksik varsa turuncu **EKSİK** etiketi; aleti yoksa
+  kilitli görünür. Bölmeye dokununca malzeme penceresi açılır: beş **kalite sekmesi** (kalite renkleriyle), seçili
+  kalitenin stoğu, adet fiyatı ve vitrinde bekleyen saat sayısı, **− adet + / +5** seçici ve tek **SATIN AL** düğmesi
+  (adet, vitrinde eksik olan kadar başlar).
+- En altta hediye paketi ve nadir aletler.
+
+Bakım penceresinde malzeme yoksa **MALZEME YOK** düğmesi seni toptancının rafına götürür ve o malzemenin penceresini
+saatin kalitesi seçili olarak açar. Aldıktan sonra **BAKIMA DÖN** (pencerede ve sekmenin tepesinde) vitrine döner ve
+aynı saatin bakım penceresini yeniden açar.
+(Ayarlar: `Repairs.SupplyPrice`, `Repairs.SupplyDiscount`; eksik listesi: `ShopGame.MissingSupplies`.)
 
 Mini oyunlar (temizlik ve polisajda alttaki **alet tepsisinden** alet seçilir, seçili alet parmağını izler):
   - *Temizlik* (FIRÇA, SPREY, BEZ): kulpların dibindeki, kurma kolunun yanındaki **toz** kümelerini fırçayla süpür;
@@ -778,7 +795,8 @@ Assets/Scripts/
     Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik, fuar ve
                      bit pazarı: MarketScreens.cs), telefon (Sarı Site: PhoneScreen.SariSite.cs) ve Menü;
                      ShopScreen.Staff.cs: kir görünümü, Temizle düğmesi, şubeden gelen arama;
-                     CollectionScreen.cs: müze duvarı; SupplierScreen.Dealer.cs: toptancıdaki bayi kataloğu
+                     CollectionScreen.cs: müze duvarı; SupplierScreen.Dealer.cs: toptancıdaki bayi kataloğu;
+                     SupplierScreen.Workshop.cs: atölye rafı, malzeme penceresi ve malzeme çizimleri
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
 Assets/Resources/Art/  Çizimler (PNG): Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI, Minigame (temizlik ve kovalamaca), Watch3D (3D saat dokuları)
 Assets/Resources/Materials/, Assets/Shaders/  3D saatin malzemeleri ve yazı gölgelendiricisi
