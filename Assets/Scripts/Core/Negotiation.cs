@@ -112,6 +112,8 @@ namespace SaatOyunu.Core
 
         /// <summary>Denemek isteyen aslında yankesici mi (oyuncu bilmez; hareketlerinden anlar).</summary>
         internal bool Thief;
+        /// <summary>Pazarlık bitti ve müşterinin yankesici olduğu ortaya çıktı.</summary>
+        public bool ThiefRevealed => Thief && !IsOpen;
 
         /// <summary>Müşterinin dikkat çeken hareketleri (Security.Tells indeksleri).</summary>
         public List<int> Tells { get; } = new List<int>();

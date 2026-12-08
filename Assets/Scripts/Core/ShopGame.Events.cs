@@ -723,6 +723,9 @@ namespace SaatOyunu.Core
 
         private const int ExamPerfectReputation = 5;
 
+        /// <summary>Sınavı 3 yıldızla geçersen ustanın vereceği hediye.</summary>
+        public RareTool NextExamReward => NextRareReward();
+
         /// <summary>Sıradaki nadir ödül: önce aletler, sonra (tekrar tekrar) parça seti.</summary>
         private RareTool NextRareReward()
         {

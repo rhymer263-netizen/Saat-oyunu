@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using SaatOyunu.Core;
 using UnityEngine;
 using UnityEngine.UI;
+using Security = SaatOyunu.Core.Security;
 
 namespace SaatOyunu.Views
 {
@@ -70,6 +71,7 @@ namespace SaatOyunu.Views
             _shownId = _selectedId;
 
             var list = host.MakeScroll(host.MiniRowBottom + 20f, selected != null ? _sheetHeight + 24f : 48f, 24f, 40);
+            PoliceCard(list);
             OrderCard(list);
             Cabinet(list, watches);
 
@@ -96,6 +98,35 @@ namespace SaatOyunu.Views
             }
 
             if (selected != null) Sheet(host.Root, selected, animate);
+        }
+
+        /// <summary>Kayıp mal ilanı: polisin aradığı seri numaralı saatler vitrindeyse teslim et ya da riski göze al.</summary>
+        private void PoliceCard(RectTransform list)
+        {
+            var g = Game;
+            var wanted = g.WantedWatches;
+            if (wanted.Count == 0) return;
+            var card = UIKit.MakeCard(list, Theme.Hex(0x1E2A4A), 26, 10);
+            var head = UIKit.MakeRow(card, 14f);
+            UIKit.MakeIcon(head, "shield", 56f, Theme.Hex(0x8FB4FF));
+            var col = UIKit.MakeColumn(head, 0f, 1f);
+            UIKit.MakeBold(col, "KAYIP MAL İLANI", 30, Theme.Hex(0x8FB4FF));
+            var t = UIKit.MakeLabel(col, "Polis bu seri numaralı saatleri arıyor: çalıntıymış! Teslim edersen itibar +" +
+                                         Security.TurnInReputation + ". Saklarsan baskın olabilir: saate el konur, ceza ve itibar kaybı.",
+                24, Theme.TextSoft);
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            foreach (var w in wanted)
+            {
+                var row = UIKit.MakeRow(card, 14f);
+                var icon = WatchIcon.Create(row, w.Model, 70f, w.defects);
+                UIKit.FixedSize(icon.gameObject, 70f, 70f * WatchIcon.Aspect);
+                var c = UIKit.MakeColumn(row, 0f, 1f);
+                UIKit.MakeBold(c, w.Model.FullName, 28, Theme.Text);
+                UIKit.MakeLabel(c, "Seri no " + Fakes.SerialOf(w) + "  ·  alış " + Money.Format(w.purchasePrice), 22, Theme.TextMuted);
+                int id = w.id;
+                var b = UIKit.MakeButton(row, "POLİSE VER", ButtonStyle.Blue, Act(() => g.TurnInToPolice(id)), "shield", 80f, 28);
+                UIKit.SetLayout(b.gameObject, minWidth: 260f, preferredWidth: 260f);
+            }
         }
 
         /// <summary>Koleksiyoner siparişi: şartlar, kalan gün, ödül ve uyan saatleri teslim etme.</summary>
@@ -522,7 +553,7 @@ namespace SaatOyunu.Views
             {
                 var w = Game.FindWatch(watchId);
                 if (w != null && w.defects != 0) OpenRepairs(watchId);
-            });
+            }, Contests.RepairHardness(g.State.rareTools), null, false);
         }
 
         private static void ProfitBox(RectTransform sheet, long profit)

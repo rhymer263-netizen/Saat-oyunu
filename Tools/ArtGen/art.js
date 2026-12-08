@@ -569,6 +569,8 @@
     semaver: [620, 130, 150, 300],
     koltuk: [770, 150, 310, 280],
     bitki: [10, 180, 160, 250],
+    kasa: [215, 270, 150, 160],
+    buyuk_kasa: [845, -5, 180, 230],
   };
 
   const GOLD = '#D4AF37';
@@ -774,10 +776,49 @@
     },
   };
 
+  // Kasalar: çelik kasa (yerde, gramofonun önünde). Hırsız girse de içindeki saatler güvende.
+  FURNITURE_ART.kasa = function () {
+    const defs = goldDefs + '<linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C8A74"/><stop offset="1" stop-color="#1F3A2E"/></linearGradient>';
+    let b = '<ellipse cx="75" cy="154" rx="66" ry="6" fill="#000" opacity="0.3"/>';
+    b += '<rect x="18" y="136" width="16" height="18" rx="3" fill="#2B2B2B"/><rect x="116" y="136" width="16" height="18" rx="3" fill="#2B2B2B"/>';
+    b += '<rect x="8" y="12" width="134" height="128" rx="10" fill="url(#steel)" stroke="#132820" stroke-width="4"/>';
+    b += '<rect x="20" y="24" width="110" height="104" rx="6" fill="none" stroke="url(#gold)" stroke-width="4"/>';
+    b += '<rect x="12" y="38" width="8" height="18" rx="2" fill="#9AA0A6"/><rect x="12" y="98" width="8" height="18" rx="2" fill="#9AA0A6"/>';
+    b += '<circle cx="64" cy="72" r="26" fill="url(#gold)"/><circle cx="64" cy="72" r="19" fill="#22262B"/>';
+    for (let i = 0; i < 12; i++) b += '<rect x="63" y="55" width="2" height="6" fill="#E8C45A" transform="rotate(' + (i * 30) + ' 64 72)"/>';
+    b += '<circle cx="64" cy="72" r="8" fill="url(#gold)"/><path d="M64 72 L64 58" stroke="#E8C45A" stroke-width="3" stroke-linecap="round"/>';
+    b += '<rect x="102" y="52" width="10" height="40" rx="5" fill="url(#gold)"/><circle cx="107" cy="52" r="7" fill="url(#gold)"/><circle cx="107" cy="92" r="7" fill="url(#gold)"/>';
+    b += '<rect x="44" y="108" width="62" height="12" rx="3" fill="url(#gold)"/>';
+    b += '<path d="M24 20 L70 20" stroke="#FFF" stroke-width="4" opacity="0.25" stroke-linecap="round"/>';
+    return svg(150, 160, b, defs);
+  };
+  // Duvara gömülü büyük kasa: duvarda çelik çerçeve, içinde çarklı kapı (koltuğun arkasında kalır).
+  FURNITURE_ART.buyuk_kasa = function () {
+    const defs = goldDefs + '<linearGradient id="iron" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#717983"/><stop offset="1" stop-color="#2A2F36"/></linearGradient>';
+    let b = '<rect x="2" y="2" width="176" height="226" rx="10" fill="#000" opacity="0.35"/>';
+    b += '<rect x="6" y="4" width="168" height="220" rx="10" fill="#4A5058" stroke="#23272D" stroke-width="4"/>';
+    for (const [x, y] of [[16, 14], [164, 14], [16, 214], [164, 214], [90, 14], [90, 214]]) b += '<circle cx="' + x + '" cy="' + y + '" r="4" fill="#8C949C"/>';
+    b += '<rect x="20" y="24" width="140" height="180" rx="8" fill="#1A1D22"/>';
+    b += '<rect x="24" y="28" width="132" height="172" rx="8" fill="url(#iron)" stroke="url(#gold)" stroke-width="4"/>';
+    b += '<rect x="36" y="40" width="108" height="148" rx="6" fill="none" stroke="#23272D" stroke-width="3" opacity="0.6"/>';
+    const cx = 90, cy = 100;
+    b += '<circle cx="' + cx + '" cy="' + cy + '" r="34" fill="none" stroke="url(#gold)" stroke-width="6"/>';
+    for (let i = 0; i < 3; i++) b += '<rect x="' + (cx - 3) + '" y="' + (cy - 44) + '" width="6" height="88" rx="3" fill="#C9A24A" transform="rotate(' + (i * 60) + ' ' + cx + ' ' + cy + ')"/>';
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3 - Math.PI / 2;
+      b += '<circle cx="' + (cx + Math.cos(a) * 44).toFixed(1) + '" cy="' + (cy + Math.sin(a) * 44).toFixed(1) + '" r="6" fill="#F3D77A" stroke="#8E6B1F" stroke-width="2"/>';
+    }
+    b += '<circle cx="' + cx + '" cy="' + cy + '" r="12" fill="#22262B" stroke="url(#gold)" stroke-width="4"/>';
+    b += '<circle cx="90" cy="162" r="15" fill="url(#gold)"/><circle cx="90" cy="162" r="10" fill="#22262B"/><path d="M90 162 L90 153" stroke="#E8C45A" stroke-width="3" stroke-linecap="round"/>';
+    b += '<rect x="18" y="52" width="10" height="28" rx="3" fill="#9AA0A6"/><rect x="18" y="146" width="10" height="28" rx="3" fill="#9AA0A6"/>';
+    b += '<path d="M36 36 L90 32" stroke="#FFF" stroke-width="5" opacity="0.2" stroke-linecap="round"/>';
+    return svg(180, 230, b, defs);
+  };
+
   function furniture(id) { return FURNITURE_ART[id](); }
 
   // ------------------------------------------------------------------
-  //  Haritadaki mekânlar: toptancı, mobilyacı, reklam ajansı, güvenlik şirketi.
+  //  Haritadaki mekânlar: toptancı, mobilyacı, reklam ajansı, güvenlik şirketi, saat fuarı, bit pazarı.
   //  Arka plan 1080 x 1300 (Unity üstten hizalar). Satıcı y≈360'tan başlar, tezgâh y≈720'de.
   //  Tezgâh ayrı çizilir (1080 x 300; tezgâhın yüzeyi y=80'de, üstünde duran eşyalar 0..80).
   // ------------------------------------------------------------------
@@ -786,6 +827,8 @@
     mobilyaci: { color: '#8E5BB5', icon: 'sofa' },
     reklam: { color: '#D94B6A', icon: 'megaphone' },
     guvenlik: { color: '#3B6FB0', icon: 'shield' },
+    fuar: { color: '#E0A43A', icon: 'tent' },
+    bitpazari: { color: '#8A6A4A', icon: 'search' },
   };
 
   function venueDefs(extra) {
@@ -926,11 +969,135 @@
     return svg(1080, 1300, b, defs);
   }
 
+  /** Saat fuarı: tavan kirişli büyük salon, stantlar, flamalar, kırmızı halı. */
+  function venueFuar() {
+    const defs = venueDefs('<linearGradient id="hall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B2540"/><stop offset="1" stop-color="#3B4C72"/></linearGradient>' +
+      '<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6D8" stop-opacity="0.38"/><stop offset="1" stop-color="#FFF6D8" stop-opacity="0"/></linearGradient>' + goldDefs);
+    let b = '<rect width="1080" height="1300" fill="url(#hall)"/>';
+    for (let x = 0; x < 1080; x += 216) b += '<rect x="' + (x + 6) + '" y="260" width="204" height="480" fill="#2C3A5E" opacity="0.55"/>';
+    // tavan ve kafes kiriş
+    b += '<rect x="0" y="0" width="1080" height="240" fill="#121931"/>';
+    b += '<rect x="0" y="44" width="1080" height="10" fill="#5A6478"/><rect x="0" y="92" width="1080" height="10" fill="#5A6478"/>';
+    for (let x = 0; x < 1080; x += 48) b += '<path d="M' + x + ' 54 L' + (x + 24) + ' 92 L' + (x + 48) + ' 54" stroke="#5A6478" stroke-width="4" fill="none"/>';
+    // spot ışıkları ve huzmeler
+    for (const x of [90, 330, 750, 990]) {
+      b += '<path d="M' + (x - 14) + ' 118 L' + (x + 14) + ' 118 L' + (x + 150) + ' 740 L' + (x - 150) + ' 740 Z" fill="url(#beam)"/>';
+      b += '<rect x="' + (x - 3) + '" y="100" width="6" height="12" fill="#2B2B2B"/><rect x="' + (x - 18) + '" y="108" width="36" height="22" rx="6" fill="#2B2B2B"/><ellipse cx="' + x + '" cy="130" rx="13" ry="5" fill="#FFF4C8"/>';
+    }
+    // pankart
+    b += '<path d="M300 102 L300 118 M780 102 L780 118" stroke="#9AA0A6" stroke-width="4"/>';
+    b += '<rect x="262" y="116" width="556" height="104" rx="10" fill="#B8322A"/><rect x="274" y="128" width="532" height="80" rx="6" fill="none" stroke="#F3D77A" stroke-width="4"/>';
+    b += '<text x="540" y="190" text-anchor="middle" ' + FONT + ' font-size="64" font-weight="bold" fill="#FFF4D6">SAAT FUARI</text>';
+    // flamalar
+    const flags = ['#E74C3C', '#F1C40F', '#2ECC71', '#3498DB', '#9B59B6', '#E67E22'];
+    for (const [x0, x1] of [[0, 250], [830, 1080]]) {
+      b += '<path d="M' + x0 + ' 232 Q' + ((x0 + x1) / 2) + ' 282 ' + x1 + ' 232" stroke="#DDD" stroke-width="3" fill="none"/>';
+      for (let i = 0, n = 6; i < n; i++) {
+        const t = (i + 0.5) / n, x = x0 + (x1 - x0) * t, y = 232 + 50 * 2 * t * (1 - t) - 2;
+        b += '<path d="M' + (x - 14).toFixed(0) + ' ' + y.toFixed(0) + ' L' + (x + 14).toFixed(0) + ' ' + y.toFixed(0) + ' L' + x.toFixed(0) + ' ' + (y + 34).toFixed(0) + ' Z" fill="' + flags[(i + (x0 ? 3 : 0)) % flags.length] + '"/>';
+      }
+    }
+    // uzakta gezen ziyaretçiler
+    for (const [x, h, c] of [[610, 150, '#4E5D82'], [680, 170, '#56658C'], [720, 140, '#4A587C'], [380, 160, '#4E5D82']]) {
+      b += '<circle cx="' + x + '" cy="' + (740 - h) + '" r="17" fill="' + c + '"/><path d="M' + (x - 26) + ' 740 L' + (x - 22) + ' ' + (760 - h) + ' Q' + x + ' ' + (740 - h + 10) + ' ' + (x + 22) + ' ' + (760 - h) + ' L' + (x + 26) + ' 740 Z" fill="' + c + '"/>';
+    }
+    // stantlar: solda İsviçre, sağda Vintage
+    const stand = (x, w, head, label, panel) => {
+      let s = '<rect x="' + x + '" y="300" width="' + w + '" height="64" rx="6" fill="' + head + '"/>';
+      s += '<text x="' + (x + w / 2) + '" y="344" text-anchor="middle" ' + FONT + ' font-size="34" font-weight="bold" fill="#FFF">' + label + '</text>';
+      s += '<rect x="' + (x + 10) + '" y="364" width="' + (w - 20) + '" height="300" fill="' + panel + '"/>';
+      s += '<rect x="' + x + '" y="364" width="10" height="376" fill="' + shade(head, -0.25) + '"/><rect x="' + (x + w - 10) + '" y="364" width="10" height="376" fill="' + shade(head, -0.25) + '"/>';
+      // vitrin
+      s += '<rect x="' + (x + 20) + '" y="610" width="' + (w - 40) + '" height="130" fill="#5A3A22"/><rect x="' + (x + 20) + '" y="560" width="' + (w - 40) + '" height="56" fill="#CFE6F0" opacity="0.55"/>';
+      s += '<rect x="' + (x + 20) + '" y="556" width="' + (w - 40) + '" height="6" fill="url(#gold)"/>';
+      for (let i = 0; i < 4; i++) {
+        const cx = x + 50 + i * (w - 100) / 3;
+        s += '<circle cx="' + cx.toFixed(0) + '" cy="596" r="13" fill="#D4AF37"/><circle cx="' + cx.toFixed(0) + '" cy="596" r="8" fill="#F5F2EA"/>';
+      }
+      s += '<path d="M' + (x + 30) + ' 566 L' + (x + 60) + ' 566 L' + (x + 40) + ' 612 L' + (x + 24) + ' 612 Z" fill="#FFF" opacity="0.35"/>';
+      return s;
+    };
+    b += stand(16, 300, '#C0392B', 'İSVİÇRE', '#F4F1EA');
+    b += '<circle cx="166" cy="456" r="62" fill="url(#gold)"/><circle cx="166" cy="456" r="52" fill="#FFFDF6"/>';
+    for (let i = 0; i < 12; i++) b += '<rect x="164" y="408" width="4" height="10" fill="#333" transform="rotate(' + (i * 30) + ' 166 456)"/>';
+    b += '<path d="M166 456 L166 418 M166 456 L194 470" stroke="#222" stroke-width="6" stroke-linecap="round"/><circle cx="166" cy="456" r="6" fill="#C0392B"/>';
+    b += stand(764, 300, '#1F7A72', 'VİNTAGE', '#EADCC2');
+    b += frame(800, 392, 104, 136, '<rect x="814" y="406" width="76" height="108" fill="#7A5E3E"/><circle cx="852" cy="450" r="24" fill="#E8D9B8"/><path d="M852 450 L852 434 M852 450 L864 456" stroke="#5A3A22" stroke-width="4"/>', 12);
+    b += frame(922, 404, 112, 110, '<rect x="934" y="416" width="88" height="86" fill="#3E5E7A"/><text x="978" y="470" text-anchor="middle" ' + FONT + ' font-size="26" font-weight="bold" fill="#F3D77A">1950</text>', 12);
+    // zemin: kırmızı halı
+    b += '<rect x="0" y="740" width="1080" height="560" fill="#7E2424"/><rect x="0" y="740" width="1080" height="14" fill="#5A1818"/>';
+    b += '<rect x="0" y="770" width="1080" height="8" fill="#C9A24A" opacity="0.6"/>';
+    b += '<rect width="1080" height="1300" fill="url(#vvig)"/>';
+    return svg(1080, 1300, b, defs);
+  }
+
+  /** Bit pazarı: açık hava, gerili tenteler, ampul zinciri, eski eşyalarla dolu tezgâhlar. */
+  function venueBitpazari() {
+    const defs = venueDefs('<linearGradient id="fsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#76B3DE"/><stop offset="0.75" stop-color="#EBDDBE"/></linearGradient>');
+    let b = '<rect width="1080" height="1300" fill="url(#fsky)"/>';
+    b += '<circle cx="900" cy="120" r="56" fill="#FFF3C4" opacity="0.9"/>';
+    for (const [x, y, s] of [[180, 120, 1], [560, 70, 0.8]]) b += '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><ellipse cx="0" cy="0" rx="70" ry="24" fill="#FFF" opacity="0.85"/><ellipse cx="-30" cy="-14" rx="36" ry="24" fill="#FFF" opacity="0.85"/><ellipse cx="26" cy="-18" rx="40" ry="28" fill="#FFF" opacity="0.85"/></g>';
+    // eski ahşap evler (uzakta)
+    const houses = [[0, 260, '#B5654A'], [150, 300, '#D9B26A'], [300, 250, '#7E9C8A'], [470, 290, '#C98B5E'], [640, 240, '#A9725A'], [800, 280, '#D7C08A'], [950, 250, '#8E8FA6']];
+    for (const [x, top, c] of houses) {
+      b += '<rect x="' + x + '" y="' + top + '" width="160" height="' + (740 - top) + '" fill="' + c + '"/>';
+      b += '<path d="M' + (x - 8) + ' ' + top + ' L' + (x + 80) + ' ' + (top - 50) + ' L' + (x + 168) + ' ' + top + ' Z" fill="' + shade(c, -0.35) + '"/>';
+      b += '<rect x="' + (x + 30) + '" y="' + (top + 40) + '" width="100" height="70" fill="' + shade(c, 0.12) + '" stroke="' + shade(c, -0.3) + '" stroke-width="4"/>';
+      for (const wx of [x + 42, x + 88]) b += '<rect x="' + wx + '" y="' + (top + 50) + '" width="30" height="50" fill="#5A6E7E"/>';
+    }
+    b += '<rect x="0" y="420" width="1080" height="320" fill="#000" opacity="0.12"/>';
+    // ampul zinciri
+    b += '<path d="M0 230 Q540 330 1080 230" stroke="#3A2E24" stroke-width="3" fill="none"/>';
+    for (let i = 1; i < 18; i++) {
+      const t = i / 18, x = 1080 * t, y = 230 + 100 * 2 * t * (1 - t);
+      b += '<path d="M' + x.toFixed(0) + ' ' + y.toFixed(0) + ' l0 10" stroke="#3A2E24" stroke-width="3"/><circle cx="' + x.toFixed(0) + '" cy="' + (y + 18).toFixed(0) + '" r="9" fill="#FFE08A"/><circle cx="' + x.toFixed(0) + '" cy="' + (y + 18).toFixed(0) + '" r="22" fill="#FFE08A" opacity="0.25"/>';
+    }
+    // tahta tabela
+    b += '<rect x="372" y="80" width="12" height="150" fill="#5A3A22"/><rect x="696" y="80" width="12" height="150" fill="#5A3A22"/>';
+    b += '<path d="M350 104 L730 96 L736 196 L344 204 Z" fill="#A6764A" stroke="#5A3A22" stroke-width="6"/>';
+    for (const y of [132, 166]) b += '<path d="M352 ' + y + ' L730 ' + (y - 6) + '" stroke="#8C6038" stroke-width="3"/>';
+    b += '<text x="540" y="174" text-anchor="middle" ' + FONT + ' font-size="62" font-weight="bold" fill="#FFF4DA" transform="rotate(-1.2 540 160)">BİT PAZARI</text>';
+    // tenteler
+    const tent = (x0, x1, c1, c2) => {
+      let s = '<path d="M' + x0 + ' 300 L' + x1 + ' 300 L' + (x1 + 20) + ' 392 L' + (x0 - 20) + ' 392 Z" fill="' + c1 + '"/>';
+      const n = 6, w = (x1 - x0 + 40) / n;
+      for (let i = 0; i < n; i += 2) s += '<path d="M' + (x0 + (x1 - x0) * i / n) + ' 300 L' + (x0 + (x1 - x0) * (i + 1) / n) + ' 300 L' + (x0 - 20 + w * (i + 1)) + ' 392 L' + (x0 - 20 + w * i) + ' 392 Z" fill="' + c2 + '"/>';
+      for (let i = 0; i < n; i++) s += '<path d="M' + (x0 - 20 + w * i) + ' 392 q' + (w / 2) + ' 26 ' + w + ' 0 Z" fill="' + (i % 2 ? c2 : c1) + '"/>';
+      s += '<rect x="' + (x0 - 10) + '" y="300" width="8" height="440" fill="#4A3424"/><rect x="' + (x1 + 2) + '" y="300" width="8" height="440" fill="#4A3424"/>';
+      return s;
+    };
+    b += tent(20, 330, '#C0392B', '#F2E3C2');
+    b += tent(760, 1060, '#2E6B8E', '#F2E3C2');
+    // solda: halı asılı, tezgâhta radyo, lamba, demlik
+    b += '<rect x="40" y="420" width="140" height="190" fill="#8E2B2B"/><rect x="52" y="432" width="116" height="166" fill="none" stroke="#E0B65A" stroke-width="6"/><path d="M110 450 L150 515 L110 580 L70 515 Z" fill="#2E4F7A"/><path d="M110 480 L130 515 L110 550 L90 515 Z" fill="#E0B65A"/>';
+    b += '<rect x="196" y="470" width="120" height="80" rx="10" fill="#7A4E2E"/><rect x="206" y="480" width="60" height="60" rx="6" fill="#D9C7A0"/>';
+    for (let i = 0; i < 4; i++) b += '<path d="M210 ' + (490 + i * 13) + ' L262 ' + (490 + i * 13) + '" stroke="#8C7350" stroke-width="3"/>';
+    b += '<circle cx="290" cy="496" r="10" fill="#3A2E24"/><circle cx="290" cy="526" r="10" fill="#3A2E24"/>';
+    b += '<rect x="10" y="620" width="340" height="120" fill="#7A5638"/><rect x="10" y="620" width="340" height="14" fill="#9A7048"/>';
+    b += '<path d="M60 620 L60 580 Q60 560 80 560 L96 560 Q116 560 116 580 L116 620 Z" fill="#B87333"/><path d="M116 580 Q136 584 132 600" stroke="#B87333" stroke-width="6" fill="none"/><circle cx="88" cy="556" r="8" fill="#B87333"/>';
+    b += '<rect x="166" y="596" width="22" height="24" fill="#5A6E3A"/><path d="M160 596 Q177 540 194 596 Z" fill="#E6D6A8" opacity="0.9"/><ellipse cx="177" cy="580" rx="40" ry="40" fill="url(#vglow)"/>';
+    b += '<rect x="228" y="584" width="90" height="36" fill="#C8955A"/><rect x="236" y="576" width="74" height="10" fill="#8E3A2E"/><rect x="240" y="566" width="66" height="10" fill="#2E5D7A"/>';
+    // sağda: gramofon borusu, kuş kafesi, sandıklar
+    b += '<path d="M800 520 Q840 470 900 430 L930 470 Q870 500 830 540 Z" fill="#C9A24A"/><ellipse cx="915" cy="450" rx="30" ry="34" fill="#E3C46A" transform="rotate(-36 915 450)"/><rect x="784" y="534" width="70" height="40" rx="4" fill="#6B4226"/>';
+    b += '<path d="M960 420 Q1000 380 1040 420 L1040 540 L960 540 Z" fill="none" stroke="#B8B0A0" stroke-width="5"/>';
+    for (let x = 972; x < 1040; x += 14) b += '<path d="M' + x + ' 404 L' + x + ' 540" stroke="#B8B0A0" stroke-width="3"/>';
+    b += '<rect x="954" y="536" width="92" height="10" rx="3" fill="#8C7350"/><path d="M990 470 q14 -10 24 4 l-8 10 Z" fill="#E67E22"/>';
+    b += '<rect x="730" y="620" width="340" height="120" fill="#7A5638"/><rect x="730" y="620" width="340" height="14" fill="#9A7048"/>';
+    b += box(760, 560, 110, 60, 'ESKİ') + box(890, 570, 90, 50, '') + box(990, 580, 70, 40, '');
+    // zemin: arnavut kaldırımı
+    b += '<rect x="0" y="740" width="1080" height="560" fill="#7D7466"/>';
+    for (let y = 750, r = 0; y < 1300; y += 44, r++) for (let x = (r % 2) * -40; x < 1080; x += 80) b += '<rect x="' + (x + 4) + '" y="' + y + '" width="72" height="38" rx="14" fill="#8C8374"/>';
+    b += '<rect width="1080" height="1300" fill="url(#vvig)"/>';
+    return svg(1080, 1300, b, defs);
+  }
+
   function venueBackground(id) {
     switch (id) {
       case 'toptanci': return venueToptanci();
       case 'mobilyaci': return venueMobilyaci();
       case 'reklam': return venueReklam();
+      case 'fuar': return venueFuar();
+      case 'bitpazari': return venueBitpazari();
       default: return venueGuvenlik();
     }
   }
@@ -942,6 +1109,8 @@
       mobilyaci: { top: '#8C5A33', body: '#6B4226', dark: '#4A2C18', trim: '#C9A24A' },
       reklam: { top: '#FFFFFF', body: '#ECF0F1', dark: '#95A5A6', trim: '#1ABC9C' },
       guvenlik: { top: '#9AA5B1', body: '#4E5A66', dark: '#2C343C', trim: '#4A90E2' },
+      fuar: { top: '#F4F1EA', body: '#B8322A', dark: '#7A1E18', trim: '#D4AF37' },
+      bitpazari: { top: '#A67C52', body: '#7A5638', dark: '#4E3524', trim: '#C9A06A' },
     }[id];
     let b = `<rect x="0" y="80" width="1080" height="50" fill="${st.top}"/><rect x="0" y="80" width="1080" height="6" fill="#FFF" opacity="0.3"/>`;
     b += `<rect x="0" y="130" width="1080" height="170" fill="${st.body}"/><rect x="0" y="130" width="1080" height="10" fill="${st.dark}"/>`;
@@ -956,6 +1125,14 @@
     } else if (id === 'reklam') {
       b += `<rect x="60" y="20" width="170" height="62" rx="6" fill="#2C3E50"/><rect x="70" y="28" width="150" height="46" fill="#3498DB"/><rect x="40" y="78" width="210" height="8" rx="3" fill="#95A5A6"/>`;
       b += `<rect x="920" y="30" width="44" height="52" rx="6" fill="#E74C3C"/><path d="M964 44 q18 0 18 16 q0 16 -18 16" stroke="#E74C3C" stroke-width="6" fill="none"/>`;
+    } else if (id === 'fuar') {
+      for (let i = 0; i < 4; i++) b += '<rect x="' + (50 + i * 6) + '" y="' + (50 - i * 8) + '" width="130" height="32" rx="3" fill="' + ['#F4F1EA', '#E9DCC0', '#F4F1EA', '#B8322A'][i] + '" stroke="#C9BFA8" stroke-width="2"/>';
+      b += '<text x="133" y="20" text-anchor="middle" ' + FONT + ' font-size="16" font-weight="bold" fill="#FFF">KATALOG</text>';
+      b += '<ellipse cx="960" cy="78" rx="44" ry="8" fill="#5A3A22"/><path d="M924 76 Q924 34 960 34 Q996 34 996 76 Z" fill="#D4AF37"/><rect x="956" y="22" width="8" height="14" rx="3" fill="#8E6B1F"/>';
+    } else if (id === 'bitpazari') {
+      b += '<rect x="40" y="0" width="220" height="82" rx="6" fill="#C8955A" stroke="#8A6236" stroke-width="4" transform="rotate(-3 150 40)"/>';
+      b += '<text x="150" y="54" text-anchor="middle" ' + FONT + ' font-size="30" font-weight="bold" fill="#3A2414" transform="rotate(-3 150 40)">PAZARLIK OLUR</text>';
+      b += '<rect x="880" y="22" width="150" height="60" rx="10" fill="#6B4226"/><rect x="892" y="32" width="70" height="40" rx="5" fill="#D9C7A0"/><circle cx="996" cy="44" r="9" fill="#2B2B2B"/><circle cx="996" cy="66" r="7" fill="#2B2B2B"/><path d="M920 22 L900 -4" stroke="#555" stroke-width="4"/>';
     } else {
       b += `<rect x="60" y="24" width="120" height="58" rx="6" fill="#2C343C"/>`;
       for (let i = 0; i < 9; i++) b += `<rect x="${72 + (i % 3) * 34}" y="${32 + Math.floor(i / 3) * 16}" width="26" height="11" rx="2" fill="#9AA5B1"/>`;
@@ -1215,6 +1392,44 @@
         return `<circle cx="64" cy="64" r="50" fill="none" stroke="${c}" stroke-width="12"/><path d="M64 34 L64 66 L86 78" stroke="${c}" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
       case 'home':
         return `<path d="M64 14 L118 60 L102 60 L102 114 L74 114 L74 82 L54 82 L54 114 L26 114 L26 60 L10 60 Z" fill="${c}"/>`;
+      case 'cloud':
+        return '<path d="M34 98 Q8 98 8 74 Q8 50 34 50 Q40 22 68 22 Q94 22 100 48 Q122 50 122 74 Q122 98 96 98 Z" fill="' + c + '"/>';
+      case 'rain':
+        return '<path d="M30 74 Q8 74 8 54 Q8 34 30 34 Q36 10 62 10 Q86 10 92 32 Q116 34 116 54 Q116 74 94 74 Z" fill="' + c + '"/>' +
+          [[36, 86], [64, 90], [92, 86], [50, 106], [78, 108]].map(([x, y]) => '<path d="M' + x + ' ' + y + ' l-7 14" stroke="' + c + '" stroke-width="8" stroke-linecap="round"/>').join('');
+      case 'snow': {
+        let s = '';
+        for (let i = 0; i < 3; i++) s += '<g transform="rotate(' + (i * 60) + ' 64 64)"><path d="M64 12 L64 116" stroke="' + c + '" stroke-width="10" stroke-linecap="round"/>' +
+          '<path d="M50 22 L64 36 L78 22 M50 106 L64 92 L78 106" stroke="' + c + '" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>';
+        return s + '<circle cx="64" cy="64" r="13" fill="' + c + '"/>';
+      }
+      case 'gift':
+        return '<rect x="20" y="58" width="88" height="58" rx="6" fill="' + c + '"/><rect x="12" y="40" width="104" height="22" rx="5" fill="' + c + '"/>' +
+          '<rect x="56" y="40" width="16" height="76" fill="' + DARK + '" opacity="0.35"/><rect x="20" y="62" width="88" height="6" fill="' + DARK + '" opacity="0.25"/>' +
+          '<ellipse cx="46" cy="26" rx="20" ry="11" transform="rotate(24 46 26)" fill="' + c + '"/><ellipse cx="82" cy="26" rx="20" ry="11" transform="rotate(-24 82 26)" fill="' + c + '"/>' +
+          '<ellipse cx="46" cy="26" rx="9" ry="4" transform="rotate(24 46 26)" fill="' + DARK + '" opacity="0.3"/><ellipse cx="82" cy="26" rx="9" ry="4" transform="rotate(-24 82 26)" fill="' + DARK + '" opacity="0.3"/>' +
+          '<circle cx="64" cy="36" r="8" fill="' + c + '"/>';
+      case 'trophy':
+        return '<path d="M34 12 L94 12 L94 46 Q94 82 64 86 Q34 82 34 46 Z" fill="' + c + '"/>' +
+          '<path d="M34 22 L20 22 Q12 22 12 32 Q14 56 38 62 M94 22 L108 22 Q116 22 116 32 Q114 56 90 62" stroke="' + c + '" stroke-width="8" fill="none" stroke-linecap="round"/>' +
+          '<rect x="56" y="84" width="16" height="16" fill="' + c + '"/><rect x="38" y="98" width="52" height="10" rx="3" fill="' + c + '"/><rect x="28" y="106" width="72" height="14" rx="4" fill="' + c + '"/>' +
+          '<path d="M50 24 L50 50" stroke="' + DARK + '" stroke-width="6" opacity="0.25" stroke-linecap="round"/><path d="M64 34 l5 10 l11 1 l-8 7 l3 11 l-11 -6 l-11 6 l3 -11 l-8 -7 l11 -1 Z" fill="' + DARK + '" opacity="0.3"/>';
+      case 'mask':
+        return '<path d="M8 54 Q10 34 34 34 Q52 34 64 44 Q76 34 94 34 Q118 34 120 54 Q122 82 96 88 Q78 90 64 74 Q50 90 32 88 Q6 82 8 54 Z" fill="' + c + '"/>' +
+          '<ellipse cx="38" cy="60" rx="15" ry="10" fill="' + DARK + '"/><ellipse cx="90" cy="60" rx="15" ry="10" fill="' + DARK + '"/>' +
+          '<path d="M10 56 Q0 68 6 84 M118 56 Q128 68 122 84" stroke="' + c + '" stroke-width="5" fill="none" stroke-linecap="round"/>';
+      case 'crown':
+        return '<path d="M16 98 L10 38 L40 64 L64 24 L88 64 L118 38 L112 98 Z" fill="' + c + '"/><rect x="14" y="100" width="100" height="16" rx="5" fill="' + c + '"/>' +
+          '<circle cx="10" cy="34" r="8" fill="' + c + '"/><circle cx="64" cy="20" r="9" fill="' + c + '"/><circle cx="118" cy="34" r="8" fill="' + c + '"/>' +
+          '<circle cx="64" cy="78" r="8" fill="' + DARK + '" opacity="0.35"/><circle cx="38" cy="84" r="6" fill="' + DARK + '" opacity="0.35"/><circle cx="90" cy="84" r="6" fill="' + DARK + '" opacity="0.35"/>';
+      case 'tent': {
+        let s = '<path d="M64 16 L118 70 L10 70 Z" fill="' + c + '"/><rect x="20" y="70" width="88" height="46" fill="' + c + '" opacity="0.85"/>';
+        for (let i = 0; i < 5; i++) s += '<path d="M' + (10 + i * 21.6).toFixed(1) + ' 70 q10.8 13 21.6 0 Z" fill="' + c + '"/>';
+        s += '<path d="M64 16 L44 70 M64 16 L84 70" stroke="' + DARK + '" stroke-width="5" opacity="0.3"/>';
+        s += '<path d="M50 116 L64 86 L78 116 Z" fill="' + DARK + '" opacity="0.6"/>';
+        s += '<path d="M64 18 L64 2" stroke="' + c + '" stroke-width="4"/><path d="M66 2 L86 8 L66 14 Z" fill="' + c + '"/>';
+        return s;
+      }
       default:
         throw new Error('Bilinmeyen ikon: ' + name);
     }
@@ -1334,6 +1549,8 @@
     social: { from: '#F58A4B', to: '#C8357A', icon: 'camera' },
     bank: { from: '#2BA37A', to: '#11505A', icon: 'bank' },
     auction: { from: '#E5483D', to: '#7A1430', icon: 'gavel' },
+    calendar: { from: '#F07A4A', to: '#9A2E14', icon: 'calendar' },
+    badges: { from: '#F2C14E', to: '#8A5A10', icon: 'trophy' },
   };
 
   function appIcon(id) {
@@ -1395,7 +1612,8 @@
   const TINTED_ICONS = ['menu', 'shop', 'cabinet', 'truck', 'hammer', 'map', 'check', 'x', 'chat', 'lock', 'people', 'search',
     'flag', 'tag', 'plus', 'minus', 'shield', 'sun', 'moon', 'megaphone', 'sparkle', 'key', 'box', 'arrowup', 'arrowdown',
     'warning', 'info', 'watch', 'sofa', 'arrowleft',
-    'phone', 'heart', 'bank', 'gavel', 'wrench', 'camera', 'clock', 'home'];
+    'phone', 'heart', 'bank', 'gavel', 'wrench', 'camera', 'clock', 'home',
+    'cloud', 'rain', 'snow', 'gift', 'trophy', 'mask', 'crown', 'tent'];
 
   function jobs(catalog) {
     const J = [];

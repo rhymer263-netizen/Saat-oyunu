@@ -53,6 +53,9 @@ namespace SaatOyunu.Views
             ("guvenlik", "Güvenlik", new Vector2(100f, 900f), GameUI.Place.Security),
         };
 
+        private static readonly Vector2 FairPoint = new Vector2(700f, 570f);
+        private static readonly Vector2 FleaPoint = new Vector2(380f, 250f);
+
         private string _selectedId;
         private string _shownId;
 
@@ -90,6 +93,9 @@ namespace SaatOyunu.Views
             for (int i = 0; i < districts.Count; i++) Pin(map.rectTransform, districts[i], points[i], districts[i] == selected);
             for (int i = 0; i < districts.Count; i++) PinLabels(map.rectTransform, districts[i], points[i]);
             foreach (var v in Venues) VenueMarker(map.rectTransform, v.Id, v.Name, v.Point, v.Place);
+            // Fuar ve bit pazarı sadece kuruldukları günlerde görünür.
+            if (Game.FairOpen) VenueMarker(map.rectTransform, "fuar", "Saat Fuarı", FairPoint, GameUI.Place.Fair, true);
+            if (Game.FleaOpen) VenueMarker(map.rectTransform, "bitpazari", "Bit Pazarı", FleaPoint, GameUI.Place.Flea, true);
             for (int i = 0; i < districts.Count; i++) PinHit(map.rectTransform, districts[i], points[i]);
 
             bool animate = selected.Id != _shownId;
@@ -193,12 +199,14 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>Mekân tabelası: dokununca o mekâna gidilir.</summary>
-        private void VenueMarker(RectTransform map, string id, string name, Vector2 p, GameUI.Place place)
+        private void VenueMarker(RectTransform map, string id, string name, Vector2 p, GameUI.Place place, bool special = false)
         {
             var marker = UIKit.MakeArt(map, "Map/venue_" + id, "Venue");
             At(marker.rectTransform, p, new Vector2(MarkerWidth, MarkerHeight), new Vector2(0.5f, 8f / MarkerHeight));
+            if (special) Pulse.Attach(marker, 0.04f, 1.6f);
 
-            var label = UIKit.MakeTag(map, name, Theme.WithAlpha(Theme.Well, 0.85f), Theme.TextWarm, 26, 46f);
+            var label = UIKit.MakeTag(map, name, special ? Theme.WithAlpha(Theme.Hex(0x8A2E2E), 0.92f) : Theme.WithAlpha(Theme.Well, 0.85f),
+                special ? Theme.Text : Theme.TextWarm, 26, 46f);
             UIKit.FitContent(label.gameObject, true, false);
             At(label, new Vector2(p.x, p.y + 4f), new Vector2(0f, 46f), new Vector2(0.5f, 1f));
 

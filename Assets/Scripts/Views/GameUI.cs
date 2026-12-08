@@ -33,7 +33,9 @@ namespace SaatOyunu.Views
             Furniture = 4, // mobilyacı: vitrin dolabı + eşyalar
             Ads = 5,       // reklam ajansı
             Security = 6,  // güvenlik şirketi
-            Phone = 7,     // telefon: Saatgram, Zaman Bank, Canlı Mezat
+            Phone = 7,     // telefon: Saatgram, Zaman Bank, Canlı Mezat, Takvim, Rozetler
+            Fair = 8,      // saat fuarı (ayda bir hafta sonu)
+            Flea = 9,      // bit pazarı (ayın ilk ve son pazarı)
         }
 
         private static readonly string[] TabNames = { "Dükkân", "Harita", "Telefon" };
@@ -151,6 +153,8 @@ namespace SaatOyunu.Views
                 new AdAgencyScreen(this),      // Place.Ads
                 new SecurityScreen(this),      // Place.Security
                 new PhoneScreen(this),         // Place.Phone
+                new FairScreen(this),          // Place.Fair
+                new FleaScreen(this),          // Place.Flea
             };
 
             _fitter.Changed += OnLayoutChanged;
@@ -253,9 +257,25 @@ namespace SaatOyunu.Views
 
         private void Bind(ShopGame game)
         {
-            if (_boundGame != null) _boundGame.Changed -= OnGameChanged;
+            if (_boundGame != null)
+            {
+                _boundGame.Changed -= OnGameChanged;
+                _boundGame.AchievementUnlocked -= OnAchievement;
+            }
             _boundGame = game;
-            if (_boundGame != null) _boundGame.Changed += OnGameChanged;
+            if (_boundGame != null)
+            {
+                _boundGame.Changed += OnGameChanged;
+                _boundGame.AchievementUnlocked += OnAchievement;
+            }
+        }
+
+        /// <summary>Yeni rozet: kısa bildirim (ödül telefondaki Rozetler uygulamasından alınır).</summary>
+        private void OnAchievement(AchievementDef a)
+        {
+            _toast.Show("Yeni rozet: " + a.Name + "! Ödülünü telefondaki Rozetler'den al" +
+                        (string.IsNullOrEmpty(a.RewardText) ? "." : " (" + a.RewardText + ")."), true);
+            Sfx.Play(Sfx.Kind.Fanfare, 0.6f);
         }
 
         private void OnGameReplaced()

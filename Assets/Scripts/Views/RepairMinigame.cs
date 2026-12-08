@@ -39,10 +39,25 @@ namespace SaatOyunu.Views
         private int _shownCount = -1;
         private float _time;
         private bool _finished;
+        private float _hardness = 1f;
+        private string _title;
+        private bool _applied;
+        private bool _quitScores;
 
         /// <summary>Mini oyunu açar. apply(puan) bakımı uygular; closed pencere kapanınca çağrılır.</summary>
         public static void Open(Transform layer, WatchItem watch, WatchDefect defect, Func<double, ActionResult> apply,
             Action closed)
+        {
+            Open(layer, watch, defect, apply, closed, 1f, null, false);
+        }
+
+        /// <summary>
+        /// Zorluk ayarlı mini oyun. hardness &gt; 1: 3 yıldız için daha hızlı olmak gerekir (usta sınavı, yarışma);
+        /// &lt; 1: daha rahat (altın tornavida). title: başlığın önüne eklenir (ör. "Tur 2/3"). quitScores: vazgeçince
+        /// de apply(0) çağrılır (yarışmada tur boş geçilir).
+        /// </summary>
+        public static void Open(Transform layer, WatchItem watch, WatchDefect defect, Func<double, ActionResult> apply,
+            Action closed, float hardness, string title, bool quitScores)
         {
             var root = UIKit.MakeRect("RepairGame", layer);
             UIKit.Stretch(root);
@@ -69,6 +84,9 @@ namespace SaatOyunu.Views
             mg._defect = defect;
             mg._apply = apply;
             mg._closed = closed;
+            mg._hardness = Mathf.Clamp(hardness, 0.5f, 2f);
+            mg._title = title;
+            mg._quitScores = quitScores;
             mg.Build();
             SlideIn.Play(card.rectTransform, new Vector2(0f, -40f), 0.22f);
         }
@@ -77,9 +95,11 @@ namespace SaatOyunu.Views
         {
             var def = Repairs.Get(_defect);
             _game = MiniGame.Create(_defect);
+            _game.Hardness = _hardness;
 
             // Başlık + tarif
-            var title = UIKit.MakeLabel(_card, def.Name, 54, Theme.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var title = UIKit.MakeLabel(_card, string.IsNullOrEmpty(_title) ? def.Name : _title + "  ·  " + def.Name, 54, Theme.Gold,
+                TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.AddShadow(title);
             UIKit.PlaceTop(title.rectTransform, 0f, 30f, 900f, 66f);
             var hint = UIKit.MakeLabel(_card, _game.Hint, 28, Theme.TextSoft, TextAnchor.MiddleCenter);
@@ -160,7 +180,7 @@ namespace SaatOyunu.Views
 
             _time += dt;
             _game.Tick(dt, _time);
-            float fast = _game.FastTime;
+            float fast = _game.FastTime / _hardness;
             _starHint.text = _game.HintOverride ?? (_time < fast ? "3 yıldız için: " + (fast - _time).ToString("0.0") + " sn"
                 : "Hız bonusu kaçtı, ama temiz iş yine yıldız getirir!");
             _starHint.color = _time < fast ? Theme.GoldLight : Theme.TextMuted;
@@ -218,6 +238,7 @@ namespace SaatOyunu.Views
             _finished = true;
             score = Math.Max(0.0, Math.Min(1.0, score));
             var grade = Repairs.Grade(_defect, score);
+            _applied = true;
             var result = _apply != null ? _apply(score) : ActionResult.Success();
 
             var shade = UIKit.MakeImage(_card, Sprites.Rounded, new Color(0f, 0f, 0f, 0.72f), "ResultShade");
@@ -294,6 +315,11 @@ namespace SaatOyunu.Views
         private void Quit()
         {
             _finished = true;
+            if (_quitScores && !_applied && _apply != null)
+            {
+                _applied = true;
+                _apply(0.0);
+            }
             Close();
         }
 
@@ -315,6 +341,8 @@ namespace SaatOyunu.Views
             public float Progress;
             public bool Done;
             public MinigameFx Fx;
+            /// <summary>Zorluk: süre puanı bu katla hesaplanır (1 = normal).</summary>
+            public float Hardness = 1f;
             public RectTransform Shaker;   // yanlış hamlede sarsılan kart
 
             /// <summary>Bu sürede biterse hız puanı tam (3 yıldız için hedef).</summary>
@@ -354,8 +382,9 @@ namespace SaatOyunu.Views
             public virtual double TimeoutScore() => Math.Min(0.35, Progress * 0.6);
 
             /// <summary>tFast saniyede biterse 1; sonrasında yavaş yavaş düşer.</summary>
-            protected static double TimeScore(float time, float fast, float slow)
+            protected double TimeScore(float time, float fast, float slow)
             {
+                time *= Hardness;
                 if (time <= fast) return 1.0;
                 return Math.Max(0.4, 1.0 - 0.6 * (time - fast) / Math.Max(1f, slow - fast));
             }

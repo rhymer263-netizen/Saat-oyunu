@@ -1,5 +1,6 @@
 using SaatOyunu.Core;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace SaatOyunu.Views
 {
@@ -31,9 +32,62 @@ namespace SaatOyunu.Views
             Section(list, "Vitrin dolabı");
             UpgradeCard(list, UpgradeType.Vitrin, "cabinet");
 
+            Section(list, "Dükkânın görünüşü");
+            LooksCard(list, LookPart.Wall, "Duvar rengi");
+            LooksCard(list, LookPart.Glass, "Tezgâh camı");
+            LooksCard(list, LookPart.Sign, "Tabela");
+
             Section(list, "Dükkân eşyaları");
             Bonuses(list);
             foreach (var def in Furniture.All) Item(list, def);
+        }
+
+        /// <summary>Duvar / cam / tabela seçenekleri: renk örneği, fiyat; şık seçenekler zengin müşteri çeker.</summary>
+        private void LooksCard(RectTransform list, LookPart part, string title)
+        {
+            var g = Game;
+            var shop = g.ActiveShop;
+            int selected = Looks.Selected(shop, part);
+            var card = UIKit.MakeCard(list, null, 26, 12);
+            var head = UIKit.MakeRow(card, 14f);
+            UIKit.MakeIcon(head, part == LookPart.Wall ? "home" : part == LookPart.Glass ? "sparkle" : "flag", 50f, Theme.GoldLight);
+            var col = UIKit.MakeColumn(head, 0f, 1f);
+            UIKit.MakeBold(col, title, 34, Theme.TextWarm);
+            int quality = Looks.Quality(shop);
+            UIKit.MakeLabel(col, "Şıklık " + quality + "/6  ·  zengin müşteri +%" + Mathf.RoundToInt((float)Looks.RichBonus(shop) * 100f), 24,
+                quality > 0 ? Theme.PositiveText : Theme.TextMuted);
+
+            var options = Looks.Options(part);
+            for (int i = 0; i < options.Count; i++)
+            {
+                var o = options[i];
+                int index = i;
+                bool current = i == selected;
+                var row = UIKit.MakeRow(card, 16f);
+                var swatch = UIKit.MakePanel(row, Theme.Hex((uint)o.Color), 18f, "Swatch");
+                UIKit.FixedSize(swatch.gameObject, 84f, 84f);
+                UIKit.MakeOutline(swatch.transform, current ? Theme.Gold : new Color(0f, 0f, 0f, 0.4f), 18f, "Border", current);
+                var c = UIKit.MakeColumn(row, 0f, 1f);
+                var nameRow = UIKit.MakeRow(c, 10f);
+                UIKit.MakeBold(nameRow, o.Name, 28, current ? Theme.GoldLight : Theme.Text);
+                for (int q = 0; q < o.Quality; q++) UIKit.MakeIcon(nameRow, "star", 26f, Theme.GoldLight);
+                var d = UIKit.MakeLabel(c, o.Description, 22, Theme.TextMuted);
+                d.horizontalOverflow = HorizontalWrapMode.Wrap;
+                Button b;
+                if (current)
+                {
+                    b = UIKit.MakeButton(row, "SEÇİLİ", ButtonStyle.Green, null, "check", 76f, 26);
+                    UIKit.SetInteractable(b, false);
+                }
+                else
+                {
+                    long cost = g.LookCost(part, i);
+                    b = UIKit.MakeButton(row, cost > 0 ? Money.Format(cost) : "ÜCRETSİZ", ButtonStyle.Gold, Act(() => g.BuyLook(part, index)),
+                        null, 76f, 26);
+                    UIKit.SetInteractable(b, g.State.money >= cost);
+                }
+                UIKit.SetLayout(b.gameObject, minWidth: 230f, preferredWidth: 230f, flexibleWidth: 0f);
+            }
         }
 
         /// <summary>Bu dükkândaki eşyaların toplam etkisi.</summary>

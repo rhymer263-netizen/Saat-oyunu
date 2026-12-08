@@ -78,8 +78,49 @@ namespace SaatOyunu.Views
             Section(list, "Aletler");
             foreach (var tool in Repairs.Tools) ToolCard(list, tool);
 
+            Section(list, "Hediye paketi");
+            GiftBoxCard(list);
+
+            Section(list, "Nadir aletler");
+            RareToolsCard(list);
+
             Section(list, "Bakım malzemesi");
             foreach (var r in Repairs.All) SupplyCard(list, r);
+        }
+
+        private void GiftBoxCard(RectTransform list)
+        {
+            var g = Game;
+            var card = UIKit.MakeCard(list, null, 24, 10);
+            var row = UIKit.MakeRow(card, 18f);
+            UIKit.MakeIcon(row, "gift", 64f, Theme.Hex(0xE07AA0));
+            var col = UIKit.MakeColumn(row, 2f, 1f);
+            UIKit.MakeBold(col, "Kurdeleli hediye kutusu  ·  stok " + g.State.giftBoxes, 32, Theme.Text);
+            var d = UIKit.MakeLabel(col, "Hediye arayan müşteriye sattıktan sonra paket yap: saatin fiyatının %6'sı kadar fazladan öder " +
+                                         "(en az 30 TL). Özel günlerden önce stok yap!", 24, Theme.TextMuted);
+            d.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var buy = UIKit.MakeButton(card, ShopGame.GiftBoxPack + " KUTU AL  ·  " + Money.Format(ShopGame.GiftBoxPackCost), ButtonStyle.Gold,
+                Act(g.BuyGiftBoxes), "coin", 88f, 32);
+            UIKit.SetInteractable(buy, g.State.money >= ShopGame.GiftBoxPackCost);
+        }
+
+        /// <summary>Satılmayan, sadece Hikmet Usta'nın sınavından kazanılan aletler.</summary>
+        private void RareToolsCard(RectTransform list)
+        {
+            var g = Game;
+            var card = UIKit.MakeCard(list, null, 24, 10);
+            UIKit.MakeLabel(card, "Bunlar satılmaz! Hikmet Usta ayda bir uğrar; sınavını 3 yıldızla geçersen hediye eder.", 24, Theme.TextMuted)
+                .horizontalOverflow = HorizontalWrapMode.Wrap;
+            foreach (var t in Contests.RareTools)
+            {
+                bool owned = g.State.rareTools.Contains(t.Id);
+                var row = UIKit.MakeRow(card, 16f);
+                UIKit.MakeIcon(row, owned ? t.Icon : "lock", 52f, owned ? Theme.Positive : Theme.TextDim);
+                var col = UIKit.MakeColumn(row, 0f, 1f);
+                UIKit.MakeBold(col, t.Name + (owned ? "  ·  ATÖLYENDE" : ""), 28, owned ? Theme.PositiveText : Theme.TextSoft);
+                var d = UIKit.MakeLabel(col, t.Description, 22, Theme.TextMuted);
+                d.horizontalOverflow = HorizontalWrapMode.Wrap;
+            }
         }
 
         private void ToolCard(RectTransform list, ToolDef tool)

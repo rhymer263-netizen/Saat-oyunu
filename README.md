@@ -293,9 +293,94 @@ kasalı, çalışır durumda bir saat bul. 9.000 TL veririm!" Şartlar: kategori
 - Süre dolarsa koleksiyoner küser: **itibar -3**. Sahte saat verirsen lupla anlar: sipariş iptal, **itibar -6**.
 - Aynı anda bir sipariş olur. (Ayarlar: `Core/Orders.cs`.)
 
+### Takvim, hava ve özel günler
+
+Oyunun bir takvimi var: **bir ay 28 gün** (4 hafta, her ay pazartesi başlar), oyun **1 Şubat**'ta başlar. Sabah
+başlığında tarih, gün ve hava yazar. Telefondaki **Takvim** uygulaması ayın sayfasını, 6 günlük hava tahminini ve
+önümüzdeki 4 haftanın olaylarını (özel günler, fuar, bit pazarı, yarışma, ustanın ziyareti, sipariş teslimi) gösterir.
+
+- **Hava**: Güneşli, Bulutlu, Yağmurlu ya da Karlı. Yağmurda ~%28 daha az müşteri gelir ama gelenler kararlıdır
+  (biraz daha cömert, daha sabırlı). Karda müşteri neredeyse yarıya düşer. Kış aylarında kar, sonbaharda yağmur sık.
+- **Özel günler**: Sevgililer Günü, Kadınlar Günü, Ramazan Bayramı, Anneler Günü, Babalar Günü, Mezuniyet Sezonu,
+  Kurban Bayramı, Okula Dönüş, Öğretmenler Günü, Efsane Cuma ve Yılbaşı. Özel günden önceki birkaç gün **hediye
+  sezonu**dur: dükkân kalabalıklaşır, o güne uyan kategoriler (ör. Babalar Günü'nde kronograf ve pilot) daha pahalıya
+  satılır, **HEDİYE ARIYOR** etiketli müşteri çoğalır. Efsane Cuma'da kalabalık çoktur ama herkes pazarlıkçıdır.
+- **Hediye paketi**: Hediye arayan müşteriye saat satınca sonuç ekranında **HEDİYE PAKETİ** düğmesi çıkar. Bir kutu
+  harcarsın, müşteri fiyatın ~%6'sı kadar (30 – 3.000 TL) fazladan öder. Kutular toptancının **atölye** bölümünde
+  (5 kutu 100 TL).
+
+### Hırsızlık, kasa, sigorta ve polis
+
+Hırsıza karşı üç silahın var: dikkat (yankesicinin hareketleri), kasa ve sigorta.
+
+- **Gece soygunu** (8. günden sonra): vitrinindeki saatler ne kadar değerliyse, semt ne kadar tehlikeliyse ve
+  güvenlik seviyen ne kadar düşükse o kadar olası. Hırsız genelde en pahalı 1-2 saati götürür. Sabah haberlerde ve
+  gün sonu fişinde ne çalındığı yazar.
+- **Kasa** (Mobilyacı): **Çelik Kasa** en değerli 2 saati, **Kombinasyonlu Büyük Kasa** 6 saati her gece kilitler
+  (ikisi birlikte 8). Kasadaki saat çalınamaz. Kasalar dükkânda görünür: çelik kasa gramofonun önünde, büyük kasa
+  koltuğun arkasında duvara gömülü.
+- **Sigorta** (Zaman Bank → Saat sigortası): kasa dışında kalan saatlerin değerinin günde **binde 1,2**'si prim
+  (en az 10 TL). Soygunda çalınanın **%70**'i ödenir.
+- **Mezatta çalıntı saat**: çalınan saat ~%45 olasılıkla birkaç gün sonra Canlı Mezat'a **SENDEN ÇALINAN SAAT!**
+  etiketiyle düşer. Kazanırsan geri alırsın.
+- **Yankesici** (4. günden sonra): bazı alıcılar "Deneyebilir miyim?" der ve saati bileğine takar. Ekranda
+  hareketleri yazar (gözü kapıda, ceketi kalın, telaşlı...). Yankesicinin 2 şüpheli hareketi olur; dürüst müşteri
+  de bazen tek bir şüpheli hareket yapar.
+  - **BİR BAKAYIM**: saati geri alırsın. Yankesiciyse kaçar (**+2 itibar**); dürüstse biraz bozulur ama pazarlık sürer.
+  - **DENESİN**: dürüst müşteri memnun olur (+1 tur sabır); yankesici saatle kaçar. Güvenlik (alarm) varsa
+    yakalanma şansı vardır.
+- **Kayıp mal ilanı**: satıcılar arada ucuza **çalıntı** saat getirir ("Faturası yok ama sağlam saat..."). Birkaç gün
+  sonra polis o saatin seri numarasını ilan edebilir; vitrin dolabının üstünde **KAYIP MAL İLANI** kartı çıkar.
+  **POLİSE VER** dersen saat gider ama **+6 itibar** kazanırsın. Saklarsan her sabah %18 olasılıkla **polis baskını**:
+  saate el konur, değerinin %10'u ceza ve **-8 itibar**.
+
+### Müşteri hafızası ve ünlü müşteriler
+
+- Adil davrandığın müşteri bir gün **yine gelir** (**TANIDIK** etiketi): seni hatırlar, daha sabırlı ve cömerttir.
+- **Kazıkladığın** müşteri (piyasa değerinin %45'inin altına aldıysan ya da 1,45 katının üstüne sattıysan) çevresine
+  anlatır (**-1 itibar**); geri gelirse huysuzdur.
+- **Ünlü müşteri** (itibar 60'tan sonra, arada bir; **ÜNLÜ** etiketi, isimler uydurmadır): adil fiyata satarsan
+  fotoğraf çektirir, Saatgram'da **takipçi patlaması** ve +5 itibar. Kazık fiyata satarsan basına yansır: -8 itibar.
+
+### Saat fuarı ve bit pazarı
+
+- **Saat fuarı**: ayda bir hafta sonu (cumartesi-pazar, ayın 2. ya da 3. haftası). Fuar günü haritada **çadır**
+  tabelası belirir. Stant stant gezersin: **İsviçre Pavyonu**, **Japon Standı**, **Vintage Köşesi**,
+  **Koleksiyoner Masası** (her biri kendi tarzında 4 saat, fuar fiyatına) ve **Yedek Parça Standı** (atölye
+  malzemesi %30 indirimli).
+- **Bit pazarı**: ayın 7'si ve 28'i (pazar). Haritada **büyüteç** tabelası belirir. 3 tezgâhta 5'er eşya var;
+  çoğu hurda, arada taklit, nadiren de kirli/bozuk ama **değerli** bir saat. Uzaktan sadece belirsiz tarif görünür
+  ("eski, paslı bir kol saati..."). **YAKINDAN BAK** hakkın 5 (Hikmet Usta'nın Lupu ile 8): bakınca taklitse izini,
+  değilse markasını ve hâlini görürsün. Pazarlık yok, fiyat tezgâhta yazar.
+
+### Usta sınavı ve tamirci yarışması
+
+- **Hikmet Usta** ayda bir perşembe sabahı dükkâna uğrar ve zor bir tamir getirir (mini oyun normalden hızlı).
+  - 3 yıldız: nadir bir hediye: **Hikmet Usta'nın Lupu** (bit pazarında +3 yakından bakma), **Altın Tornavida**
+    (kendi bakımlarında 3 yıldız için %25 daha çok süre) ya da **İsviçre Parça Seti** (premium/lüks için her türden
+    2'şer malzeme). 2 yıldız: +4 itibar.
+- **Tamirci yarışması**: ayda bir çarşamba (fuar haftası dışında). Katılım ücreti dükkânlarının sınıfına göre.
+  Art arda **3 tamir**, süre yarışı; puanın rakiplerle karşılaştırılır.
+  - 1. olursan ücretin 6 katı ödül, +15 itibar ve **kupa**; 2. olursan 2 katı, +6 itibar; 3. olursan +3 itibar.
+  - Kupalar dükkânın duvarındaki **kupa rafında** durur. Her kupa anlaşmalarda +1 itibar şansını %5 artırır.
+
+### Dükkânın görünüşü
+
+Mobilyacıda **Dükkânın görünüşü** bölümü: **duvar rengi** (krem badana, adaçayı yeşili, gece mavisi, bordo, antrasit,
+altın varak), **tezgâh camı** (düz, füme, kristal) ve **tabela** (boyalı tahta, pirinç levha, altın harfli). Her dükkân
+kendininkini seçer. Kaliteli seçenekler zengin müşterinin gözünü dükkâna çeker (her kalite puanı +%2,5 zengin müşteri
+şansı). Her yeni seçim ödenir (pahalı semtte daha pahalı); hazır gelen seçeneğe dönmek ücretsiz.
+
+### Başarımlar (rozet duvarı)
+
+Telefondaki **Rozetler** uygulamasında 23 başarım var: ilk satış, 500 saat, 250.000 TL'lik tek satış, sahteci ve hırsız
+yakalamak, polise çalıntı saat teslim etmek, bütün semtlerde dükkân, 1.000 takipçi, ünlüyle fotoğraf, ustanın
+sınavında 3 yıldız, yarışmada birincilik, 10 hediye paketi, bit pazarında hazine, 100. gün... Rozet açılınca bildirim
+gelir; **ÖDÜLÜ AL** ile parası ve itibarı kasana eklenir.
+
 ### Telefon
 
-Üçüncü sekme **Telefon**. Ana ekranda saat, günün bildirimleri ve üç uygulama var:
+Üçüncü sekme **Telefon**. Ana ekranda saat, günün bildirimleri ve beş uygulama var:
 
 - **Saatgram** (sosyal medya): günde bir kez vitrindeki bir saatin fotoğrafını paylaş. Gönderi gece boyunca beğeni
   toplar: **kaç beğeni aldığını ve kaç takipçi geldiğini ertesi gün telefonu açınca görürsün** (bildirim ve uygulama
@@ -304,6 +389,7 @@ kasalı, çalışır durumda bir saat bul. 9.000 TL veririm!" Şartlar: kategori
   getirir (en fazla +4). Keşfet bölümünde başka saat meraklılarının gönderileri var.
 - **Zaman Bank**: kredi çek, borcunu öde; vadeli hesaba para yatır, çek. Kredi limiti itibarın ve dükkânlarınla
   büyür. Borca her gece %1 faiz işler, hesaba %0,2. Gün sonu fişinde banka hareketleri ve faizler görünür.
+  **Saat sigortası** da buradan açılıp kapatılır (yukarıda).
 - **Canlı Mezat** (açık artırma):
   - *Saat al*: her gün 3 saat mezata çıkar (çoğu bakım ister). **Mezata katıl**'a bas: rakipler açılış fiyatını
     verir, sen **Teklif ver** ile artırırsın, rakipler birkaç saniye içinde karşılık verir. Her teklifte süre yenilenir;
@@ -317,6 +403,9 @@ kasalı, çalışır durumda bir saat bul. 9.000 TL veririm!" Şartlar: kategori
     için `dotnet run -c Release -- kutular`.)
   - *Saatini sat*: günde bir saatini mezata koy; teklifler canlı olarak gelir, en yüksek teklife satılır
     (%10 komisyon). Bozuk ve satılmayan saatleri elden çıkarmanın yolu.
+- **Takvim**: bugünün kartı, son haberler, 6 günlük hava tahmini, ay sayfası (ileri-geri 2 ay) ve önümüzdeki
+  4 haftanın olayları.
+- **Rozetler**: başarımlar ve ödülleri (yukarıda).
 
 Telefondan çıkarsan süren mezat o anki en yüksek teklifle biter. Akşam (gün bitince) banka ve mezat kapalıdır.
 
@@ -330,10 +419,12 @@ Altta üç sekme var: **Dükkân**, **Harita** ve **Telefon**.
 | **Vitrin dolabı** | Dükkânda tezgâhın camına (ya da sağ üstteki **Vitrin** çipine) dokun | Saatlerin etiket fiyatları: bir saate dokun, − / + ile ayarla; **Etiketler** ile hepsini birden ayarla. Boş rafa dokunmak toptancıya, kilitli rafa dokunmak mobilyacıya götürür |
 | **Harita** | Harita sekmesi | İstanbul haritası: semt raptiyesine dokun, dükkân aç ya da o gün hangi dükkânında çalışacağını seç. Mekân tabelasına dokun, oraya git |
 | **Toptancı** (haritada) | Kamyon tabelası | Her sabah yenilenen sıfır saat teklifleri (pazarlıksız) |
-| **Mobilyacı** (haritada) | Koltuk tabelası | Vitrin dolabını büyüt (daha çok saat) ve dükkâna eşya al (tablo, dış vitrin, koltuk...) |
+| **Mobilyacı** (haritada) | Koltuk tabelası | Vitrin dolabını büyüt (daha çok saat), dükkâna eşya al (tablo, dış vitrin, koltuk, kasa...) ve dükkânın görünüşünü değiştir |
 | **Reklam Ajansı** (haritada) | Megafon tabelası | Kalıcı reklam (her gün +müşteri) ve sabahları bugüne özel kampanya |
 | **Güvenlik** (haritada) | Kalkan tabelası | Kasa, alarm, kamera: Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir |
-| **Telefon** | Telefon sekmesi | Saatgram, Zaman Bank, Canlı Mezat (yukarıda) |
+| **Saat Fuarı** (haritada, ayda bir hafta sonu) | Çadır tabelası | Stant stant gezip fuar fiyatına saat ve indirimli malzeme al |
+| **Bit Pazarı** (haritada, ayın 7'si ve 28'i) | Büyüteç tabelası | Hurdaların arasında değerli saat ara |
+| **Telefon** | Telefon sekmesi | Saatgram, Zaman Bank, Canlı Mezat, Takvim, Rozetler (yukarıda) |
 
 Mekânlarda aldığın her şey o gün çalıştığın dükkâna gider. Pahalı semtlerde fiyatlar da yüksektir.
 
@@ -374,6 +465,8 @@ verir. Pahalı semtlerde eşyalar da pahalıdır (geliştirmelerle aynı çarpan
 | Sertifika Duvarı | 5.000 TL | Anlaşmalarda %20 ihtimalle +1 itibar |
 | Işıklı Tabela | 6.000 TL | Günde +2 müşteri |
 | Klasik Portre | 9.000 TL | Alıcılar %8 daha cömert |
+| Çelik Kasa | 2.000 TL | Gece en değerli 2 saat kasada: hırsız alamaz |
+| Kombinasyonlu Büyük Kasa | 12.000 TL | Gece en değerli 6 saat kasada |
 | Kristal Avize | 15.000 TL | Zengin müşteri gelme şansı +%15 |
 
 Eski kayıtlar otomatik taşınır: Dekorasyon'a harcadığın para kasana geri eklenir.
@@ -446,6 +539,14 @@ Assets/Scripts/
     MysteryBoxes.cs  Mezattaki gizemli kutular (çekmece, miras kutusu) ve içerikleri
     Trends.cs        Saat kategorileri ve Saatgram gündemi (trend fiyatları)
     Orders.cs        Koleksiyoner siparişleri
+    Calendar.cs      Takvim: ay/gün, hava, özel günler, fuar/bit pazarı/yarışma/usta günleri
+    Security.cs      Hırsızlık: gece soygunu, kasa, sigorta, yankesici, çalıntı mal ve polis
+    Regulars.cs      Müşteri hafızası (tanıdık müşteriler) ve ünlü müşteriler
+    Markets.cs       Saat fuarı stantları ve bit pazarı tezgâhları
+    Contests.cs      Usta sınavı, nadir aletler, tamirci yarışması ve kupalar
+    Looks.cs         Dükkânın görünüşü (duvar rengi, tezgâh camı, tabela)
+    Achievements.cs  Başarımlar (rozet duvarı)
+    ShopGame.Events.cs Yukarıdaki sistemlerin oyun içi eylemleri (takvim, hırsızlık, fuar, sınav, rozet...)
     Phone.cs         Telefon uygulamalarının kuralları (SocialMedia, Bank, Auctions)
     Negotiation.cs   Pazarlık durumu (teklif, sabır, sonuç)
     Dialogue.cs      Müşteri isimleri ve konuşmaları
@@ -461,12 +562,13 @@ Assets/Scripts/
     CustomerAvatar.cs Parçalardan müşteri kurar: ten/saç/kıyafet renkleri, 5 yüz ifadesi, göz kırpma
     WatchIcon.cs     Saat resmi (çizimi yoksa koddan çizer)
     UIEffects.cs     Küçük animasyonlar: kayarak giriş, nabız, kısa ekranda sahneyi küçültme
-    Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik), telefon ve Menü
+    Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik, fuar ve
+                     bit pazarı: MarketScreens.cs), telefon ve Menü
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
 Assets/Resources/Art/  Çizimler (PNG): Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI
 Tools/ArtGen/          Çizim üretici: çizimler SVG olarak kodda tanımlı, PNG'ye çevrilip yukarıdaki klasöre yazılır
 Tests/
-  CoreTests/         Oyun kuralları testleri + ekonomi simülasyonu
+  CoreTests/         Oyun kuralları testleri (yeni sistemler: EventTests.cs) + ekonomi simülasyonu
   UnityCompileCheck/ Unity olmadan tüm kodun derlendiğini kontrol eden araç
 ```
 
@@ -484,6 +586,13 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Geliştirme fiyatları ve etkileri | `Core/Upgrades.cs` |
 | Eşya mağazası: eşyalar, fiyatları, etkileri | `Core/Furniture.cs` (dükkândaki yerleri: `Views/Screens/ScreenView.cs` ve `Tools/ArtGen/art.js`) |
 | Haftanın günleri ve günlük olaylar | `Core/DayEvents.cs` |
+| Takvim, hava olasılıkları, özel günler, fuar/bit pazarı/yarışma günleri | `Core/Calendar.cs` |
+| Hırsızlık olasılıkları, sigorta primi, yankesici, polis | `Core/Security.cs` |
+| Tanıdık ve ünlü müşteriler | `Core/Regulars.cs` |
+| Fuar stantları ve bit pazarı | `Core/Markets.cs` |
+| Usta sınavı, nadir aletler, tamirci yarışması | `Core/Contests.cs` |
+| Dükkânın görünüşü (renkler, cam, tabela) | `Core/Looks.cs` |
+| Başarımlar ve ödülleri | `Core/Achievements.cs` |
 | Reklam kampanyaları | `Core/Campaigns.cs` |
 | Saat kusurları, bakım bedelleri, kusur olasılıkları, malzeme fiyatları | `Core/Repairs.cs` |
 | Gizemli kutuların içeriği ve ikramiye olasılığı | `Core/MysteryBoxes.cs` |
@@ -534,8 +643,9 @@ dotnet run --project Tests/CoreTests
 dotnet run --project Tests/CoreTests -- sim
 ```
 
-Şu anki dengede otomatik oyuncu genellikle (medyan) Kapalıçarşı'yı ~18., Kadıköy'ü ~50., Bağdat Caddesi'ni ~88.,
-Nişantaşı'nı ~116. günde açıyor.
+Şu anki dengede otomatik oyuncu genellikle (medyan) Kapalıçarşı'yı ~14., Kadıköy'ü ~41., Bağdat Caddesi'ni ~70.,
+Nişantaşı'nı ~88. günde açıyor. Simülasyon yeni sistemleri de oynar (soygun, yankesici, fuar, bit pazarı, sınav,
+yarışma, hediye paketi, rozetler) ve sonunda her biri için oyun başına ortalamaları yazar.
 
 Pazarlık kuralları (kaydırma çubuğundaki fiyat aralığı dahil) de bu testlerin içindedir.
 
@@ -574,4 +684,4 @@ Bu araç NuGet'ten Unity'nin referans kütüphanelerini indirir (ilk seferde int
 - Oyuncunun kendisinin başlattığı kampanyalar (indirim günü, ilan)
 - Ses efektleri ve müzik, daha fazla animasyon (müşterinin kapıdan girişi, para sayma)
 - Eşyaları dükkânda istediğin yere taşıyabilmek, eşya seviyeleri
-- Oyunun ileri aşamaları için yeni hedefler: prestij, koleksiyon, yatırım, başarımlar
+- Oyunun ileri aşamaları için yeni hedefler: prestij, koleksiyon, yatırım

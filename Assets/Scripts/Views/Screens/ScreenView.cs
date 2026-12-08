@@ -114,10 +114,25 @@ namespace SaatOyunu.Views
             { "semaver", new Rect(620f, 130f, 150f, 300f) },
             { "koltuk", new Rect(770f, 150f, 310f, 280f) },
             { "bitki", new Rect(10f, 180f, 160f, 250f) },
+            { "kasa", new Rect(215f, 270f, 150f, 160f) },
+            { "buyuk_kasa", new Rect(845f, -5f, 180f, 230f) },
         };
+
+        /// <summary>Duvara gömülü olanlar: önlerindeki eşyalardan (koltuk) önce çizilir.</summary>
+        private static readonly string[] InWall = { "buyuk_kasa" };
 
         private const float BackdropHeight = 2340f;
         private const float SceneTop = BackdropHeight - 1240f; // sahnenin arka plan resmindeki üst kenarı
+
+        private static void PlaceFurniture(Image bg, ShopState shop, string id)
+        {
+            Rect slot;
+            if (!shop.HasFurniture(id) || !FurnitureSlots.TryGetValue(id, out slot)) return;
+            if (Art.Get("Furniture/" + id) == null) return;
+            var item = UIKit.MakeArt(bg.transform, "Furniture/" + id, id);
+            UIKit.Set(item.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(slot.x, -(SceneTop + slot.y)), slot.size);
+        }
 
         /// <summary>Eşyanın çizim boyutu (mağaza kartlarında oranı korumak için).</summary>
         protected static Vector2 FurnitureSize(string id)
@@ -130,7 +145,7 @@ namespace SaatOyunu.Views
         /// Dükkânın içi: semte göre duvar ve dükkâna alınmış eşyalar. Alttan hizalanır; uzun ekranlarda üstte
         /// daha çok duvar görünür. brightness &lt; 1 ise karartılır (vitrin, listeler).
         /// </summary>
-        protected static Image ShopBackdrop(RectTransform root, ShopState shop, float brightness = 1f)
+        protected static Image ShopBackdrop(RectTransform root, ShopState shop, float brightness = 1f, List<Trophy> trophies = null)
         {
             string districtId = shop != null ? shop.districtId : Districts.StartId;
             string path = "Shop/background_" + districtId;
@@ -138,18 +153,19 @@ namespace SaatOyunu.Views
             var bg = UIKit.MakeArt(root, path, "Backdrop");
             UIKit.PlaceBottom(bg.rectTransform, 0f, -30f, 1080f, BackdropHeight);
 
+            if (shop != null)
+            {
+                WallPaint(bg.rectTransform, shop);
+                ShopSign(bg.rectTransform, shop);
+            }
+            if (trophies != null && trophies.Count > 0) TrophyShelf(bg.rectTransform, trophies);
+
             if (shop != null && shop.furniture != null)
             {
-                // Sabit sırayla çiz (önce duvardakiler, sonra yerdekiler) ki üst üste binmeler hep aynı olsun.
+                // Sabit sırayla çiz (önce duvara gömülüler, sonra listedeki sıra) ki üst üste binmeler hep aynı olsun.
+                foreach (var id in InWall) PlaceFurniture(bg, shop, id);
                 foreach (var def in Furniture.All)
-                {
-                    Rect slot;
-                    if (!shop.HasFurniture(def.Id) || !FurnitureSlots.TryGetValue(def.Id, out slot)) continue;
-                    if (Art.Get("Furniture/" + def.Id) == null) continue;
-                    var item = UIKit.MakeArt(bg.transform, "Furniture/" + def.Id, def.Id);
-                    UIKit.Set(item.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                        new Vector2(slot.x, -(SceneTop + slot.y)), slot.size);
-                }
+                    if (System.Array.IndexOf(InWall, def.Id) < 0) PlaceFurniture(bg, shop, def.Id);
             }
 
             if (brightness < 1f)
@@ -158,6 +174,88 @@ namespace SaatOyunu.Views
                 UIKit.Stretch(dim.rectTransform);
             }
             return bg;
+        }
+
+        // Arka plan resminde duvarın (lambrinin üstü) alt kenarı
+        private const float WallBottom = 1290f;
+
+        /// <summary>Mobilyacıdan seçilen duvar rengi: duvarın üstüne yarı saydam boya.</summary>
+        private static void WallPaint(RectTransform bg, ShopState shop)
+        {
+            if (shop.wall <= 0) return;
+            var look = Looks.Current(shop, LookPart.Wall);
+            var paint = UIKit.MakeImage(bg, null, Theme.WithAlpha(Theme.Hex((uint)look.Color), look.Quality >= 2 ? 0.5f : 0.55f), "WallPaint");
+            paint.raycastTarget = false;
+            UIKit.Set(paint.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, new Vector2(1080f, WallBottom));
+            if (look.Quality >= 2)
+            {
+                // Altın varak: duvarda hafif parıltılar
+                for (int i = 0; i < 14; i++)
+                {
+                    float x = 60f + (i * 377f) % 960f, y = 420f + (i * 211f) % 820f;
+                    var dot = UIKit.MakeIcon(bg, "sparkle", 26f + (i % 3) * 8f, new Color(1f, 0.93f, 0.7f, 0.35f));
+                    dot.raycastTarget = false;
+                    UIKit.Set(dot.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(x, -y), dot.rectTransform.sizeDelta);
+                }
+            }
+        }
+
+        /// <summary>Duvarın tepesindeki tabela (mobilyacıdan seçilen tabela).</summary>
+        private static void ShopSign(RectTransform bg, ShopState shop)
+        {
+            var look = Looks.Current(shop, LookPart.Sign);
+            Color plate = Theme.Hex((uint)look.Color), text = look.Quality == 0 ? Theme.Hex(0xF1E6CF) : look.Quality == 1
+                ? Theme.Hex(0x3A2A12) : Theme.Hex(0xE8C46A);
+            var sign = UIKit.MakePanel(bg, plate, 18f, "ShopSign");
+            sign.raycastTarget = false;
+            UIKit.Set(sign.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(540f, -300f), new Vector2(420f, 96f));
+            UIKit.AddShadow(sign, new Color(0f, 0f, 0f, 0.45f), 6f);
+            if (look.Quality >= 1)
+            {
+                var rim = UIKit.MakeOutline(sign.transform, look.Quality == 1 ? Theme.Hex(0xE6C27A) : Theme.Hex(0xC9A24A), 18f);
+                rim.raycastTarget = false;
+            }
+            var label = UIKit.MakeBold(sign.transform, "SAATÇİ", 52, text, TextAnchor.MiddleCenter);
+            UIKit.Stretch(label.rectTransform);
+            label.raycastTarget = false;
+            if (look.Quality >= 2) UIKit.AddShadow(label, new Color(0f, 0f, 0f, 0.6f), 3f);
+        }
+
+        /// <summary>Tamirci yarışmasında kazanılan kupalar ve madalyalar: duvardaki küçük raf.</summary>
+        private static void TrophyShelf(RectTransform bg, List<Trophy> trophies)
+        {
+            const int max = 4;
+            var shelf = UIKit.MakePanel(bg, Theme.Hex(0x5A3A22), 6f, "TrophyShelf");
+            shelf.raycastTarget = false;
+            UIKit.Set(shelf.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -742f), new Vector2(226f, 16f));
+            UIKit.AddShadow(shelf, new Color(0f, 0f, 0f, 0.5f), 5f);
+            // En iyi dereceler önde
+            var shown = new List<Trophy>(trophies);
+            shown.Sort((a, b) => a.place != b.place ? a.place.CompareTo(b.place) : b.day.CompareTo(a.day));
+            int count = Mathf.Min(max, shown.Count);
+            for (int i = 0; i < count; i++)
+            {
+                var t = shown[i];
+                var color = t.place == 1 ? Theme.Hex(0xF2C14E) : t.place == 2 ? Theme.Hex(0xC9D1D9) : Theme.Hex(0xC07A43);
+                float size = t.place == 1 ? 78f : 60f;
+                var cup = UIKit.MakeIcon(bg, "trophy", size, color);
+                cup.raycastTarget = false;
+                UIKit.Set(cup.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 0f), new Vector2(46f + i * 52f, -742f),
+                    new Vector2(size, size));
+            }
+            if (shown.Count > max)
+            {
+                var more = UIKit.MakeBold(bg, "+" + (shown.Count - max), 26, Theme.GoldLight, TextAnchor.MiddleCenter);
+                UIKit.Set(more.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 1f), new Vector2(130f, -760f), new Vector2(120f, 34f));
+            }
+        }
+
+        /// <summary>Tezgâh camının rengi (mobilyacıdan seçilen cam).</summary>
+        protected static Color GlassTint(ShopState shop)
+        {
+            if (shop == null || shop.glass <= 0) return Color.white;
+            var c = Theme.Hex((uint)Looks.Current(shop, LookPart.Glass).Color);
+            return Color.Lerp(Color.white, c, 0.6f);
         }
 
         /// <summary>İkinci satırın sol köşesine, yan yana küçük çipler dizilen bir satır.</summary>
