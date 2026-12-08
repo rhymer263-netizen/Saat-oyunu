@@ -155,12 +155,16 @@ Beş sınıf vardır: **Markasız → Ekonomik → Orta Segment → Premium → 
 | Sınıf | Markalar (fiyat aralığı, sıfır) |
 |---|---|
 | Markasız | Dijital, klasik, silikon, hasır, altın görünümlü (200 – 600 TL) |
-| Ekonomik | Kasi, People, Sekio, Lorien (900 – 3.800 TL) |
+| Ekonomik | Kasi, People, Sekio, Lorien, Timeks, Dizel (900 – 3.800 TL) |
 | Orta Segment | People, Sekio, Kissot, Versene, Mango (6.200 – 19.000 TL) |
 | Premium | Tagg, Shortines, Sekio, Psi, Cartir (36.000 – 120.000 TL) |
 | Lüks | Roler, Cartir, Ad, Petek (380.000 – 9.500.000 TL) |
 
-Her markanın 3-5 modeli var (dalgıç, kronograf, pilot, GMT, ay fazı, tourbillon...); toplam 49 model.
+Her markanın 3-5 modeli var (dalgıç, kronograf, pilot, GMT, ay fazı, tourbillon...); toplam 67 model.
+Her model esinlendiği saatin tanınan çizgilerini taşır: tırtıllı bezel ve büyüteçli tarih, Pepsi GMT bezeli, kulaklı lomboz
+kasa, Panda krono kadranı, waffle desenli entegre bilezik, mavi Breguet rakamları, kaplumbağa kasa, 4 saat dilimli dev
+Dizel, Timeks'in 24 saatlik saha kadranı ve NATO kayışı gibi. Görünüş `Catalog.cs`'teki her modelin özellik listesinden
+(`"diver,date,bezelnums,dots,sword"` gibi) çizilir; Versene, Cartir ve Ad saatleri kendi eski çizimlerini korur.
 Toptancı ve Canlı Mezat, o gün çalıştığın dükkânın semtine uygun saatler getirir: Nişantaşı'nda markasız saat çıkmaz.
 Saatin değeri modeline ve durumuna bağlıdır (Hasarlı, Yıpranmış, İyi, Çok İyi, Sıfır).
 Pahalı saatlerde müşteriler piyasayı daha iyi bilir, bu yüzden kâr marjı yüzde olarak daralır
@@ -554,7 +558,7 @@ Ayarlar `Core/Property.cs`'te, eylemler `Core/ShopGame.Staff.cs`'te.
 
 ### Markalar hakkında
 
-Oyundaki markalar (Kasi, Sekio, People, Lorien, Psi, Tagg, Shortines, Mango, Kissot, Versene, Cartir, Ad, Roler, Petek) gerçek
+Oyundaki markalar (Kasi, Sekio, People, Lorien, Timeks, Dizel, Psi, Tagg, Shortines, Mango, Kissot, Versene, Cartir, Ad, Roler, Petek) gerçek
 markalara gönderme yapan **oyun içi isimlerdir**; modeller de sevilen saatlerden esinlenip yeniden adlandırıldı.
 Oyunu bir mağazada yayınlamayı düşünürsen gerçek markalara bu kadar yakın isimler hukuki sorun çıkarabilir;
 yayından önce gözden geçir. Bütün isimler ve fiyatlar `Assets/Scripts/Core/Catalog.cs` içinde, istediğin gibi
@@ -665,6 +669,7 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Renkler ve yazı boyutları | `Views/Theme.cs` |
 | Çizimler (dükkân, müşteri parçaları, saatler, harita, ikonlar) | `Tools/ArtGen/art.js`, sonra çizimleri yeniden üret (aşağıda) |
 | Temizlik ve kovalamaca çizimleri (tezgâh, süpürge, sokak, koşucular, engeller) | `Tools/ArtGen/minigame-art.js` |
+| Saatlerin görünüşü (kasa, bezel, kadran deseni, rakamlar, akrep-yelkovan, kordon, marka amblemi) | Modelin özellik listesi `Core/Catalog.cs`, çizim `Tools/ArtGen/watch-art.js` (özelliklerin listesi `Catalog.cs` başında) |
 | Kovalamaca: süre, mesafe, engel sıklığı | `Views/ChaseMinigame.cs`; görevli hızı ve itibar: `Core/Security.cs` |
 | Ekranların düzeni | `Views/Screens/*.cs` |
 
@@ -672,7 +677,7 @@ Ekonomide değişiklik yaptıktan sonra simülasyonu çalıştırıp (bkz. Testl
 
 ### Çizimleri yeniden üretmek
 
-Çizimler elle değil koddan çizilir: `Tools/ArtGen/art.js` her şeyi SVG olarak tanımlar, `build.js` bunları
+Çizimler elle değil koddan çizilir: `Tools/ArtGen/art.js` her şeyi SVG olarak tanımlar (saatler `watch-art.js`, mini oyunlar `minigame-art.js`), `build.js` bunları
 tarayıcı motoruyla (Playwright/Chromium) PNG'ye çevirip `Assets/Resources/Art` klasörüne sprite ayarlı `.meta`
 dosyalarıyla birlikte yazar. **Oyunu oynamak için gerekmez**; sadece bir çizimi değiştirdiğinde ya da kataloğa yeni
 saat eklediğinde çalıştırılır. [Node.js 18+](https://nodejs.org) gerekir.
@@ -707,8 +712,8 @@ dotnet run --project Tests/CoreTests
 dotnet run --project Tests/CoreTests -- sim
 ```
 
-Şu anki dengede otomatik oyuncu genellikle (medyan) Kapalıçarşı'yı ~14., Kadıköy'ü ~43., Bağdat Caddesi'ni ~74.,
-Nişantaşı'nı ~90. günde açıyor (kiralayarak). Simülasyon yeni sistemleri de oynar (soygun, yankesici, fuar, bit pazarı,
+Şu anki dengede otomatik oyuncu genellikle (medyan) Kapalıçarşı'yı ~14., Kadıköy'ü ~42., Bağdat Caddesi'ni ~71.,
+Nişantaşı'nı ~89. günde açıyor (kiralayarak). Simülasyon yeni sistemleri de oynar (soygun, yankesici, fuar, bit pazarı,
 sınav, yarışma, hediye paketi, rozetler, Sarı Site: eleman tutma, zam, aramalar, temizlik) ve sonunda her biri için oyun
 başına ortalamaları yazar.
 

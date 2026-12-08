@@ -26,7 +26,7 @@
       "strapColor": "#6B3E1F",
       "square": false,
       "digital": false,
-      "features": "",
+      "features": "arabic,pencil",
       "bezel": "",
       "bezel2": ""
     }
@@ -42,7 +42,7 @@
       "strapColor": "#2E86DE",
       "square": false,
       "digital": false,
-      "features": "",
+      "features": "dots",
       "bezel": "",
       "bezel2": ""
     }
@@ -58,7 +58,7 @@
       "strapColor": "#A0A6AD",
       "square": false,
       "digital": false,
-      "features": "",
+      "features": "thin,baton",
       "bezel": "",
       "bezel2": ""
     }
@@ -74,7 +74,7 @@
       "strapColor": "#D4AF37",
       "square": false,
       "digital": false,
-      "features": "",
+      "features": "romans",
       "bezel": "",
       "bezel2": ""
     }
@@ -90,7 +90,7 @@
       "strapColor": "#D4AF37",
       "square": true,
       "digital": true,
-      "features": "",
+      "features": "vintage,bracelet",
       "bezel": "",
       "bezel2": ""
     }
@@ -106,7 +106,7 @@
       "strapColor": "#B03A2E",
       "square": true,
       "digital": true,
-      "features": "",
+      "features": "gshock",
       "bezel": "",
       "bezel2": ""
     }
@@ -122,7 +122,7 @@
       "strapColor": "#222222",
       "square": false,
       "digital": false,
-      "features": "diver,date",
+      "features": "diver,date,bezelnums,bigidx,arrow",
       "bezel": "#161616",
       "bezel2": ""
     }
@@ -138,7 +138,7 @@
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "chrono,bracelet",
+      "features": "chrono,bracelet,tachy,baton",
       "bezel": "",
       "bezel2": ""
     }
@@ -150,11 +150,11 @@
     "tier": 1,
     "style": {
       "caseColor": "#B8BEC6",
-      "dialColor": "#F5F5F0",
-      "strapColor": "#6B3E1F",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#8C5A3C",
       "square": false,
       "digital": false,
-      "features": "date",
+      "features": "date,leather,field,sword",
       "bezel": "",
       "bezel2": ""
     }
@@ -170,7 +170,7 @@
       "strapColor": "#6B3E1F",
       "square": false,
       "digital": false,
-      "features": "pilot,date",
+      "features": "pilot,date,sliderule,sword",
       "bezel": "",
       "bezel2": ""
     }
@@ -186,8 +186,8 @@
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "date,bracelet",
-      "bezel": "",
+      "features": "daydate,bracelet,bezelnums,sword,crown4",
+      "bezel": "#161616",
       "bezel2": ""
     }
   },
@@ -202,7 +202,7 @@
       "strapColor": "#3B2A1E",
       "square": false,
       "digital": false,
-      "features": "leather",
+      "features": "leather,romans,dauphine,thin,dome",
       "bezel": "",
       "bezel2": ""
     }
@@ -218,7 +218,7 @@
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "diver,date,bracelet",
+      "features": "diver,date,bracelet,bezelnums,sword,sunburst",
       "bezel": "#1E6B3A",
       "bezel2": ""
     }
@@ -234,7 +234,103 @@
       "strapColor": "#8C5A3C",
       "square": false,
       "digital": false,
-      "features": "moon,leather",
+      "features": "leather,sunmoon,subs2,dauphine,thin",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_timeks_haftasonu",
+    "brand": "Timeks",
+    "name": "Hafta Sonu",
+    "tier": 1,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#EFE6CF",
+      "strapColor": "#5E6B3A",
+      "square": false,
+      "digital": false,
+      "features": "field,nato,pencil",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_timeks_marlin",
+    "brand": "Timeks",
+    "name": "Marlin Kurmalı",
+    "tier": 1,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#D8D8D8",
+      "strapColor": "#6B3E1F",
+      "square": false,
+      "digital": false,
+      "features": "leather,arabic,pencil,thin,dome,sunburst",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_timeks_q",
+    "brand": "Timeks",
+    "name": "Q Pepsi",
+    "tier": 1,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1F4E8C",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "daydate,bracelet,integrated,bezelnums,baton",
+      "bezel": "#1F4E9C",
+      "bezel2": "#B3262E"
+    }
+  },
+  {
+    "id": "t1_dizel_megasef",
+    "brand": "Dizel",
+    "name": "Mega Şef Krono",
+    "tier": 1,
+    "style": {
+      "caseColor": "#2C2C30",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#222222",
+      "square": false,
+      "digital": false,
+      "features": "chrono,mega,oversize,redaccents,baton",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_dizel_babacan",
+    "brand": "Dizel",
+    "name": "Babacan 4 Bölge",
+    "tier": 1,
+    "style": {
+      "caseColor": "#3A3F44",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#3A3F44",
+      "square": false,
+      "digital": false,
+      "features": "mrdaddy,oversize,bracelet,twocrown",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_dizel_kalkan",
+    "brand": "Dizel",
+    "name": "Kalkan Krono",
+    "tier": 1,
+    "style": {
+      "caseColor": "#D4AF37",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#222222",
+      "square": false,
+      "digital": false,
+      "features": "chrono,grip,oversize,goldidx,baton",
       "bezel": "",
       "bezel2": ""
     }
@@ -250,7 +346,7 @@
       "strapColor": "#222222",
       "square": false,
       "digital": false,
-      "features": "diver,date",
+      "features": "diver,date,bezelnums,dots,sword,crown4",
       "bezel": "#161616",
       "bezel2": ""
     }
@@ -266,7 +362,7 @@
       "strapColor": "#222222",
       "square": false,
       "digital": false,
-      "features": "diver,date",
+      "features": "diver,daydate,cushion,crown4,bezelnums,dots,sword",
       "bezel": "#1F4E9C",
       "bezel2": "#B3262E"
     }
@@ -282,7 +378,7 @@
       "strapColor": "#6B3E1F",
       "square": false,
       "digital": false,
-      "features": "date,stripes",
+      "features": "date,leather,sunburst,dauphine,thin",
       "bezel": "",
       "bezel2": ""
     }
@@ -298,7 +394,7 @@
       "strapColor": "#8C5A3C",
       "square": false,
       "digital": false,
-      "features": "date,leather",
+      "features": "date,leather,alpinist,compass,cathedral,twocrown,goldhands,sunburst",
       "bezel": "",
       "bezel2": ""
     }
@@ -314,7 +410,7 @@
       "strapColor": "#3B2A1E",
       "square": false,
       "digital": false,
-      "features": "date,leather",
+      "features": "date,leather,romans,guilloche,dauphine",
       "bezel": "",
       "bezel2": ""
     }
@@ -330,7 +426,7 @@
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "date,bracelet,stripes",
+      "features": "date,bracelet,integrated,waffle,baton",
       "bezel": "",
       "bezel2": ""
     }
@@ -346,7 +442,7 @@
       "strapColor": "#222222",
       "square": false,
       "digital": false,
-      "features": "diver,date",
+      "features": "diver,date,bezelnums,sunburst,bigidx,sword",
       "bezel": "#1F4E9C",
       "bezel2": ""
     }
@@ -362,7 +458,7 @@
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "date,bracelet",
+      "features": "date,bracelet,sunburst,baton,double12",
       "bezel": "",
       "bezel2": ""
     }
@@ -378,7 +474,7 @@
       "strapColor": "#8C5A3C",
       "square": false,
       "digital": false,
-      "features": "pilot,leather",
+      "features": "pilot,leather,arabic,bigcrown,coinedge,pointerdate,cream",
       "bezel": "",
       "bezel2": ""
     }
@@ -394,7 +490,7 @@
       "strapColor": "#6B3E1F",
       "square": false,
       "digital": false,
-      "features": "diver,leather",
+      "features": "diver,leather,bezelnums,cream,bigidx,dome,sword",
       "bezel": "#161616",
       "bezel2": ""
     }
@@ -410,7 +506,7 @@
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "diver,date,bracelet",
+      "features": "diver,date,bracelet,bezelnums,bigidx,sword,integrated",
       "bezel": "#1F4E9C",
       "bezel2": ""
     }
@@ -490,7 +586,7 @@
       "strapColor": "#222222",
       "square": false,
       "digital": false,
-      "features": "chrono",
+      "features": "chrono,bezelnums,sword,redsec",
       "bezel": "#161616",
       "bezel2": ""
     }
@@ -506,7 +602,7 @@
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "diver,date,bracelet",
+      "features": "diver,date,bracelet,bezelnums,guards,bigidx,sword,sunburst",
       "bezel": "#1F4E9C",
       "bezel2": ""
     }
@@ -522,7 +618,7 @@
       "strapColor": "#6B3E1F",
       "square": false,
       "digital": false,
-      "features": "pilot,date,leather",
+      "features": "pilot,date,leather,rail,sword,cream",
       "bezel": "",
       "bezel2": ""
     }
@@ -538,7 +634,7 @@
       "strapColor": "#8C9196",
       "square": false,
       "digital": false,
-      "features": "date,bracelet,stripes",
+      "features": "date,bracelet,snow,dauphine,bluesec,powerres,double12",
       "bezel": "",
       "bezel2": ""
     }
@@ -554,7 +650,7 @@
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "diver,date,bracelet",
+      "features": "diver,date,bracelet,dodeca,stripes,bezelnums,baton",
       "bezel": "#1F4E9C",
       "bezel2": ""
     }
@@ -570,7 +666,7 @@
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "date,bracelet",
+      "features": "date,bracelet,sunburst,baton,double12",
       "bezel": "",
       "bezel2": ""
     }
@@ -586,7 +682,7 @@
       "strapColor": "#6B3E1F",
       "square": false,
       "digital": false,
-      "features": "chrono,leather",
+      "features": "chrono,leather,tachyflange,panda,baton,redsec",
       "bezel": "",
       "bezel2": ""
     }
@@ -602,7 +698,7 @@
       "strapColor": "#3B2A1E",
       "square": false,
       "digital": false,
-      "features": "moon,leather",
+      "features": "moon,leather,arabicblue,bluehands,dauphine,daymonth,guilloche",
       "bezel": "",
       "bezel2": ""
     }
@@ -614,11 +710,11 @@
     "tier": 3,
     "style": {
       "caseColor": "#B8BEC6",
-      "dialColor": "#1F4E8C",
+      "dialColor": "#2A4F7A",
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "date,bracelet,stripes",
+      "features": "date6,bracelet,teak,arrowidx,sword",
       "bezel": "",
       "bezel2": ""
     }
@@ -634,7 +730,7 @@
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "diver,date,bracelet,stripes",
+      "features": "diver,date6,bracelet,waves,scallop,skelsword,valve,bezelnums,dots",
       "bezel": "#1F4E9C",
       "bezel2": ""
     }
@@ -650,7 +746,7 @@
       "strapColor": "#6B3E1F",
       "square": true,
       "digital": false,
-      "features": "chrono,leather",
+      "features": "chrono,chrono2,leather,leftcrown,baton,redsec,sunburst",
       "bezel": "",
       "bezel2": ""
     }
@@ -666,7 +762,7 @@
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "chrono,bracelet",
+      "features": "chrono,bracelet,tachy,baton",
       "bezel": "#161616",
       "bezel2": ""
     }
@@ -682,7 +778,7 @@
       "strapColor": "#D4AF37",
       "square": false,
       "digital": false,
-      "features": "date,bracelet",
+      "features": "date,halfmoon,claws,bezelroman,star,goldidx,dauphine,sunburst",
       "bezel": "",
       "bezel2": ""
     }
@@ -730,7 +826,7 @@
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "date,bracelet,fluted",
+      "features": "date,cyclops,jubilee,fluted,baton,sunburst",
       "bezel": "",
       "bezel2": ""
     }
@@ -746,7 +842,7 @@
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "diver,date,bracelet",
+      "features": "diver,cyclops,bracelet,bezelnums,mercedes,subdots,guards",
       "bezel": "#161616",
       "bezel2": ""
     }
@@ -762,7 +858,7 @@
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "gmt,date,bracelet",
+      "features": "gmt,cyclops,jubilee,bezel24,mercedes,subdots,guards",
       "bezel": "#B3262E",
       "bezel2": "#1F4E9C"
     }
@@ -778,7 +874,7 @@
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "chrono,bracelet",
+      "features": "chrono,bracelet,tachy,panda,screwpush,baton",
       "bezel": "#161616",
       "bezel2": ""
     }
@@ -794,7 +890,7 @@
       "strapColor": "#D4AF37",
       "square": false,
       "digital": false,
-      "features": "date,bracelet,fluted",
+      "features": "date,cyclops,president,fluted,dayarc,baton,sunburst",
       "bezel": "",
       "bezel2": ""
     }
@@ -906,7 +1002,7 @@
       "strapColor": "#3B2A1E",
       "square": false,
       "digital": false,
-      "features": "leather",
+      "features": "leather,thin,smallsec,dauphine,goldidx",
       "bezel": "",
       "bezel2": ""
     }
@@ -922,7 +1018,7 @@
       "strapColor": "#222222",
       "square": false,
       "digital": false,
-      "features": "date,stripes",
+      "features": "date,porthole,checker,checkerstrap,arabic,baton",
       "bezel": "",
       "bezel2": ""
     }
@@ -938,7 +1034,7 @@
       "strapColor": "#B8BEC6",
       "square": false,
       "digital": false,
-      "features": "date,bracelet,stripes",
+      "features": "date,bracelet,stripes,porthole,ears,integrated,baton",
       "bezel": "",
       "bezel2": ""
     }
@@ -954,7 +1050,7 @@
       "strapColor": "#1F2D4A",
       "square": false,
       "digital": false,
-      "features": "moon,leather",
+      "features": "moon,leather,daymonth,dauphine,thin,sunburst",
       "bezel": "",
       "bezel2": ""
     }
@@ -970,7 +1066,7 @@
       "strapColor": "#6B3E1F",
       "square": false,
       "digital": false,
-      "features": "tourbillon,moon,leather",
+      "features": "tourbillon,moon,leather,guilloche,breguet,romans,thin",
       "bezel": "",
       "bezel2": ""
     }
