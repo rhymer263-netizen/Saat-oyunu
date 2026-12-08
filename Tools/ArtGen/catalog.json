@@ -416,6 +416,70 @@
     }
   },
   {
+    "id": "t2_versene_medusa",
+    "brand": "Versene",
+    "name": "Medusa Altın",
+    "tier": 2,
+    "style": {
+      "caseColor": "#D4AF37",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#3B2A1E",
+      "square": false,
+      "digital": false,
+      "features": "leather",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t2_versene_saray",
+    "brand": "Versene",
+    "name": "Saray Klasik",
+    "tier": 2,
+    "style": {
+      "caseColor": "#D4AF37",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#D4AF37",
+      "square": false,
+      "digital": false,
+      "features": "date,bracelet",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t2_versene_grek",
+    "brand": "Versene",
+    "name": "Grek Desen",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "date,bracelet,stripes",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t2_versene_krono",
+    "brand": "Versene",
+    "name": "V-Krono",
+    "tier": 2,
+    "style": {
+      "caseColor": "#C9897A",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#222222",
+      "square": false,
+      "digital": false,
+      "features": "chrono",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
     "id": "t3_tagg_formul",
     "brand": "Tagg",
     "name": "Formül Yarış",
@@ -624,6 +688,38 @@
     }
   },
   {
+    "id": "t3_kartal_kare",
+    "brand": "Kartal",
+    "name": "Kare Klasik",
+    "tier": 3,
+    "style": {
+      "caseColor": "#D4AF37",
+      "dialColor": "#EFE6CF",
+      "strapColor": "#3B2A1E",
+      "square": true,
+      "digital": false,
+      "features": "leather",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t3_kartal_balon",
+    "brand": "Kartal",
+    "name": "Mavi Balon",
+    "tier": 3,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "date,bracelet",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
     "id": "t4_roler_tarihci",
     "brand": "Roler",
     "name": "Tarihçi",
@@ -699,6 +795,102 @@
       "square": false,
       "digital": false,
       "features": "date,bracelet,fluted",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t4_kartal_aziz",
+    "brand": "Kartal",
+    "name": "Aziz Kare",
+    "tier": 4,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#B8BEC6",
+      "square": true,
+      "digital": false,
+      "features": "date,bracelet",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t4_kartal_panter",
+    "brand": "Kartal",
+    "name": "Panter Altın",
+    "tier": 4,
+    "style": {
+      "caseColor": "#D4AF37",
+      "dialColor": "#E8D7A9",
+      "strapColor": "#D4AF37",
+      "square": true,
+      "digital": false,
+      "features": "bracelet",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t4_ad_mese",
+    "brand": "Ad",
+    "name": "Kraliyet Meşe",
+    "tier": 4,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1F4E8C",
+      "strapColor": "#B8BEC6",
+      "square": true,
+      "digital": false,
+      "features": "date,bracelet,stripes",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t4_ad_acikdeniz",
+    "brand": "Ad",
+    "name": "Açık Deniz Krono",
+    "tier": 4,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#222222",
+      "square": true,
+      "digital": false,
+      "features": "chrono,date,stripes",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t4_ad_altinmese",
+    "brand": "Ad",
+    "name": "Altın Meşe",
+    "tier": 4,
+    "style": {
+      "caseColor": "#D4AF37",
+      "dialColor": "#D4AF37",
+      "strapColor": "#D4AF37",
+      "square": true,
+      "digital": false,
+      "features": "date,bracelet,stripes",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t4_ad_iskelet",
+    "brand": "Ad",
+    "name": "İskelet Tourbillon",
+    "tier": 4,
+    "style": {
+      "caseColor": "#8C9196",
+      "dialColor": "#3A3F44",
+      "strapColor": "#8C9196",
+      "square": true,
+      "digital": false,
+      "features": "tourbillon,bracelet",
       "bezel": "",
       "bezel2": ""
     }
