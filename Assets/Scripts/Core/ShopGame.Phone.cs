@@ -604,6 +604,8 @@ namespace SaatOyunu.Core
             max = Money.RoundNice(max * t);
         }
 
+        public const string AuctionBrokenText = "Mezat bozuk saat kabul etmiyor. Önce tamir ettir.";
+
         /// <summary>Vitrindeki bir saati mezata koy (günde bir). Teklifler toplanır, en yükseğe satılır (%10 komisyon).</summary>
         public ActionResult SellAtAuction(int watchId, out AuctionSale sale)
         {
@@ -614,6 +616,7 @@ namespace SaatOyunu.Core
             var watch = FindWatch(watchId);
             if (watch == null) return ActionResult.Fail("Saat bulunamadı.");
             if (IsInNegotiation(watch)) return ActionResult.Fail("Müşteri şu an bu saate bakıyor.");
+            if (watch.IsBroken) return ActionResult.Fail(AuctionBrokenText);
             if (IsWanted(watch))
                 return ActionResult.Fail("Bu saatin seri numarası polisin kayıp mal ilanında! Mezat kabul etmiyor.");
 

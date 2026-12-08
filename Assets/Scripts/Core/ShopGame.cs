@@ -274,7 +274,6 @@ namespace SaatOyunu.Core
                 }
             long wages = TotalWages;
             State.money += branch - rent - wages;
-            ChargeInsurance();
 
             var report = State.today;
             // Banka: krediye ve vadeli hesaba günlük faiz (kasadan değil, hesaplara işler).

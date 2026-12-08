@@ -172,8 +172,20 @@ namespace SaatOyunu.Core
             }
         }
 
-        /// <summary>Sigortanın bugünkü primi (vitrin değerine göre).</summary>
-        public long InsurancePremium => Security.Premium(ExposedStockValue);
+        /// <summary>Bir saatin sigorta primi: piyasa değerinin %10'u, bir kerelik.</summary>
+        public long InsurancePremium(WatchItem watch) => watch == null ? 0 : Security.Premium(watch.MarketValue);
+
+        public int InsuredCount => State.inventory.FindAll(w => w.insured).Count;
+
+        public long InsuredValue
+        {
+            get
+            {
+                long v = 0;
+                foreach (var w in State.inventory) if (w.insured) v += w.MarketValue;
+                return v;
+            }
+        }
 
         /// <summary>Gece kasaya girmeyen (hırsıza açık) saatlerin piyasa değeri.</summary>
         public long ExposedStockValue
@@ -188,31 +200,30 @@ namespace SaatOyunu.Core
             }
         }
 
-        public ActionResult SetInsurance(bool on)
+        /// <summary>Saati Zaman Bank'ta sigortala: piyasa değerinin %10'u bir kerede ödenir.</summary>
+        public ActionResult InsureWatch(int watchId)
         {
             var hours = CheckBusinessHours();
             if (!hours.Ok) return hours;
-            if (State.insured == on) return ActionResult.Success();
-            State.insured = on;
-            NotifyChanged();
-            return ActionResult.Success(on
-                ? "Sigorta açıldı. Her akşam " + Money.Format(InsurancePremium) + " civarı prim kesilir; çalınanın %70'i ödenir."
-                : "Sigorta kapatıldı.");
-        }
-
-        /// <summary>Gün sonu: sigorta primi kasadan kesilir.</summary>
-        private void ChargeInsurance()
-        {
-            if (!State.insured) return;
-            long premium = InsurancePremium;
+            var watch = FindWatch(watchId);
+            if (watch == null) return ActionResult.Fail("Saat bulunamadı.");
+            if (watch.insured) return ActionResult.Fail("Bu saat zaten sigortalı.");
+            long premium = InsurancePremium(watch);
+            if (State.money < premium) return ActionResult.Fail("Prim için " + Money.Format(premium) + " gerekiyor.");
             State.money -= premium;
             State.today.other -= premium;
+            watch.insured = true;
+            NotifyChanged();
+            return ActionResult.Success(watch.Model.FullName + " sigortalandı (" + Money.Format(premium) +
+                                        "). Çalınırsa %70'i ödenir.");
         }
 
-        private long InsurancePayout(long value)
+        /// <summary>Çalınan saatler için sigorta ödemesi: yalnızca sigortalı olanlar, değerlerinin %70'i.</summary>
+        private long InsurancePayout(IEnumerable<WatchItem> watches)
         {
-            if (!State.insured || value <= 0) return 0;
-            long pay = Money.RoundNice(value * Security.InsurancePayout);
+            long pay = 0;
+            foreach (var w in watches)
+                if (w.insured && w.MarketValue > 0) pay += Money.RoundNice(w.MarketValue * Security.InsurancePayout);
             State.money += pay;
             State.today.other += pay;
             return pay;
@@ -256,6 +267,7 @@ namespace SaatOyunu.Core
             int count = Math.Min(exposed.Count, rng.Chance(0.5) ? 2 : 1);
             long value = 0;
             var names = new List<string>();
+            var taken = exposed.GetRange(0, count);
             for (int i = 0; i < count; i++)
             {
                 var w = exposed[i];
@@ -264,9 +276,9 @@ namespace SaatOyunu.Core
                 value += w.MarketValue;
                 names.Add(w.Model.FullName);
             }
-            long pay = InsurancePayout(value);
+            long pay = InsurancePayout(taken);
             string body = string.Join(" ve ", names) + " çalındı (değeri " + Money.Format(value) + "). ";
-            body += pay > 0 ? "Sigorta " + Money.Format(pay) + " ödedi. " : "Sigortan yoktu, zarar sana kaldı. ";
+            body += pay > 0 ? "Sigorta " + Money.Format(pay) + " ödedi. " : "Saatler sigortasızdı, zarar sana kaldı. ";
             if (locked.Count > 0) body += "Kasadaki " + locked.Count + " saat kurtuldu. ";
             body += "Belki birkaç gün içinde mezatta çıkar...";
             AddNews("DÜKKÂNA HIRSIZ GİRDİ!", body, true, "mask");
@@ -427,9 +439,9 @@ namespace SaatOyunu.Core
             else
             {
                 RecordStolen(watch, true, Rng.For(State.seed, State.day, SaltChase + State.customerIndex));
-                long pay = InsurancePayout(watch.MarketValue);
+                long pay = InsurancePayout(new[] { watch });
                 text = "Yankesici " + watch.Model.FullName + " ile kalabalığa karışıp kaçtı! " +
-                       (pay > 0 ? "Sigorta " + Money.Format(pay) + " ödedi." : "Sigortan yoktu.");
+                       (pay > 0 ? "Sigorta " + Money.Format(pay) + " ödedi." : "Saat sigortasızdı.");
             }
             var n = _current;
             if (n != null && n.Customer != null && n.Customer.Watch == watch) n.ResultText = text;

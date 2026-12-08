@@ -301,8 +301,8 @@ namespace SaatOyunu.Views
                 ? "Kredi borcun " + Money.Format(g.State.bankDebt) + ". Her gün %1 faiz işler."
                 : g.State.bankSavings > 0
                     ? "Vadeli hesabında " + Money.Format(g.State.bankSavings) + " var."
-                    : !g.State.insured && g.StockMarketValue > 20_000
-                        ? "Vitrinin değerli! Saat sigortasıyla hırsızlığa karşı kendini koru."
+                    : g.InsuredCount == 0 && g.StockMarketValue > 20_000
+                        ? "Vitrinin değerli! Saatlerini tek tek sigortalayıp hırsızlığa karşı kendini koru."
                         : "Kredi limitin " + Money.Format(g.LoanLimit) + ". İhtiyacın olursa buradayız.";
             if (list.childCount < 6) Notification(list, App.Bank, bank);
 
@@ -971,25 +971,55 @@ namespace SaatOyunu.Views
                 AmountButton(wd, "Hepsini çek", s.bankSavings, ButtonStyle.Dark, () => g.Withdraw(s.bankSavings), !closed);
             }
 
-            // Saat sigortası
+            // Saat sigortası: saatler tek tek sigortalanır
             Section(list, "Saat sigortası");
             var ins = Card(list, 30, 14f);
             var head = UIKit.MakeRow(ins, 14f);
-            UIKit.MakeIcon(head, "shield", 56f, s.insured ? Theme.PositiveText : Theme.TextMuted);
+            int insuredCount = g.InsuredCount;
+            UIKit.MakeIcon(head, "shield", 56f, insuredCount > 0 ? Theme.PositiveText : Theme.TextMuted);
             var hc = UIKit.MakeColumn(head, 0f, 1f);
-            UIKit.MakeBold(hc, s.insured ? "SİGORTALI" : "SİGORTASIZ", 30, s.insured ? Theme.PositiveText : Theme.Warning);
-            UIKit.MakeLabel(hc, "Gece hırsız girer ya da yankesici kaçarsa çalınanın %" +
-                                Mathf.RoundToInt((float)(SaatOyunu.Core.Security.InsurancePayout * 100)) + "'ini öderiz.", 24, Theme.TextMuted);
-            UIKit.MakeInfoRow(ins, "Gecelik prim", Money.Format(g.InsurancePremium), null, 28);
+            UIKit.MakeBold(hc, insuredCount + " / " + s.inventory.Count + " SAAT SİGORTALI", 30,
+                insuredCount > 0 ? Theme.PositiveText : Theme.Warning);
+            UIKit.MakeLabel(hc, "Saati seç, piyasa değerinin %" + Mathf.RoundToInt((float)(SaatOyunu.Core.Security.InsuranceRate * 100)) +
+                                "'u kadar primi bir kere öde. Çalınırsa (gece hırsızı ya da yankesici) değerinin %" +
+                                Mathf.RoundToInt((float)(SaatOyunu.Core.Security.InsurancePayout * 100)) + "'ini öderiz.", 24,
+                Theme.TextMuted).horizontalOverflow = HorizontalWrapMode.Wrap;
+            if (insuredCount > 0) UIKit.MakeInfoRow(ins, "Sigortalı saatlerin değeri", Money.Format(g.InsuredValue), null, 28);
             UIKit.MakeInfoRow(ins, "Bu gece hırsız riski", "%" + (g.RobberyRisk * 100).ToString("0.0"),
                 g.RobberyRisk > 0.02 ? Theme.NegativeText : (Color?)null, 28);
             if (g.SafeSlots > 0)
-                UIKit.MakeInfoRow(ins, "Kasada korunan saat", g.SafeSlots + " adet (prime dahil değil)", Theme.PositiveText, 26);
-            UIKit.MakeLabel(ins, "Prim, kasaya sığmayan saatlerin değerine göre her akşam kesilir. Güvenlik ve kasa riski azaltır " +
-                                 "(mobilyacıda çelik kasa var).", 22, Theme.TextDim).horizontalOverflow = HorizontalWrapMode.Wrap;
-            var toggle = UIKit.MakeButton(ins, s.insured ? "SİGORTAYI KAPAT" : "SİGORTA YAPTIR", s.insured ? ButtonStyle.Dark : ButtonStyle.Green,
-                Act(() => g.SetInsurance(!s.insured)), "shield", 100f, 32);
-            UIKit.SetInteractable(toggle, !closed);
+                UIKit.MakeInfoRow(ins, "Gece kasada korunan saat", g.SafeSlots + " adet (en değerliler)", Theme.PositiveText, 26);
+            UIKit.MakeLabel(ins, "Saat satılınca sigortası da biter. Güvenlik ve kasa riski azaltır (mobilyacıda çelik kasa var).",
+                22, Theme.TextDim).horizontalOverflow = HorizontalWrapMode.Wrap;
+            if (s.inventory.Count == 0)
+                UIKit.MakeWarning(ins, "Vitrinde sigortalanacak saat yok.", Theme.TextSoft, "info");
+
+            var sorted = new List<WatchItem>(s.inventory);
+            sorted.Sort((a, b) => b.MarketValue.CompareTo(a.MarketValue));
+            foreach (var w in sorted)
+            {
+                var card = Card(list, 22, 10f);
+                var wrow = UIKit.MakeRow(card, 18f);
+                WatchFrame(wrow, w.Model, w.defects, 120f);
+                var col = UIKit.MakeColumn(wrow, 2f);
+                UIKit.MakeBold(col, BrandText(w.Model), 22, Theme.TierColor(w.Model.Tier));
+                UIKit.MakeBold(col, w.Model.Name, 28, Theme.Text);
+                UIKit.MakeLabel(col, "Piyasa değeri: " + Money.Format(w.MarketValue), 24, Theme.TextSoft);
+                int id = w.id;
+                if (w.insured)
+                {
+                    UIKit.MakeBold(col, "SİGORTALI · çalınırsa " +
+                                        Money.Format(Money.RoundNice(w.MarketValue * SaatOyunu.Core.Security.InsurancePayout)) + " ödenir",
+                        22, Theme.PositiveText);
+                }
+                else
+                {
+                    long premium = g.InsurancePremium(w);
+                    var b = UIKit.MakeButton(card, "SİGORTALA · " + Money.Format(premium), ButtonStyle.Green,
+                        Act(() => g.InsureWatch(id)), "shield", 84f, 28);
+                    UIKit.SetInteractable(b, !closed && premium <= s.money);
+                }
+            }
 
             // Dünkü faizler
             var last = s.lastReport;
@@ -1177,9 +1207,11 @@ namespace SaatOyunu.Views
                 UIKit.MakeLabel(col, "Alış: " + Money.Format(w.purchasePrice), 22, Theme.TextDim);
                 int id = w.id;
                 bool busy = current != null && current.IsOpen && current.Customer.Watch != null && current.Customer.Watch.id == w.id;
-                var b = UIKit.MakeButton(card, busy ? "MÜŞTERİ BAKIYOR" : "MEZATA KOY", ButtonStyle.Red, () => SellAtAuction(id), "gavel",
-                    92f, 30);
-                UIKit.SetInteractable(b, !busy && g.Phase != DayPhase.Evening);
+                bool broken = w.IsBroken;
+                if (broken) UIKit.MakeBold(col, "Bozuk saat mezata konamaz, önce tamir ettir.", 22, Theme.NegativeText);
+                var b = UIKit.MakeButton(card, broken ? "BOZUK: MEZAT ALMAZ" : busy ? "MÜŞTERİ BAKIYOR" : "MEZATA KOY", ButtonStyle.Red,
+                    () => SellAtAuction(id), "gavel", 92f, 30);
+                UIKit.SetInteractable(b, !broken && !busy && g.Phase != DayPhase.Evening);
             }
         }
 

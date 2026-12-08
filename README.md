@@ -182,7 +182,8 @@ Vitrin dolabında kusurlu saatin rafında anahtar rozeti olur. Saate dokun, **BA
 | Bozuk | Tamir | %12 (en az 30 TL) | %45, ve **alıcılar bozuk saati almaz** |
 
 Bakımdan sonra saatin değeri ve etiketi yükselir; bakım bedeli saatin maliyetine eklenir (kâr doğru hesaplanır).
-Ucuz bir saati tamir etmek her zaman kârlı değildir: hesabını yap, gerekirse mezatta sat.
+Ucuz bir saati tamir etmek her zaman kârlı değildir: hesabını yap, gerekirse mezatta sat. **Bozuk** saat ise mezata
+konamaz (alıcı da almaz): önce tamir ettirmelisin.
 
 **Atölye aletleri ve prestij.** Başta yalnızca **temizlik** yapabilirsin. Diğer bakımlar için atölyene alet almalısın;
 aletler itibarın (prestij) yeterince yükselince satışa çıkar ve bütün dükkânlarında geçerlidir. Bakım Atölyesi
@@ -194,7 +195,7 @@ penceresinde aleti olmayan bakımın yanında **ALETİ AL** kutusu çıkar (itib
 | Polisaj Motoru | Pasta-Polisaj | 2.500 TL | 120 |
 | Saatçi Tezgâhı | Tamir | 9.000 TL | 350 |
 
-Aleti olmayan bozuk saati tamir edemezsin: ya ucuza al ve mezatta sat ya da hiç alma. (Eski kayıtlarda itibarın yettiği
+Aleti olmayan bozuk saati tamir edemezsin ve mezat da bozuk saat kabul etmez: Saatçi Tezgâhı'n yoksa bozuk saati hiç alma. (Eski kayıtlarda itibarın yettiği
 aletler hediye edilir. Ayarlar: `Repairs.Tools`.)
 
 Her bakımı iki şekilde yaptırabilirsin:
@@ -230,7 +231,8 @@ Ustalık bonusu bir saatte en fazla **+%10** olur ve kayıtta kalır. Tamirde s�
 
 ### Sahte saatler
 
-Satıcılar bazen markalı pahalı saatlerin (orta segment, premium, lüks) **çok iyi taklitlerini** getirir: temiz görünür,
+Satıcılar bazen markalı pahalı saatlerin (orta segment, premium, lüks) **çok iyi taklitlerini** getirir (orta segmentte
+~%17, premiumda ~%21, lüks saatte ~%25 olasılıkla): temiz görünür,
 fiyatı da cazip (piyasanın %72-92'si). Tezgâhta saatin yanındaki **İNCELE** düğmesine bas; üç kontrol var:
 
 - **Büyüteç: kadran yazısı.** Taklitte markada küçük bir harf hatası olabilir: `ROLLER`, `R0LER`, `ROELR`...
@@ -319,8 +321,10 @@ Hırsıza karşı üç silahın var: dikkat (yankesicinin hareketleri), kasa ve 
 - **Kasa** (Mobilyacı): **Çelik Kasa** en değerli 2 saati, **Kombinasyonlu Büyük Kasa** 6 saati her gece kilitler
   (ikisi birlikte 8). Kasadaki saat çalınamaz. Kasalar dükkânda görünür: çelik kasa gramofonun önünde, büyük kasa
   koltuğun arkasında duvara gömülü.
-- **Sigorta** (Zaman Bank → Saat sigortası): kasa dışında kalan saatlerin değerinin günde **binde 1,2**'si prim
-  (en az 10 TL). Soygunda çalınanın **%70**'i ödenir.
+- **Sigorta** (Zaman Bank → Saat sigortası): saatlerini **tek tek seçip** sigortalarsın. Prim, saatin piyasa
+  değerinin **%10**'u, **bir kere** ödenir (en az 10 TL; her gün kesilmez). Sigortalı saat çalınırsa (gece hırsızı ya da
+  yankesici) değerinin **%70**'i ödenir; sigortasız saate ödeme yok. Saat satılınca sigortası da biter. Eski kayıtta
+  sigortan açıksa vitrindeki saatlerin sigortalı sayılır.
 - **Mezatta çalıntı saat**: çalınan saat ~%45 olasılıkla birkaç gün sonra Canlı Mezat'a **SENDEN ÇALINAN SAAT!**
   etiketiyle düşer. Kazanırsan geri alırsın.
 - **Yankesici** (4. günden sonra): bazı alıcılar "Deneyebilir miyim?" der ve saati bileğine takar. Ekranda
@@ -395,7 +399,7 @@ gelir; **ÖDÜLÜ AL** ile parası ve itibarı kasana eklenir.
   getirir (en fazla +4). Keşfet bölümünde başka saat meraklılarının gönderileri var.
 - **Zaman Bank**: kredi çek, borcunu öde; vadeli hesaba para yatır, çek. Kredi limiti itibarın ve dükkânlarınla
   büyür. Borca her gece %1 faiz işler, hesaba %0,2. Gün sonu fişinde banka hareketleri ve faizler görünür.
-  **Saat sigortası** da buradan açılıp kapatılır (yukarıda).
+  **Saat sigortası** da buradan yapılır: saatlerin listelenir, her birinin yanında **SİGORTALA** düğmesi ve primi var.
 - **Canlı Mezat** (açık artırma):
   - *Saat al*: her gün 3 saat mezata çıkar (çoğu bakım ister). **Mezata katıl**'a bas: rakipler açılış fiyatını
     verir, sen **Teklif ver** ile artırırsın, rakipler birkaç saniye içinde karşılık verir. Her teklifte süre yenilenir;
@@ -408,7 +412,7 @@ gelir; **ÖDÜLÜ AL** ile parası ve itibarı kasana eklenir.
     maliyetine paylaştırılır. Kutu için vitrinde yer gerekmez. (Ayarlar: `Core/MysteryBoxes.cs`; kutu değerlerini görmek
     için `dotnet run -c Release -- kutular`.)
   - *Saatini sat*: günde bir saatini mezata koy; teklifler canlı olarak gelir, en yüksek teklife satılır
-    (%10 komisyon). Bozuk ve satılmayan saatleri elden çıkarmanın yolu.
+    (%10 komisyon). Satılmayan ve sahte çıkan saatleri elden çıkarmanın yolu. **Bozuk saat mezata konamaz.**
 - **Takvim**: bugünün kartı, son haberler, 6 günlük hava tahmini, ay sayfası (ileri-geri 2 ay) ve önümüzdeki
   4 haftanın olayları.
 - **Rozetler**: başarımlar ve ödülleri (yukarıda).
@@ -703,8 +707,8 @@ dotnet run --project Tests/CoreTests
 dotnet run --project Tests/CoreTests -- sim
 ```
 
-Şu anki dengede otomatik oyuncu genellikle (medyan) Kapalıçarşı'yı ~14., Kadıköy'ü ~40., Bağdat Caddesi'ni ~66.,
-Nişantaşı'nı ~81. günde açıyor (kiralayarak). Simülasyon yeni sistemleri de oynar (soygun, yankesici, fuar, bit pazarı,
+Şu anki dengede otomatik oyuncu genellikle (medyan) Kapalıçarşı'yı ~14., Kadıköy'ü ~43., Bağdat Caddesi'ni ~74.,
+Nişantaşı'nı ~90. günde açıyor (kiralayarak). Simülasyon yeni sistemleri de oynar (soygun, yankesici, fuar, bit pazarı,
 sınav, yarışma, hediye paketi, rozetler, Sarı Site: eleman tutma, zam, aramalar, temizlik) ve sonunda her biri için oyun
 başına ortalamaları yazar.
 

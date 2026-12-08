@@ -33,6 +33,7 @@ namespace SaatOyunu.Core
         public bool verified;       // ekspertizden orijinal belgesi aldı
         public bool hot;            // çalıntı mal (satıcı çalıntı getirmiş; oyuncu bilmez)
         public int hotNoticeDay;    // polisin kayıp mal ilanını yayınladığı gün (0: yok)
+        public bool insured;        // Zaman Bank'ta sigortalı (bir kerelik prim: piyasa değerinin %10'u)
 
         public WatchModel Model => Catalog.Get(modelId);
         public WatchCondition Condition => (WatchCondition)condition;
@@ -355,7 +356,7 @@ namespace SaatOyunu.Core
     [Serializable]
     public class GameState
     {
-        public const int CurrentVersion = 8;
+        public const int CurrentVersion = 9;
 
         public int saveVersion = CurrentVersion;
         public int seed;
@@ -389,7 +390,7 @@ namespace SaatOyunu.Core
         public List<string> rareTools = new List<string>(); // ustanın sınavından kazanılan nadir aletler
 
         // Hırsızlık ve polis
-        public bool insured;             // Zaman Bank sigortası açık mı
+        public bool insured;             // eski sürüm: tüm vitrini kapsayan sigorta (artık saat başına; yüklemede taşınır)
         public int nextStolenId = 1;
         public int lastRobberyDay;       // en son gece soygunu (art arda olmasın)
         public List<StolenWatch> stolen = new List<StolenWatch>();
@@ -542,6 +543,10 @@ namespace SaatOyunu.Core
 
             if (customersToday < 0) customersToday = 0;
             if (customerIndex < 0) customerIndex = 0;
+
+            if (saveVersion < 9 && insured) // eski genel sigorta: vitrindeki saatler sigortalı sayılır
+                foreach (var w in inventory) w.insured = true;
+            insured = false;
 
             int maxId = 0;
             foreach (var w in inventory) maxId = Math.Max(maxId, w.id);

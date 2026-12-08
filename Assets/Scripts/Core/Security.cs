@@ -7,7 +7,8 @@ namespace SaatOyunu.Core
     /// Hırsızlık kuralları:
     ///  - Gece soygunu: vitrin ne kadar değerliyse, semt ne kadar tehlikeliyse ve güvenlik ne kadar zayıfsa o kadar
     ///    olası. Hırsız genelde en pahalı 1-2 saati götürür. Mobilyacıdaki kasa, en değerli saatleri gece kilitler.
-    ///  - Sigorta (Zaman Bank): küçük bir günlük prim; çalınanın %70'i ödenir.
+    ///  - Sigorta (Zaman Bank): saatler tek tek sigortalanır; bir kerelik prim piyasa değerinin %10'u, çalınırsa
+    ///    o saatin değerinin %70'i ödenir. Saat satılınca sigortası da biter.
     ///  - Gündüz yankesici: "deneyebilir miyim?" diyen müşterinin hareketleri ele verir (gözü kapıda...). "Bir bakayım"
     ///    deyip saati geri alırsan kaçar; aldırmazsan saatle kaçar.
     ///  - Çalınan saat bazen birkaç gün sonra mezatta çıkar: geri alabilirsin.
@@ -19,7 +20,7 @@ namespace SaatOyunu.Core
         public const int FirstRobberyDay = 8;
         public const int RobberyGapDays = 12;
         public const double InsurancePayout = 0.7;
-        public const double InsuranceRate = 0.0012;  // kasa dışındaki saatlerin değerinin günlük binde 1,2'si
+        public const double InsuranceRate = 0.10;    // bir kerelik prim: saatin piyasa değerinin %10'u
         public const long InsuranceMinPremium = 10;
         public const double ReappearChance = 0.45;  // çalınan saatin mezatta çıkma olasılığı
 
@@ -77,8 +78,9 @@ namespace SaatOyunu.Core
         /// <summary>Mini oyun oynanmadığında (otomatik oyuncu) yakalama olasılığı.</summary>
         public static double ChaseCatchChance(int securityLevel) => Math.Min(0.85, 0.45 + 0.15 * Math.Max(0, securityLevel));
 
-        public static long Premium(long stockValue) =>
-            stockValue <= 0 ? 0 : Math.Max(InsuranceMinPremium, Money.RoundNice(stockValue * InsuranceRate));
+        /// <summary>Bir saatin sigorta primi (bir kerelik).</summary>
+        public static long Premium(long marketValue) =>
+            marketValue <= 0 ? 0 : Math.Max(InsuranceMinPremium, Money.RoundNice(marketValue * InsuranceRate));
 
         /// <summary>Yankesicinin ve bazen dürüst müşterinin hareketleri.</summary>
         public static readonly string[] Tells =

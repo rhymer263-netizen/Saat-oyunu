@@ -1484,6 +1484,7 @@ namespace SaatOyunu.Tests
 
             // Satış: günde bir, komisyonlu.
             var w = g.State.inventory[0];
+            w.defects &= ~(int)WatchDefect.Bozuk; // bozuk saat mezata konamaz
             long before = g.State.money;
             AuctionSale sale;
             Check(g.SellAtAuction(w.id, out sale).Ok && sale != null, "Mezatta sat");
@@ -1609,8 +1610,8 @@ namespace SaatOyunu.Tests
             foreach (var w in g.WantedWatches.ToList())
                 if (g.TurnInToPolice(w.id).Ok) TurnIns++;
 
-            bool wantInsurance = g.StockMarketValue > 20_000 && g.InsurancePremium <= g.State.money * 0.02;
-            if (wantInsurance != g.State.insured) g.SetInsurance(wantInsurance);
+            foreach (var w in g.State.inventory.ToList())
+                if (!w.insured && w.MarketValue >= 20_000 && g.InsurancePremium(w) <= g.State.money * 0.03) g.InsureWatch(w.id);
 
             int left;
             if (g.UpcomingGiftDay(out left) != null && g.State.giftBoxes < 3 && g.State.money > 2_000) g.BuyGiftBoxes();
@@ -1793,15 +1794,15 @@ namespace SaatOyunu.Tests
                 if (mask == 0) continue;
                 long cost = g.RepairableCost(w);
                 long gain = Catalog.MarketValue(w.Model, w.Condition, w.defects & ~mask) - w.MarketValue;
-                if (gain > cost && cost <= g.State.money * 0.3) g.RepairAll(w.id);
+                // Bozuk saat mezata konamaz, alıcı da almaz: değmese de tamir ettir
+                if ((gain > cost || w.IsBroken) && cost <= g.State.money * 0.3) g.RepairAll(w.id);
             }
 
-            // 4b) Sahte çıkan ya da tamire değmeyen bozuk saati mezatta elden çıkar
-            var junk = g.State.inventory.Where(w => w.KnownFake).FirstOrDefault()
-                       ?? g.State.inventory.Where(w => w.IsBroken).OrderBy(w => w.MarketValue).FirstOrDefault();
+            // 4b) Sahte çıkan saati mezatta elden çıkar (bozuk saat mezata konamaz)
+            var junk = g.State.inventory.Where(w => w.KnownFake && !w.IsBroken).FirstOrDefault();
             // Vitrin tıkandıysa bu semtte alıcısı olmayan en ucuz saati de mezatta sat
             if (junk == null && g.State.inventory.Count >= g.DisplayCapacity)
-                junk = g.State.inventory.OrderBy(w => (int)w.Model.Tier).ThenBy(w => w.MarketValue).First();
+                junk = g.State.inventory.Where(w => !w.IsBroken).OrderBy(w => (int)w.Model.Tier).ThenBy(w => w.MarketValue).FirstOrDefault();
             if (junk != null) g.SellAtAuction(junk.id, out _);
 
             // 5) Sosyal medya: en değerli saati paylaş
@@ -1871,6 +1872,9 @@ namespace SaatOyunu.Tests
             }
             if (n.PlayerBuys)
             {
+                // Bozuk saat mezata konamaz: tamir edemiyorsan alma
+                var sw = n.Customer.Watch;
+                if (sw != null && sw.IsBroken && !g.CanDoRepair(WatchDefect.Bozuk)) { g.Reject(); return; }
                 double value = n.Customer.MarketValue;
                 if (n.Offer <= value * 0.7 && g.CanBuyWatch(n.Offer).Ok) { g.AcceptOffer(); return; }
                 long pick = opts.Where(p => g.CanBuyWatch(p).Ok)

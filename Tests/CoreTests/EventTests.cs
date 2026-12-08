@@ -227,7 +227,7 @@ namespace SaatOyunu.Tests
                 g.State.inventory.Clear();
                 for (int i = 0; i < watches; i++) AddWatch(g, (WatchTier)(i % 3), 100, WatchCondition.Sifir);
                 g.State.day = 20;
-                g.State.insured = insured;
+                foreach (var w in g.State.inventory) w.insured = insured;
                 if (safes >= 2) g.ActiveShop.furniture.Add("kasa");
                 if (safes >= 6) g.ActiveShop.furniture.Add("buyuk_kasa");
                 g.State.phase = (int)DayPhase.Evening;
@@ -271,16 +271,30 @@ namespace SaatOyunu.Tests
             var allSafe = RobbedGame(false, 6, 6);
             Check(allSafe != null && allSafe.State.inventory.Count == 6 && allSafe.TodayNews.Any(n => !n.bad), "Hepsi kasadaysa hırsız eli boş");
 
-            // Sigorta primi akşam kesilir
+            // Saatler tek tek sigortalanır: prim piyasa değerinin %10'u, bir kerelik
             var p = ShopGame.NewGame(3);
-            Check(p.SetInsurance(true).Ok && p.State.insured, "Sigorta açılır");
-            long premium = p.InsurancePremium;
+            p.State.money = 1_000_000;
+            var iw = p.State.inventory[0];
+            long premium = p.InsurancePremium(iw);
+            long before = p.State.money;
+            Check(premium == Math.Max(Security.InsuranceMinPremium, Money.RoundNice(iw.MarketValue * 0.10)), "Prim piyasa değerinin %10'u");
+            Check(p.InsureWatch(iw.id).Ok && iw.insured && p.State.money == before - premium, "Saat sigortalanır, prim bir kere ödenir");
+            Check(!p.InsureWatch(iw.id).Ok && p.State.money == before - premium, "Aynı saat iki kez sigortalanmaz");
+            Check(p.InsuredCount == 1 && p.State.inventory.Skip(1).All(w => !w.insured), "Diğer saatler sigortasız kalır");
             p.StartDay();
             while (p.Phase == DayPhase.Open) { var n = p.Current; if (n != null && n.IsOpen) p.Reject(); else if (!p.NextCustomer().Ok) break; }
-            Check(premium > 0 && p.State.today.other == -Security.Premium(p.ExposedStockValue), "Prim akşam kesilir");
-            var ps = ShopGame.NewGame(3);
-            ps.ActiveShop.furniture.Add("buyuk_kasa");
-            Check(ps.InsurancePremium < Security.Premium(ps.StockMarketValue), "Kasadaki saatler için prim düşer");
+            Check(p.InsuredCount == 1 && iw.insured, "Sigorta gün geçince sürer");
+            var poor = ShopGame.NewGame(3);
+            poor.State.money = 0;
+            Check(!poor.InsureWatch(poor.State.inventory[0].id).Ok, "Parası yetmezse sigorta yapılmaz");
+
+            // Sadece sigortalı saat ödenir
+            var half = RobbedGame(false, 0);
+            if (half != null)
+            {
+                var st = half.State.stolen.Where(s => s.day == half.State.day).ToList();
+                Check(half.State.today.other == 0, "Sigortasız çalınan saate ödeme yok");
+            }
 
             // İlk günlerde soygun olmaz; art arda da olmaz
             int early = 0;
@@ -742,7 +756,7 @@ namespace SaatOyunu.Tests
         {
             var g = ShopGame.NewGame(17);
             g.State.giftBoxes = 3;
-            g.State.insured = true;
+            g.State.inventory[0].insured = true;
             g.State.trophies.Add(new Trophy { day = 5, place = 1 });
             g.State.regulars.Add(new RegularCustomer { name = "X", look = 1, mood = 1, district = "mahalle" });
             g.State.rareTools.Add("usta_lupu");
@@ -750,9 +764,26 @@ namespace SaatOyunu.Tests
             g.ActiveShop.wall = 2;
             g.State.stolen.Add(new StolenWatch { id = 5, watch = g.State.inventory[0], day = 3 });
             var r = Reload(g);
-            Check(r.State.giftBoxes == 3 && r.State.insured && r.State.trophies.Count == 1 && r.State.regulars.Count == 1
+            Check(r.State.giftBoxes == 3 && r.State.inventory[0].insured && !r.State.inventory[1].insured && r.State.trophies.Count == 1 && r.State.regulars.Count == 1
                   && r.State.rareTools.Count == 1 && r.ActiveShop.wall == 2 && r.State.stolen.Count == 1 && r.State.nextStolenId == 6,
                 "Yeni alanlar kayıtta kalır");
+
+            var oldIns = ShopGame.NewGame(18);
+            oldIns.State.insured = true;
+            oldIns.State.saveVersion = 8;
+            var mig = Reload(oldIns);
+            Check(mig.State.inventory.Count > 0 && mig.State.inventory.All(w => w.insured) && !mig.State.insured,
+                "Eski genel sigorta vitrindeki saatlere taşınır");
+
+            var au = ShopGame.NewGame(19);
+            au.StartDay();
+            var bw = au.State.inventory[au.State.inventory.Count - 1];
+            bw.defects |= (int)WatchDefect.Bozuk;
+            AuctionSale sale;
+            var ar = au.SellAtAuction(bw.id, out sale);
+            Check(!ar.Ok && au.FindWatch(bw.id) != null, "Bozuk saat mezatta satılmaz: " + ar.Message);
+
+            Check(Fakes.Chance(WatchTier.OrtaSegment) >= 0.15 && Fakes.Chance(WatchTier.Luks) >= 0.2, "Çakma saat daha sık gelir");
 
             var old = new GameState { seed = 1, saveVersion = 6, money = 100 };
             old.rareTools = null; old.stolen = null; old.news = null; old.regulars = null; old.fairOffers = null;
