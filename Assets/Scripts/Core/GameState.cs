@@ -58,6 +58,22 @@ namespace SaatOyunu.Core
         public int glass;           // görünüş: vitrin camı (Looks.Glasses)
         public int sign;            // görünüş: tabela (Looks.Signs)
 
+        // Sarı Site: kira / mülk
+        public bool owned;          // dükkân senin malın (kira yok, tahliye yok)
+        public long weeklyRent;     // haftalık kira (pazar akşamı ödenir)
+        public long deposit;        // ev sahibindeki depozito (ayrılınca geri gelir)
+        public int leaseDay;        // kiraya başladığın gün
+        public string landlord;     // ev sahibinin adı
+        public long hikeRent;       // ev sahibinin istediği yeni kira (0: istek yok)
+        public int evictionDay;     // tahliye günü (0: ihtar yok)
+        public int dirt;            // kirlilik 0..100
+
+        // Şube: dün ne oldu
+        public int branchDay;
+        public int branchCustomers;
+        public long branchProfit;
+        public string branchNote;
+
         public District District => Districts.Get(districtId);
 
         public int Level(UpgradeType type)
@@ -105,6 +121,12 @@ namespace SaatOyunu.Core
             glass = Looks.Clamp(glass, Looks.Glasses.Count);
             sign = Looks.Clamp(sign, Looks.Signs.Count);
             if (furniture == null) furniture = new List<string>();
+            dirt = Property.ClampDirt(dirt);
+            if (!owned && weeklyRent <= 0 && district != null) weeklyRent = Property.BaseWeeklyRent(district);
+            if (owned) { weeklyRent = 0; hikeRent = 0; evictionDay = 0; }
+            if (hikeRent < 0) hikeRent = 0;
+            if (deposit < 0) deposit = 0;
+            if (string.IsNullOrEmpty(landlord)) landlord = "Hacı Rıza";
             var seen = new HashSet<string>();
             furniture.RemoveAll(id => id == null || Furniture.Get(id) == null || !seen.Add(id));
         }
@@ -177,6 +199,7 @@ namespace SaatOyunu.Core
         public long interestEarned; // mevduata işleyen faiz (hesaba eklenir)
         public long other;          // diğer nakit akışı: sigorta, hediye kutusu, ödül, ceza, yarışma (+/-)
         public long stolen;         // çalınan saatlerin değeri (bilgi; kasadan çıkmaz)
+        public long wages;          // eleman maaşları
 
         public DayReport Clone()
         {
@@ -332,7 +355,7 @@ namespace SaatOyunu.Core
     [Serializable]
     public class GameState
     {
-        public const int CurrentVersion = 7;
+        public const int CurrentVersion = 8;
 
         public int saveVersion = CurrentVersion;
         public int seed;
@@ -401,6 +424,14 @@ namespace SaatOyunu.Core
         public int auctionDay;           // auctionLots hangi günün
         public List<AuctionLot> auctionLots = new List<AuctionLot>();
         public int lastAuctionSellDay;   // mezatta en son saat satılan gün (günde bir)
+
+        // Sarı Site: elemanlar ve şube aramaları
+        public List<Employee> employees = new List<Employee>();
+        public List<Employee> candidates = new List<Employee>();
+        public int candidatesWeek = -1;
+        public int nextEmployeeId = 1;
+        public List<BranchCall> calls = new List<BranchCall>();
+        public int nextCallId = 1;
 
         public DayReport today = new DayReport();
         public DayReport lastReport = new DayReport(); // day == 0 ise henüz yok
@@ -484,6 +515,24 @@ namespace SaatOyunu.Core
             if (auctionLots == null) auctionLots = new List<AuctionLot>();
             foreach (var l in auctionLots) if (l != null && !l.IsBox) l.modelId = Catalog.UpgradeId(l.modelId);
             auctionLots.RemoveAll(l => l == null || (l.IsBox ? l.box > MysteryBoxes.Heirloom : Catalog.Get(l.modelId) == null));
+
+            if (employees == null) employees = new List<Employee>();
+            employees.RemoveAll(e => e == null);
+            if (candidates == null) candidates = new List<Employee>();
+            candidates.RemoveAll(e => e == null);
+            foreach (var e in employees)
+            {
+                e.stars = Property.ClampStars(e.stars);
+                if (!string.IsNullOrEmpty(e.shop) && !shops.Exists(sh => sh.districtId == e.shop)) e.shop = null;
+                if (e.id >= nextEmployeeId) nextEmployeeId = e.id + 1;
+            }
+            foreach (var e in candidates) if (e.id >= nextEmployeeId) nextEmployeeId = e.id + 1;
+            if (calls == null) calls = new List<BranchCall>();
+            calls.RemoveAll(c => c == null || Catalog.Get(c.modelId) == null || c.day < day - 3);
+            foreach (var c in calls) if (c.id >= nextCallId) nextCallId = c.id + 1;
+            if (saveVersion < 8 && shops.Count > 1)
+                news.Add(new NewsItem { day = day, title = "ŞUBELER ELEMAN İSTİYOR", icon = "phone", bad = true,
+                    body = "Artık şubeler elemansız çalışmıyor! Telefondaki Sarı Site'den tezgâhtar tut, yoksa şube kapalı kalır." });
 
             if (today == null) today = new DayReport { day = day, moneyStart = money, reputationStart = reputation };
             if (lastReport == null) lastReport = new DayReport();

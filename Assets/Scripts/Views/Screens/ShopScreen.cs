@@ -16,7 +16,7 @@ namespace SaatOyunu.Views
     ///   530..790  tezgâh
     ///   790+      müşteri, balon ve tezgâhtaki saat (kısa ekranlarda orantılı küçülür)
     /// </summary>
-    public sealed class ShopScreen : ScreenView
+    public sealed partial class ShopScreen : ScreenView
     {
         private static readonly string[] Tips =
         {
@@ -67,7 +67,8 @@ namespace SaatOyunu.Views
         {
         }
 
-        public override string StateKey => Game.Phase + "|" + Game.State.day + "|" + Game.State.customerIndex;
+        public override string StateKey => Game.Phase + "|" + Game.State.day + "|" + Game.State.customerIndex + "|" +
+                                           (Game.IncomingCall != null ? Game.IncomingCall.id : 0) + "|" + Game.ActiveShop.dirt;
 
         public override void Build(ScreenHost host)
         {
@@ -81,6 +82,7 @@ namespace SaatOyunu.Views
                     if (n == null) BuildNoCustomersLeft(host);
                     else if (n.IsOpen) BuildNegotiation(host, n);
                     else BuildOutcome(host, n);
+                    if (n == null || !n.IsOpen) CallOverlay(host);
                     break;
                 default:
                     BuildEvening(host);
@@ -96,6 +98,7 @@ namespace SaatOyunu.Views
         private void Scene(ScreenHost host, out RectTransform back, out RectTransform front, Negotiation n = null)
         {
             ShopBackdrop(host.Root, Game.ActiveShop, 1f, Game.State.trophies);
+            DirtOverlay(host.Root, Game.ActiveShop);
             back = StageGroup(host, "StageBack");
             var counter = UIKit.MakeArt(host.Root, "Shop/counter", "Counter");
             UIKit.PlaceBottom(counter.rectTransform, 0f, PanelHeight, 1080f, CounterHeight);
@@ -901,10 +904,15 @@ namespace SaatOyunu.Views
                 ? g.TodayCustomersMin.ToString()
                 : g.TodayCustomersMin + "-" + g.TodayCustomersMax;
             UIKit.MakeTile(tiles, "people", Theme.TextSoft, range, "beklenen müşteri");
-            UIKit.MakeTile(tiles, "coin", null, "-" + Money.Digits(g.TotalDailyRent), "günlük kira", 124f, 40, Theme.NegativeText);
+            UIKit.MakeTile(tiles, "coin", null, "-" + Money.Digits(g.RentDueThisWeek),
+                g.DaysToRent == 0 ? "kira bu akşam" : "kira " + g.DaysToRent + " gün sonra", 124f, 40, Theme.NegativeText);
             if (g.State.shops.Count > 1)
                 UIKit.MakeTile(tiles, "arrowup", Theme.PositiveText, "+" + Money.Digits(g.TotalBranchIncome), "şubelerden",
                     124f, 40, Theme.PositiveText);
+            if (g.State.employees.Count > 0)
+                UIKit.MakeTile(tiles, "people", Theme.NegativeText, "-" + Money.Digits(g.TotalWages), "maaşlar",
+                    124f, 40, Theme.NegativeText);
+            DirtRow(panel, g);
 
             var last = g.State.lastReport;
             if (last != null && last.day > 0)
@@ -1203,8 +1211,9 @@ namespace SaatOyunu.Views
             Row(paper, "Alınan saat", r.bought + " adet", 0);
             if (r.spent > 0) Row(paper, "Saat alımları", "-" + Money.Format(r.spent), -1);
             if (r.invested > 0) Row(paper, "Yatırım (geliştirme, dükkân)", "-" + Money.Format(r.invested), -1);
-            Row(paper, "Kira", "-" + Money.Format(r.rent), -1);
-            if (r.branchIncome > 0) Row(paper, "Şubelerden gelir", "+" + Money.Format(r.branchIncome), 1);
+            if (r.rent > 0) Row(paper, "Haftalık kira", "-" + Money.Format(r.rent), -1);
+            if (r.branchIncome != 0) Row(paper, "Şubelerden (tezgâhtarlar)", Money.FormatSigned(r.branchIncome), r.branchIncome);
+            if (r.wages > 0) Row(paper, "Eleman maaşları", "-" + Money.Format(r.wages), -1);
             if (r.repairs > 0) Row(paper, "Bakım ve tamir", "-" + Money.Format(r.repairs), -1);
             if (r.bank != 0) Row(paper, "Banka (kredi, hesap)", Money.FormatSigned(r.bank), r.bank);
             if (r.interestPaid > 0) Row(paper, "Krediye işleyen faiz", "+" + Money.Format(r.interestPaid) + " borç", -1);

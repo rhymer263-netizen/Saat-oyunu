@@ -24,7 +24,7 @@ namespace SaatOyunu.Views
     ///   Canlı Mezat : açık artırmada rakiplerle teklif yarıştırarak saat al ya da saatini mezatta sat.
     /// Açık artırmanın geri sayımı bu ekranda tutulur; başka yere geçilirse mezat o anki teklifle biter.
     /// </summary>
-    public sealed class PhoneScreen : ScreenView
+    public sealed partial class PhoneScreen : ScreenView
     {
         private enum App
         {
@@ -34,6 +34,7 @@ namespace SaatOyunu.Views
             Auction = 3,
             Calendar = 4,
             Badges = 5,
+            SariSite = 6,
         }
 
         // Telefonun ölçüleri
@@ -44,14 +45,15 @@ namespace SaatOyunu.Views
         private const float AppBarHeight = 112f;
         private const float HomeBarHeight = 54f;
 
-        private static readonly string[] AppNames = { "", SocialMedia.AppName, Bank.AppName, Auctions.AppName, "Takvim", "Rozetler" };
-        private static readonly string[] AppIds = { "", "social", "bank", "auction", "calendar", "badges" };
-        private static readonly string[] AppGlyphs = { "", "camera", "bank", "gavel", "calendar", "trophy" };
+        private static readonly string[] AppNames = { "", SocialMedia.AppName, Bank.AppName, Auctions.AppName, "Takvim", "Rozetler", "Sarı Site" };
+        private static readonly string[] AppIds = { "", "social", "bank", "auction", "calendar", "badges", "sarisite" };
+        private static readonly string[] AppGlyphs = { "", "camera", "bank", "gavel", "calendar", "trophy", "home" };
         private static readonly Color[] AppColors =
         {
             Theme.Hex(0x1B1F4A), Theme.Hex(0xC8357A), Theme.Hex(0x11505A), Theme.Hex(0x9A1D34), Theme.Hex(0xC2552B), Theme.Hex(0x8A6420),
+            Theme.Hex(0xE8B400),
         };
-        private const int AppCount = 5;
+        private const int AppCount = 6;
 
         // Takvimde gösterilen ay (bugünün ayına göre 0, +1, +2)
         private int _calendarOffset;
@@ -240,6 +242,8 @@ namespace SaatOyunu.Views
                 Notification(list, App.Calendar, news[0].title + ": " + news[0].body, true);
             if (g.UnclaimedAchievements > 0)
                 Notification(list, App.Badges, g.UnclaimedAchievements + " rozetin ödülü seni bekliyor. Almak için dokun!", true);
+            if (SariSiteBadge > 0)
+                Notification(list, App.SariSite, SariSiteAlert(), true);
 
             var results = g.UnseenPostResults;
             if (results.Count > 0)
@@ -316,12 +320,13 @@ namespace SaatOyunu.Views
             UIKit.SetLayout(cell.gameObject, flexibleWidth: 1f, minHeight: 230f, preferredHeight: 230f);
             cell.sizeDelta = new Vector2(0f, 230f);
             var icon = UIKit.MakeArt(cell, "Phone/app_" + AppIds[(int)app], "Icon");
-            UIKit.PlaceTop(icon.rectTransform, 0f, 14f, 140f, 140f);
+            UIKit.PlaceTop(icon.rectTransform, 0f, 18f, 124f, 124f);
             icon.raycastTarget = true;
             UIKit.AddButton(icon, () => Open(app));
             int badge = app == App.Social ? Game.UnseenPostResults.Count + Game.UnseenTrends
                 : app == App.Badges ? Game.UnclaimedAchievements
-                : app == App.Calendar ? Game.TodayNews.Count : 0;
+                : app == App.Calendar ? Game.TodayNews.Count
+                : app == App.SariSite ? SariSiteBadge : 0;
             if (badge > 0)
             {
                 var dot = UIKit.MakeCircle(cell, Live, "Badge");
@@ -332,7 +337,7 @@ namespace SaatOyunu.Views
             }
             var label = UIKit.MakeBold(cell, AppNames[(int)app], 23, Theme.Text, TextAnchor.MiddleCenter);
             UIKit.AddShadow(label, new Color(0f, 0f, 0f, 0.5f), 2f);
-            UIKit.PlaceTop(label.rectTransform, 0f, 166f, 200f, 40f);
+            UIKit.PlaceTop(label.rectTransform, 0f, 160f, 170f, 40f);
         }
 
         private void Notification(RectTransform list, App app, string text, bool highlight = false)
@@ -411,6 +416,9 @@ namespace SaatOyunu.Views
                     break;
                 case App.Badges:
                     BuildBadges(host, area);
+                    break;
+                case App.SariSite:
+                    BuildSariSite(host, area);
                     break;
             }
         }

@@ -1661,6 +1661,7 @@
     auction: { from: '#E5483D', to: '#7A1430', icon: 'gavel' },
     calendar: { from: '#F07A4A', to: '#9A2E14', icon: 'calendar' },
     badges: { from: '#F2C14E', to: '#8A5A10', icon: 'trophy' },
+    sarisite: { from: '#FFE45C', to: '#E8B400', icon: 'home', ink: '#2A2200' },
   };
 
   function appIcon(id) {
@@ -1669,7 +1670,8 @@
     let b = `<rect x="8" y="14" width="240" height="240" rx="58" fill="#000" opacity="0.25"/>`;
     b += `<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#ag)"/>`;
     b += `<path d="M40 44 Q70 22 140 22" stroke="#FFFFFF" stroke-width="12" fill="none" opacity="0.25" stroke-linecap="round"/>`;
-    b += `<g transform="translate(56 56) scale(1.13)">${iconBody(a.icon, '#FFFFFF')}</g>`;
+    b += `<g transform="translate(56 ${id === 'sarisite' ? 40 : 56}) scale(1.13)">${iconBody(a.icon, a.ink || '#FFFFFF')}</g>`;
+    if (id === 'sarisite') b += `<rect x="40" y="184" width="176" height="46" rx="10" fill="#2A2200"/><text x="128" y="217" ${FONT} font-size="27" font-weight="bold" fill="#FFE45C" text-anchor="middle">sarı site</text>`;
     if (id === 'social') b += `<g transform="translate(150 150) scale(0.62)"><circle cx="64" cy="64" r="60" fill="#FFFFFF"/>${iconBody('heart', '#E0457B').replace('<path', '<path transform="translate(14 16) scale(0.78)"')}</g>`;
     if (id === 'auction') b += `<rect x="124" y="176" width="118" height="46" rx="12" fill="#FFFFFF"/><circle cx="144" cy="199" r="8" fill="#E5483D"/><text x="200" y="208" ${FONT} font-size="24" font-weight="bold" fill="#7A1430" text-anchor="middle">CANLI</text>`.replace('x="200" y="208"', 'x="192" y="207"');
     if (id === 'bank') b += `<text x="128" y="232" ${FONT} font-size="40" font-weight="bold" fill="#FFFFFF" text-anchor="middle" opacity="0.9">₺</text>`;

@@ -72,7 +72,12 @@ namespace SaatOyunu.Core
                 supplies = new int[Repairs.SupplySlots],
             };
             Repairs.GiveStarterSupplies(state.supplies);
-            state.shops.Add(new ShopState { districtId = Districts.StartId, openedDay = 1 });
+            state.shops.Add(new ShopState
+            {
+                districtId = Districts.StartId, openedDay = 1, leaseDay = 1,
+                weeklyRent = Property.BaseWeeklyRent(Districts.Get(Districts.StartId)),
+                landlord = Property.LandlordOf(seed, Districts.StartId, 0),
+            });
 
             var game = new ShopGame(state);
             game.GiveStartingStock();
@@ -134,21 +139,12 @@ namespace SaatOyunu.Core
         /// <summary>Haftanın günü ve günün olayı hesaba katılmış ortalama müşteri sayısı.</summary>
         public double TodayCustomerAverage =>
             ExpectedCustomers * DayEvents.WeekdayFactor(State.day) * TodayEvent.CustomerFactor
-            * Calendar.WeatherCustomers(TodayWeather) * Calendar.SpecialCustomers(State.day);
+            * Calendar.WeatherCustomers(TodayWeather) * Calendar.SpecialCustomers(State.day)
+            * Property.DirtCustomers(ActiveShop.dirt);
 
         /// <summary>Bugün gelebilecek en az / en çok müşteri (sabah panelinde gösterilir).</summary>
         public int TodayCustomersMin => Math.Max(MinCustomersPerDay, (int)Math.Round(TodayCustomerAverage * (1 - CustomerSpread)));
         public int TodayCustomersMax => Math.Max(TodayCustomersMin, (int)Math.Round(TodayCustomerAverage * (1 + CustomerSpread)));
-
-        public long TotalDailyRent
-        {
-            get
-            {
-                long sum = 0;
-                foreach (var shop in State.shops) sum += shop.District.DailyRent;
-                return sum;
-            }
-        }
 
         /// <summary>Sen başka dükkandayken bu şubenin kazandırdığı günlük gelir.</summary>
         public long BranchIncomeOf(ShopState shop)
@@ -164,7 +160,7 @@ namespace SaatOyunu.Core
             {
                 long sum = 0;
                 for (int i = 0; i < State.shops.Count; i++)
-                    if (i != State.activeShop) sum += BranchIncomeOf(State.shops[i]);
+                    if (i != State.activeShop) sum += ExpectedBranchProfit(State.shops[i]);
                 return sum;
             }
         }
@@ -241,6 +237,7 @@ namespace SaatOyunu.Core
                 State.examStars = -1;
             }
             State.phase = (int)DayPhase.Open;
+            PlanBranchCalls();
             BeginCurrentCustomer();
             NotifyChanged();
             return ActionResult.Success();
@@ -264,9 +261,16 @@ namespace SaatOyunu.Core
             if (Phase != DayPhase.Open) return ActionResult.Fail("Dükkan zaten kapalı.");
             if (_current != null && _current.IsOpen) return ActionResult.Fail("İçeride bekleyen bir müşteri var.");
 
-            long rent = TotalDailyRent;
-            long branch = TotalBranchIncome;
-            State.money += branch - rent;
+            long branch = RunBranches();
+            long rent = 0;
+            if (Property.IsSunday(State.day))
+                foreach (var shop in State.shops)
+                {
+                    rent += RentDueOf(shop);
+                    if (shop.hikeRent > 0) { shop.weeklyRent = shop.hikeRent; shop.hikeRent = 0; } // cevap vermedin: kabul
+                }
+            long wages = TotalWages;
+            State.money += branch - rent - wages;
             ChargeInsurance();
 
             var report = State.today;
@@ -278,7 +282,8 @@ namespace SaatOyunu.Core
 
             report.day = State.day;
             report.rent = rent;
-            report.branchIncome = branch;
+            report.branchIncome += branch;
+            report.wages = wages;
             report.moneyEnd = State.money;
             report.reputationEnd = State.reputation;
 
@@ -298,6 +303,7 @@ namespace SaatOyunu.Core
             State.customersToday = 0;
             State.customerIndex = 0;
             ResetTodayReport();
+            WeeklyLandlords();
             NightRobbery();
             PoliceMorning();
             GenerateSupplierOffers();
@@ -820,7 +826,8 @@ namespace SaatOyunu.Core
                 floor = Money.RoundNice(floor * 1.1);
             }
             if (floor > ask) floor = ask;
-            int patience = rng.NextInt(4, 8) + FurniturePatience(shop) + Calendar.WeatherPatience(TodayWeather) + RegularPatience(customer);
+            int patience = rng.NextInt(4, 8) + FurniturePatience(shop) + Calendar.WeatherPatience(TodayWeather) + RegularPatience(customer)
+                           + Property.DirtPatience(shop.dirt);
 
             customer.Watch = new WatchItem
             {
@@ -851,12 +858,14 @@ namespace SaatOyunu.Core
             double willingness = rng.NextRange(Lerp(0.95, 0.9, k), Lerp(1.35, 1.2, k))
                                  + Furniture.Total(shop, FurnitureEffect.SellPrice)
                                  + dayEvent.Willingness
-                                 + Calendar.WeatherWillingness(TodayWeather);
+                                 + Calendar.WeatherWillingness(TodayWeather)
+                                 + Property.DirtWillingness(shop.dirt);
             var weather = TodayWeather;
             var special = Calendar.ActiveSpecial(State.day);
             bool haggler = rng.Chance(special != null && !special.Gift ? 0.85 : Calendar.HagglerChance(weather));
             if (special != null && !special.Gift) willingness -= 0.05; // indirim günü: herkes pazarlıkçı
-            int patience = rng.NextInt(4, 8) + FurniturePatience(shop) + Calendar.WeatherPatience(weather) + RegularPatience(customer);
+            int patience = rng.NextInt(4, 8) + FurniturePatience(shop) + Calendar.WeatherPatience(weather) + RegularPatience(customer)
+                           + Property.DirtPatience(shop.dirt);
             customer.Gift = customer.Celebrity == null && rng.Chance(GiftChanceToday);
             if (customer.LikesYou) willingness += Regulars.GoodWillingness;
             else if (customer.HatesYou) willingness += Regulars.BadWillingness;
@@ -1208,29 +1217,6 @@ namespace SaatOyunu.Core
             State.campaignDistrict = ActiveShop.districtId;
             NotifyChanged();
             return ActionResult.Success(def.Name + " hazır: bugün +" + def.Customers + " müşteri bekleniyor!");
-        }
-
-        /// <summary>Yeni bir semtte dükkan aç.</summary>
-        public ActionResult OpenNewShop(string districtId)
-        {
-            var district = Districts.Get(districtId);
-            if (district == null) return ActionResult.Fail("Böyle bir semt yok.");
-            if (Owns(districtId)) return ActionResult.Fail("Bu semtte zaten dükkanın var.");
-            if (State.reputation < district.RequiredReputation)
-                return ActionResult.Fail("İtibarın yetmiyor (" + district.RequiredReputation + " gerekli).");
-            if (State.money < district.OpenCost)
-                return ActionResult.Fail("Açılış için " + Money.Format(district.OpenCost) + " gerekli.");
-
-            State.money -= district.OpenCost;
-            State.today.invested += district.OpenCost;
-            var shop = new ShopState { districtId = district.Id, openedDay = State.day };
-            shop.Normalize(); // lüks semtte güvenlik hazır gelir
-            State.shops.Add(shop);
-            NotifyChanged();
-            string security = district.BuiltInSecurity > 0
-                ? " Binada güvenlik hazır: premium" + (district.BuiltInSecurity >= 2 ? " ve lüks" : "") + " müşteriler hemen gelir."
-                : "";
-            return ActionResult.Success(district.Name + " dükkanı açıldı! İstediğin sabah orada çalışabilirsin." + security);
         }
 
         /// <summary>Bugün hangi dükkanda çalışacağını seç (sadece sabah).</summary>

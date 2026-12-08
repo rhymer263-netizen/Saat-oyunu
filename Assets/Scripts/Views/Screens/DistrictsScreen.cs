@@ -190,8 +190,11 @@ namespace SaatOyunu.Views
             }
             else
             {
-                long income = g.BranchIncomeOf(g.State.shops[index]);
-                var chip = UIKit.MakeTag(map, "+" + Money.Digits(income) + "/gün", IncomeColor, Theme.Text, 28, 50f);
+                var branch = g.State.shops[index];
+                long income = g.ExpectedBranchProfit(branch);
+                bool staffed = g.TellerOf(branch) != null;
+                var chip = UIKit.MakeTag(map, staffed ? "+" + Money.Digits(income) + "/gün" : "Kapalı: eleman yok",
+                    staffed ? IncomeColor : Theme.Negative, Theme.Text, 28, 50f);
                 UIKit.FitContent(chip.gameObject, true, false);
                 At(chip, new Vector2(p.x, p.y - 226f), new Vector2(0f, 50f), new Vector2(0.5f, 1f));
                 UIKit.AddShadow(chip.GetComponent<Image>(), new Color(0f, 0f, 0f, 0.4f), 4f);
@@ -237,7 +240,7 @@ namespace SaatOyunu.Views
             bool owned = index >= 0;
             bool active = owned && index == g.State.activeShop;
             bool reputationOk = g.State.reputation >= d.RequiredReputation;
-            bool moneyOk = g.State.money >= d.OpenCost;
+            bool moneyOk = g.State.money >= Property.DepositFor(d);
             string kind = PinKind(d);
 
             var sheet = UIKit.MakeSheet(root, SheetHeight);
@@ -284,12 +287,16 @@ namespace SaatOyunu.Views
             // Kutucuklar
             var customers = UIKit.MakeTile(sheet, "people", Theme.TextSoft, "~" + d.BaseCustomers, "müşteri / gün", 130f, 46);
             UIKit.PlaceTL(customers, 36f, 172f, 322f, 130f);
-            var rent = UIKit.MakeTile(sheet, "coin", null, Money.Format(d.DailyRent), "kira / gün", 130f, 40);
+            var shopState = owned ? g.State.shops[index] : null;
+            long weekly = owned ? (shopState.owned ? 0 : shopState.weeklyRent) : g.ListingFor(d).WeeklyRent;
+            var rent = UIKit.MakeTile(sheet, "coin", null, owned && shopState.owned ? "Tapulu" : Money.Format(weekly),
+                owned && shopState.owned ? "kira yok" : "kira / hafta", 130f, 40);
             UIKit.PlaceTL(rent, 372f, 172f, 322f, 130f);
             if (owned)
             {
                 var income = UIKit.MakeTile(sheet, "arrowup", Theme.PositiveText,
-                    active ? "-" : "+" + Money.Format(g.BranchIncomeOf(g.State.shops[index])), "şube geliri / gün", 130f, 40,
+                    active ? "-" : g.TellerOf(shopState) == null ? "Kapalı" : "+" + Money.Format(g.ExpectedBranchProfit(shopState)),
+                    active ? "şube geliri / gün" : g.TellerOf(shopState) == null ? "tezgâhtar tut" : "şube kârı / gün", 130f, 40,
                     Theme.PositiveText);
                 UIKit.PlaceTL(income, 708f, 172f, 336f, 130f);
             }
@@ -380,12 +387,20 @@ namespace SaatOyunu.Views
             if (reputationOk && moneyOk)
             {
                 string id = d.Id;
-                string question = d.Name + " semtinde " + Money.Format(d.OpenCost) + " karşılığında dükkân açılsın mı?\n" +
-                                  "Günlük kira: " + Money.Format(d.DailyRent);
-                var open = UIKit.MakeButton(sheet, "DÜKKÂN AÇ  ·  " + Money.Format(d.OpenCost), ButtonStyle.Gold,
-                    () => Modal.Confirm(Ui.OverlayLayer, "Yeni dükkân", question, "Aç", ButtonStyle.Gold,
-                        () => Ui.Report(g.OpenNewShop(id)), "shop"), "key", h, 46);
-                UIKit.PlaceTL((RectTransform)open.transform, x, y, w, h);
+                var listing = g.ListingFor(d);
+                string question = "Sarı Site ilanı: " + listing.Title + "\nEv sahibi " + listing.Landlord + ", haftalık kira " +
+                                  Money.Format(listing.WeeklyRent) + ".\nDepozito: " + Money.Format(listing.Deposit) + " (çıkarken geri alınır)";
+                float half = (w - 18f) / 2f;
+                var open = UIKit.MakeButton(sheet, "KİRALA", ButtonStyle.Green,
+                    () => Modal.Confirm(Ui.OverlayLayer, "Dükkân kirala", question, "Kirala", ButtonStyle.Green,
+                        () => Ui.Report(g.RentShop(id)), "key"), "key", h, 40, Money.Format(listing.Deposit) + " depozito");
+                UIKit.PlaceTL((RectTransform)open.transform, x, y, half, h);
+                var buy = UIKit.MakeButton(sheet, "SATIN AL", ButtonStyle.Gold,
+                    () => Modal.Confirm(Ui.OverlayLayer, "Dükkân satın al", d.Name + " dükkânı " + Money.Format(listing.BuyPrice) +
+                                                                          " karşılığında senin olsun mu?\nKira yok, kimse seni çıkaramaz.", "Satın al", ButtonStyle.Gold,
+                        () => Ui.Report(g.BuyShop(id)), "home"), "home", h, 40, Money.Format(listing.BuyPrice));
+                UIKit.PlaceTL((RectTransform)buy.transform, x + half + 18f, y, half, h);
+                UIKit.SetInteractable(buy, g.State.money >= listing.BuyPrice);
                 return;
             }
 
@@ -399,8 +414,9 @@ namespace SaatOyunu.Views
             }
             else
             {
-                progress = d.OpenCost > 0 ? Mathf.Clamp01((float)((double)g.State.money / d.OpenCost)) : 0f;
-                detail = "kasan " + Money.Format(g.State.money) + " / " + Money.Format(d.OpenCost);
+                long need = Property.DepositFor(d);
+                progress = need > 0 ? Mathf.Clamp01((float)((double)g.State.money / need)) : 0f;
+                detail = "kasan " + Money.Format(g.State.money) + " / " + Money.Format(need);
             }
 
             var box = UIKit.MakePanel(sheet, Theme.Well, 34f, "Locked");
@@ -427,7 +443,7 @@ namespace SaatOyunu.Views
             var v = UIKit.VStack(col.gameObject, -2f, 0, TextAnchor.MiddleLeft);
             v.childForceExpandWidth = false;
             col.sizeDelta = new Vector2(0f, 96f);
-            var main = UIKit.MakeBold(col, "Dükkân aç  ·  " + Money.Format(d.OpenCost), 40, Theme.TextWarm);
+            var main = UIKit.MakeBold(col, "Kirala  ·  " + Money.Format(Property.DepositFor(d)) + " depozito", 40, Theme.TextWarm);
             UIKit.AddShadow(main);
             var sub = UIKit.MakeBold(col, detail, 26, Theme.TextSoft);
             UIKit.AddShadow(sub, null, 2f);

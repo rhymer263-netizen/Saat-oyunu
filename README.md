@@ -380,7 +380,7 @@ gelir; **ÖDÜLÜ AL** ile parası ve itibarı kasana eklenir.
 
 ### Telefon
 
-Üçüncü sekme **Telefon**. Ana ekranda saat, günün bildirimleri ve beş uygulama var:
+Üçüncü sekme **Telefon**. Ana ekranda saat, günün bildirimleri ve altı uygulama var:
 
 - **Saatgram** (sosyal medya): günde bir kez vitrindeki bir saatin fotoğrafını paylaş. Gönderi gece boyunca beğeni
   toplar: **kaç beğeni aldığını ve kaç takipçi geldiğini ertesi gün telefonu açınca görürsün** (bildirim ve uygulama
@@ -406,6 +406,7 @@ gelir; **ÖDÜLÜ AL** ile parası ve itibarı kasana eklenir.
 - **Takvim**: bugünün kartı, son haberler, 6 günlük hava tahmini, ay sayfası (ileri-geri 2 ay) ve önümüzdeki
   4 haftanın olayları.
 - **Rozetler**: başarımlar ve ödülleri (yukarıda).
+- **Sarı Site** (sarı ilan sitesi): dükkân kiralama/satın alma, ev sahibi ve eleman ilanları (aşağıda).
 
 Telefondan çıkarsan süren mezat o anki en yüksek teklifle biter. Akşam (gün bitince) banka ve mezat kapalıdır.
 
@@ -500,9 +501,36 @@ Her gün aynı sayıda müşteri gelmez. Müşteri sayısı ortalamanın ±%25'i
 Bağdat Caddesi ve Nişantaşı dükkânları **hazır güvenlikle** açılır (Bağdat 1, Nişantaşı 2. seviye): bu semtlerin
 zengin müşterileri ilk günden gelir, orta segmentte takılı kalmazsın.
 
-Yeni bir semtte dükkan açınca eski dükkanın kapanmaz: **şube** olarak her gün sen yokken de para kazandırır
+Yeni bir semtte dükkan açınca eski dükkanın kapanmaz: **tezgâhtar tutarsan** şube olarak sen yokken de para kazandırır
 (geliştirmeleri arttıkça daha çok). Her sabah hangi dükkanda çalışacağını **Semtler** sekmesinden seçebilirsin.
-Her dükkanın günlük kirası vardır; kasa eksiye düşerse saat satarak toparlanman gerekir.
+Kiradaki dükkânların kirası her pazar ödenir; kasa eksiye düşerse saat satarak toparlanman gerekir. Tablodaki
+"açılış bedeli" satın alma fiyatının temelidir; kiralamak için bunun %60'ı kadar depozito yeter (bkz. Sarı Site).
+
+### Sarı Site: dükkân kiralama, ev sahibi, elemanlar ve temizlik
+
+Dükkânlar artık **Sarı Site**'den (telefon uygulaması ya da haritada semte dokununca) alınır:
+
+- **Kirala**: depozito peşin verilir (açılış bedelinin %60'ı, en az 14 günlük kira; dükkândan çıkarken geri gelir).
+  Kira **haftalık** ve **her pazar akşamı** ödenir; her pazartesi %1,5-3,5 artar. Fiyatlar ilandan ilana ve haftadan
+  haftaya biraz oynar. Oyuna Mahalle dükkânı haftalık 700 TL kirayla başlarsın.
+- **Ev sahibi**: arada büyük **zam** ister (%20-35). Kabul edersin ya da reddedersin: reddedersen ya yumuşar (%5 zam)
+  ya da **tahliye ihtarı** çeker (7 gün). Pazara kadar cevap vermezsen zam kabul sayılır. Birden fazla dükkânın varsa
+  ev sahibi "dükkânı oğluma vereceğim" deyip seni çıkarabilir de. Çıkarılınca depozito ve eşyaların %40'ı geri gelir.
+- **Satın al**: ilandan doğrudan ya da kiradaki dükkânı ev sahibinden (depozito düşülür) satın alırsın. Mülkte kira yok,
+  zam yok, kimse çıkaramaz. Tahliye ihtarı gelmişse satın alınca iptal olur. Dükkânı bırakabilir/satabilirsin (sabah).
+- **Elemanlar**: senin olmadığın dükkân artık **elemansız çalışmaz**. Sarı Site'nin eleman ilanlarında her hafta
+  5 **tezgâhtar** (1-5 yıldız) ve 2 **temizlikçi** var. Tezgâhtar pahalıdır (günlük maaşı şube gelirinin %35-75'i,
+  yıldızla artar), temizlikçi ucuzdur. Tezgâhtarlı şubeye günde **3-4 müşteri** gelir; yıldızı yüksek tezgâhtar daha iyi
+  pazarlık yapar, daha az hata yapar ve sahteyi daha iyi tanır. Düşük yıldızlı tezgâhtar arada **yanlış karar** verir
+  (sahte alır, ucuza satar, müşteriye ters davranır): para kaybettirir ve **ana itibarın düşer** (günde en çok -3).
+- **Telefon araması**: tezgâhtarın büyük bir alış ya da satış olunca dükkânda çalışırken seni arar: saati, istenen
+  fiyatı ve kendi tahminini söyler (düşük yıldızlının tahmini şaşar). **Al/Sat**, **Reddet** ya da **Sen karar ver**.
+  Müşteriyi çok kazıklamak ya da sahte almak itibarı düşürür. Açmadığın aramaya eleman kendi karar verir.
+- **Kir ve temizlik**: her müşteri dükkânı biraz kirletir. Kirli dükkânda (%60+) müşteriler daha sabırsız ve daha az
+  istekli olur, daha az müşteri gelir; çok pis dükkânda (%85+) şikâyet eder, itibar düşer. Sabah panelindeki
+  **Temizle** ile mini oyunu oyna (lekeleri parmağınla ovala, 12 saniye) ya da temizlikçi tut: her akşam sıfırlar.
+
+Ayarlar `Core/Property.cs`'te, eylemler `Core/ShopGame.Staff.cs`'te.
 
 ### İtibar
 
@@ -546,6 +574,8 @@ Assets/Scripts/
     Contests.cs      Usta sınavı, nadir aletler, tamirci yarışması ve kupalar
     Looks.cs         Dükkânın görünüşü (duvar rengi, tezgâh camı, tabela)
     Achievements.cs  Başarımlar (rozet duvarı)
+    Property.cs      Sarı Site: dükkân ilanları, kira/depozito/satın alma, ev sahibi, eleman ilanları, kir
+    ShopGame.Staff.cs Kirala/satın al/bırak, zam ve tahliye, eleman al/gönder/çıkar, şube günü, aramalar, temizlik
     ShopGame.Events.cs Yukarıdaki sistemlerin oyun içi eylemleri (takvim, hırsızlık, fuar, sınav, rozet...)
     Phone.cs         Telefon uygulamalarının kuralları (SocialMedia, Bank, Auctions)
     Negotiation.cs   Pazarlık durumu (teklif, sabır, sonuç)
@@ -562,8 +592,10 @@ Assets/Scripts/
     CustomerAvatar.cs Parçalardan müşteri kurar: ten/saç/kıyafet renkleri, 5 yüz ifadesi, göz kırpma
     WatchIcon.cs     Saat resmi (çizimi yoksa koddan çizer)
     UIEffects.cs     Küçük animasyonlar: kayarak giriş, nabız, kısa ekranda sahneyi küçültme
+    CleaningMinigame.cs Dükkân temizliği mini oyunu (lekeleri ovala)
     Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik, fuar ve
-                     bit pazarı: MarketScreens.cs), telefon ve Menü
+                     bit pazarı: MarketScreens.cs), telefon (Sarı Site: PhoneScreen.SariSite.cs) ve Menü;
+                     ShopScreen.Staff.cs: kir görünümü, Temizle düğmesi, şubeden gelen arama
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
 Assets/Resources/Art/  Çizimler (PNG): Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI
 Tools/ArtGen/          Çizim üretici: çizimler SVG olarak kodda tanımlı, PNG'ye çevrilip yukarıdaki klasöre yazılır
@@ -593,6 +625,7 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Usta sınavı, nadir aletler, tamirci yarışması | `Core/Contests.cs` |
 | Dükkânın görünüşü (renkler, cam, tabela) | `Core/Looks.cs` |
 | Başarımlar ve ödülleri | `Core/Achievements.cs` |
+| Kira, depozito, satın alma fiyatı, zam/tahliye olasılığı, eleman maaşı ve yıldızları, şube müşterisi, arama, kir | `Core/Property.cs` |
 | Reklam kampanyaları | `Core/Campaigns.cs` |
 | Saat kusurları, bakım bedelleri, kusur olasılıkları, malzeme fiyatları | `Core/Repairs.cs` |
 | Gizemli kutuların içeriği ve ikramiye olasılığı | `Core/MysteryBoxes.cs` |
@@ -643,9 +676,10 @@ dotnet run --project Tests/CoreTests
 dotnet run --project Tests/CoreTests -- sim
 ```
 
-Şu anki dengede otomatik oyuncu genellikle (medyan) Kapalıçarşı'yı ~14., Kadıköy'ü ~41., Bağdat Caddesi'ni ~70.,
-Nişantaşı'nı ~88. günde açıyor. Simülasyon yeni sistemleri de oynar (soygun, yankesici, fuar, bit pazarı, sınav,
-yarışma, hediye paketi, rozetler) ve sonunda her biri için oyun başına ortalamaları yazar.
+Şu anki dengede otomatik oyuncu genellikle (medyan) Kapalıçarşı'yı ~14., Kadıköy'ü ~40., Bağdat Caddesi'ni ~66.,
+Nişantaşı'nı ~81. günde açıyor (kiralayarak). Simülasyon yeni sistemleri de oynar (soygun, yankesici, fuar, bit pazarı,
+sınav, yarışma, hediye paketi, rozetler, Sarı Site: eleman tutma, zam, aramalar, temizlik) ve sonunda her biri için oyun
+başına ortalamaları yazar.
 
 Pazarlık kuralları (kaydırma çubuğundaki fiyat aralığı dahil) de bu testlerin içindedir.
 
