@@ -28,12 +28,12 @@ namespace SaatOyunu.Core
     }
 
     /// <summary>
-    /// Telefondaki "Bayi" uygulaması: markaların yetkili bayisinden sıfır, kutulu ve garanti belgeli saat sipariş edilir.
+    /// Toptancıdaki "Bayi" kataloğu: markaların yetkili bayisinden sıfır, kutulu ve garanti belgeli saat sipariş edilir.
     ///  - Sadece daha önce en az bir tanesini sattığın modeller açıktır (bayi, satabildiğin malı verir).
     ///  - Fiyat piyasaya çok yakındır: kâr marjı düşüktür ama saat orijinal, tam takım ve istediğin modeldir.
     ///  - Para sipariş verilince ödenir. Ekonomik ve orta segment ertesi sabah, premium iki günde gelir; lüks saatler
     ///    bekleme listesindedir. Aynı markadan aldıkça bayi seni tanır: fiyat biraz düşer, bekleme kısalır.
-    ///  - Teslim sabahı vitrin doluysa saat bayinin deposunda bekler; yer açınca telefondan teslim alınır.
+    ///  - Teslim sabahı vitrin doluysa saat bayinin deposunda bekler; yer açınca toptancıdan teslim alınır.
     /// </summary>
     public static class Dealer
     {

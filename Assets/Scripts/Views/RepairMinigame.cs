@@ -9,10 +9,14 @@ namespace SaatOyunu.Views
 {
     /// <summary>
     /// Bakım atölyesinin mini oyunları (tam ekran pencere):
-    ///   Temizlik      : saatin üstündeki lekeleri parmağınla ovarak sil.
-    ///   Pasta-Polisaj : çiziklerin üstünde ovala; ısı göstergesini yeşil bölgede tut (fazla hızlı = kasa ısınır).
-    ///   Kayış         : eski kayışları sürükleyip at, yenilerini doğru yere (toka üste, delikli alta) tak.
-    ///   Tamir         : açılan makineye çarkları, balansı ve vidayı doğru yuvalarına yerleştir.
+    ///   Temizlik      : FIRÇA ile tozu al, yağlı izlere SPREY sık, BEZ ile sil ve kalan damlaları kurula
+    ///                   (bezi toza sürtersen cam çizilir).
+    ///   Pasta-Polisaj : derin çiziğe kaba, inceye ince pasta sür; KEÇE motoruyla ovala, ısıyı yeşilde tut. Kaba pasta
+    ///                   pus bırakır, ince pastayla bitirilir; sonunda kalıntı BEZ ile silinir.
+    ///   Kayış         : pimin ucunu içeri itip eski kayışı sök ve at; kulp ölçüsüne uyan yeni kayışı doğru yöne tak,
+    ///                   pimi itip oturt.
+    ///   Tamir         : açılan makineye çarkları, balansı ve vidayı doğru yuvalarına yerleştir, sonra ayarını yap.
+    /// Geri sayım yok: pencere açılınca oyun başlar. Ekranda uçan yazı yok; yönlendirme alttaki durum satırındadır.
     /// Puan (0-1) hız ve hatalara göre hesaplanır; sonucu oyun çekirdeği (ShopGame.Repair) uygular.
     /// </summary>
     public sealed class RepairMinigame : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
@@ -33,10 +37,7 @@ namespace SaatOyunu.Views
 
         private MiniGame _game;
         private MinigameFx _fx;
-        private Text _countText;
         private Text _starHint;
-        private float _countdown = 3f;
-        private int _shownCount = -1;
         private float _time;
         private bool _finished;
         private float _hardness = 1f;
@@ -102,7 +103,7 @@ namespace SaatOyunu.Views
                 TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.AddShadow(title);
             UIKit.PlaceTop(title.rectTransform, 0f, 30f, 900f, 66f);
-            var hint = UIKit.MakeLabel(_card, _game.Hint, 28, Theme.TextSoft, TextAnchor.MiddleCenter);
+            var hint = UIKit.MakeLabel(_card, _game.Hint, 26, Theme.TextSoft, TextAnchor.MiddleCenter);
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             UIKit.PlaceTop(hint.rectTransform, 0f, 98f, 940f, 76f);
 
@@ -140,44 +141,12 @@ namespace SaatOyunu.Views
             _fx = MinigameFx.Create(_area);
             _game.Fx = _fx;
             _game.Shaker = _card;
-
-            // Geri sayım: 3-2-1-BAŞLA!
-            _countText = UIKit.MakeBold(_card, "", 220, Theme.GoldLight, TextAnchor.MiddleCenter);
-            _countText.raycastTarget = false;
-            UIKit.AddShadow(_countText, new Color(0f, 0f, 0f, 0.8f), 6f);
-            UIKit.Place(_countText.rectTransform, 600f, 300f);
         }
 
         private void Update()
         {
             if (_finished || _game == null) return;
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
-            if (_countdown > 0f)
-            {
-                _countdown -= dt;
-                int n = Mathf.CeilToInt(_countdown);
-                if (n != _shownCount)
-                {
-                    _shownCount = n;
-                    if (n > 0)
-                    {
-                        _countText.text = n.ToString();
-                        Sfx.Play(Sfx.Kind.Click, 0.8f, 0.8f + 0.1f * (3 - n));
-                    }
-                    else
-                    {
-                        _countText.text = "";
-                        _fx.Popup(Vector2.zero, "BAŞLA!", Theme.GoldLight, 110);
-                        Sfx.Play(Sfx.Kind.Ding, 0.8f, 1.2f);
-                    }
-                }
-                float frac = _countdown - Mathf.Floor(_countdown); // her saniyede büyükten küçüğe
-                _countText.rectTransform.localScale = Vector3.one * (0.7f + 0.6f * frac);
-                _countText.color = Theme.WithAlpha(Theme.GoldLight, Mathf.Clamp01(frac * 2f));
-                _status.text = "Hazır ol…";
-                return;
-            }
-
             _time += dt;
             _game.Tick(dt, _time);
             float fast = _game.FastTime / _hardness;
@@ -207,19 +176,19 @@ namespace SaatOyunu.Views
         public void OnPointerDown(PointerEventData e)
         {
             Vector2 p;
-            if (!_finished && _countdown <= 0f && Local(e, out p)) _game.Down(p);
+            if (!_finished && Local(e, out p)) _game.Down(p);
         }
 
         public void OnDrag(PointerEventData e)
         {
             Vector2 p;
-            if (!_finished && _countdown <= 0f && Local(e, out p)) _game.Drag(p, e.delta / CanvasScale());
+            if (!_finished && Local(e, out p)) _game.Drag(p, e.delta / CanvasScale());
         }
 
         public void OnPointerUp(PointerEventData e)
         {
             Vector2 p;
-            if (!_finished && _countdown <= 0f && Local(e, out p)) _game.Up(p);
+            if (!_finished && Local(e, out p)) _game.Up(p);
         }
 
         private float CanvasScale()
@@ -351,11 +320,153 @@ namespace SaatOyunu.Views
             /// <summary>Yıldız ipucu yerine gösterilecek yazı (ör. ayar aşamasında).</summary>
             public virtual string HintOverride => null;
 
-            protected void Wrong(Vector2 at, string text)
+            /// <summary>Yanlış hamle: vızıltı ve sarsıntı (açıklaması durum satırında).</summary>
+            protected void Wrong()
             {
                 Sfx.Play(Sfx.Kind.Buzz, 0.7f);
-                Fx.Popup(at, text, Theme.NegativeText, 44);
                 Fx.Shake(Shaker, 16f);
+            }
+
+            // ---- Alet tepsisi (temizlik ve polisaj): dokununca seçilir, seçili alet parmağı izler ----
+
+            protected sealed class ToolSlot
+            {
+                public string Name;
+                public Vector2 Pos;
+                public Image Back;
+                public Image Frame;
+                public Action<RectTransform> Draw;
+            }
+
+            protected readonly List<ToolSlot> Tools = new List<ToolSlot>();
+            protected int Active = -1;
+            protected RectTransform Area;
+            private RectTransform _cursor;
+
+            protected static float TrayY(RectTransform area) => -(area.rect.height > 200f ? area.rect.height : 1300f) / 2f + 100f;
+
+            protected void AddTool(RectTransform area, string name, float x, Action<RectTransform> draw)
+            {
+                var pos = new Vector2(x, TrayY(area));
+                var back = UIKit.MakePanel(area, new Color(0f, 0f, 0f, 0.38f), 28f, "Tool");
+                back.raycastTarget = false;
+                UIKit.Place(back.rectTransform, 210f, 180f, pos.x, pos.y);
+                var frame = UIKit.MakeImage(back.transform, Sprites.OutlineThick, new Color(1f, 1f, 1f, 0.12f), "Frame");
+                frame.type = Image.Type.Sliced;
+                frame.raycastTarget = false;
+                UIKit.Stretch(frame.rectTransform);
+                var art = UIKit.MakeRect("Art", back.transform);
+                UIKit.Place(art, 120f, 110f, 0f, 18f);
+                draw(art);
+                var label = UIKit.MakeBold(back.transform, name, 26, Theme.TextSoft, TextAnchor.MiddleCenter);
+                label.raycastTarget = false;
+                UIKit.Place(label.rectTransform, 210f, 36f, 0f, -64f);
+                Tools.Add(new ToolSlot { Name = name, Pos = pos, Back = back, Frame = frame, Draw = draw });
+            }
+
+            protected int ToolAt(Vector2 p)
+            {
+                for (int i = 0; i < Tools.Count; i++)
+                    if (Mathf.Abs(p.x - Tools[i].Pos.x) < 112f && Mathf.Abs(p.y - Tools[i].Pos.y) < 96f) return i;
+                return -1;
+            }
+
+            protected void SelectTool(int index)
+            {
+                Active = index;
+                for (int k = 0; k < Tools.Count; k++)
+                {
+                    bool on = k == index;
+                    Tools[k].Frame.color = on ? Theme.GoldLight : new Color(1f, 1f, 1f, 0.12f);
+                    Tools[k].Back.color = on ? new Color(0.85f, 0.65f, 0.25f, 0.35f) : new Color(0f, 0f, 0f, 0.38f);
+                    Tools[k].Back.rectTransform.localScale = Vector3.one * (on ? 1.06f : 1f);
+                }
+                if (_cursor != null) Destroy(_cursor.gameObject);
+                _cursor = null;
+                if (index < 0 || Area == null) return;
+                _cursor = UIKit.MakeRect("Cursor", Area);
+                _cursor.sizeDelta = new Vector2(120f, 110f);
+                Tools[index].Draw(_cursor);
+                _cursor.localScale = Vector3.one * 1.15f;
+                _cursor.gameObject.SetActive(false);
+            }
+
+            /// <summary>Seçili alet parmağın biraz üstünde görünsün (parmak örtmesin).</summary>
+            protected void CursorAt(Vector2 p, bool show)
+            {
+                if (_cursor == null) return;
+                _cursor.gameObject.SetActive(show);
+                if (!show) return;
+                _cursor.anchoredPosition = p + new Vector2(38f, 52f);
+                _cursor.SetAsLastSibling();
+            }
+
+            protected static Image Shape(Transform parent, Color color, float w, float h, float x, float y, float rot = 0f,
+                float radius = 6f)
+            {
+                var img = UIKit.MakePanel(parent, color, radius, "Shape");
+                img.raycastTarget = false;
+                UIKit.Place(img.rectTransform, w, h, x, y);
+                if (rot != 0f) img.rectTransform.localRotation = Quaternion.Euler(0f, 0f, rot);
+                return img;
+            }
+
+            private static RectTransform Holder(RectTransform r, float rot)
+            {
+                var h = UIKit.MakeRect("Tool", r);
+                h.sizeDelta = new Vector2(120f, 110f);
+                h.anchoredPosition = Vector2.zero;
+                h.localRotation = Quaternion.Euler(0f, 0f, rot);
+                return h;
+            }
+
+            protected static void DrawBrush(RectTransform r)
+            {
+                var h = Holder(r, -30f);
+                Shape(h, new Color(0.62f, 0.38f, 0.2f), 22f, 62f, 0f, 26f, 0f, 10f);   // sap
+                Shape(h, new Color(0.82f, 0.82f, 0.85f), 30f, 10f, 0f, -6f, 0f, 3f);   // bilezik
+                Shape(h, new Color(0.3f, 0.24f, 0.2f), 60f, 22f, 0f, -20f, 0f, 6f);    // gövde
+                for (int i = 0; i < 6; i++)
+                    Shape(h, new Color(0.95f, 0.9f, 0.78f), 6f, 24f, -25f + i * 10f, -42f, 0f, 2f); // kıllar
+            }
+
+            protected static void DrawSpray(RectTransform r)
+            {
+                var h = Holder(r, 0f);
+                Shape(h, new Color(0.55f, 0.8f, 0.95f, 0.95f), 50f, 66f, 0f, -18f, 0f, 14f); // şişe
+                Shape(h, new Color(1f, 1f, 1f, 0.35f), 12f, 50f, -12f, -18f, 0f, 5f);        // parlaklık
+                Shape(h, new Color(0.9f, 0.9f, 0.92f), 22f, 14f, 0f, 22f, 0f, 3f);           // boyun
+                Shape(h, new Color(0.85f, 0.25f, 0.25f), 46f, 20f, 6f, 38f, 0f, 6f);         // başlık
+                Shape(h, new Color(0.85f, 0.25f, 0.25f), 12f, 26f, -6f, 22f, -20f, 4f);      // tetik
+                Shape(h, new Color(0.2f, 0.2f, 0.2f), 8f, 8f, 30f, 40f, 0f, 2f);             // ağız
+            }
+
+            protected static void DrawCloth(RectTransform r)
+            {
+                var h = Holder(r, 12f);
+                Shape(h, new Color(0.3f, 0.55f, 0.9f), 84f, 72f, 0f, 0f, 0f, 12f);
+                for (int i = 0; i < 3; i++) Shape(h, new Color(1f, 1f, 1f, 0.18f), 76f, 8f, 0f, -20f + i * 20f, 0f, 3f);
+                Shape(h, new Color(0.22f, 0.45f, 0.8f), 30f, 30f, 30f, 26f, 45f, 6f); // kıvrılmış köşe
+            }
+
+            protected static void DrawTube(RectTransform r, Color body, Color cap)
+            {
+                var h = Holder(r, -20f);
+                Shape(h, body, 46f, 74f, 0f, -6f, 0f, 10f);
+                Shape(h, new Color(0f, 0f, 0f, 0.15f), 46f, 10f, 0f, -40f, 0f, 3f);  // kıvrık dip
+                Shape(h, new Color(1f, 1f, 1f, 0.3f), 10f, 56f, -12f, -4f, 0f, 4f);
+                Shape(h, cap, 26f, 20f, 0f, 40f, 0f, 5f);
+            }
+
+            protected static void DrawMotor(RectTransform r)
+            {
+                var h = Holder(r, -20f);
+                Shape(h, new Color(0.35f, 0.37f, 0.42f), 40f, 70f, 0f, -14f, 0f, 14f);  // gövde
+                Shape(h, new Color(0.95f, 0.55f, 0.15f), 40f, 10f, 0f, -2f, 0f, 3f);    // şerit
+                Shape(h, new Color(0.6f, 0.62f, 0.66f), 14f, 14f, 0f, 26f, 0f, 3f);     // mil
+                var disc = UIKit.MakeCircle(h, new Color(0.96f, 0.95f, 0.9f), "Felt");
+                disc.raycastTarget = false;
+                UIKit.Place(disc.rectTransform, 64f, 24f, 0f, 40f);
             }
 
             public static MiniGame Create(WatchDefect defect)
@@ -415,182 +526,454 @@ namespace SaatOyunu.Views
         }
 
         // ------------------------------------------------------------------
-        //  Temizlik: lekeleri ovala
+        //  Temizlik: fırça, sprey, bez
         // ------------------------------------------------------------------
 
         private sealed class CleanGame : MiniGame
         {
-            private sealed class Spot
+            private const int BrushTool = 0, SprayTool = 1, ClothTool = 2;
+
+            private sealed class Speck
+            {
+                public RectTransform Rect;
+                public Image Image;
+                public Vector2 Pos;
+                public Vector2 Velocity;
+                public bool Gone;
+                public float Age;
+                public int Cluster;
+            }
+
+            private sealed class Grease
             {
                 public Vector2 Pos;
                 public float Radius;
                 public float Dirt = 1f;
+                public float Wet;
+                public bool Clean;
                 public readonly List<Image> Images = new List<Image>();
+                public readonly List<float> Alphas = new List<float>();
+                public readonly List<Image> Foam = new List<Image>();
             }
 
-            private readonly List<Spot> _spots = new List<Spot>();
-            private int _total;
-            private float _now;
-            private float _lastClear = -10f;
-            private int _combo;
-            private float _foam;
-            private static readonly string[] Cheers = { "Temiz!", "Parladı!", "Tertemiz!", "Pırıl pırıl!" };
-
-            public override string Hint => "Parmağını saatin üstünde gezdirerek lekeleri ovala, hepsini sil! Art arda silersen kombo!";
-            public override float TimeLimit => 25f;
-            public override float FastTime => 7f;
-
-            public override void Tick(float dt, float time) => _now = time;
-
-            public override void Build(RectTransform area, WatchItem watch)
+            private sealed class Drop
             {
-                BigWatch(area, watch, 0);
-                var rng = new System.Random(watch.id * 31 + 7);
-                int count = 7;
-                for (int i = 0; i < count; i++)
-                {
-                    var s = new Spot();
-                    float angle = (float)(rng.NextDouble() * Math.PI * 2);
-                    float dist = (float)rng.NextDouble() * 240f;
-                    s.Pos = new Vector2(Mathf.Cos(angle) * dist * 0.85f, Mathf.Sin(angle) * dist * 1.25f);
-                    s.Radius = 46f + (float)rng.NextDouble() * 34f;
-                    // Her leke birkaç üst üste binen yuvarlaktan oluşur (düzensiz görünsün).
-                    for (int k = 0; k < 4; k++)
-                    {
-                        var off = new Vector2((float)(rng.NextDouble() - 0.5) * s.Radius, (float)(rng.NextDouble() - 0.5) * s.Radius);
-                        float size = s.Radius * (0.9f + (float)rng.NextDouble() * 0.7f);
-                        var col = k % 2 == 0 ? new Color(0.36f, 0.25f, 0.14f, 0.85f) : new Color(0.5f, 0.4f, 0.26f, 0.7f);
-                        s.Images.Add(Blob(area, col, size, s.Pos + off));
-                    }
-                    _spots.Add(s);
-                }
-                _total = _spots.Count;
-                Status = "Leke: " + _total;
-            }
-
-            public override void Drag(Vector2 p, Vector2 delta)
-            {
-                float stroke = delta.magnitude;
-                int left = 0;
-                bool scrubbing = false;
-                foreach (var s in _spots)
-                {
-                    if (s.Dirt > 0f && Vector2.Distance(p, s.Pos) < s.Radius + 50f)
-                    {
-                        scrubbing = true;
-                        s.Dirt -= stroke / (s.Radius * 7f);
-                        if (s.Dirt < 0.06f)
-                        {
-                            s.Dirt = 0f;
-                            Cleared(s);
-                        }
-                        foreach (var img in s.Images)
-                        {
-                            var c = img.color;
-                            img.color = new Color(c.r, c.g, c.b, Mathf.Min(c.a, 0.85f * s.Dirt));
-                        }
-                    }
-                    if (s.Dirt > 0f) left++;
-                }
-                if (scrubbing)
-                {
-                    // Köpük izi
-                    _foam += stroke;
-                    while (_foam > 22f)
-                    {
-                        _foam -= 22f;
-                        Fx.Float(p, new Color(0.92f, 0.97f, 1f, 0.8f), 1, 26f, 70f, 0.9f, 26f);
-                    }
-                    Sfx.Play(Sfx.Kind.Scrub, 0.45f, UnityEngine.Random.Range(0.9f, 1.2f), 0.09f);
-                }
-                Progress = 1f - (float)left / _total;
-                Status = left > 0 ? "Leke: " + left + (_combo > 1 ? "   ·   Kombo x" + _combo : "") : "Pırıl pırıl!";
-                if (left == 0 && !Done)
-                {
-                    Done = true;
-                    Fx.Burst(Vector2.zero, Color.white, 40, 700f, 16f, -400f, 0.9f);
-                    Fx.Burst(Vector2.zero, Theme.GoldLight, 24, 500f, 12f, -400f, 0.9f);
-                }
-            }
-
-            private void Cleared(Spot s)
-            {
-                _combo = _now - _lastClear < 1.6f ? _combo + 1 : 1;
-                _lastClear = _now;
-                Fx.Burst(s.Pos, Theme.GoldLight, 14, 380f, 14f, -600f);
-                Fx.Burst(s.Pos, Color.white, 8, 260f, 10f, -300f);
-                Fx.Popup(s.Pos + new Vector2(0f, 40f), _combo > 1 ? "Kombo x" + _combo + "!" : Cheers[_spots.IndexOf(s) % Cheers.Length],
-                    _combo > 1 ? Theme.GoldLight : Theme.PositiveText, _combo > 1 ? 52 : 44);
-                Sfx.Play(Sfx.Kind.Pop, 0.8f, 1f + 0.12f * Mathf.Min(_combo, 6));
-                if (_combo > 2) _bonus = Mathf.Min(0.1f, _bonus + 0.03f);
-            }
-
-            private float _bonus; // kombo: hızlı temizliğe küçük ek puan
-
-            public override double Score(float time) => Math.Min(1.0, TimeScore(time, 7f, 22f) + _bonus);
-        }
-
-        // ------------------------------------------------------------------
-        //  Pasta-polisaj: çizikleri ovala, ısıyı yeşilde tut
-        // ------------------------------------------------------------------
-
-        private sealed class PolishGame : MiniGame
-        {
-            private const float SlowLimit = 0.22f;
-            private const float HotLimit = 0.68f;
-
-            private sealed class Scratch
-            {
-                public Vector2 A, B;
-                public float Left = 1f;
                 public Image Image;
+                public Vector2 Pos;
+                public bool Gone;
             }
 
-            private readonly List<Scratch> _scratches = new List<Scratch>();
-            private Image _heatFill;
-            private Image _glow;
-            private float _stroke;     // bu karede ovalanan mesafe
-            private float _speed;      // yumuşatılmış hız (px/sn)
-            private float _heat;
-            private float _burn;       // kırmızı bölgede geçen süre
-            private float _sparkDist;
-            private int _cleared;
+            private readonly List<Speck> _specks = new List<Speck>();
+            private readonly List<Grease> _grease = new List<Grease>();
+            private readonly List<Drop> _drops = new List<Drop>();
+            private readonly List<Vector2> _clusters = new List<Vector2>();
+            private RectTransform _area;
+            private int _errors;
+            private float _errorCool;
+            private float _foamDist;
+            private float _sprayDist;
+            private float _hold;
             private RectTransform _gleam;
             private float _gleamT = -1f;
 
-            public override string Hint => "Çiziklerin üstünde ovala. Isı yeşilde kalsın: fazla hızlı ovalarsan kasa yanar!";
-            public override float TimeLimit => 30f;
-            public override float FastTime => 9f;
+            public override string Hint => "Tozu FIRÇA ile al, yağlı izlere SPREY sık, sonra BEZ ile sil ve damlaları kurula. " +
+                                           "Bezi toza sürtme: cam çizilir!";
+            public override float TimeLimit => 40f;
+            public override float FastTime => 13f;
 
             public override void Build(RectTransform area, WatchItem watch)
             {
+                _area = area;
+                Area = area;
                 BigWatch(area, watch, 0);
-                _glow = Blob(area, new Color(1f, 0.35f, 0.1f, 0f), 460f, Vector2.zero);
+                var rng = new System.Random(watch.id * 31 + 7);
 
-                // Bitince saatin üstünden geçen parıltı
+                // Toz kümeleri: kulpların dibinde, kurma kolunun yanında, çerçevenin kenarında
+                var spots = new List<Vector2>
+                {
+                    new Vector2(-150f, 205f), new Vector2(150f, 205f), new Vector2(-150f, -205f), new Vector2(150f, -205f),
+                    new Vector2(232f, 0f), new Vector2(-190f, 40f),
+                };
+                for (int c = 0; c < 3; c++)
+                {
+                    int pick = rng.Next(spots.Count);
+                    var center = spots[pick];
+                    spots.RemoveAt(pick);
+                    _clusters.Add(center);
+                    for (int i = 0; i < 10; i++)
+                    {
+                        float a = (float)(rng.NextDouble() * Math.PI * 2);
+                        float r = (float)Math.Sqrt(rng.NextDouble()) * 52f;
+                        var pos = center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
+                        float size = 7f + (float)rng.NextDouble() * 8f;
+                        float shade = 0.45f + (float)rng.NextDouble() * 0.25f;
+                        var img = Blob(area, new Color(shade, shade * 0.92f, shade * 0.82f, 0.92f), size, pos);
+                        _specks.Add(new Speck { Rect = img.rectTransform, Image = img, Pos = pos, Cluster = c });
+                    }
+                }
+
+                // Yağlı parmak izleri: halka halka, hafif oval
+                for (int i = 0; i < 3; i++)
+                {
+                    var g = new Grease();
+                    float angle = (float)(rng.NextDouble() * Math.PI * 2);
+                    float dist = 40f + (float)rng.NextDouble() * 120f;
+                    g.Pos = new Vector2(Mathf.Cos(angle) * dist, Mathf.Sin(angle) * dist * 1.15f);
+                    g.Radius = 52f + (float)rng.NextDouble() * 18f;
+                    float tilt = (float)(rng.NextDouble() * 60.0 - 30.0);
+                    var film = Blob(area, new Color(0.62f, 0.52f, 0.32f, 0.28f), g.Radius * 2.1f, g.Pos);
+                    film.rectTransform.localScale = new Vector3(0.85f, 1.1f, 1f);
+                    g.Images.Add(film);
+                    g.Alphas.Add(0.28f);
+                    for (int k = 0; k < 4; k++)
+                    {
+                        var ring = UIKit.MakeImage(area, Sprites.Ring, new Color(0.45f, 0.36f, 0.22f, 0.5f), "Print");
+                        ring.raycastTarget = false;
+                        float s = g.Radius * (0.55f + 0.42f * k);
+                        UIKit.Place(ring.rectTransform, s * 0.85f, s * 1.1f, g.Pos.x, g.Pos.y);
+                        ring.rectTransform.localRotation = Quaternion.Euler(0f, 0f, tilt);
+                        g.Images.Add(ring);
+                        g.Alphas.Add(0.5f);
+                    }
+                    _grease.Add(g);
+                }
+
                 var gleam = UIKit.MakePanel(area, new Color(1f, 1f, 1f, 0f), 0f, "Gleam");
                 gleam.raycastTarget = false;
                 _gleam = gleam.rectTransform;
                 UIKit.Place(_gleam, 90f, 900f, -600f, 0f);
                 _gleam.localRotation = Quaternion.Euler(0f, 0f, -25f);
 
-                var rng = new System.Random(watch.id * 17 + 3);
-                for (int i = 0; i < 5; i++)
+                AddTool(area, "FIRÇA", -290f, DrawBrush);
+                AddTool(area, "SPREY", 0f, DrawSpray);
+                AddTool(area, "BEZ", 290f, DrawCloth);
+                SelectTool(BrushTool);
+                UpdateStatus();
+            }
+
+            private void Say(string text)
+            {
+                Status = text;
+                _hold = 1.6f;
+            }
+
+            public override void Down(Vector2 p)
+            {
+                int t = ToolAt(p);
+                if (t >= 0)
                 {
-                    var s = new Scratch();
-                    var c = new Vector2((float)(rng.NextDouble() - 0.5) * 300f, (float)(rng.NextDouble() - 0.5) * 300f);
-                    float ang = (float)(rng.NextDouble() * Math.PI);
-                    float len = 110f + (float)rng.NextDouble() * 90f;
-                    var dir = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * (len / 2f);
+                    SelectTool(t);
+                    Sfx.Play(Sfx.Kind.Click, 0.6f, 1.1f);
+                    return;
+                }
+                CursorAt(p, true);
+                _sprayDist = 0f;
+                if (Active == SprayTool) SprayAt(p);
+            }
+
+            public override void Drag(Vector2 p, Vector2 delta)
+            {
+                CursorAt(p, true);
+                if (Active == BrushTool) BrushAt(p, delta);
+                else if (Active == ClothTool) WipeAt(p, delta);
+                else if (Active == SprayTool)
+                {
+                    _sprayDist += delta.magnitude;
+                    if (_sprayDist > 80f)
+                    {
+                        _sprayDist = 0f;
+                        SprayAt(p);
+                    }
+                }
+            }
+
+            public override void Up(Vector2 p) => CursorAt(p, false);
+
+            private void BrushAt(Vector2 p, Vector2 delta)
+            {
+                float stroke = delta.magnitude;
+                if (stroke < 1.5f) return;
+                var dir = delta / stroke;
+                bool hit = false;
+                foreach (var s in _specks)
+                {
+                    if (s.Gone || Vector2.Distance(p, s.Pos) > 72f) continue;
+                    s.Gone = true;
+                    hit = true;
+                    s.Velocity = dir * UnityEngine.Random.Range(650f, 950f) + UnityEngine.Random.insideUnitCircle * 160f;
+                    if (_specks.TrueForAll(x => x.Cluster != s.Cluster || x.Gone))
+                    {
+                        Fx.Burst(_clusters[s.Cluster], Color.white, 10, 260f, 9f, -300f, 0.5f, true);
+                        Sfx.Play(Sfx.Kind.Pop, 0.6f, 1.3f);
+                    }
+                }
+                if (hit)
+                {
+                    Fx.Float(p, new Color(0.7f, 0.66f, 0.6f, 0.5f), 2, 22f, 50f, 0.6f, 30f);
+                    Sfx.Play(Sfx.Kind.Scrub, 0.4f, 1.5f, 0.07f);
+                }
+                else if (_grease.Exists(g => !g.Clean && Vector2.Distance(p, g.Pos) < g.Radius + 30f))
+                    Say("Fırça yağı almaz: SPREY sık, BEZ ile sil.");
+            }
+
+            private void SprayAt(Vector2 p)
+            {
+                Sfx.Play(Sfx.Kind.Whoosh, 0.45f, 2.3f, 0.12f);
+                Fx.Float(p, new Color(0.9f, 0.96f, 1f, 0.7f), 6, 20f, 50f, 0.6f, 46f);
+                bool any = false;
+                foreach (var g in _grease)
+                {
+                    if (g.Clean || Vector2.Distance(p, g.Pos) > g.Radius + 45f) continue;
+                    any = true;
+                    g.Wet = 1f;
+                    for (int i = 0; i < 4 && g.Foam.Count < 14; i++)
+                    {
+                        var off = UnityEngine.Random.insideUnitCircle * g.Radius * 0.8f;
+                        var bubble = Blob(_area, new Color(1f, 1f, 1f, 0.85f), UnityEngine.Random.Range(16f, 34f), g.Pos + off);
+                        g.Foam.Add(bubble);
+                    }
+                }
+                Fx.BringToFront();
+                if (!any) Say(_grease.TrueForAll(g => g.Clean) ? "Yağlı iz kalmadı." : "Boşa sıktın: spreyi yağlı ize sık.");
+            }
+
+            private void WipeAt(Vector2 p, Vector2 delta)
+            {
+                float stroke = delta.magnitude;
+                // Bezle toza sürtmek camı çizer
+                if (_errorCool <= 0f && _specks.Exists(s => !s.Gone && Vector2.Distance(p, s.Pos) < 40f))
+                {
+                    _errors++;
+                    _errorCool = 1.2f;
+                    var line = UIKit.MakePanel(_area, new Color(1f, 1f, 1f, 0.45f), 2f, "Scratch");
+                    line.raycastTarget = false;
+                    UIKit.Place(line.rectTransform, UnityEngine.Random.Range(40f, 70f), 3f, p.x, p.y);
+                    line.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
+                    Wrong();
+                    Say("Toz camı çizdi! Önce FIRÇA ile tozu al.");
+                }
+
+                bool rubbing = false;
+                foreach (var g in _grease)
+                {
+                    if (g.Clean || Vector2.Distance(p, g.Pos) > g.Radius + 40f) continue;
+                    rubbing = true;
+                    float eff = g.Wet > 0f ? 1f : 0.12f;
+                    g.Dirt -= stroke / (g.Radius * 6f) * eff;
+                    if (g.Wet > 0f) g.Wet = Mathf.Max(0f, g.Wet - stroke / (g.Radius * 16f));
+                    else Say("Kuru bez yağı yayıyor: önce SPREY sık.");
+                    for (int i = 0; i < g.Images.Count; i++)
+                    {
+                        var c = g.Images[i].color;
+                        g.Images[i].color = new Color(c.r, c.g, c.b, g.Alphas[i] * Mathf.Clamp01(g.Dirt));
+                    }
+                    float foamAlpha = 0.85f * Mathf.Clamp01(g.Wet + 0.2f);
+                    foreach (var f in g.Foam) f.color = new Color(1f, 1f, 1f, foamAlpha);
+                    if (g.Dirt <= 0.05f) Cleaned(g);
+                }
+
+                for (int i = 0; i < _drops.Count; i++)
+                {
+                    var d = _drops[i];
+                    if (d.Gone || Vector2.Distance(p, d.Pos) > 44f) continue;
+                    d.Gone = true;
+                    d.Image.enabled = false;
+                    Fx.Burst(d.Pos, new Color(0.75f, 0.9f, 1f, 0.9f), 5, 200f, 8f, -300f, 0.4f);
+                    Sfx.Play(Sfx.Kind.Pop, 0.35f, 1.8f, 0.05f);
+                }
+
+                if (rubbing)
+                {
+                    _foamDist += stroke;
+                    while (_foamDist > 24f)
+                    {
+                        _foamDist -= 24f;
+                        Fx.Float(p, new Color(0.92f, 0.97f, 1f, 0.75f), 1, 24f, 60f, 0.8f, 24f);
+                    }
+                    Sfx.Play(Sfx.Kind.Scrub, 0.45f, UnityEngine.Random.Range(0.9f, 1.2f), 0.09f);
+                }
+            }
+
+            private void Cleaned(Grease g)
+            {
+                g.Clean = true;
+                g.Dirt = 0f;
+                foreach (var img in g.Images) img.enabled = false;
+                foreach (var f in g.Foam) f.enabled = false;
+                Fx.Burst(g.Pos, Color.white, 10, 300f, 10f, -400f, 0.6f, true);
+                Sfx.Play(Sfx.Kind.Pop, 0.7f, 1.1f);
+                // Silinen köpükten geriye su damlaları kalır: kurula
+                for (int i = 0; i < 3; i++)
+                {
+                    float a = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+                    var pos = g.Pos + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * UnityEngine.Random.Range(55f, 95f);
+                    var drop = Blob(_area, new Color(0.62f, 0.82f, 1f, 0.75f), UnityEngine.Random.Range(18f, 26f), pos);
+                    var shine = Blob(drop.transform, new Color(1f, 1f, 1f, 0.9f), 7f, new Vector2(-4f, 4f));
+                    shine.raycastTarget = false;
+                    _drops.Add(new Drop { Image = drop, Pos = pos });
+                }
+                Fx.BringToFront();
+            }
+
+            private void UpdateStatus()
+            {
+                int dust = 0;
+                for (int c = 0; c < _clusters.Count; c++)
+                    if (_specks.Exists(s => s.Cluster == c && !s.Gone)) dust++;
+                int grease = _grease.FindAll(g => !g.Clean).Count;
+                int drops = _drops.FindAll(d => !d.Gone).Count;
+                Status = dust + grease + drops == 0 ? "Pırıl pırıl!"
+                    : "Toz: " + dust + "   ·   Yağlı iz: " + grease + (drops > 0 ? "   ·   Damla: " + drops : "") +
+                      (_errors > 0 ? "   ·   Çizik: " + _errors : "");
+            }
+
+            public override void Tick(float dt, float time)
+            {
+                if (_errorCool > 0f) _errorCool -= dt;
+                foreach (var s in _specks)
+                {
+                    if (!s.Gone || s.Rect == null) continue;
+                    s.Age += dt;
+                    s.Velocity *= Mathf.Exp(-3f * dt);
+                    s.Rect.anchoredPosition += s.Velocity * dt;
+                    var c = s.Image.color;
+                    s.Image.color = new Color(c.r, c.g, c.b, Mathf.Max(0f, 0.92f * (1f - s.Age / 0.45f)));
+                    if (s.Age > 0.45f)
+                    {
+                        Destroy(s.Rect.gameObject);
+                        s.Rect = null;
+                    }
+                }
+
+                int total = _specks.Count + _grease.Count * 4 + _grease.Count * 3;
+                int done = _specks.FindAll(s => s.Gone).Count + _grease.FindAll(g => g.Clean).Count * 4 +
+                           _drops.FindAll(d => d.Gone).Count;
+                Progress = (float)done / total;
+
+                if (_hold > 0f) _hold -= dt;
+                else UpdateStatus();
+
+                bool clean = _specks.TrueForAll(s => s.Gone) && _grease.TrueForAll(g => g.Clean) && _drops.TrueForAll(d => d.Gone);
+                if (clean && _gleamT < 0f)
+                {
+                    _gleamT = 0f;
+                    CursorAt(Vector2.zero, false);
+                    Sfx.Play(Sfx.Kind.Whoosh, 0.6f, 1.4f);
+                    Fx.Burst(Vector2.zero, Theme.GoldLight, 24, 500f, 12f, -400f, 0.9f);
+                }
+                if (_gleamT >= 0f && !Done)
+                {
+                    _gleamT += dt;
+                    float k = Mathf.Clamp01(_gleamT / 0.5f);
+                    _gleam.anchoredPosition = new Vector2(Mathf.Lerp(-600f, 600f, k), 0f);
+                    _gleam.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.55f * Mathf.Sin(k * Mathf.PI));
+                    if (k >= 1f) Done = true;
+                }
+            }
+
+            public override double Score(float time) => Math.Max(0.25, TimeScore(time, 13f, 34f) - _errors * 0.1);
+        }
+
+        // ------------------------------------------------------------------
+        //  Pasta-polisaj: kaba pasta, ince pasta, keçe motoru, bez
+        // ------------------------------------------------------------------
+
+        private sealed class PolishGame : MiniGame
+        {
+            private const int CoarseTool = 0, FineTool = 1, MotorTool = 2, ClothTool = 3;
+            private const float SlowLimit = 0.22f;
+            private const float HotLimit = 0.68f;
+
+            private static readonly Color CoarseColor = new Color(0.78f, 0.36f, 0.3f, 0.92f);
+            private static readonly Color FineColor = new Color(0.97f, 0.94f, 0.86f, 0.95f);
+
+            private sealed class Scratch
+            {
+                public Vector2 A, B;
+                public float Length, Angle;
+                public bool Deep;
+                public float Left = 1f;   // çizik
+                public bool Hazy;         // kaba pastadan kalan pus
+                public float Haze;
+                public float Paste;       // üstündeki pasta (ovaladıkça biter)
+                public int PasteKind = -1;
+                public bool Done;
+                public Image Line, Core, HazeImage;
+            }
+
+            private sealed class Residue
+            {
+                public Image Image;
+                public Vector2 Pos;
+                public float Left = 1f;
+                public Scratch Owner;
+            }
+
+            private readonly List<Scratch> _scratches = new List<Scratch>();
+            private readonly List<Residue> _residue = new List<Residue>();
+            private RectTransform _area;
+            private Image _heatFill;
+            private Image _glow;
+            private float _stroke;
+            private bool _dryStroke;
+            private float _speed;
+            private float _heat;
+            private float _burn;
+            private float _sparkDist;
+            private float _hold;
+            private RectTransform _gleam;
+            private float _gleamT = -1f;
+
+            public override string Hint => "Derin çiziğe KABA, inceye İNCE pasta sür, KEÇE ile ovala (ısı yeşilde). " +
+                                           "Kaba pus bırakır: İNCE ile bitir, BEZ ile sil.";
+            public override float TimeLimit => 55f;
+            public override float FastTime => 18f;
+
+            public override void Build(RectTransform area, WatchItem watch)
+            {
+                _area = area;
+                Area = area;
+                BigWatch(area, watch, 0);
+                _glow = Blob(area, new Color(1f, 0.35f, 0.1f, 0f), 460f, Vector2.zero);
+
+                var rng = new System.Random(watch.id * 17 + 3);
+                int count = 5;
+                for (int i = 0; i < count; i++)
+                {
+                    var s = new Scratch { Deep = i < 2 };
+                    Vector2 c = Vector2.zero;
+                    for (int tries = 0; tries < 12; tries++)
+                    {
+                        c = new Vector2((float)(rng.NextDouble() - 0.5) * 300f, (float)(rng.NextDouble() - 0.5) * 320f);
+                        bool far = true;
+                        foreach (var o in _scratches)
+                            if (Vector2.Distance(c, (o.A + o.B) / 2f) < 95f) far = false;
+                        if (far) break;
+                    }
+                    s.Angle = (float)(rng.NextDouble() * Math.PI);
+                    s.Length = (s.Deep ? 130f : 95f) + (float)rng.NextDouble() * 70f;
+                    var dir = new Vector2(Mathf.Cos(s.Angle), Mathf.Sin(s.Angle)) * (s.Length / 2f);
                     s.A = c - dir;
                     s.B = c + dir;
-                    s.Image = UIKit.MakePanel(area, new Color(1f, 1f, 1f, 0.8f), 3f, "Scratch");
-                    s.Image.raycastTarget = false;
-                    UIKit.IgnoreLayout(s.Image.gameObject);
-                    UIKit.Place(s.Image.rectTransform, len, 7f, c.x, c.y);
-                    s.Image.rectTransform.localRotation = Quaternion.Euler(0f, 0f, ang * Mathf.Rad2Deg);
+                    s.Line = UIKit.MakePanel(area, new Color(1f, 1f, 1f, s.Deep ? 0.92f : 0.6f), 3f, "Scratch");
+                    s.Line.raycastTarget = false;
+                    UIKit.Place(s.Line.rectTransform, s.Length, s.Deep ? 11f : 5f, c.x, c.y);
+                    s.Line.rectTransform.localRotation = Quaternion.Euler(0f, 0f, s.Angle * Mathf.Rad2Deg);
+                    if (s.Deep)
+                    {
+                        s.Core = UIKit.MakePanel(area, new Color(0.15f, 0.12f, 0.1f, 0.55f), 2f, "Groove");
+                        s.Core.raycastTarget = false;
+                        UIKit.Place(s.Core.rectTransform, s.Length * 0.92f, 4f, c.x, c.y);
+                        s.Core.rectTransform.localRotation = s.Line.rectTransform.localRotation;
+                    }
                     _scratches.Add(s);
                 }
+
+                var gleam = UIKit.MakePanel(area, new Color(1f, 1f, 1f, 0f), 0f, "Gleam");
+                gleam.raycastTarget = false;
+                _gleam = gleam.rectTransform;
+                UIKit.Place(_gleam, 90f, 900f, -600f, 0f);
+                _gleam.localRotation = Quaternion.Euler(0f, 0f, -25f);
 
                 // Isı göstergesi (sağda, dikey): alt mavi, orta yeşil, üst kırmızı.
                 var gauge = UIKit.MakePanel(area, Theme.Well, 18f, "Heat");
@@ -598,8 +981,8 @@ namespace SaatOyunu.Views
                 var g = gauge.rectTransform;
                 g.anchorMin = g.anchorMax = new Vector2(1f, 0.5f);
                 g.pivot = new Vector2(1f, 0.5f);
-                g.sizeDelta = new Vector2(56f, 620f);
-                g.anchoredPosition = new Vector2(-30f, 0f);
+                g.sizeDelta = new Vector2(56f, 560f);
+                g.anchoredPosition = new Vector2(-30f, 60f);
                 Band(g, 0f, SlowLimit, Theme.WithAlpha(Theme.Info, 0.45f));
                 Band(g, SlowLimit, HotLimit, Theme.WithAlpha(Theme.Positive, 0.6f));
                 Band(g, HotLimit, 1f, Theme.WithAlpha(Theme.Negative, 0.6f));
@@ -611,6 +994,13 @@ namespace SaatOyunu.Views
                 var icon = UIKit.MakeIcon(g, "sun", 46f, Theme.Warning);
                 icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0.5f, 1f);
                 icon.rectTransform.anchoredPosition = new Vector2(0f, 36f);
+
+                AddTool(area, "KABA", -372f, r => DrawTube(r, CoarseColor, new Color(0.95f, 0.95f, 0.95f)));
+                AddTool(area, "İNCE", -124f, r => DrawTube(r, FineColor, new Color(0.25f, 0.45f, 0.85f)));
+                AddTool(area, "KEÇE", 124f, DrawMotor);
+                AddTool(area, "BEZ", 372f, DrawCloth);
+                SelectTool(CoarseTool);
+                UpdateStatus();
             }
 
             private static void Band(RectTransform gauge, float from, float to, Color color)
@@ -624,29 +1014,120 @@ namespace SaatOyunu.Views
                 r.offsetMax = new Vector2(-8f, to == 1f ? -8f : 0f);
             }
 
-            public override void Drag(Vector2 p, Vector2 delta)
+            private void Say(string text)
             {
-                float d = delta.magnitude;
-                _stroke += d;
-                float eff = _heat < SlowLimit ? 0.35f : _heat > HotLimit ? 0.5f : 1f;
-                bool onScratch = false;
+                Status = text;
+                _hold = 1.8f;
+            }
+
+            private Scratch ScratchAt(Vector2 p, float reach)
+            {
+                Scratch best = null;
+                float bestD = reach;
                 foreach (var s in _scratches)
                 {
-                    if (s.Left <= 0f || SegmentDistance(p, s.A, s.B) > 55f) continue;
-                    onScratch = true;
-                    s.Left -= d / 700f * eff;
-                    if (s.Left < 0.05f)
+                    if (s.Done) continue;
+                    float d = SegmentDistance(p, s.A, s.B);
+                    if (d < bestD)
                     {
-                        s.Left = 0f;
-                        _cleared++;
-                        var mid = (s.A + s.B) / 2f;
-                        Fx.Burst(mid, Color.white, 12, 360f, 10f, -300f, 0.5f, true);
-                        Fx.Popup(mid + new Vector2(0f, 40f), _heat > HotLimit ? "Yanık iz kaldı…" : "Parladı!",
-                            _heat > HotLimit ? Theme.Warning : Theme.PositiveText, 44);
-                        Sfx.Play(Sfx.Kind.Ding, 0.6f, 1f + 0.1f * _cleared);
+                        bestD = d;
+                        best = s;
                     }
-                    s.Image.color = new Color(1f, 1f, 1f, 0.8f * s.Left);
                 }
+                return best;
+            }
+
+            public override void Down(Vector2 p)
+            {
+                int t = ToolAt(p);
+                if (t >= 0)
+                {
+                    SelectTool(t);
+                    Sfx.Play(Sfx.Kind.Click, 0.6f, 1.1f);
+                    return;
+                }
+                CursorAt(p, true);
+                if (Active == CoarseTool || Active == FineTool) Dab(p);
+            }
+
+            /// <summary>Seçili pastayı çiziğin üstüne sür.</summary>
+            private void Dab(Vector2 p)
+            {
+                var s = ScratchAt(p, 60f);
+                if (s == null)
+                {
+                    Say("Pastayı çiziğin üstüne sür.");
+                    return;
+                }
+                s.Paste = 1f;
+                s.PasteKind = Active;
+                var color = Active == CoarseTool ? CoarseColor : FineColor;
+                for (int i = 0; i < 3; i++)
+                {
+                    var pos = Vector2.Lerp(s.A, s.B, 0.2f + 0.3f * i) + UnityEngine.Random.insideUnitCircle * 8f;
+                    var blob = Blob(_area, color, UnityEngine.Random.Range(30f, 42f), pos);
+                    blob.rectTransform.localScale = new Vector3(1.25f, 0.8f, 1f);
+                    blob.rectTransform.localRotation = Quaternion.Euler(0f, 0f, s.Angle * Mathf.Rad2Deg);
+                    _residue.Add(new Residue { Image = blob, Pos = pos, Owner = s });
+                }
+                Fx.BringToFront();
+                Sfx.Play(Sfx.Kind.Pop, 0.55f, 0.7f, 0.05f);
+                if (Active == FineTool && s.Deep && !s.Hazy) Say("Bu çizik derin: KABA pasta ister.");
+                else if (Active == CoarseTool && s.Hazy) Say("Pus İNCE pasta ister.");
+                else Say("Şimdi KEÇE ile ovala.");
+            }
+
+            public override void Drag(Vector2 p, Vector2 delta)
+            {
+                CursorAt(p, true);
+                float d = delta.magnitude;
+                if (Active == MotorTool) Buff(p, delta, d);
+                else if (Active == ClothTool) Wipe(p, d);
+            }
+
+            public override void Up(Vector2 p) => CursorAt(p, false);
+
+            private void Buff(Vector2 p, Vector2 delta, float d)
+            {
+                _stroke += d;
+                float eff = _heat < SlowLimit ? 0.35f : _heat > HotLimit ? 0.5f : 1f;
+                var s = ScratchAt(p, 58f);
+                if (s == null) return;
+                if (s.Paste <= 0f)
+                {
+                    _dryStroke = true;
+                    Say("Kuru keçe! Önce pasta sür.");
+                    return;
+                }
+                s.Paste = Mathf.Max(0f, s.Paste - d / 1300f);
+                if (!s.Hazy)
+                {
+                    if (s.PasteKind == CoarseTool)
+                    {
+                        s.Left -= d / (s.Deep ? 620f : 380f) * eff;
+                        if (s.Left <= 0f) MakeHazy(s);
+                    }
+                    else
+                    {
+                        s.Left -= d / (s.Deep ? 5200f : 650f) * eff;
+                        if (s.Deep) Say("Bu çizik derin: KABA pasta ister.");
+                        if (s.Left <= 0f) Finish(s);
+                    }
+                    float a = Mathf.Clamp01(s.Left);
+                    s.Line.color = new Color(1f, 1f, 1f, (s.Deep ? 0.92f : 0.6f) * a);
+                    if (s.Core != null) s.Core.color = new Color(0.15f, 0.12f, 0.1f, 0.55f * a);
+                }
+                else
+                {
+                    if (s.PasteKind == FineTool)
+                    {
+                        s.Haze -= d / 560f * eff;
+                        s.HazeImage.color = new Color(1f, 1f, 1f, 0.42f * Mathf.Clamp01(s.Haze));
+                        if (s.Haze <= 0f) Finish(s);
+                    }
+                    else Say("Pus İNCE pasta ister.");
+                }
+                if (s.Paste <= 0f && !s.Done) Say("Pasta bitti, tekrar sür.");
 
                 _sparkDist += d;
                 if (_sparkDist > 30f)
@@ -657,77 +1138,156 @@ namespace SaatOyunu.Views
                         Fx.Float(p, new Color(0.35f, 0.33f, 0.32f, 0.55f), 1, 60f, 160f, 1.1f, 20f);
                         Sfx.Play(Sfx.Kind.Sizzle, 0.6f, 1f, 0.25f);
                     }
-                    else if (onScratch && _heat >= SlowLimit)
+                    else if (_heat >= SlowLimit)
                     {
                         Fx.Sparks(p, -delta, 3);
                         Sfx.Play(Sfx.Kind.Scrub, 0.35f, 1.6f, 0.08f);
                     }
-                    else if (onScratch) Sfx.Play(Sfx.Kind.Scrub, 0.25f, 1.1f, 0.12f);
+                    else Sfx.Play(Sfx.Kind.Scrub, 0.25f, 1.1f, 0.12f);
                 }
+            }
+
+            private void MakeHazy(Scratch s)
+            {
+                s.Left = 0f;
+                s.Hazy = true;
+                s.Haze = 1f;
+                s.Line.enabled = false;
+                if (s.Core != null) s.Core.enabled = false;
+                var mid = (s.A + s.B) / 2f;
+                s.HazeImage = Blob(_area, new Color(1f, 1f, 1f, 0.42f), 100f, mid);
+                s.HazeImage.rectTransform.sizeDelta = new Vector2(s.Length + 40f, 70f);
+                s.HazeImage.rectTransform.localRotation = Quaternion.Euler(0f, 0f, s.Angle * Mathf.Rad2Deg);
+                Fx.BringToFront();
+                Sfx.Play(Sfx.Kind.Ding, 0.45f, 0.9f);
+                Say("Çizik gitti, pus kaldı: İNCE pasta sür, keçeyle bitir.");
+            }
+
+            private void Finish(Scratch s)
+            {
+                s.Done = true;
+                s.Left = 0f;
+                s.Line.enabled = false;
+                if (s.Core != null) s.Core.enabled = false;
+                if (s.HazeImage != null) s.HazeImage.enabled = false;
+                var mid = (s.A + s.B) / 2f;
+                Fx.Burst(mid, Color.white, 12, 360f, 10f, -300f, 0.5f, true);
+                Sfx.Play(Sfx.Kind.Ding, 0.6f, 1f + 0.1f * _scratches.FindAll(x => x.Done).Count);
+            }
+
+            private void Wipe(Vector2 p, float d)
+            {
+                bool any = false;
+                foreach (var r in _residue)
+                {
+                    if (r.Left <= 0f || Vector2.Distance(p, r.Pos) > 50f) continue;
+                    any = true;
+                    r.Left -= d / 240f;
+                    if (r.Owner != null && !r.Owner.Done && r.Owner.Paste > 0f)
+                    {
+                        r.Owner.Paste = 0f;
+                        Say("Pastayı sildin! Çizik bitmeden silme, tekrar sür.");
+                    }
+                    var c = r.Image.color;
+                    r.Image.color = new Color(c.r, c.g, c.b, Mathf.Clamp01(r.Left) * 0.9f);
+                    if (r.Left <= 0f) r.Image.enabled = false;
+                }
+                if (any) Sfx.Play(Sfx.Kind.Scrub, 0.4f, 1.3f, 0.08f);
+            }
+
+            private void UpdateStatus()
+            {
+                int deep = 0, fine = 0, hazy = 0;
+                foreach (var s in _scratches)
+                {
+                    if (s.Done) continue;
+                    if (s.Hazy) hazy++;
+                    else if (s.Deep) deep++;
+                    else fine++;
+                }
+                int residue = _residue.FindAll(r => r.Left > 0f).Count;
+                if (deep + fine + hazy == 0)
+                    Status = residue > 0 ? "Çizik kalmadı! Pasta kalıntısını BEZ ile sil." : "Ayna gibi!";
+                else if (Active == MotorTool && _speed > 30f)
+                    Status = _heat > HotLimit ? "Çok hızlı! Kasa ısınıyor!" : _heat < SlowLimit ? "Biraz daha hızlı ovala…"
+                        : "Güzel, böyle devam!";
+                else
+                    Status = "Derin: " + deep + "   ·   İnce: " + fine + (hazy > 0 ? "   ·   Pus: " + hazy : "");
             }
 
             public override void Tick(float dt, float time)
             {
                 float instant = dt > 0f ? _stroke / dt : 0f;
+                if (_dryStroke) instant *= 1.5f; // kuru keçe çabuk ısınır
                 _stroke = 0f;
+                _dryStroke = false;
                 _speed = Mathf.Lerp(_speed, instant, 1f - Mathf.Exp(-6f * dt));
                 _heat = Mathf.Clamp01(_speed / 2600f);
                 if (_heat > HotLimit) _burn += dt;
-
-                var n = _heatFill.rectTransform;
-                n.anchoredPosition = new Vector2(0f, 8f + _heat * 604f);
+                _heatFill.rectTransform.anchoredPosition = new Vector2(0f, 8f + _heat * 544f);
                 _glow.color = new Color(1f, 0.35f, 0.1f, Mathf.Clamp01((_heat - HotLimit) * 1.6f));
 
-                int left = 0;
-                foreach (var s in _scratches) if (s.Left > 0f) left++;
-                Progress = 1f - (float)left / _scratches.Count;
-                if (left == 0 && _gleamT < 0f)
+                int units = _scratches.Count * 2 + _residue.Count;
+                int done = 0;
+                foreach (var s in _scratches) done += s.Done ? 2 : s.Hazy ? 1 : 0;
+                foreach (var r in _residue) if (r.Left <= 0f) done++;
+                Progress = units > 0 ? (float)done / units : 0f;
+
+                if (_hold > 0f) _hold -= dt;
+                else UpdateStatus();
+
+                bool clean = _scratches.TrueForAll(s => s.Done) && _residue.TrueForAll(r => r.Left <= 0f);
+                if (clean && _gleamT < 0f)
                 {
-                    _gleamT = 0f; // önce parıltı geçsin, sonra bitsin
+                    _gleamT = 0f;
+                    CursorAt(Vector2.zero, false);
                     Sfx.Play(Sfx.Kind.Whoosh, 0.6f, 1.4f);
                 }
-                if (_gleamT >= 0f)
+                if (_gleamT >= 0f && !Done)
                 {
                     _gleamT += dt;
                     float k = Mathf.Clamp01(_gleamT / 0.5f);
                     _gleam.anchoredPosition = new Vector2(Mathf.Lerp(-600f, 600f, k), 0f);
-                    var gc = _gleam.GetComponent<Image>();
-                    gc.color = new Color(1f, 1f, 1f, 0.55f * Mathf.Sin(k * Mathf.PI));
+                    _gleam.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.55f * Mathf.Sin(k * Mathf.PI));
                     if (k >= 1f) Done = true;
                 }
-                Status = _heat > HotLimit ? "Çok hızlı! Kasa ısınıyor!"
-                    : _heat < SlowLimit ? "Biraz daha hızlı ovala…"
-                    : "Güzel, böyle devam! Çizik: " + left;
             }
 
-            public override double Score(float time) => Math.Max(0.2, TimeScore(time - 0.5f, 9f, 26f) - _burn * 0.12);
+            public override double Score(float time) => Math.Max(0.2, TimeScore(time - 0.5f, 18f, 46f) - _burn * 0.12);
         }
 
         // ------------------------------------------------------------------
-        //  Kayış değişimi: eskileri at, yenileri doğru yere tak
+        //  Kayış değişimi: pimi sök, eskiyi at, ölçüsü uyan yeniyi seç, pimi oturt
         // ------------------------------------------------------------------
 
         private sealed class StrapGame : MiniGame
         {
+            private const float StrapW = WatchWidth * 0.42f;
+            private const float StrapH = WatchWidth * 0.48f;
+            private const float TrayScale = 0.55f;
+            private const float PinTravel = 26f;
+            private static readonly float TopY = WatchWidth * WatchIcon.Aspect / 2f - StrapH / 2f;
+
             private sealed class Piece
             {
                 public RectTransform Rect;
                 public Vector2 Home;
-                public Vector2 Target;
                 public bool Old;
                 public bool Top;
-                public bool Placed;
+                public int Mm;
+                public bool Loose;   // eski: pimi söküldü · yeni: yuvaya kondu, pimi oturmadı
+                public bool Placed;  // eski: atıldı · yeni: pimi oturdu
+                public Text Label;
             }
 
-            private readonly List<Piece> _old = new List<Piece>();
-            private readonly List<Piece> _new = new List<Piece>();
-            private readonly List<Image> _slots = new List<Image>();
-            private RectTransform _area;
-            private Color _strapColor;
-            private Piece _drag;
-            private Vector2 _grab;
-            private int _errors;
-            private bool _phaseTwo;
+            private sealed class Pin
+            {
+                public RectTransform Rect;
+                public Image Ring;
+                public Vector2 Base;
+                public float Side;   // -1 sol, +1 sağ
+                public Piece Owner;
+            }
 
             private sealed class Flying
             {
@@ -736,11 +1296,361 @@ namespace SaatOyunu.Views
                 public float Spin, Age;
             }
 
+            private readonly List<Piece> _old = new List<Piece>();
+            private readonly List<Piece> _new = new List<Piece>();
+            private readonly List<Pin> _pins = new List<Pin>();
             private readonly List<Flying> _flying = new List<Flying>();
+            private readonly List<Image> _slots = new List<Image>();
+            private readonly List<Text> _slotLabels = new List<Text>();
+            private RectTransform _area;
+            private Color _strapColor;
+            private int _lug;
+            private Piece _drag;
+            private Vector2 _grab;
+            private Pin _pin;
+            private Vector2 _pinStart;
+            private int _errors;
+            private bool _phaseTwo;
+            private float _hold;
 
-            public override string Hint => "Eski kayışları sürükleyip at. Sonra yenilerini tak: tokalı parça üste, delikli parça alta.";
-            public override float TimeLimit => 30f;
-            public override float FastTime => 9f;
+            public override string Hint => "Pimin ucunu içeri iterek eski kayışı sök ve at. Kulp ölçüsüne uyan yeni kayışı tak " +
+                                           "(tokalı üste), pimi içeri itip oturt.";
+            public override float TimeLimit => 45f;
+            public override float FastTime => 14f;
+
+            private static float SlotY(bool top) => top ? TopY : -TopY;
+
+            /// <summary>Pimin durduğu yer: kayışın kasaya bakan ucu.</summary>
+            private static float PinY(bool top, float offset) => top ? TopY - StrapH / 2f + 14f + offset : -(TopY - StrapH / 2f + 14f + offset);
+
+            public override void Build(RectTransform area, WatchItem watch)
+            {
+                _area = area;
+                Area = area;
+                _strapColor = Theme.Hex(watch.Model.Style.StrapColor);
+                _lug = 18 + 2 * (int)((uint)watch.Model.Id.GetHashCode() % 3u);
+                BigWatch(area, watch, 0);
+
+                foreach (bool top in new[] { true, false })
+                {
+                    var pos = new Vector2(0f, SlotY(top));
+                    var slot = UIKit.MakeImage(area, Sprites.Outline, new Color(1f, 1f, 1f, 0f), "Slot");
+                    slot.type = Image.Type.Sliced;
+                    slot.raycastTarget = false;
+                    UIKit.Place(slot.rectTransform, StrapW + 10f, StrapH + 10f, pos.x, pos.y);
+                    _slots.Add(slot);
+
+                    var label = UIKit.MakeBold(area, "kulp\n" + _lug + " mm", 24, Theme.GoldLight, TextAnchor.MiddleCenter);
+                    label.raycastTarget = false;
+                    UIKit.Place(label.rectTransform, 130f, 70f, -330f, PinY(top, 0f));
+                    label.color = new Color(1f, 0.85f, 0.4f, 0f);
+                    _slotLabels.Add(label);
+
+                    var old = MakeStrap(area, new Color(0.35f, 0.27f, 0.2f), top, true, StrapW);
+                    UIKit.Place(old, StrapW, StrapH, pos.x, pos.y);
+                    var piece = new Piece { Rect = old, Home = pos, Old = true, Top = top, Mm = _lug };
+                    _old.Add(piece);
+                    AddPins(piece, 0f);
+                }
+                Status = "Pimin ucunu (parlayan halka) içeri doğru it.";
+            }
+
+            private void AddPins(Piece owner, float offset)
+            {
+                float half = StrapW * owner.Mm / _lug / 2f;
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    var basePos = new Vector2(side * (half + 6f), PinY(owner.Top, offset));
+                    var ring = UIKit.MakeImage(_area, Sprites.Ring, new Color(1f, 0.85f, 0.4f, 0.8f), "PinRing");
+                    ring.raycastTarget = false;
+                    UIKit.Place(ring.rectTransform, 50f, 50f, basePos.x, basePos.y);
+                    var knob = UIKit.MakeCircle(_area, new Color(0.82f, 0.84f, 0.88f), "Pin");
+                    knob.raycastTarget = false;
+                    UIKit.Place(knob.rectTransform, 20f, 20f, basePos.x, basePos.y);
+                    _pins.Add(new Pin { Rect = knob.rectTransform, Ring = ring, Base = basePos, Side = side, Owner = owner });
+                }
+                if (Fx != null) Fx.BringToFront(); // kurulumda efekt katmanı henüz yok
+            }
+
+            private void RemovePins(Piece owner)
+            {
+                for (int i = _pins.Count - 1; i >= 0; i--)
+                {
+                    if (_pins[i].Owner != owner) continue;
+                    Destroy(_pins[i].Rect.gameObject);
+                    Destroy(_pins[i].Ring.gameObject);
+                    _pins.RemoveAt(i);
+                }
+            }
+
+            private RectTransform MakeStrap(RectTransform area, Color color, bool top, bool old, float width)
+            {
+                var img = UIKit.MakePanel(area, color, 22f, old ? "OldStrap" : "NewStrap");
+                img.raycastTarget = false;
+                UIKit.IgnoreLayout(img.gameObject);
+                var rt = img.rectTransform;
+                UIKit.AddShadow(img, new Color(0f, 0f, 0f, 0.4f), 5f);
+                // Pim: kasaya bakan uçta, kayışın içinden geçen çelik çubuk
+                float barY = top ? -StrapH / 2f + 14f : StrapH / 2f - 14f;
+                var bar = UIKit.MakePanel(rt, new Color(0.75f, 0.77f, 0.8f), 3f, "SpringBar");
+                bar.raycastTarget = false;
+                UIKit.Place(bar.rectTransform, width + 8f, 7f, 0f, barY);
+                if (old)
+                {
+                    // Çatlaklar ve aşınma
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var crack = UIKit.MakePanel(rt, new Color(0.15f, 0.1f, 0.07f, 0.8f), 2f, "Crack");
+                        crack.raycastTarget = false;
+                        UIKit.Place(crack.rectTransform, width * 0.6f, 5f, (i % 2 == 0 ? -10f : 14f), -80f + i * 50f);
+                        crack.rectTransform.localRotation = Quaternion.Euler(0f, 0f, i % 2 == 0 ? 12f : -18f);
+                    }
+                }
+                else if (top)
+                {
+                    // Toka
+                    var buckle = UIKit.MakeImage(rt, Sprites.OutlineThick, Theme.Gold, "Buckle");
+                    buckle.type = Image.Type.Sliced;
+                    buckle.raycastTarget = false;
+                    UIKit.Place(buckle.rectTransform, width * 0.8f, 56f, 0f, StrapH / 2f - 40f);
+                    var pin = UIKit.MakePanel(rt, Theme.GoldLight, 3f, "Tongue");
+                    pin.raycastTarget = false;
+                    UIKit.Place(pin.rectTransform, 8f, 50f, 0f, StrapH / 2f - 40f);
+                }
+                else
+                {
+                    // Delikler
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var hole = UIKit.MakeCircle(rt, new Color(0f, 0f, 0f, 0.55f), "Hole");
+                        hole.raycastTarget = false;
+                        UIKit.Place(hole.rectTransform, 20f, 20f, 0f, -StrapH / 2f + 40f + i * 38f);
+                    }
+                }
+                // Dikiş
+                var stitch = UIKit.MakeImage(rt, Sprites.Outline, new Color(1f, 1f, 1f, old ? 0.08f : 0.25f), "Stitch");
+                stitch.type = Image.Type.Sliced;
+                stitch.raycastTarget = false;
+                UIKit.Stretch(stitch.rectTransform, 10f, 10f, 10f, 10f);
+                return rt;
+            }
+
+            private void Say(string text)
+            {
+                Status = text;
+                _hold = 2f;
+            }
+
+            private void StartPhaseTwo()
+            {
+                _phaseTwo = true;
+                Sfx.Play(Sfx.Kind.Pop, 0.7f, 0.9f);
+                float trayY = -(_area.rect.height > 200f ? _area.rect.height : 1300f) / 2f + StrapH * TrayScale / 2f + 22f;
+                // Dört yeni parça: ikisi doğru ölçüde, biri geniş biri dar (karışık sırada)
+                var specs = new List<(bool Top, int Mm)> { (true, _lug), (false, _lug), (true, _lug + 4), (false, _lug - 4) };
+                var rng = new System.Random(_lug * 7 + 3);
+                for (int i = specs.Count - 1; i > 0; i--)
+                {
+                    int j = rng.Next(i + 1);
+                    var t = specs[i];
+                    specs[i] = specs[j];
+                    specs[j] = t;
+                }
+                for (int i = 0; i < specs.Count; i++)
+                {
+                    float width = StrapW * specs[i].Mm / _lug;
+                    var rt = MakeStrap(_area, _strapColor, specs[i].Top, false, width);
+                    var home = new Vector2(-390f + i * 260f, trayY);
+                    UIKit.Place(rt, width, StrapH, home.x, home.y);
+                    rt.localScale = Vector3.one * TrayScale;
+                    var label = UIKit.MakeBold(_area, specs[i].Mm + " mm", 26, Theme.TextSoft, TextAnchor.MiddleCenter);
+                    label.raycastTarget = false;
+                    UIKit.Place(label.rectTransform, 200f, 36f, home.x, trayY + StrapH * TrayScale / 2f + 22f);
+                    _new.Add(new Piece { Rect = rt, Home = home, Top = specs[i].Top, Mm = specs[i].Mm, Label = label });
+                }
+                Fx.BringToFront();
+                Status = "Kulplar " + _lug + " mm: ölçüsü uyan kayışları yerine sürükle.";
+            }
+
+            private Piece Hit(List<Piece> list, Vector2 p)
+            {
+                for (int i = list.Count - 1; i >= 0; i--)
+                {
+                    var piece = list[i];
+                    if (piece.Placed || piece.Rect == null) continue;
+                    var pos = piece.Rect.anchoredPosition;
+                    var half = new Vector2(piece.Rect.sizeDelta.x, StrapH) * piece.Rect.localScale.x / 2f + new Vector2(20f, 20f);
+                    if (Mathf.Abs(p.x - pos.x) <= half.x && Mathf.Abs(p.y - pos.y) <= half.y) return piece;
+                }
+                return null;
+            }
+
+            public override void Down(Vector2 p)
+            {
+                // Önce pimler (en öncelikli)
+                _pin = null;
+                foreach (var pin in _pins)
+                    if (Vector2.Distance(p, pin.Base) < 58f)
+                    {
+                        _pin = pin;
+                        _pinStart = p;
+                        Sfx.Play(Sfx.Kind.Click, 0.5f, 1.4f);
+                        return;
+                    }
+
+                if (!_phaseTwo)
+                {
+                    var piece = Hit(_old, p);
+                    if (piece == null) return;
+                    if (!piece.Loose)
+                    {
+                        Say("Pim takılı! Önce pimin ucunu (halka) içeri it.");
+                        Sfx.Play(Sfx.Kind.Buzz, 0.4f);
+                        Fx.Shake(Shaker, 6f);
+                        return;
+                    }
+                    Grab(piece, p);
+                    return;
+                }
+
+                var fresh = Hit(_new, p);
+                if (fresh == null || fresh.Loose) return;
+                Grab(fresh, p);
+                if (fresh.Label != null) fresh.Label.enabled = false;
+            }
+
+            private void Grab(Piece piece, Vector2 p)
+            {
+                _drag = piece;
+                Sfx.Play(Sfx.Kind.Click, 0.6f);
+                _grab = piece.Rect.anchoredPosition - p;
+                piece.Rect.SetAsLastSibling();
+                piece.Rect.localScale = Vector3.one;
+                piece.Rect.localRotation = Quaternion.identity;
+                Fx.BringToFront();
+            }
+
+            public override void Drag(Vector2 p, Vector2 delta)
+            {
+                if (_pin != null)
+                {
+                    float push = Mathf.Clamp((p.x - _pinStart.x) * -_pin.Side, 0f, PinTravel);
+                    _pin.Rect.anchoredPosition = _pin.Base + new Vector2(-_pin.Side * push, 0f);
+                    if (push >= PinTravel) Release(_pin);
+                    return;
+                }
+                if (_drag != null) _drag.Rect.anchoredPosition = p + _grab;
+            }
+
+            /// <summary>Pim içeri itildi: eski kayış serbest kalır, yeni kayış yerine oturur.</summary>
+            private void Release(Pin pin)
+            {
+                var piece = pin.Owner;
+                _pin = null;
+                RemovePins(piece);
+                var at = new Vector2(0f, pin.Base.y);
+                if (piece.Old)
+                {
+                    piece.Loose = true;
+                    piece.Rect.anchoredPosition = piece.Home + new Vector2(0f, piece.Top ? 22f : -22f);
+                    piece.Rect.localRotation = Quaternion.Euler(0f, 0f, piece.Top ? 5f : -5f);
+                    Fx.Burst(pin.Base, new Color(0.85f, 0.87f, 0.9f), 8, 260f, 8f, -600f, 0.4f, true);
+                    Sfx.Play(Sfx.Kind.Tick, 0.9f, 0.8f);
+                    Say("Pim çıktı! Eski kayışı tut, dışarı at.");
+                    return;
+                }
+
+                piece.Placed = true;
+                piece.Loose = false;
+                piece.Rect.anchoredPosition = new Vector2(0f, SlotY(piece.Top));
+                piece.Rect.localRotation = Quaternion.identity;
+                Fx.Burst(at, Theme.GoldLight, 14, 340f, 12f, -600f, 0.5f);
+                Sfx.Play(Sfx.Kind.Tick, 1f);
+                Sfx.Play(Sfx.Kind.Pop, 0.6f, 1.2f);
+                int placed = _new.FindAll(n => n.Placed).Count;
+                if (placed == 2)
+                {
+                    Done = true;
+                    Status = "Tık! İki parça da yerinde.";
+                    Sfx.Play(Sfx.Kind.Ding, 0.6f, 1.25f);
+                }
+                else Say("Tık! Pim oturdu. Diğer parçayı tak.");
+            }
+
+            public override void Up(Vector2 p)
+            {
+                if (_pin != null)
+                {
+                    _pin.Rect.anchoredPosition = _pin.Base; // yeterince itilmedi
+                    _pin = null;
+                    return;
+                }
+                var piece = _drag;
+                _drag = null;
+                if (piece == null) return;
+                var pos = piece.Rect.anchoredPosition;
+
+                if (piece.Old)
+                {
+                    if (Vector2.Distance(pos, piece.Home) > 240f)
+                    {
+                        piece.Placed = true;
+                        var away = (pos - piece.Home).normalized;
+                        _flying.Add(new Flying
+                        {
+                            Rect = piece.Rect, Velocity = away * 1500f + new Vector2(0f, 500f), Spin = away.x > 0 ? -540f : 540f,
+                        });
+                        Fx.Float(pos, new Color(0.45f, 0.36f, 0.27f, 0.6f), 6, 34f, 60f, 0.8f, 60f); // toz
+                        Sfx.Play(Sfx.Kind.Whoosh, 0.8f);
+                        piece.Rect = null;
+                        if (_old.TrueForAll(o => o.Placed)) StartPhaseTwo();
+                        else Say("Biri gitti! Diğer kayışın pimini sök.");
+                    }
+                    else
+                    {
+                        piece.Rect.anchoredPosition = piece.Home + new Vector2(0f, piece.Top ? 22f : -22f);
+                        piece.Rect.localRotation = Quaternion.Euler(0f, 0f, piece.Top ? 5f : -5f);
+                        Say("Daha uzağa at!");
+                    }
+                    return;
+                }
+
+                // Yeni parça: hangi yuvaya bırakıldı?
+                bool nearTop = Vector2.Distance(pos, new Vector2(0f, SlotY(true))) < 120f;
+                bool nearBottom = Vector2.Distance(pos, new Vector2(0f, SlotY(false))) < 120f;
+                if (nearTop || nearBottom)
+                {
+                    bool top = nearTop;
+                    bool taken = _new.Exists(n => n != piece && (n.Loose || n.Placed) && n.Top == top);
+                    if (taken)
+                        Say("O yuva dolu.");
+                    else if (piece.Mm != _lug)
+                    {
+                        _errors++;
+                        Say("Bu kayış " + piece.Mm + " mm, kulplar " + _lug + " mm! " + (piece.Mm > _lug ? "Sığmaz." : "Boşta kalır."));
+                        Wrong();
+                    }
+                    else if (piece.Top != top)
+                    {
+                        _errors++;
+                        Say(piece.Top ? "Tokalı parça üste takılır!" : "Delikli parça alta takılır!");
+                        Wrong();
+                    }
+                    else
+                    {
+                        piece.Loose = true;
+                        piece.Rect.anchoredPosition = new Vector2(0f, SlotY(top) + (top ? 22f : -22f));
+                        piece.Rect.localRotation = Quaternion.Euler(0f, 0f, top ? -4f : 4f);
+                        AddPins(piece, 22f);
+                        Sfx.Play(Sfx.Kind.Pop, 0.5f, 0.9f);
+                        Say("Kayış yuvada. Pimin ucunu içeri it, otursun.");
+                        return;
+                    }
+                }
+                piece.Rect.anchoredPosition = piece.Home;
+                piece.Rect.localScale = Vector3.one * TrayScale;
+                if (piece.Label != null) piece.Label.enabled = true;
+            }
 
             public override void Tick(float dt, float time)
             {
@@ -759,195 +1669,43 @@ namespace SaatOyunu.Views
                     f.Rect.localRotation = Quaternion.Euler(0f, 0f, f.Rect.localEulerAngles.z + f.Spin * dt);
                     f.Rect.localScale = Vector3.one * Mathf.Lerp(1f, 0.5f, f.Age / 0.7f);
                 }
-                // Yuvalar yanıp sönsün (ikinci aşamada nereye takılacağı belli olsun)
+
+                // Pim halkaları nabız gibi atsın (nereye dokunacağı belli olsun)
+                float pulse = 0.5f + 0.5f * Mathf.Sin(time * 7f);
+                foreach (var pin in _pins)
+                {
+                    pin.Ring.color = new Color(1f, 0.85f, 0.4f, 0.35f + 0.55f * pulse);
+                    pin.Ring.rectTransform.localScale = Vector3.one * (0.9f + 0.25f * pulse);
+                }
+
+                // İkinci aşamada boş yuvalar ve kulp ölçüsü yanıp sönsün
                 if (_phaseTwo)
                 {
                     float a = 0.35f + 0.35f * Mathf.Sin(time * 6f);
                     for (int i = 0; i < _slots.Count; i++)
                     {
-                        bool filled = _new.Exists(n => n.Placed && (n.Top == (i == 0)));
+                        bool top = i == 0;
+                        bool filled = _new.Exists(n => (n.Loose || n.Placed) && n.Top == top);
                         _slots[i].color = filled ? new Color(1f, 1f, 1f, 0f) : new Color(1f, 0.85f, 0.4f, a);
+                        _slotLabels[i].color = new Color(1f, 0.85f, 0.4f, filled ? 0f : 0.6f + 0.4f * a);
                     }
                 }
-            }
 
-            private const float StrapW = WatchWidth * 0.42f;
-            private const float StrapH = WatchWidth * 0.48f;
-            private static readonly float TopY = WatchWidth * WatchIcon.Aspect / 2f - StrapH / 2f;
+                int removed = _old.FindAll(o => o.Placed).Count, loose = _old.FindAll(o => o.Loose).Count;
+                int seated = _new.FindAll(n => n.Placed).Count, inSlot = _new.FindAll(n => n.Loose).Count;
+                Progress = (loose * 0.5f + removed * 0.5f + inSlot * 0.5f + seated * 1f) / 4f;
 
-            public override void Build(RectTransform area, WatchItem watch)
-            {
-                _area = area;
-                _strapColor = Theme.Hex(watch.Model.Style.StrapColor);
-                BigWatch(area, watch, 0);
-
-                foreach (bool top in new[] { true, false })
+                if (_hold > 0f) _hold -= dt;
+                else if (!Done)
                 {
-                    var pos = new Vector2(0f, top ? TopY : -TopY);
-                    var slot = UIKit.MakeImage(area, Sprites.Outline, new Color(1f, 1f, 1f, 0f), "Slot");
-                    slot.type = Image.Type.Sliced;
-                    slot.raycastTarget = false;
-                    UIKit.Place(slot.rectTransform, StrapW + 10f, StrapH + 10f, pos.x, pos.y);
-                    _slots.Add(slot);
-
-                    var old = MakeStrap(area, new Color(0.35f, 0.27f, 0.2f), top, true);
-                    UIKit.Place(old, StrapW, StrapH, pos.x, pos.y);
-                    _old.Add(new Piece { Rect = old, Home = pos, Old = true, Top = top });
-                }
-                Status = "Önce eski kayışları çıkar.";
-            }
-
-            private RectTransform MakeStrap(RectTransform area, Color color, bool top, bool old)
-            {
-                var img = UIKit.MakePanel(area, color, 22f, old ? "OldStrap" : "NewStrap");
-                img.raycastTarget = false;
-                UIKit.IgnoreLayout(img.gameObject);
-                var rt = img.rectTransform;
-                UIKit.AddShadow(img, new Color(0f, 0f, 0f, 0.4f), 5f);
-                if (old)
-                {
-                    // Çatlaklar ve aşınma
-                    for (int i = 0; i < 4; i++)
-                    {
-                        var crack = UIKit.MakePanel(rt, new Color(0.15f, 0.1f, 0.07f, 0.8f), 2f, "Crack");
-                        crack.raycastTarget = false;
-                        UIKit.Place(crack.rectTransform, StrapW * 0.6f, 5f, (i % 2 == 0 ? -10f : 14f), -80f + i * 50f);
-                        crack.rectTransform.localRotation = Quaternion.Euler(0f, 0f, i % 2 == 0 ? 12f : -18f);
-                    }
-                }
-                else if (top)
-                {
-                    // Toka
-                    var buckle = UIKit.MakeImage(rt, Sprites.OutlineThick, Theme.Gold, "Buckle");
-                    buckle.type = Image.Type.Sliced;
-                    buckle.raycastTarget = false;
-                    UIKit.Place(buckle.rectTransform, StrapW * 0.8f, 56f, 0f, StrapH / 2f - 40f);
-                    var pin = UIKit.MakePanel(rt, Theme.GoldLight, 3f, "Pin");
-                    pin.raycastTarget = false;
-                    UIKit.Place(pin.rectTransform, 8f, 50f, 0f, StrapH / 2f - 40f);
-                }
-                else
-                {
-                    // Delikler
-                    for (int i = 0; i < 4; i++)
-                    {
-                        var hole = UIKit.MakeCircle(rt, new Color(0f, 0f, 0f, 0.55f), "Hole");
-                        hole.raycastTarget = false;
-                        UIKit.Place(hole.rectTransform, 20f, 20f, 0f, -StrapH / 2f + 40f + i * 38f);
-                    }
-                }
-                return rt;
-            }
-
-            private void StartPhaseTwo()
-            {
-                _phaseTwo = true;
-                float trayY = -_area.rect.height / 2f + StrapH / 2f + 10f;
-                Fx.Popup(new Vector2(0f, 60f), "Şimdi yenileri!", Theme.GoldLight, 50);
-                Sfx.Play(Sfx.Kind.Pop, 0.7f, 0.9f);
-                var pieces = new[] { false, true }; // solda delikli, sağda tokalı (ters sırada dursun)
-                for (int i = 0; i < 2; i++)
-                {
-                    bool top = pieces[i];
-                    var rt = MakeStrap(_area, _strapColor, top, false);
-                    var home = new Vector2(i == 0 ? -380f : 380f, trayY);
-                    UIKit.Place(rt, StrapW, StrapH, home.x, home.y);
-                    rt.localScale = Vector3.one * 0.7f;
-                    _new.Add(new Piece { Rect = rt, Home = home, Target = new Vector2(0f, top ? TopY : -TopY), Top = top });
-                }
-                foreach (var s in _slots) s.color = new Color(1f, 1f, 1f, 0.7f);
-                Fx.BringToFront();
-                Status = "Yeni kayışları yerlerine tak.";
-            }
-
-            private Piece Hit(List<Piece> list, Vector2 p)
-            {
-                for (int i = list.Count - 1; i >= 0; i--)
-                {
-                    var piece = list[i];
-                    if (piece.Placed || piece.Rect == null) continue;
-                    var pos = piece.Rect.anchoredPosition;
-                    var half = new Vector2(StrapW, StrapH) * piece.Rect.localScale.x / 2f + new Vector2(20f, 20f);
-                    if (Mathf.Abs(p.x - pos.x) <= half.x && Mathf.Abs(p.y - pos.y) <= half.y) return piece;
-                }
-                return null;
-            }
-
-            public override void Down(Vector2 p)
-            {
-                _drag = Hit(_phaseTwo ? _new : _old, p);
-                if (_drag == null) return;
-                Sfx.Play(Sfx.Kind.Click, 0.6f);
-                _grab = _drag.Rect.anchoredPosition - p;
-                _drag.Rect.SetAsLastSibling();
-                Fx.BringToFront();
-                _drag.Rect.localScale = Vector3.one;
-            }
-
-            public override void Drag(Vector2 p, Vector2 delta)
-            {
-                if (_drag != null) _drag.Rect.anchoredPosition = p + _grab;
-            }
-
-            public override void Up(Vector2 p)
-            {
-                var piece = _drag;
-                _drag = null;
-                if (piece == null) return;
-                var pos = piece.Rect.anchoredPosition;
-
-                if (piece.Old)
-                {
-                    if (Vector2.Distance(pos, piece.Home) > 260f)
-                    {
-                        piece.Placed = true;
-                        var away = (pos - piece.Home).normalized;
-                        _flying.Add(new Flying { Rect = piece.Rect, Velocity = away * 1500f + new Vector2(0f, 500f), Spin = away.x > 0 ? -540f : 540f });
-                        Fx.Float(pos, new Color(0.45f, 0.36f, 0.27f, 0.6f), 6, 34f, 60f, 0.8f, 60f); // toz
-                        Sfx.Play(Sfx.Kind.Whoosh, 0.8f);
-                        piece.Rect = null;
-                        int left = _old.FindAll(o => !o.Placed).Count;
-                        Progress = (2 - left) * 0.25f;
-                        if (left == 0) StartPhaseTwo();
-                    }
-                    else piece.Rect.anchoredPosition = piece.Home; // yeterince uzağa atılmadı
-                    return;
-                }
-
-                // Yeni parça: doğru yuvaya yakınsa oturur; yanlış yuvaya bırakılırsa hata.
-                var wrong = new Vector2(0f, -piece.Target.y);
-                if (Vector2.Distance(pos, piece.Target) < 110f)
-                {
-                    piece.Placed = true;
-                    piece.Rect.anchoredPosition = piece.Target;
-                    int placed = _new.FindAll(n => n.Placed).Count;
-                    Progress = 0.5f + placed * 0.25f;
-                    Status = placed == 2 ? "Tık! Kayış yerinde." : "Tık! Bir parça kaldı.";
-                    var pinY = piece.Target.y + (piece.Top ? -StrapH / 2f : StrapH / 2f); // yay pimi kasaya oturur
-                    Fx.Burst(new Vector2(0f, pinY), Theme.GoldLight, 14, 340f, 12f, -600f, 0.5f);
-                    Fx.Popup(piece.Target, "Tık!", Theme.PositiveText, 56);
-                    Sfx.Play(Sfx.Kind.Tick, 1f);
-                    Sfx.Play(Sfx.Kind.Pop, 0.6f, 1.2f);
-                    if (placed == 2)
-                    {
-                        Done = true;
-                        Sfx.Play(Sfx.Kind.Ding, 0.6f, 1.25f);
-                    }
-                }
-                else
-                {
-                    if (Vector2.Distance(pos, wrong) < 110f)
-                    {
-                        _errors++;
-                        Status = piece.Top ? "Tokalı parça üste takılır!" : "Delikli parça alta takılır!";
-                        Wrong(wrong, "Ters!");
-                    }
-                    piece.Rect.anchoredPosition = piece.Home;
-                    piece.Rect.localScale = Vector3.one * 0.7f;
+                    if (!_phaseTwo)
+                        Status = loose > removed ? "Serbest kalan eski kayışı dışarı at." : "Pimin ucunu (parlayan halka) içeri doğru it.";
+                    else
+                        Status = inSlot > 0 ? "Pimin ucunu içeri it, kayış otursun." : "Kulplar " + _lug + " mm: ölçüsü uyan kayışları yerine sürükle.";
                 }
             }
 
-            public override double Score(float time) => Math.Max(0.2, TimeScore(time, 9f, 26f) - _errors * 0.15);
+            public override double Score(float time) => Math.Max(0.2, TimeScore(time, 14f, 36f) - _errors * 0.12);
         }
 
         // ------------------------------------------------------------------
@@ -992,6 +1750,7 @@ namespace SaatOyunu.Views
             private float _pause;      // turlar arası kısa bekleme
             private RectTransform _gauge, _zone, _needleRect;
             private Text _beat;
+            private string _lastTap = "";
 
             public override string Hint => "Makineye her parçayı kendi yuvasına sürükle (gölgelerine bak). Sonra balansın ayarını yap!";
             public override float TimeLimit => 40f;
@@ -1200,7 +1959,6 @@ namespace SaatOyunu.Views
                     int placed = _parts.FindAll(x => x.Placed).Count;
                     Progress = (float)placed / _parts.Count * 0.7f;
                     Fx.Burst(part.Target, Theme.GoldLight, 12, 300f, 10f, -500f, 0.5f, true);
-                    Fx.Popup(part.Target + new Vector2(0f, part.Size * 0.4f), "Oturdu!", Theme.PositiveText, 40);
                     Sfx.Play(Sfx.Kind.Tick, 1f, 0.8f + 0.15f * placed);
                     if (placed == _parts.Count) StartRegulation();
                     else Status = part.Name + " yerinde. Hata: " + _errors + "/" + (MaxErrors - 1);
@@ -1216,7 +1974,7 @@ namespace SaatOyunu.Views
                         _errors++;
                         _flash = 0.35f;
                         Status = "Olmaz! " + part.Name + " oraya girmez. Hata: " + _errors + "/" + (MaxErrors - 1);
-                        Wrong(other.Target, "Olmaz!");
+                        Wrong();
                         if (_errors >= MaxErrors) Done = true;
                         break;
                     }
@@ -1234,7 +1992,6 @@ namespace SaatOyunu.Views
                 _round = 0;
                 _pause = 0.6f;
                 Status = "Parçalar yerinde! Şimdi balansı ayarla.";
-                Fx.Popup(new Vector2(0f, 120f), "AYAR ZAMANI!", Theme.GoldLight, 64);
                 Sfx.Play(Sfx.Kind.Ding, 0.7f);
 
                 float y = 120f - 350f - 150f;
@@ -1283,7 +2040,7 @@ namespace SaatOyunu.Views
                 else if (off <= w / 2f) { acc = 0.75f; text = "İyi!"; color = Theme.PositiveText; }
                 else { acc = Mathf.Max(0f, 0.4f - (off - w / 2f) * 2f); text = "Kaçtı!"; color = Theme.NegativeText; }
                 _regScore += acc;
-                Fx.Popup(at, text, color, 50);
+                _lastTap = text;
                 if (acc >= 0.75f)
                 {
                     Fx.Burst(at, color, acc >= 1f ? 20 : 10, 380f, 12f, -600f, 0.6f);
@@ -1305,7 +2062,7 @@ namespace SaatOyunu.Views
                     return;
                 }
                 _pause = 0.55f;
-                Status = "Ayar " + _round + "/" + RegRounds + " tamam.";
+                Status = "Ayar " + _round + "/" + RegRounds + ": " + _lastTap;
             }
 
             public override void Tick(float dt, float time)

@@ -17,7 +17,7 @@ namespace SaatOyunu.Views
     {
         private const float WipeTime = 11f;
         private const float SweepTime = 16f;
-        private const float Countdown = 1.2f;
+        private const float Countdown = 0f; // geri sayım yok: aşama hemen başlar
 
         // Tezgâh tahtası (counter çizimi) 1000 x 720, zemin tahtası 1000 x 1100
         private static readonly Vector2 CounterBoard = new Vector2(1000f, 720f);
@@ -423,8 +423,7 @@ namespace SaatOyunu.Views
             if (_phase == 1) TickTrash(dt);
             if (_countdown > 0f)
             {
-                _countdown -= dt;
-                _status.text = "Hazır ol…";
+                _countdown -= dt; // aşama geçişi (sonuç durum satırında yazar)
                 return;
             }
             _time += dt;
@@ -449,8 +448,7 @@ namespace SaatOyunu.Views
             if (_phase == 0)
             {
                 _wipeScore = WipeProgress;
-                _fx.Popup(Vector2.zero, _wipeScore >= 0.9 ? "Cam pırıl pırıl!" : "Tezgâh: %" + Mathf.RoundToInt((float)_wipeScore * 100f),
-                    Theme.GoldLight, 70);
+                _status.text = _wipeScore >= 0.9 ? "Cam pırıl pırıl!" : "Tezgâh: %" + Mathf.RoundToInt((float)_wipeScore * 100f);
                 Sfx.Play(Sfx.Kind.Star, 0.7f, 1f);
                 _down = false;
                 StartCoroutine(After(0.9f, StartSweep));

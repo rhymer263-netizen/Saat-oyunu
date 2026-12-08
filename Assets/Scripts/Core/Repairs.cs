@@ -23,6 +23,19 @@ namespace SaatOyunu.Core
         Perfect = 3, // kusursuz iş: değer +%4
     }
 
+    /// <summary>Bir aletin kilidini açmak için yapılmış olması gereken bakım sayısı (ör. 4 temizlik).</summary>
+    public readonly struct RepairNeed
+    {
+        public readonly WatchDefect Defect;
+        public readonly int Count;
+
+        public RepairNeed(WatchDefect defect, int count)
+        {
+            Defect = defect;
+            Count = count;
+        }
+    }
+
     /// <summary>Atölye aleti: bir bakımı yapabilmek için gerekir (temizlik için alet gerekmez).</summary>
     public sealed class ToolDef
     {
@@ -32,9 +45,10 @@ namespace SaatOyunu.Core
         public readonly string Icon;
         public readonly string Description;
         public readonly long Cost;
-        public readonly int MinReputation;    // prestij: bu itibardan önce satılmaz
+        /// <summary>Tecrübe şartı: bu kadar bakım yapmadan alet satışa çıkmaz.</summary>
+        public readonly IReadOnlyList<RepairNeed> Needs;
 
-        public ToolDef(string id, WatchDefect defect, string name, string icon, string description, long cost, int minReputation)
+        public ToolDef(string id, WatchDefect defect, string name, string icon, string description, long cost, params RepairNeed[] needs)
         {
             Id = id;
             Defect = defect;
@@ -42,7 +56,7 @@ namespace SaatOyunu.Core
             Icon = icon;
             Description = description;
             Cost = cost;
-            MinReputation = minReputation;
+            Needs = needs ?? new RepairNeed[0];
         }
     }
 
@@ -92,17 +106,34 @@ namespace SaatOyunu.Core
 
         /// <summary>
         /// Atölye aletleri. Başta yalnızca temizlik yapılabilir; diğer bakımlar için aleti alman gerekir. Aletler
-        /// itibar (prestij) yükseldikçe satışa çıkar ve bütün dükkânlarında geçerlidir.
+        /// tecrübeyle (yapılan bakım sayısıyla) satışa çıkar ve bütün dükkânlarında geçerlidir:
+        /// kayış seti 4 temizlikten, polisaj motoru 10 temizlik + 3 kayış değişiminden, saatçi tezgâhı 5 pasta-polisajdan sonra.
         /// </summary>
         public static readonly IReadOnlyList<ToolDef> Tools = new List<ToolDef>
         {
             new ToolDef("kayis_seti", WatchDefect.KayisEski, "Kayış Pim Seti", "watch",
-                "Yay pimi çubuğu ve kayış takımı: eskiyen kayışları değiştirirsin.", 600, 30),
+                "Yay pimi çubuğu ve kayış takımı: eskiyen kayışları değiştirirsin.", 600,
+                new RepairNeed(WatchDefect.Kirli, 4)),
             new ToolDef("polisaj", WatchDefect.Cizik, "Polisaj Motoru", "sun",
-                "Pasta, keçe ve motor: kasa ve camdaki çizikleri giderirsin.", 2_500, 120),
+                "Pasta, keçe ve motor: kasa ve camdaki çizikleri giderirsin.", 2_500,
+                new RepairNeed(WatchDefect.Kirli, 10), new RepairNeed(WatchDefect.KayisEski, 3)),
             new ToolDef("saatci_tezgahi", WatchDefect.Bozuk, "Saatçi Tezgâhı", "hammer",
-                "Kapak açacağı, ince tornavidalar, cımbız, yedek parça: bozuk saatleri tamir edersin.", 9_000, 350),
+                "Kapak açacağı, ince tornavidalar, cımbız, yedek parça: bozuk saatleri tamir edersin.", 9_000,
+                new RepairNeed(WatchDefect.Cizik, 5)),
         };
+
+        /// <summary>Sayaçta kullanılan ad: "temizlik", "kayış değişimi", "pasta-polisaj", "tamir".</summary>
+        public static string CountName(WatchDefect defect)
+        {
+            switch (defect)
+            {
+                case WatchDefect.Kirli: return "temizlik";
+                case WatchDefect.Cizik: return "pasta-polisaj";
+                case WatchDefect.KayisEski: return "kayış değişimi";
+                case WatchDefect.Bozuk: return "tamir";
+                default: return "bakım";
+            }
+        }
 
         // ------------------------------------------------------------------
         //  Atölye malzemesi: bakımı kendin yaparken (mini oyun) stoktan bir adet harcanır.

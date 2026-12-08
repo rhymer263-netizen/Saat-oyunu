@@ -213,6 +213,19 @@ namespace SaatOyunu.Views
             UIKit.FitContent(label.gameObject, true, false);
             At(label, new Vector2(p.x, p.y + 4f), new Vector2(0f, 46f), new Vector2(0.5f, 1f));
 
+            // Toptancıda bayiden gelen sipariş bekliyorsa kırmızı rozet
+            int badge = place == GameUI.Place.Supplier ? Game.ReadyDealerOrders : 0;
+            if (badge > 0)
+            {
+                var dot = UIKit.MakeCircle(map, Theme.Hex(0xE5483D), "Badge");
+                At(dot.rectTransform, new Vector2(p.x + MarkerWidth * 0.36f, p.y - MarkerHeight + 18f), new Vector2(54f, 54f),
+                    new Vector2(0.5f, 0.5f));
+                UIKit.AddShadow(dot, new Color(0f, 0f, 0f, 0.4f), 3f);
+                var n = UIKit.MakeBold(dot.transform, badge.ToString(), 32, Theme.Text, TextAnchor.MiddleCenter);
+                UIKit.Stretch(n.rectTransform);
+                Pulse.Attach(dot, 0.08f, 1.2f);
+            }
+
             UIKit.AddButton(marker, () => Ui.GoTo(place));
             UIKit.AddButton(label.GetComponent<Image>(), () => Ui.GoTo(place));
         }

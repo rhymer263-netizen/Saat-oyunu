@@ -55,14 +55,40 @@ namespace SaatOyunu.Core
             return tool == null || HasTool(tool.Id);
         }
 
-        /// <summary>Aleti alabilir misin? (itibar = prestij şartı ve para)</summary>
+        /// <summary>Bu bakımdan şimdiye kadar kaç tane yapıldı (kendin ya da ustaya)?</summary>
+        public int RepairsDone(WatchDefect defect)
+        {
+            int k = Repairs.KindIndex(defect);
+            var done = State.stats.repairsDone;
+            return k < 0 || done == null || k >= done.Length ? 0 : done[k];
+        }
+
+        /// <summary>Aletin tecrübe şartı tamam mı (satışa çıktı mı)?</summary>
+        public bool ToolUnlocked(ToolDef tool)
+        {
+            if (tool == null) return false;
+            foreach (var n in tool.Needs)
+                if (RepairsDone(n.Defect) < n.Count) return false;
+            return true;
+        }
+
+        /// <summary>"4 temizlik (2/4)" ya da "10 temizlik (10/10) ve 3 kayış değişimi (1/3)".</summary>
+        public string ToolNeedText(ToolDef tool)
+        {
+            var parts = new List<string>();
+            foreach (var n in tool.Needs)
+                parts.Add(n.Count + " " + Repairs.CountName(n.Defect) + " (" + Math.Min(n.Count, RepairsDone(n.Defect)) + "/" + n.Count + ")");
+            return string.Join(" ve ", parts);
+        }
+
+        /// <summary>Aleti alabilir misin? (tecrübe şartı ve para)</summary>
         public ActionResult CanBuyTool(string toolId)
         {
             var tool = Repairs.GetTool(toolId);
             if (tool == null) return ActionResult.Fail("Böyle bir alet yok.");
             if (HasTool(toolId)) return ActionResult.Fail("Bu alet zaten atölyende.");
-            if (State.reputation < tool.MinReputation)
-                return ActionResult.Fail(tool.Name + " için itibarın en az " + tool.MinReputation + " olmalı (şu an " + State.reputation + ").");
+            if (!ToolUnlocked(tool))
+                return ActionResult.Fail(tool.Name + " henüz kilitli. Önce " + ToolNeedText(tool) + " yap.");
             if (State.money < tool.Cost) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(tool.Cost) + ").");
             return ActionResult.Success();
         }
@@ -221,6 +247,12 @@ namespace SaatOyunu.Core
 
             watch.defects &= ~mask;
             if (grade == RepairGrade.Perfect) State.stats.perfectRepairs++;
+            // Tecrübe: yapılan bakımları say, yeni açılan aleti haber ver
+            var lockedBefore = new List<ToolDef>();
+            foreach (var t in Repairs.Tools)
+                if (!HasTool(t.Id) && !ToolUnlocked(t)) lockedBefore.Add(t);
+            foreach (var r in Repairs.All)
+                if (Repairs.Has(mask, r.Defect)) State.stats.repairsDone[Repairs.KindIndex(r.Defect)]++;
             int bonus = Repairs.CraftBonus(grade);
             int craftBefore = watch.craft;
             watch.craft = Math.Min(Repairs.MaxCraft, watch.craft + bonus);
@@ -230,7 +262,16 @@ namespace SaatOyunu.Core
 
             NotifyChanged();
             if (watch.craft > craftBefore) message += " Ustalık bonusu +%" + (watch.craft - craftBefore) + ".";
-            return ActionResult.Success(message + " Değeri " + Money.Format(before) + " → " + Money.Format(after));
+            message += " Değeri " + Money.Format(before) + " → " + Money.Format(after);
+            foreach (var t in lockedBefore)
+                if (ToolUnlocked(t))
+                {
+                    AddNews("YENİ ALET AÇILDI", t.Name + " artık toptancıda satışta! Alınca " + Repairs.CountName(t.Defect) +
+                                                " yapabilirsin.", false, t.Icon);
+                    message += "  Yeni alet açıldı: " + t.Name + " (toptancıda)!";
+                    NotifyChanged();
+                }
+            return ActionResult.Success(message);
         }
 
         // =====================================================================

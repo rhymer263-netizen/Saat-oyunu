@@ -234,25 +234,28 @@ Bakımdan sonra saatin değeri ve etiketi yükselir; bakım bedeli saatin maliye
 Ucuz bir saati tamir etmek her zaman kârlı değildir: hesabını yap, gerekirse mezatta sat. **Bozuk** saat ise mezata
 konamaz (alıcı da almaz): önce tamir ettirmelisin.
 
-**Atölye aletleri ve prestij.** Başta yalnızca **temizlik** yapabilirsin. Diğer bakımlar için atölyene alet almalısın;
-aletler itibarın (prestij) yeterince yükselince satışa çıkar ve bütün dükkânlarında geçerlidir. Bakım Atölyesi
-penceresinde aleti olmayan bakımın yanında **ALETİ AL** kutusu çıkar (itibar yetmiyorsa kilitli).
+**Atölye aletleri ve tecrübe.** **Temizlik** her zaman açıktır. Diğer bakımlar için atölyene alet almalısın;
+aletler itibarla değil **tecrübeyle** açılır: yaptığın bakımlar sayılır (kendin yap ya da ustaya ver, ikisi de sayılır;
+tutmayan tamir sayılmaz). Şart dolunca sabah haberlerinde "YENİ ALET AÇILDI" yazar ve alet toptancıda satışa çıkar.
+Aletler bütün dükkânlarında geçerlidir. Bakım Atölyesi penceresinde ve toptancının Atölye sekmesinde kilitli aletin
+altında ilerleme çubukları görünür (ör. *Temizlik 2/4*).
 
-| Alet | Açtığı bakım | Fiyatı | Gereken itibar |
+| Alet | Açtığı bakım | Fiyatı | Ne zaman açılır? |
 |---|---|---|---|
-| Kayış Pim Seti | Kayış Değişimi | 600 TL | 30 |
-| Polisaj Motoru | Pasta-Polisaj | 2.500 TL | 120 |
-| Saatçi Tezgâhı | Tamir | 9.000 TL | 350 |
+| — | Temizlik | — | Hep açık |
+| Kayış Pim Seti | Kayış Değişimi | 600 TL | 4 temizlikten sonra |
+| Polisaj Motoru | Pasta-Polisaj | 2.500 TL | Toplam 10 temizlik ve 3 kayış değişiminden sonra |
+| Saatçi Tezgâhı | Tamir | 9.000 TL | 5 pasta-polisajdan sonra |
 
-Aleti olmayan bozuk saati tamir edemezsin ve mezat da bozuk saat kabul etmez: Saatçi Tezgâhı'n yoksa bozuk saati hiç alma. (Eski kayıtlarda itibarın yettiği
-aletler hediye edilir. Ayarlar: `Repairs.Tools`.)
+Aleti olmayan bozuk saati tamir edemezsin ve mezat da bozuk saat kabul etmez: Saatçi Tezgâhı'n yoksa bozuk saati hiç alma.
+(Eski kayıtlarda alınmış aletler yerinde kalır. Ayarlar: `Repairs.Tools`; sayaçlar: `LifetimeStats.repairsDone`.)
 
 Her bakımı iki şekilde yaptırabilirsin:
 
 - **USTAYA VER**: anında biter, bonus yok; bedeli (yukarıdaki tablo) kasadan ödenir.
 - **KENDİN YAP**: mini oyun açılır; para yerine atölyedeki **malzemeden 1 adet** harcanır (vazgeçersen gitmez).
 
-**Atölye malzemesi (toptancıdan).** Haritadaki **Toptancı**'da **ATÖLYE MALZEMESİ** sekmesi var: aletler ve
+**Atölye malzemesi (toptancıdan).** Haritadaki **Toptancı**'da **ATÖLYE** sekmesi var: aletler ve
 bakım malzemeleri burada satılır (1'li ve 5'li paket). Her bakımın kendi malzemesi vardır: *Temizlik Solüsyonu*,
 *Polisaj Pastası*, *Yedek Kayış*, *Yedek Parça Kiti*. Malzemenin kalitesi saatin sınıfına uymalıdır: markasız saate
 **Basit**, ekonomiğe **Standart**, orta segmente **Kaliteli**, premiuma **Premium**, lükse **Lüks** malzeme. Malzeme,
@@ -260,17 +263,24 @@ ustaya vereceğin paranın yaklaşık **%60**'ına gelir. Yeni oyunda atölyede 
 hazırdır. Bakım penceresinde malzeme yoksa **MALZEME YOK** düğmesi seni doğrudan toptancıya götürür.
 (Ayarlar: `Repairs.SupplyPrice`, `Repairs.SupplyDiscount`.)
 
-Mini oyunlar:
-  - *Temizlik*: saatin üstündeki lekeleri parmağınla ovarak sil.
-  - *Pasta-Polisaj*: çiziklerin üstünde ovala; sağdaki ısı göstergesi yeşilde kalsın. Fazla hızlı ovalarsan kasa ısınır, puan düşer.
-  - *Kayış Değişimi*: eski kayışları sürükleyip at, yenilerini tak: tokalı parça üste, delikli parça alta.
+Mini oyunlar (temizlik ve polisajda alttaki **alet tepsisinden** alet seçilir, seçili alet parmağını izler):
+  - *Temizlik* (FIRÇA, SPREY, BEZ): kulpların dibindeki, kurma kolunun yanındaki **toz** kümelerini fırçayla süpür;
+    **yağlı parmak izlerine** sprey sık, bezle sil (kuru bez yağı yayar, neredeyse silmez); silinen köpükten kalan
+    **su damlalarını** bezle kurula. Bezi toza sürtersen cam çizilir: hata sayılır ve camda ince bir iz kalır.
+  - *Pasta-Polisaj* (KABA, İNCE, KEÇE, BEZ): **derin** çiziklere (kalın, ortası koyu) kaba pasta, **ince** çiziklere
+    ince pasta sür; keçe motoruyla ovala, sağdaki ısı göstergesi yeşilde kalsın (fazla hızlı = kasa ısınır, kuru keçe
+    daha çabuk ısınır). Kaba pasta çiziği alır ama **pus** bırakır: pusu ince pastayla bitir. İnce pasta derin çiziği
+    çok yavaş alır. Pasta ovaladıkça biter, tekrar sürmek gerekir. Sonunda pasta kalıntısını bezle sil.
+  - *Kayış Değişimi*: kayışı tutan **pimin ucunu** (parlayan halka) içeri doğru it, serbest kalan eski kayışı dışarı at.
+    Tepside dört yeni kayış var; **kulp ölçüsüne** (ör. 20 mm) uyan iki parçayı seç: tokalı üste, delikli alta.
+    Geniş ya da dar kayış ve ters takmak hata sayılır. Yuvaya konan kayışın pimini içeri itince "tık" diye oturur.
   - *Tamir*: makine açılır; büyük çark, küçük çark, balans ve vidayı gölgelerine bakarak yuvalarına yerleştir.
     Yanlış yuvaya koymak hata sayılır. Sonra **ayar** aşaması: gidip gelen iğne yeşil bölgedeyken dokun (3 tur,
     bölge her turda daralır). İsabetli ayar puanı yükseltir.
 
-Her oyun **3-2-1** geri sayımla başlar; üstte "3 yıldız için kalan süre" yazar. Silinen lekede parıltı ve köpük,
-polisajda kıvılcım (ısınınca duman), takılan kayışta "Tık!", art arda temizlenen lekelerde **kombo** (küçük ek puan)
-vardır. Sesler kodla üretilir; menüden **SES: AÇIK/KAPALI** yapılabilir. Sonuçta yıldızlar sırayla yanar,
+Geri sayım yoktur: pencere açılınca oyun başlar. Ekranda uçan yazı ya da kombo yoktur; ne yapacağın alttaki durum
+satırında yazar, üstte "3 yıldız için kalan süre" görünür. Tozda, köpükte, kıvılcımda ve oturan pimde parçacık
+efektleri ve sesler vardır (sesler kodla üretilir; menüden **SES: AÇIK/KAPALI**). Sonuçta yıldızlar sırayla yanar,
 3 yıldızda konfeti yağar.
 
 Hızlı ve hatasız iş yıldız getirir: **3 yıldız (kusursuz iş) değer +%4**, **2 yıldız (temiz iş) +%2**, 1 yıldız bonussuz.
@@ -359,13 +369,17 @@ kasalı, çalışır durumda bir saat bul. 9.000 TL veririm!" Şartlar: kategori
 - Süre dolarsa koleksiyoner küser: **itibar -3**. Sahte saat verirsen lupla anlar: sipariş iptal, **itibar -6**.
 - Aynı anda bir sipariş olur. (Ayarlar: `Core/Orders.cs`.)
 
-### Yetkili bayi (sipariş)
+### Yetkili bayi (katalog)
 
-Telefondaki **Bayi** uygulamasından markaların yetkili bayisine sipariş verirsin:
+Haritadaki **Toptancı**'nın **BAYİ** sekmesi, markaların yetkili bayisinin **resimli kataloğudur**:
 
+- Katalog marka marka sayfalardan oluşur; her sayfada modeller üçlü ızgarada, stüdyo fotoğrafıyla durur (altında
+  adı, bayi fiyatı ve teslim süresi). Üstteki düğmelerle **AÇIK** modelleri ya da bir sınıfın (Ekonomik, Orta,
+  Premium, Lüks) bütün sayfalarını görürsün. Bir modele dokununca büyük resmi, piyasa değeri, kâr payı, teslim
+  süresi ve sadakatin yazan bir pencere açılır: **SİPARİŞ VER** ya da **3D İNCELE**.
 - **Yalnızca daha önce sattığın modeller açıktır.** Bayi "bu modeli satmış dükkâna" mal verir: bir modeli müşteriye
-  (pazarlıkta, takasta, mezatta ya da koleksiyoner siparişinde) satınca o model bayi listesine eklenir. Listenin
-  altında henüz açılmamış modeller markalarına göre kilitli görünür. Markasız saatin bayisi yoktur.
+  (pazarlıkta, takasta, mezatta ya da koleksiyoner siparişinde) satınca o modelin kataloğu açılır. Açılmamış modeller
+  katalogda soluk ve kilitli görünür. Markasız saatin bayisi yoktur.
 - Bayiden gelen saat **sıfır, kutulu, garanti belgeli ve orijinaldir** (ekspertize gerek yok). Ama **kâr payı
   düşüktür**: bayi fiyatı, saatin sıfır tam takım değerinin %93'üdür. Yani bayi malından asıl kâr, etiketi biraz
   yukarıda tutup pazarlıkta kazanmaktan gelir. Listede her modelin fiyatı, değeri ve kâr payı yazar.
@@ -374,8 +388,9 @@ Telefondaki **Bayi** uygulamasından markaların yetkili bayisine sipariş verir
 - **Sadakat**: bir markadan her teslim aldığın siparişte o markanın fiyatı %1 düşer ve lüks bekleme süresi bir gün
   kısalır (en fazla 4 kez: %89 fiyat, 2 gün bekleme). Listede "sadakat 2/4" gibi görünür.
 - Aynı anda en fazla 3 açık siparişin olabilir. Yoldaki siparişi **İPTAL ET** ile bozabilirsin (%10 kesinti).
-- Saat gelince sabah haberlerde yazar ve vitrine konur. **Vitrin doluysa saat bayinin deposunda bekler**: telefon
-  simgesinde rozet çıkar, yer açınca Bayi'den **TESLİM AL**. Akşam bayi kapalıdır.
+- Saat gelince sabah haberlerde yazar ve vitrine konur. **Vitrin doluysa saat bayinin deposunda bekler**: haritada
+  toptancı tabelasında kırmızı rozet çıkar, yer açınca BAYİ sekmesindeki **Siparişlerim**'den **TESLİM AL**.
+  Yoldaki siparişin katalogda da "YOLDA" etiketiyle görünür. Akşam bayi kapalıdır.
 - 5 bayi siparişi teslim alınca **Bayinin Gözdesi** rozeti açılır. (Ayarlar: `Core/Dealer.cs`.)
 
 ### Koleksiyon (müze duvarı)
@@ -493,7 +508,7 @@ gelir; **ÖDÜLÜ AL** ile parası ve itibarı kasana eklenir.
 
 ### Telefon
 
-Üçüncü sekme **Telefon**. Ana ekranda saat, günün bildirimleri ve yedi uygulama var:
+Üçüncü sekme **Telefon**. Ana ekranda saat, günün bildirimleri ve altı uygulama var:
 
 - **Saatgram** (sosyal medya): günde bir kez vitrindeki bir saatin fotoğrafını paylaş. Gönderi gece boyunca beğeni
   toplar: **kaç beğeni aldığını ve kaç takipçi geldiğini ertesi gün telefonu açınca görürsün** (bildirim ve uygulama
@@ -520,7 +535,6 @@ gelir; **ÖDÜLÜ AL** ile parası ve itibarı kasana eklenir.
   4 haftanın olayları.
 - **Rozetler**: başarımlar ve ödülleri (yukarıda).
 - **Sarı Site** (sarı ilan sitesi): dükkân kiralama/satın alma, ev sahibi ve eleman ilanları (aşağıda).
-- **Bayi**: daha önce sattığın modelleri yetkili bayiden sipariş et (yukarıda, "Yetkili bayi").
 
 Telefondan çıkarsan süren mezat o anki en yüksek teklifle biter. Akşam (gün bitince) banka ve mezat kapalıdır.
 
@@ -533,14 +547,14 @@ Altta üç sekme var: **Dükkân**, **Harita** ve **Telefon**.
 | **Dükkân** | Dükkân sekmesi | Dükkânın içi: sabah hazırlığı, tezgâhta müşterilerle pazarlık, akşam gün sonu fişi |
 | **Vitrin dolabı** | Dükkânda tezgâhın camına (ya da sağ üstteki **Vitrin** çipine) dokun | Saatlerin etiket fiyatları: bir saate dokun, − / + ile ayarla; **Etiketler** ile hepsini birden ayarla. Boş rafa dokunmak toptancıya, kilitli rafa dokunmak mobilyacıya götürür |
 | **Harita** | Harita sekmesi | İstanbul haritası: semt raptiyesine dokun, dükkân aç ya da o gün hangi dükkânında çalışacağını seç. Mekân tabelasına dokun, oraya git |
-| **Toptancı** (haritada) | Kamyon tabelası | Her sabah yenilenen sıfır saat teklifleri (pazarlıksız) |
+| **Toptancı** (haritada) | Kamyon tabelası | Üç sekme: **SAATLER** (her sabah yenilenen sıfır saat teklifleri, pazarlıksız), **BAYİ** (yetkili bayi kataloğu), **ATÖLYE** (aletler ve bakım malzemesi) |
 | **Mobilyacı** (haritada) | Koltuk tabelası | Vitrin dolabını büyüt (daha çok saat), dükkâna eşya al (tablo, dış vitrin, koltuk, kasa...) ve dükkânın görünüşünü değiştir |
 | **Reklam Ajansı** (haritada) | Megafon tabelası | Kalıcı reklam (her gün +müşteri) ve sabahları bugüne özel kampanya |
 | **Güvenlik** (haritada) | Kalkan tabelası | Kasa, alarm, kamera: Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir |
 | **Saat Fuarı** (haritada, ayda bir hafta sonu) | Çadır tabelası | Stant stant gezip fuar fiyatına saat ve indirimli malzeme al |
 | **Bit Pazarı** (haritada, ayın 7'si ve 28'i) | Büyüteç tabelası | Hurdaların arasında değerli saat ara |
 | **Koleksiyon** | Vitrin dolabının üstündeki **Koleksiyon** çipi | Müze duvarı: sergilenen saatler, prestij, bilet geliri ve setler |
-| **Telefon** | Telefon sekmesi | Saatgram, Zaman Bank, Canlı Mezat, Takvim, Rozetler, Sarı Site, Bayi (yukarıda) |
+| **Telefon** | Telefon sekmesi | Saatgram, Zaman Bank, Canlı Mezat, Takvim, Rozetler, Sarı Site (yukarıda) |
 
 Mekânlarda aldığın her şey o gün çalıştığın dükkâna gider. Pahalı semtlerde fiyatlar da yüksektir.
 
@@ -659,11 +673,21 @@ Ayarlar `Core/Property.cs`'te, eylemler `Core/ShopGame.Staff.cs`'te.
 
 ### Müzik ve sesler
 
-Oyunda ses dosyası yoktur: ses efektleri de müzik de kodla üretilir. Üç müzik parçası var:
+Oyunda ses dosyası yoktur: ses efektleri de müzik de kodla üretilir. Hazır "rahatlatıcı oyun müziği" kalıbı yerine
+İstanbul'a ve saatçi dükkânına özgü, **makamlı ve aksak usullü** üç parça var:
 
-- **Gündüz (dükkân)**: sakin, salınımlı bir caz; elektrik piyano, kontrbas, vibrafon ve vuruşlarda saat tik-takı.
-- **Akşam (gün sonu)**: yavaş, müzik kutusu arpejleri ve yumuşak bir pad.
-- **Kapkaç kovalamacası**: hızlı ve heyecanlı, minör bir parça.
+- **Gündüz, "Kapalıçarşı Curcunası"**: Uşşak makamında, 10/8 curcuna usulünde (3+2+2+3). Saz melodiyi sade çalar,
+  kanun bir oktav yukarıdan süsleyerek eşlik eder (heterofoni); ud dem tutar, darbuka düm-tek'i çalar. Tempo saatçi
+  dükkânının duvar saatinden gelir (saniyede 5 vuruş, 18.000 titreşimli bir saat makinesi gibi) ve duvar saati
+  ölçünün içinde tik-tak eder. Ortada bir ud taksimi, cep saati tıkırtıları ve bir çay bardağı şıngırtısı vardır.
+- **Akşam, "Vapur"**: Saba makamında serbest ritimli ney; altında dalga sesi, uzaktan vapur düdüğü, martılar, duvar
+  saatinin yavaş tik-takı, kapanışta ud cevabı ve bir gong.
+- **Kapkaç kovalamacası, "Kapkaç"**: Hicaz makamında 9/8 roman havası; klarnet, cümbüş, darbuka ve davul, başta
+  bekçi düdüğü, arka planda kronometre tıkırtısı.
+
+Telli çalgılar (saz, kanun, ud, cümbüş) gerçek tel fiziğiyle (Karplus-Strong), ney ve klarnet nefes ve kamış
+modeliyle, vurmalılar ve saat sesleri ayrı ayrı sentezlenir; makamların koma aralıkları (ör. Uşşak'ın segâhı) doğru
+perdededir. Parçalar kesintisiz döner.
 
 Parçalar oyun açılınca arka planda hazırlanır (ilk birkaç saniye müzik gelmeyebilir) ve aralarında yumuşak geçiş
 yapılır; kovalamacadan dönünce gündüz parçası kaldığı yerden devam eder. **MENÜ**'deki **MÜZİK: AÇIK/KAPALI** düğmesi
@@ -754,7 +778,7 @@ Assets/Scripts/
     Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik, fuar ve
                      bit pazarı: MarketScreens.cs), telefon (Sarı Site: PhoneScreen.SariSite.cs) ve Menü;
                      ShopScreen.Staff.cs: kir görünümü, Temizle düğmesi, şubeden gelen arama;
-                     CollectionScreen.cs: müze duvarı; PhoneScreen.Dealer.cs: Bayi uygulaması
+                     CollectionScreen.cs: müze duvarı; SupplierScreen.Dealer.cs: toptancıdaki bayi kataloğu
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
 Assets/Resources/Art/  Çizimler (PNG): Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI, Minigame (temizlik ve kovalamaca), Watch3D (3D saat dokuları)
 Assets/Resources/Materials/, Assets/Shaders/  3D saatin malzemeleri ve yazı gölgelendiricisi
@@ -793,7 +817,8 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Kutu ve belgenin değere etkisi, olma olasılıkları, kayıp kutu fiyatı | `Core/FullSet.cs` |
 | Bayi fiyat oranı, teslim süreleri, sadakat, açık sipariş sınırı, iptal kesintisi | `Core/Dealer.cs` |
 | Koleksiyon yerleri, bilet geliri, prestij, setler ve ödülleri, taklidin fark edilme olasılığı | `Core/Collection.cs` |
-| Müzik (tempo, akorlar, melodiler, çalgılar) | `Core/MusicSynth.cs` (ses seviyesi ve geçiş: `Views/Music.cs`) |
+| Müzik (makamlar, usuller, melodiler, çalgılar, seviyeler) | `Core/MusicSynth.cs` (ses seviyesi ve geçiş: `Views/Music.cs`) |
+| Alet kilitleri (kaç bakımdan sonra açılır) | `Core/Repairs.cs` (`Repairs.Tools`) |
 | Saat kusurları, bakım bedelleri, kusur olasılıkları, malzeme fiyatları | `Core/Repairs.cs` |
 | Gizemli kutuların içeriği ve ikramiye olasılığı | `Core/MysteryBoxes.cs` |
 | Saatgram, banka faizleri ve kredi limiti, mezat kuralları | `Core/Phone.cs` |
@@ -857,7 +882,10 @@ Müzik parçalarını WAV olarak dışa aktarmak (ve ses seviyelerini görmek) i
 
 ```bash
 dotnet run --project Tests/CoreTests -c Release -- music --out .
+dotnet run --project Tests/CoreTests -c Release -- music shop --stems --out .   # tek parça ve çalgı seviyeleri
 ```
+
+Testler ayrıca çalgıların perdesini de ölçer (ör. Uşşak'ın segâhı La'dan 181 sent yukarıda mı).
 
 Pazarlık kuralları (kaydırma çubuğundaki fiyat aralığı dahil) de bu testlerin içindedir.
 

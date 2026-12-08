@@ -3,19 +3,29 @@ using UnityEngine;
 
 namespace SaatOyunu.Views
 {
-    /// <summary>Toptancı (haritadaki depo): her sabah yenilenen sıfır, kutulu saat teklifleri (pazarlıksız).</summary>
-    public sealed class SupplierScreen : VenueScreen
+    /// <summary>
+    /// Toptancı (haritadaki depo): her sabah yenilenen sıfır, kutulu saat teklifleri (pazarlıksız), yetkili bayi kataloğu
+    /// ve atölye malzemesi.
+    /// </summary>
+    public sealed partial class SupplierScreen : VenueScreen
     {
+        public enum Tab
+        {
+            Watches = 0,
+            Dealer = 1,
+            Workshop = 2,
+        }
+
         private static readonly Color Velvet = Theme.Hex(0x3A1424);
 
-        /// <summary>Atölye sekmesi açık mı (malzeme ve aletler)? Bakım penceresinden gelince açılır.</summary>
-        public static bool ShowWorkshop;
+        /// <summary>Açık sekme. Bakım penceresinden gelince Atölye açılır.</summary>
+        public static Tab CurrentTab = Tab.Watches;
 
         public SupplierScreen(GameUI ui) : base(ui)
         {
         }
 
-        public override string StateKey => base.StateKey + (ShowWorkshop ? "|atolye" : "|saat");
+        public override string StateKey => base.StateKey + "|" + CurrentTab;
 
         protected override string VenueId => "toptanci";
         protected override string Title => "Toptancı";
@@ -26,8 +36,10 @@ namespace SaatOyunu.Views
         protected override string Greeting()
         {
             var g = Game;
-            if (ShowWorkshop)
+            if (CurrentTab == Tab.Workshop)
                 return "Kendi bakımını kendin yapana malzeme toptan! Ustaya verdiğin paranın yarısına gelir.";
+            if (CurrentTab == Tab.Dealer) return DealerGreeting();
+            if (g.ReadyDealerOrders > 0) return "Bayiden siparişin geldi, arkada bekliyor! BAYİ sekmesinden teslim al.";
             bool any = false;
             foreach (var o in g.State.supplierOffers)
                 if (!o.sold && o.Model != null) any = true;
@@ -38,23 +50,35 @@ namespace SaatOyunu.Views
 
         protected override void BuildList(RectTransform list)
         {
-            var tabs = UIKit.MakeRow(list, 16f, true);
-            var watches = UIKit.MakeButton(tabs, "SAATLER", ShowWorkshop ? ButtonStyle.Dark : ButtonStyle.Gold,
-                () => SetTab(false), "watch", 88f, 30);
-            UIKit.EqualWidth(watches);
-            var shop = UIKit.MakeButton(tabs, "ATÖLYE MALZEMESİ", ShowWorkshop ? ButtonStyle.Gold : ButtonStyle.Dark,
-                () => SetTab(true), "wrench", 88f, 30);
-            UIKit.EqualWidth(shop);
+            var tabs = UIKit.MakeRow(list, 12f, true);
+            TabButton(tabs, Tab.Watches, "SAATLER", "watch", null);
+            int ready = Game.ReadyDealerOrders;
+            TabButton(tabs, Tab.Dealer, "BAYİ", "truck", ready > 0 ? ready + " sipariş geldi" : "katalog");
+            TabButton(tabs, Tab.Workshop, "ATÖLYE", "wrench", "malzeme");
 
-            if (ShowWorkshop) BuildWorkshop(list);
-            else BuildWatches(list);
+            switch (CurrentTab)
+            {
+                case Tab.Workshop:
+                    BuildWorkshop(list);
+                    break;
+                case Tab.Dealer:
+                    BuildDealer(list);
+                    break;
+                default:
+                    BuildWatches(list);
+                    break;
+            }
         }
 
-        private void SetTab(bool workshop)
+        private void TabButton(RectTransform row, Tab tab, string label, string icon, string sub)
         {
-            if (ShowWorkshop == workshop) return;
-            ShowWorkshop = workshop;
-            Ui.RefreshNow();
+            var b = UIKit.MakeButton(row, label, CurrentTab == tab ? ButtonStyle.Gold : ButtonStyle.Dark, () =>
+            {
+                if (CurrentTab == tab) return;
+                CurrentTab = tab;
+                Ui.RefreshNow();
+            }, icon, 96f, 30, sub);
+            UIKit.EqualWidth(b);
         }
 
         // ------------------------------------------------------------------
@@ -127,21 +151,42 @@ namespace SaatOyunu.Views
         {
             var g = Game;
             bool owned = g.HasTool(tool.Id);
-            bool prestige = g.State.reputation >= tool.MinReputation;
+            bool unlocked = g.ToolUnlocked(tool);
             var card = UIKit.MakeCard(list, null, 24, 10);
             var row = UIKit.MakeRow(card, 18f);
-            UIKit.MakeIcon(row, prestige || owned ? tool.Icon : "lock", 64f, owned ? Theme.Positive : prestige ? Theme.GoldLight : Theme.NegativeText);
+            UIKit.MakeIcon(row, unlocked || owned ? tool.Icon : "lock", 64f, owned ? Theme.Positive : unlocked ? Theme.GoldLight : Theme.TextDim);
             var col = UIKit.MakeColumn(row, 2f, 1f);
             UIKit.MakeBold(col, tool.Name, 34, Theme.Text);
             var d = UIKit.MakeLabel(col, owned ? "Atölyende. " + Repairs.Get(tool.Defect).Name + " yapabilirsin."
-                : prestige ? tool.Description
-                : "Prestij yetmiyor: itibarın en az " + tool.MinReputation + " olmalı (şu an " + g.State.reputation + ").",
-                24, prestige || owned ? Theme.TextMuted : Theme.NegativeText);
+                : unlocked ? tool.Description
+                : "Tecrübe gerekli: önce " + g.ToolNeedText(tool) + " yap.",
+                24, unlocked || owned ? Theme.TextMuted : Theme.Warning);
             d.horizontalOverflow = HorizontalWrapMode.Wrap;
             if (owned) return;
+            if (!unlocked) NeedBars(g, card, tool);
             var buy = UIKit.MakeButton(card, "ALETİ AL  ·  " + Money.Format(tool.Cost), ButtonStyle.Gold,
                 Act(() => g.BuyTool(tool.Id)), "coin", 88f, 32);
             UIKit.SetInteractable(buy, g.CanBuyTool(tool.Id).Ok);
+        }
+
+        /// <summary>Aletin tecrübe şartları için ilerleme çubukları (ör. Temizlik 2/4).</summary>
+        internal static void NeedBars(ShopGame g, Transform parent, ToolDef tool)
+        {
+            foreach (var n in tool.Needs)
+            {
+                int done = Mathf.Min(n.Count, g.RepairsDone(n.Defect));
+                var row = UIKit.MakeRow(parent, 12f);
+                UIKit.MakeIcon(row, Repairs.Get(n.Defect).Icon, 34f, done >= n.Count ? Theme.PositiveText : Theme.GoldLight);
+                var name = UIKit.MakeBold(row, Repairs.Get(n.Defect).Name, 24, Theme.TextSoft);
+                UIKit.SetLayout(name.gameObject, minWidth: 230f, preferredWidth: 230f);
+                var track = UIKit.MakePanel(row, new Color(0f, 0f, 0f, 0.35f), 12f, "Track");
+                UIKit.SetLayout(track.gameObject, minHeight: 24f, preferredHeight: 24f, preferredWidth: 0f, flexibleWidth: 1f);
+                var fill = UIKit.MakePanel(track.transform, done >= n.Count ? Theme.Positive : Theme.Gold, 12f, "Fill");
+                fill.rectTransform.anchorMin = Vector2.zero;
+                fill.rectTransform.anchorMax = new Vector2(n.Count > 0 ? done / (float)n.Count : 1f, 1f);
+                fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
+                UIKit.MakeBold(row, done + " / " + n.Count, 24, done >= n.Count ? Theme.PositiveText : Theme.Text, TextAnchor.MiddleRight);
+            }
         }
 
         private void SupplyCard(RectTransform list, RepairDef r)

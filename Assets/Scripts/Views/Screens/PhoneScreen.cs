@@ -35,7 +35,6 @@ namespace SaatOyunu.Views
             Calendar = 4,
             Badges = 5,
             SariSite = 6,
-            Dealer = 7,
         }
 
         // Telefonun ölçüleri
@@ -47,15 +46,15 @@ namespace SaatOyunu.Views
         private const float HomeBarHeight = 54f;
 
         private static readonly string[] AppNames =
-            { "", SocialMedia.AppName, Bank.AppName, Auctions.AppName, "Takvim", "Rozetler", "Sarı Site", Core.Dealer.AppName };
-        private static readonly string[] AppIds = { "", "social", "bank", "auction", "calendar", "badges", "sarisite", "dealer" };
-        private static readonly string[] AppGlyphs = { "", "camera", "bank", "gavel", "calendar", "trophy", "home", "watch" };
+            { "", SocialMedia.AppName, Bank.AppName, Auctions.AppName, "Takvim", "Rozetler", "Sarı Site" };
+        private static readonly string[] AppIds = { "", "social", "bank", "auction", "calendar", "badges", "sarisite" };
+        private static readonly string[] AppGlyphs = { "", "camera", "bank", "gavel", "calendar", "trophy", "home" };
         private static readonly Color[] AppColors =
         {
             Theme.Hex(0x1B1F4A), Theme.Hex(0xC8357A), Theme.Hex(0x11505A), Theme.Hex(0x9A1D34), Theme.Hex(0xC2552B), Theme.Hex(0x8A6420),
-            Theme.Hex(0xE8B400), Theme.Hex(0x1F3A8A),
+            Theme.Hex(0xE8B400),
         };
-        private const int AppCount = 7;
+        private const int AppCount = 6;
 
         // Takvimde gösterilen ay (bugünün ayına göre 0, +1, +2)
         private int _calendarOffset;
@@ -246,8 +245,6 @@ namespace SaatOyunu.Views
                 Notification(list, App.Badges, g.UnclaimedAchievements + " rozetin ödülü seni bekliyor. Almak için dokun!", true);
             if (SariSiteBadge > 0)
                 Notification(list, App.SariSite, SariSiteAlert(), true);
-            if (g.ReadyDealerOrders > 0 || g.OpenDealerOrders.Count > 0)
-                Notification(list, App.Dealer, DealerAlert(), g.ReadyDealerOrders > 0);
 
             var results = g.UnseenPostResults;
             if (results.Count > 0)
@@ -330,8 +327,7 @@ namespace SaatOyunu.Views
             int badge = app == App.Social ? Game.UnseenPostResults.Count + Game.UnseenTrends
                 : app == App.Badges ? Game.UnclaimedAchievements
                 : app == App.Calendar ? Game.TodayNews.Count
-                : app == App.SariSite ? SariSiteBadge
-                : app == App.Dealer ? Game.ReadyDealerOrders : 0;
+                : app == App.SariSite ? SariSiteBadge : 0;
             if (badge > 0)
             {
                 var dot = UIKit.MakeCircle(cell, Live, "Badge");
@@ -424,9 +420,6 @@ namespace SaatOyunu.Views
                     break;
                 case App.SariSite:
                     BuildSariSite(host, area);
-                    break;
-                case App.Dealer:
-                    BuildDealer(host, area);
                     break;
             }
         }

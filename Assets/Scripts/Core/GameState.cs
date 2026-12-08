@@ -284,6 +284,8 @@ namespace SaatOyunu.Core
         public int fullSetsSold;   // kutusu ve belgesi tam satılan markalı saatler
         public int dealerOrders;   // bayiden teslim alınan siparişler
         public int collected;      // koleksiyona konan saatler
+        /// <summary>Yapılan bakım sayıları (Repairs.KindIndex sırasıyla: temizlik, pasta-polisaj, kayış, tamir). Aletleri açar.</summary>
+        public int[] repairsDone = new int[Repairs.SupplyKinds];
     }
 
     /// <summary>Senden çalınan bir saat. Bazen birkaç gün sonra mezatta çıkar.</summary>
@@ -368,7 +370,7 @@ namespace SaatOyunu.Core
     [Serializable]
     public class GameState
     {
-        public const int CurrentVersion = 10;
+        public const int CurrentVersion = 11;
 
         public int saveVersion = CurrentVersion;
         public int seed;
@@ -493,8 +495,19 @@ namespace SaatOyunu.Core
             if (tools == null) tools = new List<string>();
             tools.RemoveAll(t => Repairs.GetTool(t) == null);
             if (saveVersion < 5) // eski sürümde bütün bakımlar açıktı: itibarı yetenlere aletleri hediye
-                foreach (var t in Repairs.Tools)
-                    if (reputation >= t.MinReputation && !tools.Contains(t.Id)) tools.Add(t.Id);
+            {
+                int[] oldPrestige = { 30, 120, 350 };
+                for (int i = 0; i < Repairs.Tools.Count && i < oldPrestige.Length; i++)
+                    if (reputation >= oldPrestige[i] && !tools.Contains(Repairs.Tools[i].Id)) tools.Add(Repairs.Tools[i].Id);
+            }
+            if (stats == null) stats = new LifetimeStats(); // (aşağıda yine bakılır)
+            if (stats.repairsDone == null || stats.repairsDone.Length != Repairs.SupplyKinds)
+            {
+                var old = stats.repairsDone;
+                stats.repairsDone = new int[Repairs.SupplyKinds];
+                if (old != null) Array.Copy(old, stats.repairsDone, Math.Min(old.Length, stats.repairsDone.Length));
+            }
+            for (int i = 0; i < stats.repairsDone.Length; i++) stats.repairsDone[i] = Math.Max(0, stats.repairsDone[i]);
             if (supplies == null || supplies.Length != Repairs.SupplySlots)
             {
                 var old = supplies;
@@ -591,7 +604,7 @@ namespace SaatOyunu.Core
             collectionSets.RemoveAll(id => Collection.GetSet(id) == null);
             if (saveVersion < 10 && day > 1)
                 news.Add(new NewsItem { day = day, title = "YENİLİKLER", icon = "box", bad = false,
-                    body = "Kutusu ve garanti belgesi olan saatler artık daha değerli. Telefonda Bayi uygulaması açıldı: sattığın " +
+                    body = "Kutusu ve garanti belgesi olan saatler artık daha değerli. Toptancıda Bayi kataloğu açıldı: sattığın " +
                            "modelleri sipariş et. Vitrinde Koleksiyon'a saat koyup sergileyebilirsin." });
 
             if (saveVersion < 9 && insured) // eski genel sigorta: vitrindeki saatler sigortalı sayılır

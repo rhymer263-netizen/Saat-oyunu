@@ -556,7 +556,7 @@ namespace SaatOyunu.Views
                     : UIKit.MakeButton(buttons, "MALZEME YOK", ButtonStyle.Dark, () =>
                         {
                             modal.Close();
-                            SupplierScreen.ShowWorkshop = true;
+                            SupplierScreen.CurrentTab = SupplierScreen.Tab.Workshop;
                             Ui.GoTo(GameUI.Place.Supplier);
                         }, "truck", 80f, 28,
                         Repairs.SupplyGradeName(grade).ToLowerInvariant() + " · toptancıya git");
@@ -577,26 +577,29 @@ namespace SaatOyunu.Views
             UIKit.MakeButton(modal.Body, "Kapat", ButtonStyle.Dark, modal.Close, "x", 96f, 34);
         }
 
-        /// <summary>Aleti olmayan bakım: aleti satın alma kutusu (prestij yetmiyorsa kilitli).</summary>
+        /// <summary>Aleti olmayan bakım: aleti satın alma kutusu (tecrübe yetmiyorsa kilitli, ilerlemesiyle).</summary>
         private void ToolOffer(RectTransform card, Modal modal, int watchId, ToolDef tool)
         {
             var g = Game;
-            bool prestige = g.State.reputation >= tool.MinReputation;
-            var box = UIKit.MakePanel(card, Theme.WithAlpha(prestige ? Theme.Warning : Theme.Negative, 0.16f), 20f, "Tool");
+            bool unlocked = g.ToolUnlocked(tool);
+            var box = UIKit.MakePanel(card, Theme.WithAlpha(unlocked ? Theme.Warning : Theme.Shade, unlocked ? 0.16f : 0.9f), 20f, "Tool");
             var h = UIKit.HStack(box.gameObject, 14f, 0, TextAnchor.MiddleLeft);
             h.padding = new RectOffset(18, 12, 12, 12);
             h.childControlHeight = true;
             h.childForceExpandHeight = false;
             h.childForceExpandWidth = false;
-            UIKit.MakeIcon(box.transform, prestige ? tool.Icon : "lock", 48f, prestige ? Theme.Warning : Theme.NegativeText);
+            UIKit.MakeIcon(box.transform, unlocked ? tool.Icon : "lock", 48f, unlocked ? Theme.Warning : Theme.TextDim);
             string text = "<b>Alet gerekli: " + tool.Name + "</b>  ·  " + Money.Format(tool.Cost) + "\n" +
-                          (prestige ? tool.Description
-                                    : "Prestij yetmiyor: itibarın en az " + tool.MinReputation + " olmalı (şu an " + g.State.reputation + ").");
+                          (unlocked ? tool.Description : "Kilitli. Önce " + g.ToolNeedText(tool) + " yap.");
             var t = UIKit.MakeLabel(box.transform, text, 24, Theme.TextSoft);
             t.supportRichText = true;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             UIKit.SetLayout(t.gameObject, flexibleWidth: 1f);
-            if (!prestige) return;
+            if (!unlocked)
+            {
+                SupplierScreen.NeedBars(g, card, tool);
+                return;
+            }
             var buy = UIKit.MakeButton(box.transform, "ALETİ AL", ButtonStyle.Gold, () =>
             {
                 modal.Close();

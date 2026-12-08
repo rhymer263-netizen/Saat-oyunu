@@ -1043,7 +1043,7 @@ namespace SaatOyunu.Tests
                 if (!g.State.tools.Contains(t.Id)) g.State.tools.Add(t.Id);
         }
 
-        /// <summary>Başta yalnızca temizlik; diğer bakımlar alet ve itibar (prestij) ister.</summary>
+        /// <summary>Başta yalnızca temizlik; diğer bakımlar alet ve tecrübe (yapılan bakım sayısı) ister.</summary>
         private static void TestTools()
         {
             var g = ShopGame.NewGame(31);
@@ -1059,17 +1059,56 @@ namespace SaatOyunu.Tests
             Check(g.State.money == money - ShopGame.RepairCost(w, WatchDefect.Kirli), "Sadece temizlik ödenir");
             Check(!g.RepairAll(w.id).Ok, "Aleti olmayan kusurlar kalır");
 
-            var tool = Repairs.ToolFor(WatchDefect.Cizik);
-            g.State.reputation = tool.MinReputation - 1;
-            Check(!g.BuyTool(tool.Id).Ok, "Prestij yetmezse alet alınmaz");
-            g.State.reputation = tool.MinReputation;
+            // Tecrübe zinciri: kayış 4 temizlikten, polisaj 10 temizlik + 3 kayıştan, tamir 5 polisajdan sonra açılır
+            var strap = Repairs.ToolFor(WatchDefect.KayisEski);
+            var polish = Repairs.ToolFor(WatchDefect.Cizik);
+            var bench = Repairs.ToolFor(WatchDefect.Bozuk);
+            Check(g.RepairsDone(WatchDefect.Kirli) == 1, "Hepsini yap da temizliği sayar");
+            g.State.reputation = 10_000; // itibar artık alet açmaz
+            Check(!g.ToolUnlocked(strap) && !g.BuyTool(strap.Id).Ok, "İtibar yetse de tecrübesiz kayış seti alınmaz");
+            Check(g.ToolNeedText(strap) == "4 temizlik (1/4)", "Şart yazısı: " + g.ToolNeedText(strap));
+            Action<WatchDefect, int> doMany = (d, n) =>
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    w.defects |= (int)d;
+                    Check(g.Repair(w.id, d).Ok, Repairs.Get(d).Name + " yapıldı");
+                }
+            };
+            doMany(WatchDefect.Kirli, 2);
+            Check(!g.ToolUnlocked(strap), "3 temizlik yetmez");
+            doMany(WatchDefect.Kirli, 1);
+            Check(g.ToolUnlocked(strap) && g.RepairsDone(WatchDefect.Kirli) == 4, "4 temizlikle kayış seti açıldı");
+            Check(g.TodayNews.Exists(n => n.title == "YENİ ALET AÇILDI"), "Yeni alet haberi");
+            Check(!g.ToolUnlocked(polish) && !g.ToolUnlocked(bench), "Polisaj ve tezgâh hâlâ kilitli");
             money = g.State.money;
             long invested = g.State.today.invested;
-            Check(g.BuyTool(tool.Id).Ok && g.HasTool(tool.Id), "Alet alındı");
-            Check(g.State.money == money - tool.Cost && g.State.today.invested == invested + tool.Cost, "Alet parası yatırım");
-            Check(!g.BuyTool(tool.Id).Ok, "Aynı alet iki kez alınmaz");
-            Check(g.Repair(w.id, WatchDefect.Cizik).Ok, "Aletle polisaj");
-            Check(Reload(g).State.tools.Contains(tool.Id), "Alet kayıtta kalır");
+            Check(g.BuyTool(strap.Id).Ok && g.HasTool(strap.Id), "Alet alındı");
+            Check(g.State.money == money - strap.Cost && g.State.today.invested == invested + strap.Cost, "Alet parası yatırım");
+            Check(!g.BuyTool(strap.Id).Ok, "Aynı alet iki kez alınmaz");
+            doMany(WatchDefect.KayisEski, 3);
+            Check(!g.ToolUnlocked(polish), "3 kayış var ama 10 temizlik yok");
+            Check(g.ToolNeedText(polish) == "10 temizlik (4/10) ve 3 kayış değişimi (3/3)", "Polisaj şartı: " + g.ToolNeedText(polish));
+            doMany(WatchDefect.Kirli, 6);
+            Check(g.ToolUnlocked(polish) && !g.ToolUnlocked(bench), "10 temizlik + 3 kayışla polisaj açıldı");
+            Check(!g.Repair(w.id, WatchDefect.Cizik).Ok, "Alet alınmadan polisaj olmaz");
+            Check(g.BuyTool(polish.Id).Ok, "Polisaj motoru alındı");
+            doMany(WatchDefect.Cizik, 4);
+            Check(!g.ToolUnlocked(bench), "4 polisaj yetmez");
+            doMany(WatchDefect.Cizik, 1);
+            Check(g.ToolUnlocked(bench) && g.BuyTool(bench.Id).Ok, "5 polisajla saatçi tezgâhı açıldı");
+            // Tutmayan tamir sayılmaz
+            w.defects |= (int)WatchDefect.Bozuk;
+            g.State.supplies[Repairs.SupplySlot(WatchDefect.Bozuk, Repairs.SupplyGrade(w.Model))] += 1;
+            Check(!g.Repair(w.id, WatchDefect.Bozuk, 0.0).Ok && g.RepairsDone(WatchDefect.Bozuk) == 0, "Tutmayan tamir sayılmaz");
+            var re = Reload(g);
+            Check(re.State.tools.Contains(polish.Id) && re.RepairsDone(WatchDefect.Kirli) == 10 && re.RepairsDone(WatchDefect.Cizik) == 5,
+                "Alet ve bakım sayıları kayıtta kalır");
+            var older = new GameState { seed = 3, day = 5, money = 1000, saveVersion = 10 };
+            older.shops.Add(new ShopState { districtId = Districts.StartId, openedDay = 1 });
+            older.stats.repairsDone = null;
+            older.Normalize();
+            Check(older.stats.repairsDone != null && older.stats.repairsDone.Length == Repairs.SupplyKinds, "Eski kayıtta sayaç kurulur");
 
             // Eski kayıt: itibarı yeten aletler hediye
             var old = new GameState { seed = 3, day = 5, money = 1000, reputation = 200, saveVersion = 4 };
