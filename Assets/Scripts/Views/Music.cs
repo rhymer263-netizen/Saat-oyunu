@@ -22,6 +22,15 @@ namespace SaatOyunu.Views
             set => PlayerPrefs.SetInt("music_muted", value ? 1 : 0);
         }
 
+        private static float? _level;
+
+        /// <summary>Müziğin ses seviyesi (0..1, ayarlardan).</summary>
+        public static float Level
+        {
+            get => Prefs.Level("music_level", ref _level);
+            set => Prefs.SetLevel("music_level", ref _level, value);
+        }
+
         /// <summary>Çalması gereken parça (gündüz dükkân / akşam). Kovalamaca bunu kendisi geçersiz kılar.</summary>
         public static void Request(MusicTrack track)
         {
@@ -129,7 +138,7 @@ namespace SaatOyunu.Views
             for (int i = 0; i < _sources.Length; i++)
             {
                 var s = _sources[i];
-                float target = i == _active ? Volume : 0f;
+                float target = i == _active ? Volume * Music.Level : 0f;
                 s.volume = Mathf.MoveTowards(s.volume, target, step);
                 if (i != _active && s.volume <= 0f && s.isPlaying)
                 {

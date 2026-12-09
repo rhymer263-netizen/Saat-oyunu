@@ -31,7 +31,7 @@ namespace SaatOyunu.App
             Instance = this;
 
             Application.targetFrameRate = 60;
-            Screen.sleepTimeout = SleepTimeout.SystemSetting;
+            Prefs.ApplyScreen();
             if (Application.isMobilePlatform) Screen.orientation = ScreenOrientation.Portrait;
 
             var saved = SaveSystem.Load();

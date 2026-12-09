@@ -3,6 +3,8 @@
 //
 //   node Tools/ArtGen/build.js
 //
+// Sadece bazılarını üretmek için (ör. yeni ikonlar): ARTGEN_ONLY=Icons/gear,Icons/play node Tools/ArtGen/build.js
+//
 // Gerekenler: Node 18+ ve Playwright (Chromium). Oyunu oynamak için GEREKMEZ; sadece çizimleri
 // değiştirdiğinde ya da kataloğa yeni saat eklediğinde çalıştırılır. Saat listesi catalog.json'dan gelir:
 //   dotnet run --project Tests/CoreTests -- catalog > Tools/ArtGen/catalog.json
@@ -330,7 +332,9 @@ function listPngs(dirRel) {
   await page.addScriptTag({ path: path.join(__dirname, 'art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'minigame-art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'watch-art.js') });
-  const jobs = await page.evaluate(cat => window.Art.jobs(cat), catalog);
+  const all = await page.evaluate(cat => window.Art.jobs(cat), catalog);
+  const only = (process.env.ARTGEN_ONLY || '').split(',').map(x => x.trim()).filter(Boolean);
+  const jobs = only.length ? all.filter(j => only.some(o => j.file === o || j.file.startsWith(o + '/'))) : all;
   const faces = await page.evaluate(cat => cat.map(m => window.Art.watchInfo(m)), catalog);
 
   const parts = [];
@@ -351,6 +355,10 @@ function listPngs(dirRel) {
     }
   }
   await browser.close();
+  if (only.length) {
+    console.log(`${jobs.length} görsel üretildi (${changed} tanesi değişti); sadece: ${only.join(', ')}`);
+    return;
+  }
 
   // Artık üretilmeyen eski görselleri sil.
   for (const rel of listPngs(ART_DIR)) {

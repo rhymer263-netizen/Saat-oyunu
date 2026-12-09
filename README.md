@@ -83,7 +83,8 @@ Bu adım bir sebeple olmazsa üst menüden **Saat Oyunu → Projeyi Kur (Sahne +
 1. **Game** sekmesinin üstündeki çözünürlük menüsünden (başta "Free Aspect" yazar) dikey bir boyut seç. Listede yoksa
    **+** ile `1080 x 1920` ekle. Daha gerçekçi görmek için aynı yerden **Simulator** görünümüne geçip bir telefon
    modeli seç: arayüz çentiğe ve alt çubuğa göre kendini ayarlar.
-2. Üstteki **▶ (Play)** tuşuna bas ve fareyle tıklayarak oyna. Durdurmak için ▶'e tekrar bas.
+2. Üstteki **▶ (Play)** tuşuna bas ve fareyle tıklayarak oyna. Oyun **ana menüyle** açılır: **DÜKKÂNA GİR**'e bas.
+   Durdurmak için ▶'e tekrar bas.
 
 Oyunun tüm arayüzü koddan kurulur; sahneye bir şey sürüklemen gerekmez. Çizimler (dükkân, müşteriler, saatler,
 harita, ikonlar) `Assets/Resources/Art` klasöründen yüklenir. Oyun her değişiklikte kendini otomatik kaydeder,
@@ -118,6 +119,37 @@ iPhone için Mac ve Xcode gerekir (aynı pencereden **iOS** seçilir).
 ---
 
 ## 3. Oyun nasıl oynanır?
+
+### Ana menü
+
+Oyun ana menüyle açılır. Oyun sırasında sol üstteki **menü** düğmesi (☰) ya da telefonun **geri** tuşu (bilgisayarda
+**Esc**) da menüyü açar. Menüdeyken üst çipler ve sekmeler gizlenir; arkada dükkânın karartılmış hâli durur ve akşamın
+sakin vapur parçası çalar.
+
+- **Cep saati:** pirinç kasalı, Romen rakamlı, Breguet ibreli, 6'da küçük saniye kadranı olan bir cep saati telefonun
+  gerçek saatini gösterir (mekanik saat gibi saniyede 5 vuruş). Kulpundan asılı gibi hafifçe sallanır; dokununca
+  sarkaç gibi salınır.
+- **DÜKKÂNA GİR:** altında gün, semt ve kasa yazar. Menü oyunun ortasında açıldıysa sol üstteki **← Dükkân / Harita /
+  Telefon...** çipi menüyü açtığın yere geri götürür.
+- **BAŞARIMLAR:** 28 rozet; kilitli rozetlerde ilerleme çubuğu (ör. "Satıcı: 7 / 25", "Büyük Satış: 4.200 TL /
+  10.000 TL") ve hedefe en yakın olan en üstte. Açılan rozetin ödülü buradan (ya da telefondaki Rozetler'den) alınır.
+  Ödülü bekleyen rozet varsa kutuda ve oyundaki menü düğmesinde kırmızı sayı görünür.
+- **KOLEKSİYON:** müze duvarını açar; duvarın geri çipi menüye döner.
+- **ESNAF DEFTERİ:** ilk günden bugüne bütün hesap: gün, dükkân, kasa, takipçi; satış/alış, ciro, kâr, takas, tam
+  takım, siparişler; bakım sayıları, aletler; yakalanan sahteci ve hırsız, soygunlar; ünlü fotoğrafları, bit pazarı
+  hazineleri, kupalar.
+- **NASIL OYNANIR:** sekiz kısa ders (gün döngüsü, pazarlık, vitrin, bakım, sahte saatler, harita, telefon, itibar).
+  Bir kez açılana kadar **YENİ** etiketi durur.
+- **AYARLAR:** müzik ve efektler için ayrı **aç/kapa** ve **10 basamaklı ses seviyesi**, **Ekran kararmasın**
+  (oyun açıkken telefon ekranı kapanmaz), **YENİ OYUN** (onay ister) ve Hakkında. Ayarlar cihazda saklanır, yeni
+  oyunda silinmez.
+- **Esnaf sözü:** her gün değişen gerçek bir atasözü ("Her parlayan şey altın değildir.") ve altında oyundan bir
+  ipucu ("Ucuza gelen pahalı saati almadan İNCELE..."). Kâğıda dokununca bir sonrakine geçer.
+- Sağ üstteki **Müzik açık/kapalı** çipi müziği tek dokunuşla kapatır. Ana menüde geri tuşu oyundan çıkmak isteyip
+  istemediğini sorar.
+
+Oyunun adı ve menüdeki alt yazı `Views/Prefs.cs` içindeki `GameInfo`'dadır (adı değiştirmek istersen orayı ve
+`Editor/ProjectSetup.cs`'teki ürün adını değiştir).
 
 ### Gün döngüsü
 
@@ -297,7 +329,7 @@ Mini oyunlar (temizlik ve polisajda alttaki **alet tepsisinden** alet seçilir, 
 
 Geri sayım yoktur: pencere açılınca oyun başlar. Ekranda uçan yazı ya da kombo yoktur; ne yapacağın alttaki durum
 satırında yazar, üstte "3 yıldız için kalan süre" görünür. Tozda, köpükte, kıvılcımda ve oturan pimde parçacık
-efektleri ve sesler vardır (sesler kodla üretilir; menüden **SES: AÇIK/KAPALI**). Sonuçta yıldızlar sırayla yanar,
+efektleri ve sesler vardır (sesler kodla üretilir; ana menüdeki **AYARLAR**'dan kapatılır ya da kısılır). Sonuçta yıldızlar sırayla yanar,
 3 yıldızda konfeti yağar.
 
 Hızlı ve hatasız iş yıldız getirir: **3 yıldız (kusursuz iş) değer +%4**, **2 yıldız (temiz iş) +%2**, 1 yıldız bonussuz.
@@ -517,11 +549,12 @@ kendininkini seçer. Kaliteli seçenekler zengin müşterinin gözünü dükkân
 
 ### Başarımlar (rozet duvarı)
 
-Telefondaki **Rozetler** uygulamasında 28 başarım var: ilk satış, 500 saat, 250.000 TL'lik tek satış, sahteci ve hırsız
+Ana menüdeki **BAŞARIMLAR** sayfasında ve telefondaki **Rozetler** uygulamasında 28 başarım var: ilk satış, 500 saat, 250.000 TL'lik tek satış, sahteci ve hırsız
 yakalamak, polise çalıntı saat teslim etmek, bütün semtlerde dükkân, 1.000 takipçi, ünlüyle fotoğraf, ustanın
 sınavında 3 yıldız, yarışmada birincilik, 10 hediye paketi, bit pazarında hazine, 10 takas, 5 tam takım satış,
 5 bayi siparişi, koleksiyonda 3 set, 100. gün... Rozet açılınca bildirim
-gelir; **ÖDÜLÜ AL** ile parası ve itibarı kasana eklenir.
+gelir; **ÖDÜLÜ AL** ile parası ve itibarı kasana eklenir. Kilitli rozetlerde ilerleme çubuğu ve "7 / 25" gibi sayaç
+görünür (`AchievementDef.Progress` / `ProgressText`); hedefe en yakın kilitli rozet listenin üstündedir.
 
 ### Telefon
 
@@ -570,7 +603,8 @@ Altta üç sekme var: **Dükkân**, **Harita** ve **Telefon**.
 | **Güvenlik** (haritada) | Kalkan tabelası | Kasa, alarm, kamera: Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir |
 | **Saat Fuarı** (haritada, ayda bir hafta sonu) | Çadır tabelası | Stant stant gezip fuar fiyatına saat ve indirimli malzeme al |
 | **Bit Pazarı** (haritada, ayın 7'si ve 28'i) | Büyüteç tabelası | Hurdaların arasında değerli saat ara |
-| **Koleksiyon** | Vitrin dolabının üstündeki **Koleksiyon** çipi | Müze duvarı: sergilenen saatler, prestij, bilet geliri ve setler |
+| **Ana menü** | Oyun açılınca; oyunda sol üstteki menü düğmesi ya da geri tuşu | Dükkâna gir, Başarımlar, Koleksiyon, Esnaf Defteri, Nasıl Oynanır, Ayarlar (yukarıda) |
+| **Koleksiyon** | Vitrin dolabının üstündeki **Koleksiyon** çipi ya da ana menüdeki **KOLEKSİYON** | Müze duvarı: sergilenen saatler, prestij, bilet geliri ve setler |
 | **Telefon** | Telefon sekmesi | Saatgram, Zaman Bank, Canlı Mezat, Takvim, Rozetler, Sarı Site (yukarıda) |
 
 Mekânlarda aldığın her şey o gün çalıştığın dükkâna gider. Pahalı semtlerde fiyatlar da yüksektir.
@@ -707,8 +741,9 @@ modeliyle, vurmalılar ve saat sesleri ayrı ayrı sentezlenir; makamların koma
 perdededir. Parçalar kesintisiz döner.
 
 Parçalar oyun açılınca arka planda hazırlanır (ilk birkaç saniye müzik gelmeyebilir) ve aralarında yumuşak geçiş
-yapılır; kovalamacadan dönünce gündüz parçası kaldığı yerden devam eder. **MENÜ**'deki **MÜZİK: AÇIK/KAPALI** düğmesi
-müziği, **SES** düğmesi efektleri ayrı ayrı kapatır. Parçaları Unity açmadan dinlemek için
+yapılır; kovalamacadan dönünce gündüz parçası kaldığı yerden devam eder. Ana menüde akşamın "Vapur" parçası çalar.
+Ana menüdeki **AYARLAR**'da müzik ve efektlerin ayrı ayrı aç/kapa düğmesi ve 10 basamaklı ses seviyesi var (cihazda
+saklanır); menünün sağ üstündeki çip de müziği tek dokunuşla kapatır. Parçaları Unity açmadan dinlemek için
 `dotnet run --project Tests/CoreTests -c Release -- music --out .` üç WAV dosyası yazar.
 (Besteler ve çalgılar: `Core/MusicSynth.cs`; ses seviyesi ve geçiş süresi: `Views/Music.cs`.)
 
@@ -722,8 +757,8 @@ değiştirebilirsin (eski kayıtlardaki saatler yeni modellere otomatik taşın�
 
 ### Geliştirici tuşları
 
-Editörde ve "Development Build" sürümlerinde **MENÜ** penceresinde test için **+10 bin TL**, **+1 milyon TL** ve
-**+100 itibar** tuşları görünür. Normal sürümde görünmezler.
+Editörde ve "Development Build" sürümlerinde ana menüdeki **AYARLAR** sayfasının en altında (**GELİŞTİRİCİ** bölümü)
+test için **+10 bin TL**, **+1 milyon TL** ve **+100 itibar** tuşları görünür. Normal sürümde görünmezler.
 
 Aynı yerdeki **MİNİ OYUN TESTİ** düğmesi, mini oyunları beklemeden denemek için ayrı bir pencere açar:
 
@@ -779,7 +814,9 @@ Assets/Scripts/
     Money.cs, Rng.cs Para biçimi, tekrarlanabilir rastgele sayılar
   App/         Unity bağlantısı: oyunu başlatma, kaydetme/yükleme
   Views/       Arayüz (tamamen koddan kurulur, prefab yok)
-    GameUI.cs        Üst çubuk, üç sekme, yerler arası geçiş, güvenli alan (çentik)
+    GameUI.cs        Üst çubuk, üç sekme, yerler arası geçiş, ana menü (menüde çubuklar gizli), geri tuşu, güvenli alan
+    Prefs.cs         Oyunun adı (GameInfo) ve cihaz ayarları (ekran kararmasın, ses seviyeleri)
+    AchievementCards.cs Rozet listesi (menüdeki Başarımlar ve telefondaki Rozetler aynı listeyi çizer)
     Theme.cs         Renkler, yazı boyutları
     UIKit.cs         Panel, yazı, buton, çip, alt sayfa, liste gibi yapı taşları
     Art.cs           Çizimleri Resources/Art'tan yükler
@@ -790,10 +827,12 @@ Assets/Scripts/
     UIEffects.cs     Küçük animasyonlar: kayarak giriş, nabız, kısa ekranda sahneyi küçültme
     CleaningMinigame.cs Dükkân temizliği mini oyunu (önce tezgâh camını bezle sil, sonra yeri süpür)
     ChaseMinigame.cs Kapkaç kovalamacası: üç şeritli koşu (zıpla, kay, şerit değiştir), görevli ya da sen koşarsın
-    Music.cs         Arka plan müziği: parçaları arka planda üretir, geçiş yapar, aç/kapa ayarı
-    KeyInput.cs      Editörde mini oyunlar için klavye (ok tuşları, WASD, boşluk; eski ve yeni Input System)
+    Music.cs         Arka plan müziği: parçaları arka planda üretir, geçiş yapar, aç/kapa ve seviye ayarı
+    KeyInput.cs      Editörde mini oyunlar için klavye (ok tuşları, WASD, boşluk; eski ve yeni Input System) ve geri tuşu
     Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik, fuar ve
-                     bit pazarı: MarketScreens.cs), telefon (Sarı Site: PhoneScreen.SariSite.cs) ve Menü;
+                     bit pazarı: MarketScreens.cs), telefon (Sarı Site: PhoneScreen.SariSite.cs);
+                     MenuScreen.cs: ana menü ve cep saati (LiveClock), MenuScreen.Pages.cs: Başarımlar, Esnaf Defteri,
+                     Nasıl Oynanır, Ayarlar ve geliştirici tuşları;
                      ShopScreen.Staff.cs: kir görünümü, Temizle düğmesi, şubeden gelen arama;
                      CollectionScreen.cs: müze duvarı; SupplierScreen.Dealer.cs: toptancıdaki bayi kataloğu;
                      SupplierScreen.Workshop.cs: atölye rafı, malzeme penceresi ve malzeme çizimleri
@@ -850,6 +889,7 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | 3D saat: kasa kalınlığı, kayış uzunluğu, malzemeler (metal/parlaklık), cam, arka kapak yazıları | `Core/WatchShape.cs`; ışıklar, kamera ve yansıma: `Views/Watch3DViewer.cs` (ölçüler çizimden gelir: `watch-art.js`, sonra çizimleri yeniden üret) |
 | Kovalamaca: süre, mesafe, engel sıklığı | `Views/ChaseMinigame.cs`; görevli hızı ve itibar: `Core/Security.cs` |
 | Ekranların düzeni | `Views/Screens/*.cs` |
+| Ana menü, esnaf sözleri, Nasıl Oynanır metinleri | `Views/Screens/MenuScreen.cs`, `MenuScreen.Pages.cs`; oyunun adı: `Views/Prefs.cs` |
 
 Ekonomide değişiklik yaptıktan sonra simülasyonu çalıştırıp (bkz. Testler) oyunun hızını kontrol etmek iyi olur.
 
@@ -872,6 +912,9 @@ dotnet run --project Tests/CoreTests -- catalog > Tools/ArtGen/catalog.json
 
 # Çizimleri üret
 node Tools/ArtGen/build.js
+
+# Sadece birkaç çizimi üret (ör. yeni ikonlar): diğer dosyalara dokunmaz
+ARTGEN_ONLY=Icons/gear,Icons/play node Tools/ArtGen/build.js
 ```
 
 Sadece değişen PNG'ler yeniden yazılır; Unity'ye döndüğünde kendiliğinden yüklenir. Aynı komut 3D saatin dokularını
@@ -925,7 +968,7 @@ Bu araç NuGet'ten Unity'nin referans kütüphanelerini indirir (ilk seferde int
   Package Manager'dan **Input System** paketini kurman gerekir.
 - **Sahne yok ya da Play'e basınca boş ekran:** **Saat Oyunu → Projeyi Kur (Sahne + Ayarlar)** menüsünü çalıştır.
   Oyun aslında hangi sahnede olursan ol Play'e basınca kendini kurar.
-- **Sıfırdan başlamak:** Oyunda **MENÜ → YENİ OYUN**, ya da editörde **Saat Oyunu → Kayıt Dosyasını Sil**.
+- **Sıfırdan başlamak:** Oyunda **Ana menü → AYARLAR → YENİ OYUN**, ya da editörde **Saat Oyunu → Kayıt Dosyasını Sil**.
 - **Kayıt dosyası nerede?** **Saat Oyunu → Kayıt Klasörünü Aç** menüsü klasörü açar (`save.json`).
 - **Çizimler yerine boş/beyaz kutular ya da hiç resim yok:** `Assets/Resources/Art` klasörünün indirildiğinden emin ol
   (ZIP ile indirdiysen Assets klasörünü tamamen kopyala). Unity'de **Project** penceresinde bu klasöre sağ tıklayıp

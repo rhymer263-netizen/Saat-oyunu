@@ -1608,6 +1608,19 @@
       case 'music': // iki bağlı sekizlik nota
         return `<path d="M44 26 L112 12 L112 30 L44 44 Z" fill="${c}"/><rect x="44" y="26" width="10" height="70" fill="${c}"/><rect x="102" y="12" width="10" height="72" fill="${c}"/>` +
           `<ellipse cx="34" cy="98" rx="20" ry="15" fill="${c}"/><ellipse cx="92" cy="86" rx="20" ry="15" fill="${c}"/>`;
+      case 'gear': { // ayarlar: sekiz dişli çark
+        let s = '';
+        for (let i = 0; i < 8; i++) s += `<rect x="54" y="6" width="20" height="28" rx="5" fill="${c}" transform="rotate(${i * 45} 64 64)"/>`;
+        return s + `<circle cx="64" cy="64" r="40" fill="${c}"/><circle cx="64" cy="64" r="17" fill="${DARK}" opacity="0.85"/>`;
+      }
+      case 'play': // oynat / dükkâna gir
+        return `<path d="M40 22 L104 64 L40 106 Z" fill="${c}" stroke="${c}" stroke-width="12" stroke-linejoin="round"/>`;
+      case 'question': // nasıl oynanır: kalın soru işareti
+        return `<path d="M38 46 Q38 16 64 16 Q90 16 90 42 Q90 58 74 66 Q64 71 64 84" fill="none" stroke="${c}" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>` +
+          `<circle cx="64" cy="108" r="11" fill="${c}"/>`;
+      case 'book': // esnaf defteri: açık defter
+        return `<path d="M64 30 Q42 16 12 20 L12 104 Q42 100 64 114 Z" fill="${c}"/><path d="M64 30 Q86 16 116 20 L116 104 Q86 100 64 114 Z" fill="${c}" opacity="0.8"/>` +
+          `<path d="M24 42 Q40 40 52 46 M24 60 Q40 58 52 64 M24 78 Q40 76 52 82 M76 46 Q88 40 104 42 M76 64 Q88 58 104 60 M76 82 Q88 76 104 78" stroke="${DARK}" stroke-width="5" opacity="0.4" fill="none" stroke-linecap="round"/>`;
       case 'tent': {
         let s = '<path d="M64 16 L118 70 L10 70 Z" fill="' + c + '"/><rect x="20" y="70" width="88" height="46" fill="' + c + '" opacity="0.85"/>';
         for (let i = 0; i < 5; i++) s += '<path d="M' + (10 + i * 21.6).toFixed(1) + ' 70 q10.8 13 21.6 0 Z" fill="' + c + '"/>';
@@ -1803,7 +1816,7 @@
     'flag', 'tag', 'plus', 'minus', 'shield', 'sun', 'moon', 'megaphone', 'sparkle', 'key', 'box', 'arrowup', 'arrowdown',
     'warning', 'info', 'watch', 'sofa', 'arrowleft', 'swap',
     'phone', 'heart', 'bank', 'gavel', 'wrench', 'camera', 'clock', 'home',
-    'cloud', 'rain', 'snow', 'gift', 'trophy', 'mask', 'crown', 'tent', 'doc', 'museum', 'music'];
+    'cloud', 'rain', 'snow', 'gift', 'trophy', 'mask', 'crown', 'tent', 'doc', 'museum', 'music', 'gear', 'play', 'book', 'question'];
 
   function jobs(catalog) {
     const J = [];

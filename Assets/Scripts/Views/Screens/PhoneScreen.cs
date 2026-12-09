@@ -869,48 +869,8 @@ namespace SaatOyunu.Views
 
         private void BuildBadges(ScreenHost host, RectTransform area)
         {
-            var g = Game;
             var list = host.MakeScrollIn(area, 26f, 40f, 18f, 26);
-            int unlocked = g.State.achievements.Count;
-            var top = Card(list, 28, 10f);
-            var row = UIKit.MakeRow(top, 18f);
-            UIKit.MakeIcon(row, "trophy", 84f, Theme.GoldLight);
-            var col = UIKit.MakeColumn(row, 0f, 1f);
-            UIKit.MakeBold(col, unlocked + " / " + Achievements.All.Count + " rozet", 40, Theme.Text);
-            UIKit.MakeLabel(col, "Rozet açılınca ödülünü buradan al.", 24, Theme.TextMuted);
-            Progress(top, unlocked / (float)Mathf.Max(1, Achievements.All.Count), Theme.Gold);
-
-            // Önce alınmamış ödüller, sonra açılanlar, en sonda kilitliler
-            var order = new List<AchievementDef>();
-            foreach (var a in Achievements.All)
-                if (g.State.achievements.Contains(a.Id) && !g.IsClaimed(a.Id)) order.Add(a);
-            foreach (var a in Achievements.All)
-                if (g.State.achievements.Contains(a.Id) && g.IsClaimed(a.Id)) order.Add(a);
-            foreach (var a in Achievements.All)
-                if (!g.State.achievements.Contains(a.Id)) order.Add(a);
-
-            foreach (var a in order)
-            {
-                bool open = g.State.achievements.Contains(a.Id);
-                bool claimed = g.IsClaimed(a.Id);
-                var card = Card(list, 22, 10f);
-                var r = UIKit.MakeRow(card, 18f);
-                var badge = UIKit.MakeCircle(r, open ? Theme.Gold : Theme.Hex(0x3A3540), "Badge");
-                UIKit.FixedSize(badge.gameObject, 96f, 96f);
-                var ic = UIKit.MakeIcon(badge.transform, open ? a.Icon : "lock", 56f, open ? Theme.OnGold : Theme.TextDim);
-                UIKit.Place(ic.rectTransform, 56f, 56f);
-                var c = UIKit.MakeColumn(r, 2f, 1f);
-                UIKit.MakeBold(c, a.Name, 30, open ? Theme.Text : Theme.TextMuted);
-                var d = UIKit.MakeLabel(c, a.Description, 22, Theme.TextMuted);
-                d.horizontalOverflow = HorizontalWrapMode.Wrap;
-                if (!string.IsNullOrEmpty(a.RewardText))
-                    UIKit.MakeBold(c, "Ödül: " + a.RewardText, 22, open && !claimed ? Theme.PositiveText : Theme.TextDim);
-                if (open && !claimed)
-                {
-                    string id = a.Id;
-                    UIKit.MakeButton(card, "ÖDÜLÜ AL", ButtonStyle.Green, Act(() => g.ClaimAchievement(id)), "gift", 88f, 30);
-                }
-            }
+            AchievementCards.Build(list, Ui, Card);
         }
 
         // ------------------------------------------------------------------

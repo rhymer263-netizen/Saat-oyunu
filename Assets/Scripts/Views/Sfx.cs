@@ -27,6 +27,15 @@ namespace SaatOyunu.Views
             set => PlayerPrefs.SetInt("sfx_muted", value ? 1 : 0);
         }
 
+        private static float? _level;
+
+        /// <summary>Efektlerin ses seviyesi (0..1, ayarlardan).</summary>
+        public static float Level
+        {
+            get => Prefs.Level("sfx_level", ref _level);
+            set => Prefs.SetLevel("sfx_level", ref _level, value);
+        }
+
         /// <summary>Bir efekt çal. pitch: perde çarpanı; minGap: aynı sesin en sık çalınma aralığı (sn).</summary>
         public static void Play(Kind kind, float volume = 1f, float pitch = 1f, float minGap = 0f)
         {
@@ -40,7 +49,7 @@ namespace SaatOyunu.Views
                 var src = _sources[_next];
                 _next = (_next + 1) % _sources.Length;
                 src.pitch = Mathf.Clamp(pitch, 0.3f, 3f);
-                src.volume = Mathf.Clamp01(volume) * 0.6f;
+                src.volume = Mathf.Clamp01(volume) * 0.6f * Level;
                 src.clip = Clip(kind);
                 src.Play();
             }

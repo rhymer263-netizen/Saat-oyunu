@@ -750,6 +750,25 @@ namespace SaatOyunu.Tests
             unlocked.Clear();
             g.DebugAddMoney(0);
             Check(unlocked.Count == 0, "Açılan rozet bir kez bildirilir");
+
+            // İlerleme: sayaç hedefe kadar sayılır, para hedefleri TL yazılır, tek adımlıklarda çubuk yok
+            var seller = Achievements.Get("satici_25");
+            g.State.stats.watchesSold = 7;
+            Check(seller.Progress(g.State) == 7 && seller.ProgressText(g.State) == "7 / 25" && !seller.IsSingleStep, "Satış ilerlemesi");
+            g.State.stats.watchesSold = 40;
+            Check(seller.Progress(g.State) == 25 && seller.ProgressText(g.State) == "25 / 25", "İlerleme hedefte durur");
+            var big = Achievements.Get("buyuk_satis");
+            g.State.stats.bestSale = 4_200;
+            Check(big.ProgressText(g.State) == Money.Format(4_200) + " / " + Money.Format(10_000), "Para hedefi: " + big.ProgressText(g.State));
+            Check(Achievements.Get("kupa").IsSingleStep && Achievements.Get("kupa").Progress(g.State) == 0, "Kupa tek adımlı");
+            Check(Achievements.Get("imparator").Target == Districts.All.Count && Achievements.Get("imparator").Progress(g.State) == 1,
+                "Şube sayısı ilerlemesi");
+            foreach (var a in Achievements.All)
+                Check(a.Target >= 1 && a.Progress(g.State) >= 0 && a.Progress(g.State) <= a.Target, "İlerleme sınırlı: " + a.Id);
+            g.DebugAddMoney(0);
+            foreach (var a in Achievements.All)
+                Check(g.State.achievements.Contains(a.Id) == (a.Progress(g.State) >= a.Target) || g.State.achievements.Contains(a.Id),
+                    "Hedefe ulaşan rozet açılır: " + a.Id);
         }
 
         private static void TestNewStateReload()

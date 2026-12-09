@@ -9,6 +9,7 @@ namespace SaatOyunu.Views
     /// <summary>
     /// Tüm arayüzün kökü: ortadaki ekran (sahne ya da liste), üstte gün/kasa/itibar çipleri,
     /// altta üç sekme (Dükkân, Harita, Telefon), bildirimler ve pencereler.
+    /// Oyun ana menüyle açılır (Place.Menu); menüde üst çiplerle sekmeler gizlenir ve ekran tüm boyu kaplar.
     /// Toptancı, mobilyacı, reklam ajansı ve güvenlik şirketi haritadaki mekânlardır; vitrin dolabına
     /// dükkândaki tezgâhtan gidilir. Gidilebilen her yer bir <see cref="Place"/>'tir.
     /// Oyun durumu her değiştiğinde (ShopGame.Changed) aktif ekran baştan çizilir; bu basit yöntem
@@ -36,7 +37,8 @@ namespace SaatOyunu.Views
             Phone = 7,     // telefon: Saatgram, Zaman Bank, Canlı Mezat, Takvim, Rozetler
             Fair = 8,      // saat fuarı (ayda bir hafta sonu)
             Flea = 9,      // bit pazarı (ayın ilk ve son pazarı)
-            Collection = 10, // koleksiyon duvarı (vitrinden açılır)
+            Collection = 10, // koleksiyon duvarı (vitrinden ya da ana menüden açılır)
+            Menu = 11,     // ana menü (oyun buradan başlar; üst çubuktaki menü düğmesi ve geri tuşu da açar)
         }
 
         private static readonly string[] TabNames = { "Dükkân", "Harita", "Telefon" };
@@ -52,7 +54,8 @@ namespace SaatOyunu.Views
         private GameController _controller;
         private ShopGame _boundGame;
         private ScreenView[] _screens;
-        private Place _place = Place.Shop;
+        private Place _place = Place.Menu;
+        private Place? _menuReturn;   // menü oyunun ortasında açıldıysa geri dönülecek yer
 
         private SafeAreaFitter _fitter;
         private RectTransform _column;
@@ -60,6 +63,8 @@ namespace SaatOyunu.Views
         private RectTransform _hudShade;
         private RectTransform _hudRow;
         private RectTransform _tabBar;
+        private GameObject _menuBadge;
+        private Text _menuBadgeText;
         private RectTransform _overlay;
         private ScreenHost _host;
         private string _lastScreenKey;
@@ -78,9 +83,13 @@ namespace SaatOyunu.Views
         public Tab CurrentTab => TabOf(_place);
         public Place CurrentPlace => _place;
 
+        /// <summary>Menü oyunun ortasında açıldıysa geri dönülecek yer (oyun açılışında null).</summary>
+        public Place? MenuReturn => _menuReturn;
+
         public static Tab TabOf(Place place)
         {
             if (place == Place.Phone) return Tab.Telefon;
+            if (place == Place.Menu) return Tab.Dukkan;
             return place == Place.Shop || place == Place.Cabinet || place == Place.Collection ? Tab.Dukkan : Tab.Harita;
         }
 
@@ -89,6 +98,9 @@ namespace SaatOyunu.Views
 
         /// <summary>Çentik / durum çubuğu payı.</summary>
         public float TopInset => _fitter != null ? _fitter.TopInset : 0f;
+
+        /// <summary>Alttaki güvenli alan payı (ana sayfa çubuğu); menü ekranın en altına kadar uzanır.</summary>
+        public float BottomInset => _fitter != null ? _fitter.BottomInset : 0f;
 
         public static GameUI Create(GameController controller)
         {
@@ -157,6 +169,7 @@ namespace SaatOyunu.Views
                 new FairScreen(this),          // Place.Fair
                 new FleaScreen(this),          // Place.Flea
                 new CollectionScreen(this),    // Place.Collection
+                new MenuScreen(this),          // Place.Menu
             };
 
             _fitter.Changed += OnLayoutChanged;
@@ -184,6 +197,14 @@ namespace SaatOyunu.Views
             var menuIcon = UIKit.MakeIcon(menu.transform, "menu", 50f, Theme.TextWarm);
             UIKit.Place(menuIcon.rectTransform, 50f, 50f);
             UIKit.AddButton(menu, OpenMenu);
+
+            // Ödülü alınmamış rozet varsa menü düğmesinin köşesinde kırmızı sayı
+            var badge = UIKit.MakeCircle(menu.transform, Theme.Negative, "Badge");
+            UIKit.Set(badge.rectTransform, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(-8f, -8f), new Vector2(40f, 40f));
+            UIKit.MakeOutline(badge.transform, Theme.Text, 20f);
+            _menuBadgeText = UIKit.MakeBold(badge.transform, "", 24, Theme.Text, TextAnchor.MiddleCenter);
+            UIKit.Stretch(_menuBadgeText.rectTransform);
+            _menuBadge = badge.gameObject;
 
             _dayText = ChipLabel(UIKit.MakeChip(_hudRow, "calendar", "1", HudChipHeight, 46, null, "GÜN"));
             UIKit.MakeSpacer(_hudRow, -1f, 1f);
@@ -241,16 +262,28 @@ namespace SaatOyunu.Views
         {
             float top = _fitter.TopInset, bottom = _fitter.BottomInset;
 
-            // Ekran: sütunun tepesinden (çentiğin altı dahil) sekme çubuğuna kadar.
-            _content.offsetMin = new Vector2(0f, bottom + TabBarHeight);
-            _content.offsetMax = Vector2.zero;
-
+            ApplyChrome();
             UIKit.DockTop(_hudShade, top + 260f);
             UIKit.DockTop(_hudRow, HudChipHeight, top + HudTop);
             UIKit.DockBottom(_tabBar, TabBarHeight + bottom);
 
             _toast.SetTop(top + HudTop + HudChipHeight + 24f);
             _refreshQueued = true; // ekranlar üst payı kullanır: yeniden çiz
+        }
+
+        /// <summary>
+        /// Ekran: sütunun tepesinden (çentiğin altı dahil) sekme çubuğuna kadar. Menüde üst çipler ve sekmeler
+        /// gizlenir, ekran en alta kadar uzanır.
+        /// </summary>
+        private void ApplyChrome()
+        {
+            bool menu = _place == Place.Menu;
+            _hudShade.gameObject.SetActive(!menu);
+            _hudRow.gameObject.SetActive(!menu);
+            _tabBar.gameObject.SetActive(!menu);
+            float bottom = _fitter != null ? _fitter.BottomInset : 0f;
+            _content.offsetMin = new Vector2(0f, menu ? 0f : bottom + TabBarHeight);
+            _content.offsetMax = Vector2.zero;
         }
 
         // ------------------------------------------------------------------
@@ -272,10 +305,10 @@ namespace SaatOyunu.Views
             }
         }
 
-        /// <summary>Yeni rozet: kısa bildirim (ödül telefondaki Rozetler uygulamasından alınır).</summary>
+        /// <summary>Yeni rozet: kısa bildirim (ödül menüdeki Başarımlar'dan ya da telefondaki Rozetler'den alınır).</summary>
         private void OnAchievement(AchievementDef a)
         {
-            _toast.Show("Yeni rozet: " + a.Name + "! Ödülünü telefondaki Rozetler'den al" +
+            _toast.Show("Yeni rozet: " + a.Name + "! Ödülünü menüdeki Başarımlar'dan al" +
                         (string.IsNullOrEmpty(a.RewardText) ? "." : " (" + a.RewardText + ")."), true);
             Sfx.Play(Sfx.Kind.Fanfare, 0.6f);
         }
@@ -285,8 +318,10 @@ namespace SaatOyunu.Views
             _screens[(int)_place].OnHide();
             Bind(_controller.Game);
             _place = Place.Shop;
+            _menuReturn = null;
             _lastScreenKey = null;
             foreach (var screen in _screens) screen.OnShow();
+            ApplyChrome();
             RefreshNow();
         }
 
@@ -302,6 +337,42 @@ namespace SaatOyunu.Views
             if (_fitter != null) _fitter.Changed -= OnLayoutChanged;
         }
 
+        private void Update()
+        {
+            if (KeyInput.Back) HandleBack();
+        }
+
+        /// <summary>
+        /// Geri tuşu (Android) / Esc: açık pencere ya da mini oyun varsa dokunmaz. Menüde alt sayfadan ana sayfaya,
+        /// ana sayfadan oyuna döner (oyun açılışındaysa çıkmak isteyip istemediğini sorar); oyunda menüyü açar.
+        /// </summary>
+        private void HandleBack()
+        {
+            for (int i = 0; i < _overlay.childCount; i++)
+            {
+                var child = _overlay.GetChild(i);
+                if (child.gameObject.activeSelf && child != _toast.transform) return;
+            }
+
+            if (_place != Place.Menu)
+            {
+                OpenMenu();
+                return;
+            }
+            var menu = (MenuScreen)_screens[(int)Place.Menu];
+            if (menu.Back()) return;
+            if (_menuReturn.HasValue)
+            {
+                LeaveMenu();
+                return;
+            }
+            Modal.Confirm(_overlay, "Çıkış", "Oyundan çıkmak istiyor musun? İlerlemen kayıtlı.", "Çık", ButtonStyle.Red, () =>
+            {
+                _controller.SaveNow();
+                Application.Quit();
+            }, "x");
+        }
+
         private void LateUpdate()
         {
             if (!_refreshQueued) return;
@@ -315,21 +386,33 @@ namespace SaatOyunu.Views
             GoTo(tab == Tab.Dukkan ? Place.Shop : tab == Tab.Harita ? Place.Map : Place.Phone);
         }
 
-        /// <summary>Bir yere gider (dükkân, vitrin dolabı, harita ya da haritadaki bir mekân).</summary>
+        /// <summary>Bir yere gider (dükkân, vitrin dolabı, harita, haritadaki bir mekân ya da ana menü).</summary>
         public void GoTo(Place place)
         {
-            if (place != _place) _screens[(int)_place].OnHide();
+            if (place != _place)
+            {
+                _screens[(int)_place].OnHide();
+                if (place == Place.Menu) _menuReturn = _place;
+            }
             _place = place;
             _lastScreenKey = null;
             _screens[(int)place].OnShow();
+            ApplyChrome();
             RefreshNow();
+        }
+
+        /// <summary>Menüden, menünün açıldığı yere döner (oyun açılışındaysa dükkâna).</summary>
+        public void LeaveMenu()
+        {
+            GoTo(_menuReturn ?? Place.Shop);
         }
 
         /// <summary>Üst bilgileri ve aktif ekranı hemen yeniden çizer.</summary>
         public void RefreshNow()
         {
             _refreshQueued = false;
-            Music.Request(Game.Phase == DayPhase.Evening ? MusicTrack.Evening : MusicTrack.Shop);
+            // Menüde akşamın sakin vapur parçası çalar
+            Music.Request(_place == Place.Menu || Game.Phase == DayPhase.Evening ? MusicTrack.Evening : MusicTrack.Shop);
             RefreshHud();
             RefreshTabs();
             RebuildScreen();
@@ -342,6 +425,9 @@ namespace SaatOyunu.Views
             _moneyText.text = Money.Format(g.State.money);
             _moneyText.color = g.State.money < 0 ? Theme.NegativeText : Theme.Text;
             _reputationText.text = g.State.reputation.ToString();
+            int waiting = g.UnclaimedAchievements;
+            _menuBadge.SetActive(waiting > 0);
+            _menuBadgeText.text = waiting > 9 ? "9+" : waiting.ToString();
         }
 
         private void RefreshTabs()
@@ -397,7 +483,8 @@ namespace SaatOyunu.Views
 
         private void OpenMenu()
         {
-            MenuDialog.Open(this);
+            Sfx.Play(Sfx.Kind.Click, 0.7f);
+            GoTo(Place.Menu);
         }
     }
 }

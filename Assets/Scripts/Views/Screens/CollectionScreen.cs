@@ -8,7 +8,7 @@ namespace SaatOyunu.Views
     /// <summary>
     /// Koleksiyon duvarı (müze): vitrinden asılan saatler altın çerçevelerde durur. Üstte prestij, günlük bilet geliri
     /// ve yer sayısı; altta setlerin ilerlemesi. Çerçeveye dokununca saat büyür: 3D bak ya da vitrine geri al.
-    /// Vitrindeki saatin sayfasındaki KOLEKSİYON düğmesiyle saat buraya gelir.
+    /// Vitrindeki saatin sayfasındaki KOLEKSİYON düğmesiyle saat buraya gelir. Duvar ana menüden de açılır.
     /// </summary>
     public sealed class CollectionScreen : ScreenView
     {
@@ -22,7 +22,15 @@ namespace SaatOyunu.Views
         {
         }
 
+        /// <summary>Ana menüden açıldıysa geri çipi menüye döner (ayrılınca sıfırlanır).</summary>
+        public static bool BackToMenu;
+
         public override string StateKey => "koleksiyon";
+
+        public override void OnHide()
+        {
+            BackToMenu = false;
+        }
 
         public override void Build(ScreenHost host)
         {
@@ -31,7 +39,8 @@ namespace SaatOyunu.Views
             var list = host.MakeScroll(host.MiniRowBottom + 20f, 48f, 24f, 40);
 
             var miniRow = MiniRowLeft(host);
-            BackChip(miniRow, "Vitrin", () => Ui.GoTo(GameUI.Place.Cabinet));
+            if (BackToMenu) BackChip(miniRow, "Menü", () => Ui.GoTo(GameUI.Place.Menu));
+            else BackChip(miniRow, "Vitrin", () => Ui.GoTo(GameUI.Place.Cabinet));
 
             HeaderCard(list, "museum", "Koleksiyon Duvarı",
                 "Saatlerini satıştan çekip sergile. Ziyaretçiler her akşam bilet parası bırakır, ünün zengin müşteri getirir.");

@@ -8,7 +8,7 @@ namespace SaatOyunu.Views
     /// <summary>
     /// Bilgisayarda (Editor) mini oyunları klavyeyle denemek için: ok tuşları, WASD, boşluk.
     /// Eski Input Manager açıksa onu, değilse yeni Input System'i (paket kuruluysa, yansımayla) kullanır.
-    /// Telefonda klavye yoktur; hepsi false döner.
+    /// Telefonda klavye yoktur; yalnızca Back çalışır (Android'in geri tuşu Escape olarak gelir).
     /// </summary>
     public static class KeyInput
     {
@@ -17,11 +17,13 @@ namespace SaatOyunu.Views
         public static bool Right => Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D);
         public static bool Up => Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.Space);
         public static bool Down => Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S);
+        public static bool Back => Input.GetKeyDown(KeyCode.Escape);
 #else
         public static bool Left => Pressed("leftArrowKey") || Pressed("aKey");
         public static bool Right => Pressed("rightArrowKey") || Pressed("dKey");
         public static bool Up => Pressed("upArrowKey") || Pressed("wKey") || Pressed("spaceKey");
         public static bool Down => Pressed("downArrowKey") || Pressed("sKey");
+        public static bool Back => Pressed("escapeKey");
 
         private static bool _searched;
         private static PropertyInfo _current;
