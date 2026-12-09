@@ -483,6 +483,7 @@ namespace SaatOyunu.Core
                 customer.Look = celeb.Look;
                 customer.Tier = (WatchTier)MaxTradeTier;
                 customer.Kind = CustomerKind.Buyer;
+                customer.Persona = Persona.Siradan; // ünlünün kendi görünüşü ve cümleleri var
                 return;
             }
             var reg = Regulars.PickReturning(Rng.For(State.seed, State.day, SaltRegularBase + index), State.regulars,
@@ -493,6 +494,7 @@ namespace SaatOyunu.Core
             customer.Female = reg.female;
             customer.Look = reg.look;
             customer.Tier = (WatchTier)Math.Min(reg.tier, MaxTradeTier);
+            customer.Persona = Personas.Roll(reg.look, reg.female, reg.tier, ActiveShop.districtId); // tipi de aynı kalır
         }
 
         /// <summary>Anlaşmadan sonra: müşteri hatırlanır; kazık fiyat kötü söz, ünlüyle fotoğraf ya da kötü basın.</summary>

@@ -384,6 +384,11 @@ function listPngs(dirRel) {
     }
   }
   await browser.close();
+  // Müşteri parçalarının hepsi üretildiyse (ör. ARTGEN_ONLY=Customer) katman listesi de güncellenir.
+  if (only.length && parts.length === all.filter(j => j.file.startsWith('Customer/')).length) {
+    writeIfChanged(MANIFEST, manifestSource(parts, canvas));
+    console.log(`${parts.length} müşteri parçasının listesi yazıldı.`);
+  }
   if (only.length) {
     console.log(`${jobs.length} görsel üretildi (${changed} tanesi değişti); sadece: ${only.join(', ')}`);
     return;

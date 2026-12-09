@@ -41,6 +41,28 @@ namespace SaatOyunu.Core
         public RegularCustomer Regular;   // daha önce gelmiş, seni hatırlayan müşteri (yoksa null)
         public Celebrity Celebrity;       // ünlü müşteri (yoksa null)
 
+        /// <summary>Müşterinin tipi (öğrenci, emekli, turist...): konuşması, zevki ve görünüşü buna göre.</summary>
+        public Persona Persona;
+        /// <summary>Senaryolu müşteri: dükkâna getirdiği hikâye (yoksa null).</summary>
+        public Story Story;
+        /// <summary>Hikâyede aradığı saat (ör. kırdığı arkadaş saati; yoksa null).</summary>
+        public WatchModel StoryModel;
+
+        /// <summary>Görünen tanım: "Emekli öğretmen" (sıradan müşteride boş).</summary>
+        public string Title => Celebrity != null ? Celebrity.Title : Personas.TitleFor(Persona, Look, Female);
+
+        /// <summary>İsmin altındaki kısa satır: tanım ve hikâye ("Üniversite öğrencisi · İlk maaşını almış").</summary>
+        public string Subtitle
+        {
+            get
+            {
+                string title = Title;
+                string story = Story != null ? Story.Summary : "";
+                if (title.Length > 0 && story.Length > 0) return title + " · " + story;
+                return title.Length > 0 ? title : story;
+            }
+        }
+
         public bool IsRegular => Regular != null;
         public bool LikesYou => Regular != null && Regular.mood > 0;
         public bool HatesYou => Regular != null && Regular.mood < 0;
@@ -73,8 +95,19 @@ namespace SaatOyunu.Core
         internal readonly Rng Rng;
         internal long Reservation;
 
+        /// <summary>Konuşma seçimi için ayrı üreteç: söylenen cümleler pazarlığın gidişini değiştirmez.</summary>
+        internal Rng Talk;
+        /// <summary>Senaryolu müşteri pazarlık ortasında hikâyesinden bir kez bahsetti mi.</summary>
+        internal bool StoryBeat;
+
         public Customer Customer { get; }
-        public int MaxPatience { get; }
+        public int MaxPatience { get; private set; }
+
+        /// <summary>Kararsız müşteri: vitrinden saat gösterilmesini bekliyor (yoksa null).</summary>
+        public BrowseState Browse { get; internal set; }
+
+        /// <summary>Müşteri hâlâ saat bakıyor: önce ona bir saat göstermelisin.</summary>
+        public bool Browsing => Browse != null && Browse.Active && State == DealState.Negotiating;
 
         /// <summary>Alıcı müşteride etiket fiyatı; satıcı müşteride 0.</summary>
         public long ListPrice { get; internal set; }
@@ -152,6 +185,21 @@ namespace SaatOyunu.Core
             History.Add(new PriceMove(false, offer));
         }
 
+        /// <summary>Kararsız müşteri bir saati beğendi: pazarlık o saat üzerinden baştan başlar.</summary>
+        internal void Restart(long offer, long reservation, int patience, long listPrice)
+        {
+            Offer = offer;
+            OpeningOffer = offer;
+            Reservation = reservation;
+            Patience = patience;
+            MaxPatience = patience;
+            ListPrice = listPrice;
+            Rounds = 0;
+            LastPlayerPrice = 0;
+            History.Clear();
+            History.Add(new PriceMove(false, offer));
+        }
+
         /// <summary>
         /// Oyuncunun yapabileceği karşı teklifler.
         /// Alırken müşterinin fiyatının altında, satarken üstünde (ama etiketi geçmeyen) fiyatlar.
@@ -160,7 +208,7 @@ namespace SaatOyunu.Core
         public IReadOnlyList<long> CounterOptions()
         {
             var options = new List<long>(3);
-            if (State != DealState.Negotiating) return options;
+            if (State != DealState.Negotiating || Browsing) return options;
 
             if (PlayerBuys)
             {
@@ -195,7 +243,7 @@ namespace SaatOyunu.Core
         public IReadOnlyList<long> CounterPrices()
         {
             var prices = new List<long>();
-            if (State != DealState.Negotiating || Offer <= 0) return prices;
+            if (State != DealState.Negotiating || Browsing || Offer <= 0) return prices;
 
             long step = Money.StepFor(Offer);
             long lo, hi;

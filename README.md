@@ -187,6 +187,46 @@ Her gün üç bölümden oluşur:
 - Aradığını vitrinde bulamayan alıcı eli boş döner. Sonuç ekranında ne aradığını ve bütçesini görürsün:
   vitrine ne koyman gerektiğini buradan anlarsın.
 
+### Müşteri tipleri, hikâyeli müşteriler ve kararsız müşteri
+
+**Müşteri tipleri.** Dükkâna 13 tip insan gelir: sıradan müşteri, öğrenci, emekli, iş insanı, sanatçı, sporcu, turist,
+esnaf, mahallenin teyzesi, rockçı, doktor, saat meraklısı ve yazılımcı. Her tipin kendi görünüşü (başörtüsü, bere,
+kasket, güneş şapkası, kulaklık, steteskop, fotoğraf makinesi, deri ceket, kapüşonlu, eşofman, önlük, hırka, Hawaii
+gömleği, papyon, yuvarlak gözlük, kırışıklık, çil, keçi sakalı...), bütçesi, sabrı, pazarlık huyu, sevdiği/sevmediği
+saat türleri ve **kendine özgü konuşması** vardır. Emekli "evladım" diye başlayıp eski günleri anlatır, turist yarım
+Türkçe "okey?" der, yazılımcı "404: anlaşma bulunamadı" deyip gider. Semte göre tip karışımı değişir (Nişantaşı'nda iş insanı, Kadıköy'de
+rockçı, Kapalıçarşı'da turist çok olur). Konuşma balonunda ismin altında müşterinin tanımı yazar
+("Üniversite öğrencisi · İlk maaşını almış"). Müşteriler aynı cümleleri tekrar etmez: oyun son söylenen
+cümleleri hatırlar ve yenilerini seçer.
+
+**Hikâyeli müşteriler** (2. günden itibaren, alıcıların ~%20'si, satıcıların ~%15'i) bir senaryoyla gelir ve
+pazarlık boyunca o hikâyeye uygun konuşur:
+
+- Alıcılar: arkadaşının saatini kırmış (aynısını ya da benzerini arar), babasına emeklilik hediyesi, yarın iş
+  görüşmesi, ilk maaşını almış, dalış tatili, söz hediyesi, dedesinin saatine benzer bir saat, koşuya başlamış,
+  pilotaj okulunu kazanmış, saatini vapurda denize düşürmüş.
+- Satıcılar: eski eşinin hediyesini satıyor, yurt dışına taşınıyor, babasından kalan saat, düğün masrafı,
+  koleksiyonunu küçültüyor, bit pazarında bulmuş.
+- Belli bir saati arayan müşterinin üstünde **"<MARKA> ARIYOR"** etiketi vardır. Aradığı model vitrindeyse çok
+  sevinir (daha cömert olur); yoksa **benzerini** (aynı marka, aynı tür, aynı sınıf) kabul eder. Hiç benzeri
+  yoksa sonuç ekranında ne aradığı yazar.
+
+**Kararsız müşteri** (3. günden itibaren, alıcıların ~%14'ü, vitrinde en az 2 saat varken; **KARARSIZ** etiketi)
+ne alacağını bilmez: "Bir saat almak istiyorum ama hangisi, bilmiyorum. Hep dalgıç saatlere bakarım. ...
+Bütçem 4.000 TL civarı." Konuşmasındaki ipuçlarına (sevdiği tür, sevmediği tür, bütçesi) bakıp ona **vitrinden saat gösterirsin**:
+
+- Alttaki şeritte vitrindeki saatlerin durur: birine dokununca tezgâha konur ve müşteri tepki verir.
+  **Kalp**: beğendi, o saat için pazarlık hemen başlar. **Kararsız yüz**: beğendi ama emin değil.
+  **Çarpı**: beğenmedi (bozuk, çok pahalı, çok sade/çok gösterişli, sevmediği tür...).
+- Kararsız kaldığı saat için **İKNA ET** düğmesiyle bir kez ikna etmeyi deneyebilirsin (düğmenin altında şansın:
+  yüksek / orta / düşük / çok düşük). İkna olursa pazarlık başlar ama biraz daha az ödemeye razıdır.
+- Müşterinin kaç saate daha bakacağı yüzünün yanındaki noktalarda görünür. Bazısı ilk saati hemen beğenir,
+  bazısı seçicidir, bazısı da **hepsine bakar ve hiçbirini beğenmez**. Bakış hakkı biterse ya da gösterecek
+  saat kalmazsa eli boş gider. **Uğurla** ile istediğin an gönderebilirsin.
+- Bilmeden **taklit** bir saati gösterirsen müşteri anlar: itibarın düşer ve saat taklit fiyatına iner.
+- Ayarlar: `Core/Personas.cs` (tipler, görünüş seçimi için ağırlıklar, konuşmalar), `Core/Stories.cs`
+  (hikâyeler), `Core/Browsing.cs` (kararsız müşteri), `Core/CustomerStyle.cs` (tipe göre kıyafet).
+
 ### Takas
 
 Arada bir gelen müşteri (müşterilerin yaklaşık %6'sı) kendi saatini getirir ve vitrindeki bir saatini ister: "Benim
@@ -827,7 +867,12 @@ Assets/Scripts/
     WatchShape.cs    3D saatin şekli (kasa, çerçeve, kadran, kulplar, kayış, cam, yazılar), Unity'siz kurulur
     WatchFaces.cs    3D ölçüler; WatchFaces.Generated.cs çizim üreticisinden gelir (elle değiştirme)
     Negotiation.cs   Pazarlık durumu (teklif, sabır, sonuç)
-    Dialogue.cs      Müşteri isimleri ve konuşmaları
+    Dialogue.cs      Müşteri isimleri ve genel konuşmalar
+    Personas.cs      Müşteri tipleri (öğrenci, emekli, turist...): bütçe, sabır, zevk, tipe özgü konuşmalar, tekrar önleme
+    Stories.cs       Hikâyeli müşteriler (arkadaşının saatini kırmış, iş görüşmesi...) ve benzer saat hesabı
+    Browsing.cs      Kararsız müşteri: ne kadar zor beğendiği, tepkiler, ikna şansı, konuşmaları
+    ShopGame.Customers.cs Müşterinin konuşmasını seçme, tip/hikâye uygulama, saat gösterme ve ikna etme eylemleri
+    CustomerStyle.cs Müşterinin görünüşü (renkler, saç, şapka, kıyafet, aksesuar), Unity'siz hesaplanır
     GameState.cs     Kaydedilen oyun durumu
     Money.cs, Rng.cs Para biçimi, tekrarlanabilir rastgele sayılar
   App/         Unity bağlantısı: oyunu başlatma, kaydetme/yükleme
@@ -839,7 +884,7 @@ Assets/Scripts/
     UIKit.cs         Panel, yazı, buton, çip, alt sayfa, liste gibi yapı taşları
     Art.cs           Çizimleri Resources/Art'tan yükler
     ArtManifest.cs   Müşteri parçalarının yerleri (çizim üretici yazar, elle değiştirme)
-    CustomerAvatar.cs Parçalardan müşteri kurar: ten/saç/kıyafet renkleri, 5 yüz ifadesi, göz kırpma
+    CustomerAvatar.cs Parçalardan müşteri kurar (görünüşü CustomerStyle'dan alır): 5 yüz ifadesi, göz kırpma
     WatchIcon.cs     Saat resmi (çizimi yoksa koddan çizer)
     Watch3D.cs, Watch3DViewer.cs 3D saat (WatchShape'ten ağ, malzeme, yazı) ve inceleme penceresi
     UIEffects.cs     Küçük animasyonlar: kayarak giriş, nabız, siyahtan açılış, kısa ekranda sahneyi küçültme
@@ -899,7 +944,11 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Saatgram, banka faizleri ve kredi limiti, mezat kuralları | `Core/Phone.cs` |
 | Haritadaki mekânların yeri | `Views/Screens/DistrictsScreen.cs` |
 | Başlangıç parası, pazarlık davranışı, itibar kuralları | `Core/ShopGame.cs` |
-| Müşteri isimleri ve konuşmaları | `Core/Dialogue.cs` |
+| Müşteri isimleri ve konuşmaları | `Core/Dialogue.cs` (genel), `Core/Personas.cs` (tipe özgü), `Core/Stories.cs` (hikâyeli) |
+| Müşteri tipleri: semtlere göre sıklık, bütçe, sabır, pazarlık huyu, sevdiği saatler | `Core/Personas.cs` |
+| Hikâyeli müşterilerin sıklığı, hikâyeleri, aradığı saate benzerlik | `Core/Stories.cs` |
+| Kararsız müşterinin sıklığı, kaç saate baktığı, beğenme eşikleri, ikna şansı | `Core/Browsing.cs` |
+| Müşteri tiplerinin kıyafeti, şapkası, aksesuarı | `Core/CustomerStyle.cs` (`Dress`), parçaların çizimi `Tools/ArtGen/art.js` |
 | Renkler ve yazı boyutları | `Views/Theme.cs` |
 | Çizimler (dükkân, müşteri parçaları, saatler, harita, ikonlar) | `Tools/ArtGen/art.js`, sonra çizimleri yeniden üret (aşağıda) |
 | Temizlik ve kovalamaca çizimleri (tezgâh, süpürge, sokak, koşucular, engeller) | `Tools/ArtGen/minigame-art.js` |
@@ -959,7 +1008,7 @@ dotnet run --project Tests/CoreTests -- sim
 Şu anki dengede otomatik oyuncu genellikle (medyan) Kapalıçarşı'yı ~14., Kadıköy'ü ~41., Bağdat Caddesi'ni ~68.,
 Nişantaşı'nı ~83. günde açıyor (kiralayarak). Simülasyon yeni sistemleri de oynar (soygun, yankesici, fuar, bit pazarı,
 sınav, yarışma, hediye paketi, rozetler, Sarı Site: eleman tutma, zam, aramalar, temizlik; takas, kayıp kutu, bayi
-siparişi, koleksiyon) ve sonunda her biri için oyun başına ortalamaları yazar.
+siparişi, koleksiyon; hikâyeli ve kararsız müşteriler) ve sonunda her biri için oyun başına ortalamaları yazar.
 
 Müzik parçalarını WAV olarak dışa aktarmak (ve ses seviyelerini görmek) için:
 
@@ -1003,7 +1052,6 @@ Bu araç NuGet'ten Unity'nin referans kütüphanelerini indirir (ilk seferde int
 - Sahte saatler ve ekspertiz (alırken saatin orijinal olup olmadığını anlamak)
 - Bakımın zaman alması (saati ustaya bırakıp ertesi gün teslim almak), usta çırak tutmak
 - Tezgâhtar / çalışan tutma, şubelerin yönetimi
-- Farklı müşteri tipleri: koleksiyoncu, turist, acil parası olan satıcı
 - Oyuncunun kendisinin başlattığı kampanyalar (indirim günü, ilan)
 - Daha fazla animasyon (müşterinin kapıdan girişi, para sayma), semte göre farklı müzik
 - Eşyaları dükkânda istediğin yere taşıyabilmek, eşya seviyeleri

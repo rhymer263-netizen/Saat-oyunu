@@ -45,96 +45,33 @@ namespace SaatOyunu.Views
     }
 
     /// <summary>
-    /// Bir müşterinin görünüşü: ten, saç, kıyafet, aksesuar. Customer.Look tohumundan her seferinde
-    /// aynı sonuç çıkar (kayıt dosyasına ek bilgi gerekmez). Pahalı saat müşterileri daha çok takım elbise giyer.
+    /// Bir müşterinin görünüşü (Core.CustomerStyle) ve Unity renkleri. Customer.Look tohumundan ve müşterinin tipinden
+    /// her seferinde aynı sonuç çıkar (kayıt dosyasına ek bilgi gerekmez).
     /// </summary>
     public sealed class CustomerLook
     {
-        private static readonly uint[] Skins = { 0xF1C8A5, 0xE8B992, 0xD9A47A, 0xC68A5E, 0x9C6644, 0x7A4A2E };
-        private static readonly uint[] Hairs = { 0x1E1A18, 0x3B2A20, 0x5A3A26, 0x8A5A2B, 0xA0522D, 0xC9A45C };
-        private static readonly uint[] Grays = { 0x8A8A8A, 0xC8C8C8 };
-        private static readonly uint[] Cloths = { 0x3A4A6B, 0xB0485A, 0x5E6B3A, 0x2E7D8C, 0x2B2B33, 0x3F6E3F, 0x7A4A8C, 0x8C5A3C, 0xA83A32, 0x4A6FA5, 0x6B6B70 };
-        private static readonly uint[] Suits = { 0x3A4A6B, 0x2B2B33, 0x6B6B70, 0x3F4F3A, 0x5A3E2E, 0x2E3A55 };
-        private static readonly uint[] ShirtColors = { 0xF2EFE8, 0xE8DCC8, 0xCFE0F2, 0xF5E6E8 };
-        private static readonly uint[] Ties = { 0x7A1F2B, 0x1F3A6B, 0x2E5E3A, 0x5E2B6B, 0xB03A2E, 0x333333 };
-        private static readonly uint[] Caps = { 0xC0392B, 0x2E4A7A, 0x3F6E3F, 0x222222, 0xD9A21F };
+        public readonly CustomerStyle Style;
+        public readonly Color Skin, Hair, Cloth, Shirt, TieColor, CapColor;
 
-        public Color Skin, Hair, Cloth, Shirt, TieColor, CapColor;
-        public string HairStyle;   // short, sidepart, curly, bald, long, bun, cap
-        public string Facial;      // none, mustache, beard, stubble
-        public string Outfit;      // jacket, shirt, sweater, blouse, tshirt
-        public bool Tie, Glasses, Earrings, Necklace;
-
-        private uint _state;
+        private CustomerLook(CustomerStyle style)
+        {
+            Style = style;
+            Skin = Theme.Hex(style.Skin);
+            Hair = Theme.Hex(style.Hair);
+            Cloth = Theme.Hex(style.Cloth);
+            Shirt = Theme.Hex(style.Shirt);
+            TieColor = Theme.Hex(style.TieColor);
+            CapColor = Theme.Hex(style.CapColor);
+        }
 
         public static CustomerLook For(Customer customer)
         {
-            return For(customer.Look, customer.Female, (int)customer.Tier);
+            return new CustomerLook(CustomerStyle.For(customer));
         }
 
-        public static CustomerLook For(int seed, bool female, int tier)
+        public static CustomerLook For(int seed, bool female, int tier, Persona persona = Persona.Siradan)
         {
-            var l = new CustomerLook();
-            l._state = unchecked((uint)seed * 2654435761u + 0x9E3779B9u);
-            if (l._state == 0) l._state = 1;
-
-            l.Skin = Theme.Hex(Skins[l.Next(Skins.Length)]);
-            bool gray = l.Chance(female ? 10 : 18);
-            l.Hair = Theme.Hex(gray ? Grays[l.Next(Grays.Length)] : Hairs[l.Next(Hairs.Length)]);
-            bool formal = l.Chance(female ? 10 + tier * 12 : 15 + tier * 17);
-
-            if (female)
-            {
-                l.HairStyle = l.Pick(new[] { "long", "bun", "curly", "short" }, new[] { 45, 30, 15, 10 });
-                l.Facial = "none";
-                l.Earrings = l.Chance(55);
-                l.Outfit = formal ? "jacket" : l.Pick(new[] { "blouse", "sweater", "tshirt" }, new[] { 60, 20, 20 });
-                l.Tie = false;
-                l.Necklace = l.Outfit == "blouse" && l.Chance(50);
-            }
-            else
-            {
-                l.HairStyle = l.Pick(new[] { "short", "sidepart", "curly", "bald", "cap" },
-                    new[] { 26, 24, 16, gray ? 30 : 12, formal ? 0 : 10 });
-                l.Facial = l.Pick(new[] { "none", "mustache", "beard", "stubble" }, new[] { 40, 25, 20, 15 });
-                l.Earrings = false;
-                l.Outfit = formal ? "jacket" : l.Pick(new[] { "shirt", "sweater", "tshirt" }, new[] { 40, 30, 30 });
-                l.Tie = formal && l.Chance(70);
-                l.Necklace = false;
-            }
-            l.Glasses = l.Chance(25);
-            l.Cloth = Theme.Hex(l.Outfit == "jacket" ? Suits[l.Next(Suits.Length)] : Cloths[l.Next(Cloths.Length)]);
-            l.Shirt = Theme.Hex(ShirtColors[l.Next(ShirtColors.Length)]);
-            l.TieColor = Theme.Hex(Ties[l.Next(Ties.Length)]);
-            l.CapColor = Theme.Hex(Caps[l.Next(Caps.Length)]);
-            return l;
-        }
-
-        private int Next(int n)
-        {
-            // xorshift32: hızlı ve her platformda aynı sonuç
-            _state ^= _state << 13;
-            _state ^= _state >> 17;
-            _state ^= _state << 5;
-            return (int)(_state % (uint)n);
-        }
-
-        private bool Chance(int percent)
-        {
-            return Next(100) < percent;
-        }
-
-        private string Pick(string[] options, int[] weights)
-        {
-            int total = 0;
-            foreach (int w in weights) total += w;
-            int r = Next(total);
-            for (int i = 0; i < options.Length; i++)
-            {
-                if (r < weights[i]) return options[i];
-                r -= weights[i];
-            }
-            return options[options.Length - 1];
+            return new CustomerLook(CustomerStyle.For(seed, female, tier, persona));
         }
 
         public Color ColorOf(TintChannel channel)
@@ -154,63 +91,7 @@ namespace SaatOyunu.Views
         /// <summary>Çizim katmanları, arkadan öne.</summary>
         public List<string> Layers(Expression expression)
         {
-            string ex = ExpressionName(expression);
-            var a = new List<string>(24);
-            if (HairStyle == "long") a.Add("hairback_long");
-            if (HairStyle == "bun") { a.Add("hairback_bun"); a.Add("hairback_bun_shine"); }
-            a.Add("body");
-            a.Add("neck");
-            switch (Outfit)
-            {
-                case "jacket":
-                    a.Add("jacket_shirt");
-                    if (Tie) a.Add("jacket_tie");
-                    a.Add("jacket_collar");
-                    a.Add("jacket_lapels");
-                    break;
-                case "shirt":
-                    a.Add("shirt_collar");
-                    break;
-                case "sweater":
-                    a.Add("sweater_neck");
-                    break;
-                case "blouse":
-                    a.Add("blouse_neck");
-                    a.Add("blouse_trim");
-                    if (Necklace) a.Add("necklace");
-                    break;
-                default:
-                    a.Add("tshirt_neck");
-                    break;
-            }
-            a.Add("ears");
-            if (Earrings) a.Add("earrings");
-            a.Add("head");
-            if (expression == Expression.Happy || expression == Expression.BigSmile) a.Add("blush");
-            // Gözler: göz kırpma için açık ve kapalı hâli birlikte eklenir (CustomerAvatar biri görünür yapar).
-            a.Add("eyes_open");
-            a.Add("eyes_closed");
-            if (expression == Expression.Annoyed) a.Add("lids_annoyed");
-            if (expression == Expression.Angry) a.Add("lids_angry");
-            a.Add("brows_" + ex);
-            a.Add("nose");
-            if (Facial == "beard") { a.Add("beard"); a.Add("mustache"); }
-            if (Facial == "stubble") a.Add("stubble");
-            if (Facial == "mustache") a.Add("mustache");
-            a.Add("mouth_" + ex);
-            if (HairStyle == "cap")
-            {
-                a.Add("hair_cap");
-                a.Add("cap");
-                a.Add("cap_shine");
-            }
-            else
-            {
-                a.Add("hair_" + HairStyle);
-                a.Add("hair_" + HairStyle + "_shine");
-            }
-            if (Glasses) a.Add("glasses");
-            return a;
+            return Style.Layers(ExpressionName(expression));
         }
 
         public static string ExpressionName(Expression expression)

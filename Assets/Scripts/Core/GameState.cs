@@ -287,6 +287,8 @@ namespace SaatOyunu.Core
         public int fullSetsSold;   // kutusu ve belgesi tam satılan markalı saatler
         public int dealerOrders;   // bayiden teslim alınan siparişler
         public int collected;      // koleksiyona konan saatler
+        public int pitchesWon;     // ikna edilen kararsız müşteriler
+        public int storyDeals;     // hikâyeli müşterilerle yapılan anlaşmalar
         /// <summary>Yapılan bakım sayıları (Repairs.KindIndex sırasıyla: temizlik, pasta-polisaj, kayış, tamir). Aletleri açar.</summary>
         public int[] repairsDone = new int[Repairs.SupplyKinds];
     }

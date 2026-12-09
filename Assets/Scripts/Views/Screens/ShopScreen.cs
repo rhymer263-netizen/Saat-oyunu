@@ -118,7 +118,9 @@ namespace SaatOyunu.Views
             back = StageGroup(host, "StageBack");
 
             // Tezgâhın camlı bölmesinde vitrindeki saatlerimiz (yastıktaki saat hariç), üstünde cam.
-            int hiddenId = n != null && n.Customer.Watch != null ? n.Customer.Watch.id : 0;
+            int hiddenId = n == null ? 0
+                : n.Customer.Watch != null ? n.Customer.Watch.id
+                : n.Browsing && n.Browse.LastShown >= 0 ? n.Browse.LastShown : 0;
             int wantedId = n != null && n.IsOpen && n.Customer.Wants != null ? n.Customer.Wants.id : 0; // takasta tezgâhın üstünde
             CounterWithStock(host.Root, Game.State.inventory, PanelHeight, hiddenId, wantedId);
             var glass = CounterGlass(host.Root, Game.ActiveShop, PanelHeight);
@@ -242,7 +244,8 @@ namespace SaatOyunu.Views
         private const int BubbleMinFont = 24;
 
         /// <summary>Konuşma balonu: üstte isim etiketi, müşterinin sözü ve (varsa) büyük fiyat.</summary>
-        private static void SpeechBubble(RectTransform back, string name, string line, long price, string history = null)
+        private static void SpeechBubble(RectTransform back, string name, string line, long price, string history = null,
+            string subtitle = null)
         {
             var tail = UIKit.MakeArt(back, "UI/bubble_tail", "BubbleTail");
             tail.color = Theme.Bubble;
@@ -257,6 +260,12 @@ namespace SaatOyunu.Views
 
             float textWidth = BubbleWidth - BubblePadSide * 2;
             float room = BubbleTopLimit - BubbleBottom - BubblePadTop - BubblePadBottom;
+            if (!string.IsNullOrEmpty(subtitle))
+            {
+                // İsmin altında müşterinin tipi ve hikâyesi: "Emekli öğretmen · Torununa hediye"
+                var who2 = UIKit.MakeLabel(bubble.transform, subtitle, 24, Theme.InkMuted, TextAnchor.MiddleLeft, FontStyle.Italic);
+                room -= TextHeight(who2, textWidth) + BubbleSpacing;
+            }
             var say = UIKit.MakeLabel(bubble.transform, line ?? "", Theme.FontBody, SayColor);
             if (price > 0)
             {
@@ -393,6 +402,11 @@ namespace SaatOyunu.Views
                 BuildTryOn(host, n);
                 return;
             }
+            if (n.Browsing)
+            {
+                BuildBrowsing(host, n);
+                return;
+            }
             var customer = n.Customer;
             RectTransform back, front;
             Scene(host, out back, out front, n);
@@ -401,7 +415,7 @@ namespace SaatOyunu.Views
             PlaceCustomer(back, customer, MoodExpression(mood));
             MoodChip(back, n);
             IdentityTags(back, n, 600f);
-            SpeechBubble(back, customer.Name, n.Line, n.Offer, HistoryText(n));
+            SpeechBubble(back, customer.Name, n.Line, n.Offer, HistoryText(n), customer.Subtitle);
 
             WatchOnCounter(front, customer.Watch, n);
             InfoCard(front, customer.Watch, n.PlayerBuys ? 0 : n.ListPrice,
@@ -410,6 +424,210 @@ namespace SaatOyunu.Views
 
             DistrictChips(host, n);
             NegotiationPanel(host.Root, n);
+        }
+
+        // ------------------------------------------------------------------
+        //  Kararsız müşteri: vitrinden saat göster, ikna et
+        // ------------------------------------------------------------------
+
+        private static readonly Color BrowseLike = Theme.Hex(0x3FA35F);
+        private static readonly Color BrowseMeh = Theme.Hex(0xD59A2E);
+        private static readonly Color BrowseDislike = Theme.Hex(0xB8433A);
+
+        /// <summary>Ne alacağını bilmeyen müşteri: tezgâhta en son gösterdiğin saat, altta vitrindeki saatler.</summary>
+        private void BuildBrowsing(ScreenHost host, Negotiation n)
+        {
+            var g = Game;
+            var customer = n.Customer;
+            var b = n.Browse;
+            RectTransform back, front;
+            Scene(host, out back, out front, n);
+
+            var last = b.LastShown >= 0 ? g.FindWatch(b.LastShown) : null;
+            var reaction = last != null ? b.ReactionTo(last.id) : null;
+            var face = reaction == Taste.Dislike ? Expression.Annoyed
+                : reaction == Taste.Meh ? Expression.Neutral
+                : Expression.Happy;
+            PlaceCustomer(back, customer, face);
+            LooksChip(back, b);
+            IdentityTags(back, n, 600f);
+            SpeechBubble(back, customer.Name, n.Line, 0, null, customer.Subtitle);
+
+            WatchOnCounter(front, last);
+            if (last != null && reaction.HasValue) ReactionBadge(front, reaction.Value, 150f, 360f, 88f);
+
+            DistrictChips(host, n);
+            BrowsePanel(host.Root, n);
+        }
+
+        /// <summary>Müşterinin kaç saate daha bakacağı: büyüteç ve noktalar (dolu nokta: kalan bakış).</summary>
+        private static void LooksChip(RectTransform back, BrowseState b)
+        {
+            var chip = UIKit.MakePanel(back, Theme.ChipFill, 43f, "Looks");
+            UIKit.MakeOutline(chip.transform, Theme.ChipBorder, 43f);
+            UIKit.PlaceBottom(chip.rectTransform, -240f, 698f, 0f, 86f, new Vector2(0f, 1f));
+            var h = UIKit.HStack(chip.gameObject, 12f, 0, TextAnchor.MiddleLeft);
+            h.padding = new RectOffset(18, 24, 0, 0);
+            h.childControlHeight = false;
+            UIKit.FitContent(chip.gameObject, true, false);
+
+            UIKit.MakeIcon(chip.transform, "search", 54f, Theme.GoldLight);
+            for (int i = 0; i < b.MaxLeft; i++)
+            {
+                var pip = UIKit.MakeCircle(chip.transform, i < b.Left ? PipOn : PipOff, "Look");
+                UIKit.FixedSize(pip.gameObject, 30f, 30f);
+            }
+        }
+
+        /// <summary>Gösterilen saate tepki: kalp (beğendi), kararsız yüz, çarpı (beğenmedi).</summary>
+        private static void ReactionBadge(RectTransform parent, Taste taste, float x, float y, float size)
+        {
+            var color = taste == Taste.Like ? BrowseLike : taste == Taste.Meh ? BrowseMeh : BrowseDislike;
+            string icon = taste == Taste.Like ? "heart" : taste == Taste.Meh ? "mood2" : "x";
+            var badge = UIKit.MakeCircle(parent, color, "Reaction");
+            UIKit.PlaceBottom(badge.rectTransform, x, y, size, size, new Vector2(0.5f, 0.5f));
+            UIKit.AddShadow(badge, new Color(0f, 0f, 0f, 0.4f), 4f);
+            UIKit.MakeOutline(badge.transform, new Color(1f, 1f, 1f, 0.6f), size * 0.5f);
+            var img = UIKit.MakeIcon(badge.transform, icon, size * 0.62f, Theme.Text);
+            UIKit.Place(img.rectTransform, size * 0.62f, size * 0.62f);
+        }
+
+        private const float BrowseCardWidth = 184f;
+        private const float BrowseCardHeight = 228f;
+
+        /// <summary>Alt panel: vitrindeki saatler (dokun: göster), ikna et ve uğurla düğmeleri.</summary>
+        private void BrowsePanel(RectTransform root, Negotiation n)
+        {
+            var g = Game;
+            var b = n.Browse;
+            var panel = UIKit.MakeBottomPanel(root, PanelHeight);
+
+            var title = UIKit.MakeBold(panel, "Vitrinden bir saat göster", 40, Theme.TextWarm, TextAnchor.MiddleLeft);
+            UIKit.PlaceTL(title.rectTransform, 40f, 18f, 1000f, 56f);
+            UIKit.AddShadow(title);
+            var hint = UIKit.MakeLabel(panel, "Beğenirse pazarlık başlar. Kararsız kalırsa ikna etmeyi dene; her saate bir kez.",
+                24, Theme.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIKit.PlaceTL(hint.rectTransform, 40f, 72f, 1000f, 36f);
+
+            // Yatay kaydırılan saat şeridi: gösterilmemişler önde, gösterilenler soluk ve tepkili.
+            var items = new List<WatchItem>(g.State.inventory);
+            items.Sort((x, y) => b.WasShown(x.id).CompareTo(b.WasShown(y.id)));
+            var strip = HorizontalStrip(panel, 0f, 118f, 1080f, BrowseCardHeight + 12f);
+            foreach (var item in items) BrowseCard(strip, n, item);
+
+            // Uğurla · İKNA ET
+            var bye = UIKit.MakeButton(panel, "Uğurla", ButtonStyle.Red, Act(g.Reject), "x", 132f, 42);
+            UIKit.PlaceTL((RectTransform)bye.transform, 36f, 376f, 300f, 132f);
+
+            WatchItem undecided = b.CanPitch ? g.FindWatch(b.LastShown) : null;
+            string sub = undecided != null ? "şansın: " + PitchOdds(g.PitchChance(n, undecided)) : "kararsız kaldığı saat için";
+            var pitch = UIKit.MakeButton(panel, "İKNA ET", ButtonStyle.Gold, Act(g.Pitch), "chat", 132f, 50, sub);
+            UIKit.PlaceTL((RectTransform)pitch.transform, 354f, 376f, 690f, 132f);
+            UIKit.SetInteractable(pitch, undecided != null);
+        }
+
+        /// <summary>İkna şansı kabaca söylenir: müşterinin ne kadar zor beğendiği tam belli olmasın.</summary>
+        private static string PitchOdds(double chance)
+        {
+            if (chance >= 0.6) return "yüksek";
+            if (chance >= 0.35) return "orta";
+            if (chance >= 0.15) return "düşük";
+            return "çok düşük";
+        }
+
+        /// <summary>Alt panelde yatay kaydırılan şerit; içine eklenenler yan yana dizilir.</summary>
+        private static RectTransform HorizontalStrip(RectTransform parent, float x, float y, float width, float height)
+        {
+            var rootRt = UIKit.MakeRect("Strip", parent);
+            UIKit.PlaceTL(rootRt, x, y, width, height);
+            var viewport = UIKit.MakeRect("Viewport", rootRt);
+            UIKit.Stretch(viewport);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var hit = viewport.gameObject.AddComponent<Image>(); // boş yerden de kaydırılsın
+            hit.color = new Color(0f, 0f, 0f, 0f);
+
+            var list = UIKit.MakeRect("List", viewport);
+            list.anchorMin = new Vector2(0f, 0f);
+            list.anchorMax = new Vector2(0f, 1f);
+            list.pivot = new Vector2(0f, 0.5f);
+            list.anchoredPosition = Vector2.zero;
+            list.sizeDelta = Vector2.zero;
+            var h = UIKit.HStack(list.gameObject, 14f, 0, TextAnchor.MiddleLeft);
+            h.padding = new RectOffset(36, 36, 0, 0);
+            h.childControlHeight = false;
+            h.childForceExpandWidth = false;
+            h.childForceExpandHeight = false;
+            UIKit.FitContent(list.gameObject, true, false);
+
+            var scroll = rootRt.gameObject.AddComponent<ScrollRect>();
+            scroll.content = list;
+            scroll.viewport = viewport;
+            scroll.horizontal = true;
+            scroll.vertical = false;
+            scroll.movementType = ScrollRect.MovementType.Elastic;
+            scroll.scrollSensitivity = 60f;
+            scroll.inertia = true;
+            return list;
+        }
+
+        /// <summary>Şeritteki saat kartı: resim, etiket fiyatı; gösterildiyse soluk ve müşterinin tepkisiyle.</summary>
+        private void BrowseCard(RectTransform strip, Negotiation n, WatchItem item)
+        {
+            var g = Game;
+            var b = n.Browse;
+            bool shown = b.WasShown(item.id);
+            var card = UIKit.MakePanel(strip, shown ? Theme.Well : Theme.Shade, 24f, "BrowseCard");
+            UIKit.MakeOutline(card.transform, shown ? new Color(1f, 1f, 1f, 0.06f) : Theme.ShadeBorder, 24f);
+            UIKit.FixedSize(card.gameObject, BrowseCardWidth, BrowseCardHeight);
+
+            if (item.Model != null)
+            {
+                var icon = WatchIcon.Create(card.transform, item.Model, 120f, item.defects);
+                UIKit.PlaceTop(icon, 0f, 8f, 120f, 120f * WatchIcon.Aspect);
+                if (shown)
+                    foreach (var img in icon.GetComponentsInChildren<Image>())
+                        img.color = new Color(img.color.r, img.color.g, img.color.b, img.color.a * 0.45f);
+            }
+            var price = UIKit.MakeBold(card.transform, Money.Format(item.listPrice), 26, shown ? Theme.TextDim : Theme.GoldLight,
+                TextAnchor.MiddleCenter);
+            UIKit.PlaceBottom(price.rectTransform, 0f, 10f, BrowseCardWidth - 12f, 36f);
+            price.resizeTextForBestFit = true;
+            price.resizeTextMinSize = 18;
+            price.resizeTextMaxSize = 26;
+
+            // Müşterinin hemen geri çevireceği saatler için küçük uyarı
+            string warn = item.KnownFake ? "TAKLİT" : item.IsBroken ? "BOZUK" : null;
+            if (warn != null)
+            {
+                var tag = UIKit.MakeTag(card.transform, warn, BrowseDislike, Theme.Text, 18, 30f);
+                UIKit.FitContent(tag.gameObject, true, false);
+                tag.anchorMin = tag.anchorMax = new Vector2(0f, 1f);
+                tag.pivot = new Vector2(0f, 1f);
+                tag.anchoredPosition = new Vector2(8f, -8f);
+            }
+
+            if (shown)
+            {
+                var taste = b.ReactionTo(item.id);
+                if (taste.HasValue)
+                {
+                    var badge = UIKit.MakeCircle(card.transform, taste.Value == Taste.Like ? BrowseLike
+                        : taste.Value == Taste.Meh ? BrowseMeh : BrowseDislike, "Reaction");
+                    var rt = badge.rectTransform;
+                    rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f);
+                    rt.pivot = new Vector2(1f, 1f);
+                    rt.sizeDelta = new Vector2(52f, 52f);
+                    rt.anchoredPosition = new Vector2(-8f, -8f);
+                    var ic = UIKit.MakeIcon(badge.transform, taste.Value == Taste.Like ? "heart" : taste.Value == Taste.Meh ? "mood2" : "x",
+                        34f, Theme.Text);
+                    UIKit.Place(ic.rectTransform, 34f, 34f);
+                }
+                return;
+            }
+
+            card.raycastTarget = true;
+            int id = item.id;
+            UIKit.AddButton(card, Act(() => g.ShowWatch(id)));
         }
 
         /// <summary>Takas: müşterinin vitrinden istediği saat tezgâhın solunda, etiket fiyatıyla.</summary>
@@ -568,7 +786,7 @@ namespace SaatOyunu.Views
         /// <summary>Satarken fiyatın altı: "160 TL'ye aldın · bu fiyata kârın: +50 TL" (alış krem rengi, kâr yeşil, zarar kırmızı).</summary>
         private static string ProfitText(Customer customer, long price, Text target)
         {
-            long cost = customer.Watch.purchasePrice;
+            long cost = customer.Watch != null ? customer.Watch.purchasePrice : 0;
             long profit = price - cost;
             target.color = Theme.SignColor(profit);
             string result = (profit >= 0 ? "bu fiyata kârın: " : "bu fiyata zararın: ") + Money.FormatSigned(profit);
@@ -713,7 +931,7 @@ namespace SaatOyunu.Views
 
             PlaceCustomer(back, customer, n.ThiefRevealed ? Expression.Annoyed : OutcomeExpression(n.State));
             IdentityTags(back, n, 698f);
-            if (!string.IsNullOrEmpty(n.Line)) SpeechBubble(back, customer.Name, n.Line, 0);
+            if (!string.IsNullOrEmpty(n.Line)) SpeechBubble(back, customer.Name, n.Line, 0, null, customer.Subtitle);
 
             bool stolen = n.ThiefRevealed && customer.Watch != null && g.FindWatch(customer.Watch.id) == null;
             if (customer.Watch != null && !stolen)
@@ -772,9 +990,16 @@ namespace SaatOyunu.Views
 
             if (!string.IsNullOrEmpty(n.ResultText))
                 UIKit.MakeLabel(panel, n.ResultText, 36, Theme.TextSoft, TextAnchor.MiddleLeft, FontStyle.Bold);
-            if (n.State == DealState.NoMatch && !n.IsTrade)
+            if (n.State == DealState.NoMatch && n.Browse != null)
             {
-                UIKit.MakeLabel(panel, "Aradığı: " + Catalog.TierName(customer.Tier) + " saat  ·  Bütçesi: ~" +
+                UIKit.MakeLabel(panel, "Gösterdiğin saat: " + n.Browse.Shown.Count + "  ·  Bütçesi: ~" +
+                                       Money.Format(Money.RoundNice(customer.Budget)), Theme.FontSmall, Theme.TextMuted);
+            }
+            else if (n.State == DealState.NoMatch && !n.IsTrade)
+            {
+                string wanted = customer.StoryModel != null ? customer.StoryModel.FullName + " ya da benzeri"
+                    : Catalog.TierName(customer.Tier) + " saat";
+                UIKit.MakeLabel(panel, "Aradığı: " + wanted + "  ·  Bütçesi: ~" +
                                        Money.Format(customer.Budget), Theme.FontSmall, Theme.TextMuted);
             }
 
@@ -824,6 +1049,17 @@ namespace SaatOyunu.Views
                     c.HatesYou ? "TANIDIK  ·  KÜS" : c.LikesYou ? "TANIDIK  ·  MEMNUN" : "TANIDIK"));
                 colors.Add(c.HatesYou ? Theme.Hex(0x8A2E2E) : Theme.Hex(0x2E6B4A));
             }
+            if (n.Browsing)
+            {
+                tags.Add(new KeyValuePair<string, string>("search", "KARARSIZ"));
+                colors.Add(Theme.Hex(0x8A6A2E));
+            }
+            else if (c.Story != null && c.StoryModel != null)
+            {
+                tags.Add(new KeyValuePair<string, string>("search",
+                    c.StoryModel.IsBranded ? UIKit.UpperTr(c.StoryModel.Brand) + " ARIYOR" : "BELLİ BİR SAAT ARIYOR"));
+                colors.Add(Theme.Hex(0x8A6A2E));
+            }
             if (n.IsTrade)
             {
                 tags.Add(new KeyValuePair<string, string>("swap", "TAKAS İSTİYOR"));
@@ -862,7 +1098,7 @@ namespace SaatOyunu.Views
             Scene(host, out back, out front, n);
             PlaceCustomer(back, customer, Expression.Happy);
             IdentityTags(back, n, 698f);
-            SpeechBubble(back, customer.Name, n.Line, 0);
+            SpeechBubble(back, customer.Name, n.Line, 0, null, customer.Subtitle);
             WatchOnCounter(front, customer.Watch);
             InfoCard(front, customer.Watch, n.ListPrice);
             DistrictChips(host, n);

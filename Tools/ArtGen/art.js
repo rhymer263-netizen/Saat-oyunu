@@ -184,6 +184,223 @@
       `<path d="M286 296 Q300 288 314 296" stroke="#1C1C1C" stroke-width="6" fill="none"/>` +
       `<path d="M222 294 L186 286 M378 294 L414 286" stroke="#1C1C1C" stroke-width="6"/>` +
       `<path d="M232 282 L246 282" stroke="#FFFFFF" stroke-width="4" opacity="0.6" stroke-linecap="round"/>`);
+
+    // ---------------- Müşteri tipleri için ek parçalar ----------------
+    const BODY = 'M30 720 L30 650 Q40 528 188 484 Q244 468 300 468 Q356 468 412 484 Q560 528 570 650 L570 720 Z';
+    const INK = '#2A1A10';
+
+    // Arka saçlar
+    add('hairback_ponytail', 'hair',
+      `<path d="M318 150 Q448 150 452 284 Q456 390 420 486 Q404 492 398 476 Q418 380 410 300 Q402 214 318 196 Z" fill="${G87}"/>` +
+      `<path d="M424 300 Q436 380 414 460" stroke="${G68}" stroke-width="5" fill="none" opacity="0.5"/>`);
+    add('hairback_afro', 'hair', `<circle cx="300" cy="238" r="176" fill="${G87}"/>`);
+    add('hairback_wavy', 'hair',
+      `<path d="M166 300 Q148 136 300 120 Q452 136 434 300 Q470 360 440 420 Q474 480 444 548 Q300 600 156 548 Q126 480 160 420 Q130 360 166 300 Z" fill="${G70}"/>`);
+
+    // Ön saçlar (+ parlaklık)
+    add('hair_ponytail', 'hair',
+      `<path d="M178 298 Q176 156 300 146 Q424 156 422 298 Q408 222 346 202 Q300 186 254 202 Q192 222 178 298 Z" fill="#FFFFFF"/>` +
+      `<path d="M250 190 Q300 176 370 196" stroke="${G75}" stroke-width="4" fill="none" opacity="0.6"/>` +
+      `<circle cx="372" cy="170" r="12" fill="${G68}"/>`);
+    add('hair_ponytail_shine', null, SHINE);
+    {
+      let ring = '';
+      for (let i = 0; i <= 12; i++) {
+        const a = Math.PI * (1.02 + 0.96 * i / 12);
+        ring += `<circle cx="${(300 + 128 * Math.cos(a)).toFixed(1)}" cy="${(262 + 104 * Math.sin(a)).toFixed(1)}" r="30" fill="#FFFFFF"/>`;
+      }
+      add('hair_afro', 'hair', `<path d="M176 300 Q168 168 300 160 Q432 168 424 300 Q412 234 300 222 Q188 234 176 300 Z" fill="#FFFFFF"/>` + ring);
+      add('hair_afro_shine', null, `<path d="M220 150 Q300 108 384 150" stroke="#FFFFFF" stroke-width="14" fill="none" opacity="0.14" stroke-linecap="round"/>`);
+    }
+    add('hair_buzz', 'hair', `<path d="${SHORT_CAP}" fill="${G87}" opacity="0.55"/>` +
+      `<path d="M178 276 L196 270 L196 316 L184 316 Z" fill="${G87}" opacity="0.55"/><path d="M422 276 L404 270 L404 316 L416 316 Z" fill="${G87}" opacity="0.55"/>`);
+    add('hair_buzz_shine', null, `<path d="M240 178 Q292 162 350 174" stroke="#FFFFFF" stroke-width="8" fill="none" stroke-linecap="round" opacity="0.1"/>`);
+    add('hair_wavy', 'hair',
+      `<path d="M178 300 Q172 154 300 142 Q428 154 422 300 Q402 214 330 200 Q286 232 236 230 Q196 246 178 300 Z" fill="#FFFFFF"/>` +
+      `<path d="M178 290 Q150 340 178 390 Q156 440 186 500 L214 494 Q190 444 208 396 Q186 344 204 302 Z" fill="#FFFFFF"/>` +
+      `<path d="M422 290 Q450 340 422 390 Q444 440 414 500 L386 494 Q410 444 392 396 Q414 344 396 302 Z" fill="#FFFFFF"/>`);
+    add('hair_wavy_shine', null, SHINE);
+    {
+      let spikes = '';
+      const tips = [[196, 196, 170, 150], [232, 168, 222, 104], [272, 152, 276, 86], [314, 150, 334, 84], [356, 160, 384, 102], [394, 186, 432, 144]];
+      for (const [x, y, tx, ty] of tips) spikes += `<path d="M${x - 30} ${y + 22} L${tx} ${ty} L${x + 30} ${y + 14} Z" fill="#FFFFFF"/>`;
+      add('hair_spiky', 'hair', `<path d="${SHORT_CAP}" fill="#FFFFFF"/>` + spikes + SIDEBURNS);
+      add('hair_spiky_shine', null, `<path d="M262 120 L276 96 M322 118 L334 94" stroke="#FFFFFF" stroke-width="6" opacity="0.22" stroke-linecap="round"/>`);
+    }
+    add('hair_messy', 'hair', `<path d="${SHORT_CAP}" fill="#FFFFFF"/>` +
+      `<path d="M206 222 Q236 250 262 222 Q270 258 300 236 Q318 262 340 232 Q360 256 392 222 Q384 196 300 190 Q220 196 206 222 Z" fill="#FFFFFF"/>` +
+      `<path d="M232 150 L218 120 L256 142 Z M296 140 L300 108 L318 140 Z M360 146 L384 118 L380 156 Z" fill="#FFFFFF"/>` + SIDEBURNS);
+    add('hair_messy_shine', null, SHINE);
+
+    // Şapkalar ve başörtüsü (şapka rengiyle boyanır)
+    const SCARF = 'M162 300 Q150 116 300 104 Q450 116 438 300 Q450 400 410 470 Q440 500 452 560 Q300 600 148 560 Q160 500 190 470 Q150 400 162 300 Z ' +
+      'M300 190 Q206 196 196 300 Q194 418 300 452 Q406 418 404 300 Q394 196 300 190 Z';
+    add('headscarf', 'cap',
+      `<path d="${SCARF}" fill="#FFFFFF" fill-rule="evenodd"/>` +
+      `<path d="M300 190 Q206 196 196 300 Q194 418 300 452 Q406 418 404 300 Q394 196 300 190 Z" fill="none" stroke="${G75}" stroke-width="8"/>` +
+      `<path d="M226 470 Q300 506 374 470 M210 520 Q300 556 390 520" stroke="${G75}" stroke-width="5" fill="none" opacity="0.6"/>`);
+    {
+      let dots = '';
+      for (let y = 120; y < 590; y += 34)
+        for (let x = 150 + ((y / 34) % 2) * 17; x < 452; x += 34) dots += `<circle cx="${x}" cy="${y}" r="5"/>`;
+      add('headscarf_dots', null,
+        `<g clip-path="url(#scarfclip)" fill="#FFFFFF" opacity="0.32">${dots}</g>`,
+        `<clipPath id="scarfclip"><path d="${SCARF}" clip-rule="evenodd"/></clipPath>`);
+    }
+    add('beanie', 'cap',
+      `<path d="M174 254 Q166 104 300 96 Q434 104 426 254 Z" fill="#FFFFFF"/>` +
+      `<path d="M168 226 Q300 200 432 226 L434 270 Q300 246 166 270 Z" fill="${G75}"/>` +
+      [210, 240, 270, 300, 330, 360, 390].map(x => `<path d="M${x} 212 L${x} 258" stroke="${G68}" stroke-width="4" opacity="0.7"/>`).join('') +
+      `<circle cx="300" cy="94" r="26" fill="${G87}"/>`);
+    add('flatcap', 'cap',
+      `<path d="M172 246 Q170 150 300 136 Q434 146 432 232 Q300 206 172 246 Z" fill="#FFFFFF"/>` +
+      `<path d="M188 244 Q300 206 424 234 Q446 252 418 266 Q300 240 204 272 Q172 268 188 244 Z" fill="${G70}"/>` +
+      `<path d="M206 178 Q300 150 398 172" stroke="${G75}" stroke-width="4" fill="none" opacity="0.6"/>`);
+    add('beret', 'cap',
+      `<ellipse cx="278" cy="176" rx="150" ry="58" fill="#FFFFFF" transform="rotate(-9 278 176)"/>` +
+      `<path d="M168 214 Q300 186 420 192" stroke="${G75}" stroke-width="10" fill="none" stroke-linecap="round"/>` +
+      `<path d="M266 124 L262 100" stroke="${G70}" stroke-width="10" stroke-linecap="round"/>`);
+    add('sunhat', 'cap',
+      `<ellipse cx="300" cy="222" rx="226" ry="46" fill="${G87}"/>` +
+      `<path d="M206 222 Q204 112 300 106 Q396 112 394 222 Z" fill="#FFFFFF"/>` +
+      `<path d="M208 196 Q300 178 392 196 L394 220 Q300 204 206 220 Z" fill="${G68}"/>`);
+    add('sunhat_band', null, `<path d="M208 198 Q300 180 392 198 L393 214 Q300 198 207 214 Z" fill="#C0392B" opacity="0.85"/>`);
+    add('headband', 'cap',
+      `<path d="M176 238 Q300 196 424 238 L424 270 Q300 230 176 270 Z" fill="#FFFFFF"/>` +
+      `<path d="M176 246 Q300 206 424 246" stroke="${G75}" stroke-width="3" fill="none"/>`);
+
+    // Yüz ayrıntıları
+    add('wrinkles', null,
+      `<g stroke="#5A2E1A" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.3">` +
+      `<path d="M252 214 Q300 204 348 214 M262 228 Q300 220 338 228"/>` +
+      `<path d="M206 296 L194 290 M206 306 L192 308 M394 296 L406 290 M394 306 L408 308"/>` +
+      `<path d="M262 344 Q248 372 262 400 M338 344 Q352 372 338 400"/>` +
+      `<path d="M236 326 Q254 336 272 326 M328 326 Q346 336 364 326"/></g>`);
+    {
+      let f = '';
+      const pts = [[226, 340], [240, 354], [252, 338], [218, 356], [246, 368], [374, 340], [360, 354], [348, 338], [382, 356], [354, 368], [290, 330], [310, 330]];
+      for (const [x, y] of pts) f += `<circle cx="${x}" cy="${y}" r="3.4"/>`;
+      add('freckles', null, `<g fill="#A0522D" opacity="0.5">${f}</g>`);
+    }
+    add('goatee', 'hair', `<path d="M272 404 Q300 466 328 404 Q318 424 300 426 Q282 424 272 404 Z" fill="#FFFFFF"/>`);
+    add('longbeard', 'hair',
+      `<path d="M182 296 Q180 470 300 560 Q420 470 418 296 Q410 332 402 368 Q384 434 300 442 Q216 434 198 368 Q190 332 182 296 Z" fill="#FFFFFF"/>` +
+      `<path d="M262 470 Q300 520 338 470 M250 446 Q300 500 350 446" stroke="${G75}" stroke-width="3" fill="none" opacity="0.5"/>`);
+
+    // Aksesuarlar
+    add('sunglasses', null,
+      `<g fill="#15171C" stroke="#0E0E10" stroke-width="5">` +
+      `<path d="M218 280 L288 280 L284 316 Q252 340 224 318 Z"/><path d="M312 280 L382 280 L376 318 Q348 340 316 316 Z"/></g>` +
+      `<path d="M288 288 Q300 282 312 288" stroke="#0E0E10" stroke-width="6" fill="none"/>` +
+      `<path d="M218 288 L184 282 M382 288 L416 282" stroke="#0E0E10" stroke-width="6"/>` +
+      `<path d="M232 290 L256 290 M326 290 L350 290" stroke="#FFFFFF" stroke-width="5" opacity="0.35" stroke-linecap="round"/>`);
+    add('roundglasses', null,
+      `<g fill="rgba(200,225,255,0.14)" stroke="#B8913A" stroke-width="5">` +
+      `<circle cx="254" cy="302" r="30"/><circle cx="346" cy="302" r="30"/></g>` +
+      `<path d="M284 298 Q300 288 316 298" stroke="#B8913A" stroke-width="5" fill="none"/>` +
+      `<path d="M224 298 L186 288 M376 298 L414 288" stroke="#B8913A" stroke-width="5"/>` +
+      `<path d="M240 286 Q248 280 258 280" stroke="#FFFFFF" stroke-width="4" fill="none" opacity="0.6" stroke-linecap="round"/>`);
+    add('headphones', 'cap',
+      `<path d="M204 486 Q206 444 250 432 M396 486 Q394 444 350 432" stroke="#FFFFFF" stroke-width="14" fill="none" stroke-linecap="round"/>` +
+      `<ellipse cx="200" cy="494" rx="42" ry="30" fill="${G87}" transform="rotate(-18 200 494)"/>` +
+      `<ellipse cx="400" cy="494" rx="42" ry="30" fill="${G87}" transform="rotate(18 400 494)"/>` +
+      `<ellipse cx="204" cy="488" rx="26" ry="16" fill="${G70}" transform="rotate(-18 204 488)"/>` +
+      `<ellipse cx="396" cy="488" rx="26" ry="16" fill="${G70}" transform="rotate(18 396 488)"/>`);
+    add('stethoscope', null,
+      `<path d="M240 478 Q222 560 262 610 Q300 650 338 610 Q378 560 360 478" stroke="#2B2B2E" stroke-width="9" fill="none" stroke-linecap="round"/>` +
+      `<path d="M338 610 Q352 650 340 682" stroke="#2B2B2E" stroke-width="8" fill="none" stroke-linecap="round"/>` +
+      `<circle cx="340" cy="690" r="18" fill="#C9CED6" stroke="#8C9196" stroke-width="4"/>` +
+      `<circle cx="336" cy="686" r="5" fill="#FFFFFF" opacity="0.7"/>`);
+    add('camera', null,
+      `<path d="M206 486 L372 720" stroke="#1E1E22" stroke-width="12"/>` +
+      `<rect x="330" y="618" width="128" height="84" rx="12" fill="#26272B"/>` +
+      `<rect x="348" y="606" width="40" height="18" rx="4" fill="#26272B"/>` +
+      `<circle cx="402" cy="660" r="30" fill="#3A3C42" stroke="#8C9196" stroke-width="5"/>` +
+      `<circle cx="402" cy="660" r="16" fill="#1B2838"/><circle cx="396" cy="654" r="5" fill="#FFFFFF" opacity="0.6"/>` +
+      `<rect x="342" y="630" width="18" height="10" rx="2" fill="#C9CED6"/>`);
+    add('scarf', 'tie',
+      `<path d="M232 456 Q300 500 368 456 L376 496 Q300 548 224 496 Z" fill="#FFFFFF"/>` +
+      `<path d="M254 500 L232 650 L278 654 L290 510 Z" fill="${G87}"/>` +
+      `<path d="M236 640 L232 664 M248 642 L246 666 M260 644 L260 668 M272 646 L274 668" stroke="${G75}" stroke-width="4" stroke-linecap="round"/>` +
+      `<path d="M240 476 Q300 512 360 476" stroke="${G75}" stroke-width="4" fill="none" opacity="0.6"/>`);
+    add('bowtie', 'tie',
+      `<path d="M300 494 L250 470 L250 520 Z" fill="#FFFFFF"/><path d="M300 494 L350 470 L350 520 Z" fill="#FFFFFF"/>` +
+      `<rect x="288" y="482" width="24" height="24" rx="6" fill="${G75}"/>`);
+    add('piercing', null,
+      `<circle cx="178" cy="336" r="10" fill="none" stroke="#C9CED6" stroke-width="4"/>` +
+      `<circle cx="420" cy="330" r="5" fill="#C9CED6"/><circle cx="414" cy="312" r="4" fill="#C9CED6"/>`);
+    add('print_bolt', null,
+      `<path d="M318 560 L270 630 L300 630 L282 690 L338 612 L306 612 L326 560 Z" fill="#F2C94C" stroke="#2A2A2A" stroke-width="4" stroke-linejoin="round"/>`);
+    add('print_code', null,
+      `<text x="300" y="640" text-anchor="middle" ${FONT} font-weight="bold" font-size="64" fill="#FFFFFF" opacity="0.85">&lt;/&gt;</text>`);
+
+    // Kıyafetler
+    add('hoodie_hood', 'cloth',
+      `<path d="M186 494 Q300 420 414 494 Q426 512 402 526 Q300 472 198 526 Q174 512 186 494 Z" fill="${G75}"/>` +
+      `<path d="M206 500 Q300 452 394 500" stroke="${G68}" stroke-width="4" fill="none"/>`);
+    add('hoodie_pocket', 'cloth', `<path d="M196 720 L218 640 L382 640 L404 720" fill="none" stroke="${G68}" stroke-width="5"/>`);
+    add('hoodie_strings', null,
+      `<path d="M280 506 Q274 560 278 608 M320 506 Q326 560 322 608" stroke="#F2F2F2" stroke-width="7" fill="none" stroke-linecap="round"/>` +
+      `<rect x="272" y="604" width="12" height="20" rx="3" fill="#C9CED6"/><rect x="316" y="604" width="12" height="20" rx="3" fill="#C9CED6"/>`);
+    add('tracksuit_collar', 'cloth',
+      `<path d="M240 456 Q300 484 360 456 L368 498 Q300 526 232 498 Z" fill="${G87}" stroke="${G68}" stroke-width="3"/>` +
+      `<path d="M300 512 L300 720" stroke="${G68}" stroke-width="5"/>` +
+      `<rect x="292" y="520" width="16" height="30" rx="4" fill="${G68}"/>`);
+    add('tracksuit_stripes', null,
+      `<g stroke="#FFFFFF" stroke-width="9" fill="none" opacity="0.92" stroke-linecap="round">` +
+      `<path d="M190 492 Q96 520 56 646"/><path d="M200 506 Q114 534 78 652"/>` +
+      `<path d="M410 492 Q504 520 544 646"/><path d="M400 506 Q486 534 522 652"/></g>`);
+    add('leather_inner', 'shirt', `<path d="M236 470 Q300 506 364 470 L330 700 L270 700 Z" fill="#FFFFFF"/>`);
+    add('leather_lapels', 'cloth',
+      `<path d="M228 474 L292 700 L200 600 L176 500 Z" fill="${G75}"/><path d="M372 474 L308 700 L400 600 L424 500 Z" fill="${G75}"/>` +
+      `<path d="M228 474 L292 700 M372 474 L308 700" stroke="${G68}" stroke-width="4"/>`);
+    add('leather_shine', null,
+      `<path d="M120 560 Q100 600 96 660" stroke="#FFFFFF" stroke-width="10" fill="none" opacity="0.16" stroke-linecap="round"/>` +
+      `<path d="M480 560 Q500 600 504 660" stroke="#FFFFFF" stroke-width="10" fill="none" opacity="0.12" stroke-linecap="round"/>` +
+      `<path d="M410 600 L412 700" stroke="#C9CED6" stroke-width="4" stroke-dasharray="6 6"/>` +
+      `<rect x="404" y="590" width="14" height="22" rx="3" fill="#C9CED6"/>`);
+    add('vest_sleeves', 'shirt',
+      `<path d="M30 720 L30 650 Q40 528 188 484 L216 478 Q196 600 214 720 Z" fill="#FFFFFF"/>` +
+      `<path d="M570 720 L570 650 Q560 528 412 484 L384 478 Q404 600 386 720 Z" fill="#FFFFFF"/>` +
+      `<path d="M120 720 L120 620 M480 720 L480 620" stroke="${G75}" stroke-width="4"/>`);
+    add('vest_front', 'cloth',
+      `<path d="M216 478 L300 600 L384 478 M300 600 L300 720" stroke="${G68}" stroke-width="5" fill="none"/>` +
+      `<circle cx="300" cy="628" r="7" fill="${G68}"/><circle cx="300" cy="668" r="7" fill="${G68}"/><circle cx="300" cy="706" r="7" fill="${G68}"/>` +
+      `<path d="M236 620 L270 620 M330 620 L364 620" stroke="${G68}" stroke-width="5" stroke-linecap="round"/>`);
+    add('turtleneck', 'cloth',
+      `<path d="M240 404 L360 404 L368 494 Q300 518 232 494 Z" fill="${G87}"/>` +
+      `<path d="M238 432 Q300 452 362 432 M236 462 Q300 484 364 462" stroke="${G68}" stroke-width="4" fill="none"/>`);
+    add('polo_collar', 'cloth',
+      `<path d="M244 460 L300 494 L268 520 L228 476 Z" fill="#FFFFFF" stroke="${G68}" stroke-width="3"/>` +
+      `<path d="M356 460 L300 494 L332 520 L372 476 Z" fill="#FFFFFF" stroke="${G68}" stroke-width="3"/>` +
+      `<path d="M288 494 L288 586 L312 586 L312 494" stroke="${G68}" stroke-width="3" fill="none"/>` +
+      `<circle cx="300" cy="530" r="5" fill="${G68}"/><circle cx="300" cy="562" r="5" fill="${G68}"/>`);
+    add('labcoat_lapels', 'cloth',
+      `<path d="M234 480 L300 650 L212 566 L192 498 Z" fill="#FFFFFF" stroke="${G68}" stroke-width="4"/>` +
+      `<path d="M366 480 L300 650 L388 566 L408 498 Z" fill="#FFFFFF" stroke="${G68}" stroke-width="4"/>` +
+      `<path d="M300 650 L300 720" stroke="${G68}" stroke-width="4"/>` +
+      `<path d="M126 600 L126 720 M474 600 L474 720" stroke="${G75}" stroke-width="3"/>`);
+    add('labcoat_pocket', null,
+      `<rect x="390" y="600" width="70" height="60" rx="6" fill="none" stroke="#B9BEC6" stroke-width="4"/>` +
+      `<rect x="404" y="576" width="9" height="36" rx="3" fill="#2E4A7A"/><rect x="420" y="582" width="9" height="30" rx="3" fill="#B03A2E"/>`);
+    add('cardigan_inner', 'shirt', `<path d="M262 470 Q300 494 338 470 L352 720 L248 720 Z" fill="#FFFFFF"/>`);
+    add('cardigan_trim', 'cloth',
+      `<path d="M262 470 L248 720" stroke="${G75}" stroke-width="16"/><path d="M338 470 L352 720" stroke="${G75}" stroke-width="16"/>` +
+      `<circle cx="239" cy="560" r="7" fill="${G68}"/><circle cx="235" cy="620" r="7" fill="${G68}"/><circle cx="231" cy="680" r="7" fill="${G68}"/>`);
+    {
+      let fl = '';
+      const spots = [[110, 610], [190, 680], [420, 600], [500, 680], [250, 580], [360, 690], [70, 700], [530, 610], [150, 540], [450, 530]];
+      for (const [x, y] of spots) {
+        let petals = '';
+        for (let i = 0; i < 5; i++) {
+          const a = i * Math.PI * 2 / 5;
+          petals += `<ellipse cx="${(x + 15 * Math.cos(a)).toFixed(1)}" cy="${(y + 15 * Math.sin(a)).toFixed(1)}" rx="12" ry="8" transform="rotate(${(a * 180 / Math.PI).toFixed(0)} ${(x + 15 * Math.cos(a)).toFixed(1)} ${(y + 15 * Math.sin(a)).toFixed(1)})"/>`;
+        }
+        fl += `<g fill="#FFF6E0" opacity="0.85">${petals}</g><circle cx="${x}" cy="${y}" r="7" fill="#F2C94C"/>`;
+        fl += `<path d="M${x + 28} ${y + 10} Q${x + 48} ${y - 6} ${x + 60} ${y + 18} Q${x + 40} ${y + 22} ${x + 28} ${y + 10} Z" fill="#3E8E5A" opacity="0.8"/>`;
+      }
+      add('hawaii_print', null, `<g clip-path="url(#bodyclip)">${fl}</g>`, `<clipPath id="bodyclip"><path d="${BODY}"/></clipPath>`);
+    }
     return P;
   }
 

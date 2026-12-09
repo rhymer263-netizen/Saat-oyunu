@@ -31,6 +31,11 @@ namespace SaatOyunu.Core
             "Acil paraya ihtiyacım var, {0}'ye bırakırım.",
             "Yenisini alacağım, bunu elden çıkarıyorum. {0} uygun mu?",
             "Çekmecede duruyordu. {0}'ye anlaşalım mı?",
+            "Taktığım yok, boşuna duruyor. {0} versen yeter.",
+            "Komşu 'buraya götür' dedi. {0} diyorum.",
+            "Kendi saatim ama artık telefona bakıyorum. {0} olur mu?",
+            "Biraz nakit lazım, bu saat de gitsin. {0}.",
+            "Bunu bir bakın derim, {0}'ye bırakırım.",
         };
 
         private static readonly string[] SellerCounter =
@@ -43,6 +48,10 @@ namespace SaatOyunu.Core
             "Aynısını internette görün bakın kaça... Neyse, {0} olsun.",
             "Siz de haklısınız, ben de. {0}'de buluşalım.",
             "Bir daha düşündüm, {0} veririm ama daha aşağısı zor.",
+            "Peki, sizin için {0}.",
+            "Biraz yaklaşalım: {0} nasıl?",
+            "Tamam tamam, {0} diyorum, son olsun.",
+            "Bu saat çok temiz ama. {0}.",
         };
 
         private static readonly string[] SellerInsulted =
@@ -70,6 +79,8 @@ namespace SaatOyunu.Core
             "Anlaştık, hayırlı olsun!",
             "Tamamdır, güle güle satın.",
             "Elinize sağlık, iyi günler!",
+            "Tamam, el sıkıştık!",
+            "Hayırlı işler, iyi satışlar!",
         };
 
         private static readonly string[] SellerLeaves =
@@ -77,6 +88,7 @@ namespace SaatOyunu.Core
             "Bu fiyata asla! Başka dükkana götürürüm.",
             "Vaktimi harcıyorsunuz. İyi günler.",
             "Siz bu işi bilmiyorsunuz galiba. Hoşça kalın.",
+            "Bu fiyata elimde kalsın daha iyi.",
         };
 
         private static readonly string[] SellerRejected =
@@ -119,6 +131,10 @@ namespace SaatOyunu.Core
             "Şu {1} için {0} veririm, ne dersiniz?",
             "Bütçem biraz kısıtlı. {1} için {0} olur mu?",
             "Şu {1} gözüme takıldı. {0}'ye verir misiniz?",
+            "Vitrindeki {1} ne kadar şık! {0} olur mu?",
+            "{1} için {0} dersem kızar mısınız?",
+            "Uzun zamandır böyle bir saat arıyordum. {1}, {0}?",
+            "Şu {1} bileğime yakışır gibi. {0} versem?",
         };
 
         private static readonly string[] BuyerCounter =
@@ -130,6 +146,10 @@ namespace SaatOyunu.Core
             "Karşıdaki dükkanda daha ucuzunu gördüm. {0} olur mu?",
             "Eşime ne diyeceğim sonra... Neyse, {0}.",
             "Kutusu bile yok ama! {0} veririm.",
+            "Hadi biraz daha yaklaşayım: {0}.",
+            "Cüzdanı zorluyorum ama {0}.",
+            "Bir çay ısmarlayın, ben de {0} diyeyim.",
+            "{0} olsun, hemen ödeyeyim.",
         };
 
         private static readonly string[] BuyerInsulted =
@@ -157,6 +177,8 @@ namespace SaatOyunu.Core
             "Harika, hemen takıyorum!",
             "Anlaştık, hayırlı olsun!",
             "Çok sevindim, teşekkürler!",
+            "Güle güle kullanayım inşallah!",
+            "Tam istediğim gibi, sağ olun!",
         };
 
         private static readonly string[] BuyerLeaves =
@@ -164,6 +186,8 @@ namespace SaatOyunu.Core
             "Çok pahalı, bir de başka yere bakayım.",
             "Bu fiyata almam, kusura bakmayın.",
             "Pazarlıktan yoruldum, iyi günler.",
+            "Bütçemi aştı, kusura bakmayın.",
+            "Bir düşüneyim, belki sonra uğrarım.",
         };
 
         private static readonly string[] BuyerRejected =
@@ -186,6 +210,33 @@ namespace SaatOyunu.Core
         };
 
         // ---------------------------------------------------------------
+
+        /// <summary>Konuşma türüne göre genel cümle havuzu (tipe ve hikâyeye özgü cümleler yoksa bunlar söylenir).</summary>
+        internal static IReadOnlyList<string> Lines(LineKind kind)
+        {
+            switch (kind)
+            {
+                case LineKind.SellerOpening: return SellerOpening;
+                case LineKind.SellerCounter: return SellerCounter;
+                case LineKind.SellerInsulted: return SellerInsulted;
+                case LineKind.SellerHalfway: return SellerHalfway;
+                case LineKind.SellerFloor: return SellerFloor;
+                case LineKind.SellerDeal: return SellerDeal;
+                case LineKind.SellerLeaves: return SellerLeaves;
+                case LineKind.SellerRejected: return SellerRejected;
+                case LineKind.BuyerFullPrice: return BuyerFullPrice;
+                case LineKind.BuyerOpening: return BuyerOpening;
+                case LineKind.BuyerCounter: return BuyerCounter;
+                case LineKind.BuyerInsulted: return BuyerInsulted;
+                case LineKind.BuyerHalfway: return BuyerHalfway;
+                case LineKind.BuyerCeiling: return BuyerCeiling;
+                case LineKind.BuyerDeal: return BuyerDeal;
+                case LineKind.BuyerLeaves: return BuyerLeaves;
+                case LineKind.BuyerRejected: return BuyerRejected;
+                case LineKind.BuyerNoMatch: return BuyerNoMatch;
+                default: return null;
+            }
+        }
 
         public static string RandomName(Rng rng, bool female)
         {

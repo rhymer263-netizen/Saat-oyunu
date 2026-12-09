@@ -186,6 +186,9 @@ namespace SaatOyunu.Tests
             TestBank();
             TestBankruptcy();
             TestLoanCollection();
+            TestPersonas();
+            TestStories();
+            TestBrowsing();
             TestAuctions();
             TestAuctionNoDoubleSale();
             TestMysteryBoxes();
@@ -418,6 +421,381 @@ namespace SaatOyunu.Tests
                 var g3 = Reload(g2);
                 Check(g3.Current == null || g3.Current.Customer.Index > idx, "Reddedilen müşteri yüklemeden sonra geri gelmemeli");
             }
+        }
+
+        /// <summary>Müşteri tipleri: belirlenimci, sınırlara uyar, her tipin cümleleri var, cümleler tekrar etmez.</summary>
+        private static void TestPersonas()
+        {
+            Check(Personas.All.Count == Enum.GetValues(typeof(Persona)).Length, "Her tipin bilgisi olmalı");
+            for (int i = 0; i < Personas.All.Count; i++) Check((int)Personas.All[i].Id == i, "Tip sırası enum ile aynı");
+
+            var seen = new HashSet<Persona>();
+            var districts = new[] { "mahalle", "carsi", "kadikoy", "bagdat", "nisantasi" };
+            var counts = new Dictionary<string, Dictionary<Persona, int>>();
+            foreach (var d in districts) counts[d] = new Dictionary<Persona, int>();
+            for (int look = 1; look < 6000; look++)
+            {
+                bool female = look % 2 == 0;
+                int tier = look % 5;
+                foreach (var d in districts)
+                {
+                    var p = Personas.Roll(look * 7919, female, tier, d);
+                    Check(p == Personas.Roll(look * 7919, female, tier, d), "Tip aynı tohumda aynı olmalı");
+                    var info = Personas.Get(p);
+                    Check(tier >= info.MinTier && tier <= info.MaxTier, "Tip saat sınıfına uymalı: " + p);
+                    Check(info.Gender != 1 || female, "Teyze sadece kadın: " + p);
+                    seen.Add(p);
+                    counts[d][p] = counts[d].TryGetValue(p, out int c) ? c + 1 : 1;
+                }
+            }
+            Check(seen.Count == Personas.All.Count, "Bütün tipler gelebilmeli (" + seen.Count + ")");
+            int Count(string d, Persona p) => counts[d].TryGetValue(p, out int c) ? c : 0;
+            Check(Count("carsi", Persona.Turist) > Count("mahalle", Persona.Turist) * 4, "Kapalıçarşı'da turist çok olmalı");
+            Check(Count("mahalle", Persona.Esnaf) > Count("nisantasi", Persona.Esnaf), "Mahallede esnaf çok olmalı");
+            Check(Count("kadikoy", Persona.Rockci) > Count("bagdat", Persona.Rockci), "Kadıköy'de müzisyen çok olmalı");
+
+            // Her tipin ana cümleleri var ve hepsi biçimlenebilir.
+            var main = new[] { LineKind.SellerOpening, LineKind.SellerCounter, LineKind.SellerDeal, LineKind.SellerLeaves,
+                LineKind.BuyerOpening, LineKind.BuyerCounter, LineKind.BuyerDeal, LineKind.BuyerLeaves, LineKind.BuyerNoMatch };
+            foreach (var info in Personas.All)
+            {
+                if (info.Id == Persona.Siradan) continue;
+                Check(info.Titles.Length > 0, "Tipin tanımı olmalı: " + info.Id);
+                foreach (var k in main) Check(info.LinesFor(k) != null && info.LinesFor(k).Count > 0, "Tipin cümlesi eksik: " + info.Id + " " + k);
+                foreach (var pair in info.Lines)
+                    foreach (var t in pair.Value) CheckTemplate(t, pair.Key, info.Id.ToString());
+                foreach (var tic in info.Tics) Check(tic.EndsWith(" "), "Tik boşlukla bitmeli: " + tic);
+            }
+            foreach (LineKind k in Enum.GetValues(typeof(LineKind)))
+            {
+                var lines = Dialogue.Lines(k);
+                if (k == LineKind.StoryExact) { Check(lines == null, "Genel havuzda hikâye cümlesi yok"); continue; }
+                Check(lines != null && lines.Count >= 2, "Genel cümle havuzu: " + k);
+                foreach (var t in lines) CheckTemplate(t, k, "genel");
+            }
+
+            // İsim ve hitap
+            Check(Personas.Address(Persona.Emekli, "Rıza", false, AddressStyle.Samimi) == "Rıza Amca", "Emekliye amca denir");
+            Check(Personas.Address(Persona.Teyze, "Nermin", true, AddressStyle.Duz) == "Nermin Teyze", "Teyze");
+            Check(Personas.Address(Persona.Emekli, "Rıza", false, AddressStyle.Kibar) == "Rıza Bey", "Kibar semtte bey");
+            Check(Personas.Address(Persona.Turist, "John", false, AddressStyle.Kibar) == "John", "Turiste sadece ismi");
+            Check(Personas.Address(Persona.Siradan, "Ali", false, AddressStyle.Samimi) == "Ali Abi", "Sıradan müşteri eski hitap");
+            Check(Personas.NameFor(Persona.Siradan, false, 5, "Ali") == "Ali", "Sıradan müşterinin ismi değişmez");
+            Check(Personas.TitleFor(Persona.Siradan, 5, false) == "", "Sıradan müşterinin tanımı yok");
+
+            // Tik: virgülle biten lafın ardından cümle küçük harfle başlar (Türkçe İ/I kuralıyla).
+            Check(Voice.WithTic("Evladım, ", "Bu saati satıyorum.") == "Evladım, bu saati satıyorum.", "Tik küçük harf");
+            Check(Voice.WithTic("Kanka, ", "İyi saat bu.") == "Kanka, iyi saat bu.", "Tik: İ -> i");
+            Check(Voice.WithTic("Kanka, ", "Işıl ışıl.") == "Kanka, ışıl ışıl.", "Tik: I -> ı");
+            Check(Voice.WithTic("Oh, ", "İstanbul çok güzel.") == "Oh, İstanbul çok güzel.", "Özel isim küçülmez");
+            Check(Voice.WithTic("Hey, ", "{1} çok iyi.") == "Hey, {1} çok iyi.", "Saat adı küçülmez");
+            Check(Voice.WithTic("Ah... ", "Bu güzel.") == "Ah... Bu güzel.", "Üç noktadan sonra büyük harf kalır");
+
+            // Görünüş: her katmanın çizimi var; özel yüzler (tahsildar) eski görünüşünü korur.
+            string dir = System.IO.Directory.GetCurrentDirectory();
+            while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir, "Assets/Scripts/Views/ArtManifest.cs")))
+                dir = System.IO.Path.GetDirectoryName(dir);
+            Check(dir != null, "ArtManifest bulunmalı");
+            if (dir != null)
+            {
+                string manifest = System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "Assets/Scripts/Views/ArtManifest.cs"));
+                var known = new HashSet<string>(System.Text.RegularExpressions.Regex.Matches(manifest, "CustomerPartInfo\\(\"([^\"]+)\"")
+                    .Select(x => x.Groups[1].Value));
+                Check(known.Count > 100, "Müşteri parçaları okunmalı");
+                var missing = new HashSet<string>();
+                var outfits = new HashSet<string>();
+                var hats = new HashSet<string>();
+                var hairs = new HashSet<string>();
+                foreach (Persona p in Enum.GetValues(typeof(Persona)))
+                    for (int look = 1; look < 400; look++)
+                        foreach (bool female in new[] { false, true })
+                        {
+                            var st = CustomerStyle.For(look * 104729, female, look % 5, p);
+                            outfits.Add(st.Outfit);
+                            hats.Add(st.Hat);
+                            hairs.Add(st.HairStyle);
+                            foreach (var ex in new[] { "bigsmile", "happy", "neutral", "annoyed", "angry" })
+                                foreach (var layer in st.Layers(ex))
+                                    if (!known.Contains(layer)) missing.Add(layer);
+                            if (female) Check(st.Facial == "none", "Kadında sakal olmaz");
+                            if (st.Hat == "headscarf") Check(st.HairStyle == "none" && !st.Earrings, "Başörtüsünde saç görünmez");
+                        }
+                Check(missing.Count == 0, "Çizimi olmayan katman: " + string.Join(", ", missing));
+                Check(outfits.Count >= 14 && hats.Count >= 7 && hairs.Count >= 14,
+                    "Görünüş çeşitliliği (" + outfits.Count + " kıyafet, " + hats.Count + " şapka, " + hairs.Count + " saç)");
+            }
+            var collector = CustomerStyle.For(Bank.CollectorLook, false, (int)WatchTier.Premium);
+            Check(collector.Outfit == "jacket" && collector.Tie && collector.Glasses && collector.Facial == "mustache" && collector.HairStyle == "sidepart",
+                "Tahsildar takım elbiseli, kravatlı, gözlüklü ve bıyıklı kalmalı");
+            Check(CustomerStyle.For(77, true, 2).Hat == "none", "Sıradan müşteride yeni şapka yok");
+
+            // Tekrar önleme: 10 cümlelik havuzdan 10 seçim hep farklı olmalı.
+            var voice = new Voice();
+            var pool = Enumerable.Range(0, 10).Select(i => "Cümle " + i).ToArray();
+            var rng = new Rng(5);
+            var picked = new HashSet<string>();
+            for (int i = 0; i < 10; i++) picked.Add(voice.Pick(rng, new IReadOnlyList<string>[] { pool }));
+            Check(picked.Count == 10, "Aynı cümle kısa sürede tekrar etmemeli");
+            // Öncelikli havuz bitince sonrakine geçer.
+            var first = new[] { "A" };
+            var second = new[] { "B" };
+            voice = new Voice();
+            Check(voice.Pick(rng, new IReadOnlyList<string>[] { first, second }) == "A", "Önce öncelikli havuz");
+            Check(voice.Pick(rng, new IReadOnlyList<string>[] { first, second }) == "B", "Söylenen atlanır");
+
+            // Oyunda: tipler, isimler ve cümleler çeşitli olmalı; açılış cümleleri pek tekrar etmemeli.
+            var g = ShopGame.NewGame(31);
+            var bot = new Bot();
+            var personas = new HashSet<Persona>();
+            var openings = new List<string>();
+            int guardDays = 0;
+            while (g.State.day < 40 && guardDays++ < 60)
+            {
+                bot.Morning(g);
+                g.StartDay();
+                int guard = 0;
+                int lastIndex = -1;
+                while (g.Phase == DayPhase.Open && guard++ < 1000)
+                {
+                    var n = g.Current;
+                    if (n == null) { g.CloseDay(); break; }
+                    if (n.Customer.Index != lastIndex)
+                    {
+                        lastIndex = n.Customer.Index;
+                        personas.Add(n.Customer.Persona);
+                        if (n.Customer.Celebrity == null) Check(n.Customer.Title != null, "Tanım boş da olsa null olmamalı");
+                        if (n.IsOpen && !n.TryOn && n.Customer.Regular == null) openings.Add(n.Line);
+                    }
+                    bot.Phone(g);
+                    if (n.IsOpen) bot.Negotiate(g, n);
+                    else g.NextCustomer();
+                }
+                g.AdvanceToNextDay();
+            }
+            Check(personas.Count >= 6, "Oyunda çeşitli müşteri tipleri gelmeli (" + personas.Count + ")");
+            Check(openings.Count > 100, "Yeterince müşteri");
+            double distinct = openings.Distinct().Count() / (double)Math.Max(1, openings.Count);
+            Check(distinct > 0.9, "Açılış cümleleri çeşitli olmalı (" + distinct.ToString("0.00") + ")");
+        }
+
+        private static void CheckTemplate(string t, LineKind kind, string owner)
+        {
+            try { string.Format(t, "1.000 TL", "Saat", "Başka Saat"); }
+            catch (FormatException) { Failures.Add("Bozuk cümle (" + owner + ", " + kind + "): " + t); }
+            Check(!t.Contains("{3}"), "Fazla yer tutucu: " + t);
+            bool priced = kind != LineKind.SellerDeal && kind != LineKind.BuyerDeal && kind != LineKind.SellerLeaves
+                          && kind != LineKind.BuyerLeaves && kind != LineKind.SellerRejected && kind != LineKind.BuyerRejected
+                          && kind != LineKind.BuyerNoMatch;
+            if (priced) Check(t.Contains("{0}"), "Fiyat söylenmeli (" + owner + ", " + kind + "): " + t);
+        }
+
+        /// <summary>Hikâyeli müşteriler: aradıklarına uyan saati seçer, bulamazsa eli boş gider; hepsinin cümleleri tamam.</summary>
+        private static void TestStories()
+        {
+            foreach (var st in Stories.All)
+            {
+                Check(st.Summary.Length > 0, "Hikâye özeti: " + st.Id);
+                var open = st.LinesFor(st.ForSeller ? LineKind.SellerOpening : LineKind.BuyerOpening);
+                Check(open != null && open.Count > 0, "Hikâyenin açılışı: " + st.Id);
+                foreach (var pair in st.Lines)
+                    foreach (var t in pair.Value) CheckTemplate(t, pair.Key, st.Id);
+                if (st.WantsModel) Check(st.LinesFor(LineKind.StoryExact) != null, "Aynısını bulma cümlesi: " + st.Id);
+            }
+            Check(Stories.Roll(new Rng(3), false, Persona.Turist) == null || Stories.Roll(new Rng(3), false, Persona.Turist).Allows(Persona.Turist),
+                "Hikâye tipe uymalı");
+            var any = Catalog.Models.First(m => m.IsBranded);
+            Check(Stories.Similarity(any, any) == 8, "Aynı model");
+
+            int storyCustomers = 0, exact = 0, similar = 0, sellers = 0, noMatch = 0;
+            var ids = new HashSet<string>();
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                var g = ShopGame.NewGame(seed);
+                var bot = new Bot();
+                for (int day = 0; day < 30; day++)
+                {
+                    bot.Morning(g);
+                    g.StartDay();
+                    int guard = 0;
+                    int lastIndex = -1;
+                    while (g.Phase == DayPhase.Open && guard++ < 1000)
+                    {
+                        var n = g.Current;
+                        if (n == null) { g.CloseDay(); break; }
+                        var c = n.Customer;
+                        if (c.Index != lastIndex && c.Story != null)
+                        {
+                            lastIndex = c.Index;
+                            storyCustomers++;
+                            ids.Add(c.Story.Id);
+                            Check(g.State.day >= Stories.FirstDay, "Hikâyeli müşteri erken gelmemeli");
+                            Check(c.Celebrity == null, "Ünlü hikâyeyle gelmez");
+                            Check(c.Story.Allows(c.Persona), "Hikâye tipe uymalı");
+                            Check(c.Kind != CustomerKind.Trader, "Takasçı hikâyeyle gelmez");
+                            if (c.Story.ForSeller)
+                            {
+                                sellers++;
+                                Check(c.Kind == CustomerKind.Seller, "Satıcı hikâyesi satıcıda");
+                                Check(c.Watch == null || !c.Watch.hot, "Çalıntı mal getiren hikâye anlatmaz");
+                            }
+                            else
+                            {
+                                Check(c.Kind == CustomerKind.Buyer, "Alıcı hikâyesi alıcıda");
+                                if (n.State == DealState.NoMatch) noMatch++;
+                                if (c.Watch != null && n.State != DealState.NoMatch)
+                                {
+                                    Check(c.Story.Accepts(c.Watch.Model), "Hikâyeye uyan saat seçilmeli: " + c.Story.Id);
+                                    if (c.Story.WantsModel)
+                                    {
+                                        Check(c.StoryModel != null, "Kırılan saat belli olmalı");
+                                        int sim = Stories.Similarity(c.StoryModel, c.Watch.Model);
+                                        Check(sim >= Stories.SimilarEnough, "Benzer saat seçilmeli");
+                                        if (sim >= 8) exact++; else similar++;
+                                        Check(n.Line.Contains(c.StoryModel.FullName) || n.TryOn, "Kırılan saatin adı geçmeli: " + n.Line);
+                                    }
+                                }
+                            }
+                        }
+                        bot.Phone(g);
+                        if (n.IsOpen) bot.Negotiate(g, n);
+                        else g.NextCustomer();
+                    }
+                    g.AdvanceToNextDay();
+                }
+                Check(g.State.stats.storyDeals >= 0, "Sayaç");
+            }
+            Check(storyCustomers > 50, "Hikâyeli müşteriler gelmeli (" + storyCustomers + ")");
+            Check(ids.Count >= 10, "Farklı hikâyeler gelmeli (" + ids.Count + ")");
+            Check(sellers > 5, "Satıcı hikâyeleri de gelmeli");
+            Check(exact > 0, "Kırılan saatin aynısı bazen vitrinde bulunmalı");
+            Check(similar + noMatch > 0, "Bazen sadece benzeri bulunur ya da hiç bulunmaz");
+        }
+
+        /// <summary>Kararsız müşteri: saat göster, ikna et; bazısı hemen beğenir, bazısı hiçbirini beğenmez.</summary>
+        private static void TestBrowsing()
+        {
+            int browsers = 0, loved = 0, pitchedWin = 0, pitchFail = 0, gaveUp = 0, neverBought = 0, rejectedChecks = 0;
+            var picks = new HashSet<Pickiness>();
+            bool reloadChecked = false;
+            for (int seed = 1; seed <= 16; seed++)
+            {
+                var g = ShopGame.NewGame(seed);
+                var bot = new Bot();
+                for (int day = 0; day < 30; day++)
+                {
+                    bot.Morning(g);
+                    g.StartDay();
+                    int guard = 0;
+                    while (g.Phase == DayPhase.Open && guard++ < 1000)
+                    {
+                        var n = g.Current;
+                        if (n == null) { g.CloseDay(); break; }
+                        if (n.Browsing)
+                        {
+                            browsers++;
+                            var b = n.Browse;
+                            picks.Add(b.Pickiness);
+                            Check(g.State.day >= Browsing.FirstDay, "Kararsız müşteri erken gelmemeli");
+                            Check(n.Customer.Kind == CustomerKind.Buyer && n.Customer.Watch == null, "Kararsız alıcının saati henüz yok");
+                            Check(n.Offer == 0 && n.CounterPrices().Count == 0 && n.CounterOptions().Count == 0, "Saat seçmeden teklif yok");
+                            Check(!g.AcceptOffer().Ok && !g.Counter(1_000).Ok, "Saat seçmeden pazarlık olmaz");
+                            Check(!g.Pitch().Ok, "Saat göstermeden ikna edilemez");
+                            Check(!g.ShowWatch(-12345).Ok, "Olmayan saat gösterilemez");
+                            Check(!string.IsNullOrEmpty(b.Hint) && n.Line.Contains(b.Hint.Substring(Math.Min(10, b.Hint.Length))),
+                                "İpucu söylenmeli");
+                            Check(b.Left == b.MaxLeft && b.Left >= 3, "Bakma hakkı");
+
+                            if (!reloadChecked)
+                            {
+                                var again = Reload(g);
+                                Check(again.Current != null && again.Current.Browsing && again.Current.Line == n.Line,
+                                    "Yüklemeden sonra aynı kararsız müşteri gelmeli");
+                                reloadChecked = true;
+                            }
+
+                            int customers = g.State.today.customers, missed = g.State.today.missedBuyers;
+                            int steps = 0;
+                            bool shownTwiceChecked = false;
+                            while (n.Browsing && steps++ < 30)
+                            {
+                                bool canPitch = b.CanPitch;
+                                int shownBefore = b.Shown.Count;
+                                bot.Browse(g, n);
+                                if (!shownTwiceChecked && n.Browsing && b.Shown.Count > 0)
+                                {
+                                    Check(!g.ShowWatch(b.Shown[0]).Ok, "Aynı saat iki kez gösterilmez");
+                                    shownTwiceChecked = true;
+                                }
+                                if (canPitch)
+                                {
+                                    if (n.Browsing || n.State != DealState.Negotiating) pitchFail++;
+                                    else pitchedWin++;
+                                }
+                                else if (b.Shown.Count > shownBefore && !n.Browsing && n.IsOpen) loved++;
+                            }
+                            Check(!n.Browsing, "Kararsız müşteri sonunda karar vermeli");
+                            if (b.Pickiness == Pickiness.Begenmez)
+                            {
+                                Check(!n.IsOpen || n.Customer.Watch == null, "Hiç beğenmeyen müşteri saat seçmemeli");
+                                if (!n.IsOpen && n.State == DealState.NoMatch) neverBought++;
+                            }
+                            if (n.IsOpen)
+                            {
+                                var w = n.Customer.Watch;
+                                Check(w != null && g.FindWatch(w.id) != null, "Beğenilen saat vitrinde");
+                                Check(n.ListPrice == w.listPrice && n.Offer > 0 && n.Offer <= n.ListPrice, "Beğenilen saat için teklif");
+                                Check(b.ReactionTo(w.id) == Taste.Like, "Beğendiği saat 'beğendi' olarak işaretli");
+                                Check(n.History.Count == 1 && n.Rounds == 0, "Pazarlık baştan başlar");
+                            }
+                            else if (n.State == DealState.NoMatch)
+                            {
+                                gaveUp++;
+                                Check(g.State.today.missedBuyers == missed + 1, "Beğenmeden giden kaçan müşteri sayılır");
+                                Check(g.State.today.customers == customers + 1, "Müşteri işlendi");
+                            }
+                            else if (n.State == DealState.Rejected) rejectedChecks++;
+                        }
+                        bot.Phone(g);
+                        if (n.IsOpen) bot.Negotiate(g, n);
+                        else g.NextCustomer();
+                    }
+                    g.AdvanceToNextDay();
+                }
+            }
+            Check(browsers > 30, "Kararsız müşteriler gelmeli (" + browsers + ")");
+            Check(picks.Count == 4, "Her zorlukta kararsız müşteri gelmeli");
+            Check(loved > 0, "Bazısı hemen beğenmeli");
+            Check(pitchedWin > 0, "Bazısı ikna olmalı");
+            Check(pitchFail > 0, "Bazısı ikna olmamalı");
+            Check(gaveUp > 0 && neverBought > 0, "Bazısı hepsine bakıp hiçbirini beğenmemeli");
+
+            // Kararsız müşteriyi uğurlamak itibar kaybettirmez.
+            var g2 = ShopGame.NewGame(4);
+            var bot2 = new Bot();
+            bool found = false;
+            for (int day = 0; day < 40 && !found; day++)
+            {
+                bot2.Morning(g2);
+                g2.StartDay();
+                int guard = 0;
+                while (g2.Phase == DayPhase.Open && guard++ < 1000)
+                {
+                    var n = g2.Current;
+                    if (n == null) { g2.CloseDay(); break; }
+                    if (n.Browsing && !found)
+                    {
+                        found = true;
+                        int rep = g2.State.reputation;
+                        Check(g2.Reject().Ok && n.State == DealState.Rejected && !n.Browsing, "Kararsız müşteri uğurlanabilir");
+                        Check(g2.State.reputation == rep, "Uğurlamak itibar kaybettirmez");
+                        continue;
+                    }
+                    if (n.IsOpen) bot2.Negotiate(g2, n);
+                    else g2.NextCustomer();
+                }
+                g2.AdvanceToNextDay();
+            }
+            Check(found, "Uğurlama testi için kararsız müşteri bulunmalı");
         }
 
         /// <summary>Kaydırma çubuğunun fiyat aralığı (Negotiation.CounterPrices / SuggestedCounter).</summary>
@@ -1685,7 +2063,7 @@ namespace SaatOyunu.Tests
                         var n = g.Current;
                         if (n != null && n.IsOpen)
                         {
-                            if (!n.PlayerBuys)
+                            if (!n.PlayerBuys && n.Customer.Watch != null)
                             {
                                 Check(!sold.Contains(n.Customer.Watch.id), "Mezatta satılan saat müşteriye gösterilmemeli");
                                 Check(g.FindWatch(n.Customer.Watch.id) == n.Customer.Watch, "Müşterinin baktığı saat vitrinde olmalı");
@@ -2164,8 +2542,27 @@ namespace SaatOyunu.Tests
             if (n.State == DealState.Deal && g.CanGiftWrap && g.State.giftBoxes > 0 && g.GiftWrap().Ok) GiftWraps++;
         }
 
+        public int Browsers, Pitches;
+
+        /// <summary>Kararsız müşteri: önce ikna etmeyi dene, sonra bütçesine en yakın saati göster.</summary>
+        public void Browse(ShopGame g, Negotiation n)
+        {
+            var b = n.Browse;
+            if (b.Shown.Count == 0) Browsers++;
+            if (b.CanPitch) { Pitches++; g.Pitch(); return; }
+            var c = n.Customer;
+            var next = g.State.inventory
+                .Where(w => !b.WasShown(w.id) && !w.IsBroken && !w.KnownFake && w.listPrice <= c.Budget * 1.3)
+                .OrderBy(w => Math.Abs((int)w.Model.Tier - (int)c.Tier))
+                .ThenBy(w => Math.Abs(w.listPrice - c.Budget))
+                .FirstOrDefault();
+            if (next == null) { g.Reject(); return; }
+            g.ShowWatch(next.id);
+        }
+
         public void Negotiate(ShopGame g, Negotiation n)
         {
+            if (n.Browsing) { Browse(g, n); return; }
             // Saati takıp denemek isteyen: iki şüpheli hareket varsa geri al
             if (n.TryOn)
             {
@@ -2249,6 +2646,7 @@ namespace SaatOyunu.Tests
             long robberies = 0, stolenValue = 0, caught = 0, pickpocketed = 0, photos = 0, cups = 0, trophies = 0, gems = 0;
             long hires = 0, buyOuts = 0, calls = 0, evicted = 0, hikes = 0, dirtyDays = 0, wagesSum = 0, rentSum = 0;
             long trades = 0;
+            long storyDeals = 0, pitchesWon = 0, browsers = 0;
             long wraps = 0, turnIns = 0, raids = 0, fairBuys = 0, fleaBuys = 0, regulars = 0, badges = 0, rareTools = 0, other = 0;
             long spareBoxes = 0, dealerOrders = 0, collected = 0, fullSetsSold = 0, museumSets = 0, museumIncome = 0, unlocked = 0;
 
@@ -2272,6 +2670,7 @@ namespace SaatOyunu.Tests
                         stolenValue += g.State.stolen.Sum(x => x.watch.MarketValue);
                         cups += g.Cups; trophies += g.State.trophies.Count; gems += st.gemsFound; wraps += st.giftWraps;
                         turnIns += st.policeTurnIns; fairBuys += bot.FairBuys; fleaBuys += bot.FleaBuys; regulars += st.regularsServed; trades += st.trades;
+                        storyDeals += st.storyDeals; pitchesWon += st.pitchesWon; browsers += bot.Browsers;
                         badges += g.State.achievements.Count; rareTools += g.State.rareTools.Count;
                         spareBoxes += bot.SpareBoxes; dealerOrders += st.dealerOrders; collected += st.collected; fullSetsSold += st.fullSetsSold;
                         museumSets += g.State.collectionSets.Count; unlocked += g.State.soldModels.Count;
@@ -2337,6 +2736,7 @@ namespace SaatOyunu.Tests
             Console.WriteLine($"  Kutu/bayi/koleksiyon (oyun başına): kayıp kutu {spareBoxes / s:0.0}, tam takım satış {fullSetsSold / s:0.0}, " +
                               $"bayide açık model {unlocked / s:0.0}, bayi siparişi {dealerOrders / s:0.0}, koleksiyona konan {collected / s:0.0}, " +
                               $"tamamlanan set {museumSets / s:0.0}, bilet geliri {Money.Format((long)(museumIncome / s))}");
+            Console.WriteLine($"  Müşteriler (oyun başına): hikâyeli anlaşma {storyDeals / s:0.0}, kararsız müşteri {browsers / s:0.0}, ikna edilen {pitchesWon / s:0.0}");
         }
 
         private static T Median<T>(List<T> values)
