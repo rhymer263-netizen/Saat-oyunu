@@ -199,6 +199,24 @@ async function renderInPage(job) {
   const img = new Image();
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sized);
   await img.decode();
+  // Gömülü yazı tipi (data: adresli @font-face) resim çözüldükten sonra yüklenir; o zamana kadar yazı görünmez.
+  // Çizim birkaç kez üst üste aynı çıkana kadar bekle.
+  if (sized.includes('@font-face')) {
+    const probe = document.createElement('canvas');
+    probe.width = W; probe.height = H;
+    const pctx = probe.getContext('2d');
+    let last = -1, same = 0;
+    for (let k = 0; k < 100 && same < 4; k++) {
+      await new Promise(r => setTimeout(r, 50));
+      pctx.clearRect(0, 0, W, H);
+      pctx.drawImage(img, 0, 0, W, H);
+      const d = pctx.getImageData(0, 0, W, H).data;
+      let n = 0;
+      for (let i = 3; i < d.length; i += 4) if (d[i]) n++;
+      same = n > 0 && n === last ? same + 1 : 0;
+      last = n;
+    }
+  }
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d');
@@ -333,6 +351,16 @@ function listPngs(dirRel) {
   await page.addScriptTag({ path: path.join(__dirname, 'minigame-art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'watch-art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'title-art.js') });
+  // Gömülü yazı tipleri (fonts/*.woff2, ör. giriş ekranının başlığı): SVG resim olarak çizildiğinden yazı tipi
+  // sayfadan okunamaz, data: adresiyle SVG'nin içine gömülür.
+  const fontDir = path.join(__dirname, 'fonts');
+  const fonts = {};
+  if (fs.existsSync(fontDir)) {
+    for (const f of fs.readdirSync(fontDir)) {
+      if (f.endsWith('.woff2')) fonts[f.slice(0, -6)] = fs.readFileSync(path.join(fontDir, f)).toString('base64');
+    }
+  }
+  await page.evaluate(f => { window.ART_FONTS = f; }, fonts);
   const all = await page.evaluate(cat => window.Art.jobs(cat), catalog);
   const only = (process.env.ARTGEN_ONLY || '').split(',').map(x => x.trim()).filter(Boolean);
   const jobs = only.length ? all.filter(j => only.some(o => j.file === o || j.file.startsWith(o + '/'))) : all;

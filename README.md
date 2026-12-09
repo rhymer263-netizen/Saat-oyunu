@@ -126,27 +126,27 @@ Oyun her açılışta bu ekranla başlar (siyahtan yavaşça açılır). Oyun s�
 telefonun **geri** tuşu (bilgisayarda **Esc**) da buraya getirir. Menüdeyken üst çipler ve sekmeler gizlenir ve akşamın
 sakin vapur parçası çalar.
 
-Ekranın tamamı tek bir çizim: akşam vakti eski bir İstanbul sokağında yeşil cepheli, çizgili tenteli **SAATÇİ**
-dükkânı; vitrinlerde saatler, kapıda **AÇIK** levhası, arkada camiler ve kubbeler, kaldırımda fener, saksı ve kara bir
-kedi. En üstte oyunun **SAAT DÜKKANI** logosu durur. Sahne canlıdır: yıldızlar göz kırpar, vitrinlerin ve fenerin ışığı
-hafifçe titrer, bacadan duman tüter, ara sıra martılar geçer, kedi gözlerini kırpar, logo yavaşça süzülür ve
-harflerinin üstünden arada bir ışık geçer.
+Ekran bilerek sade ve sakindir: koyu yeşil düz bir zemin, ortada ince serifli harflerle oyunun adı (**Saat
+Dükkanı**), altında kısa bir çizgi ile gün ve semt (ilk açılışta "İlk gün"); aşağıda alt alta dört düğme. Yazılar ve
+düğmeler açılışta yavaşça belirir; başka hareket yoktur.
 
-- **DÜKKÂNA GİR:** büyük altın düğme; altında gün ve semt yazar (ilk açılışta "İlk gün"). Oyunun ortasında menüyü
-  açtıysan geri tuşu (Esc) seni menüyü açtığın yere geri götürür.
+- **Dükkâna gir:** krem renkli ana düğme, dükkâna götürür. Oyunun ortasında menüyü açtıysan geri tuşu (Esc) seni
+  menüyü açtığın yere geri götürür.
 - **Başarımlar:** 28 rozet; kilitli rozetlerde ilerleme çubuğu (ör. "Satıcı: 7 / 25", "Büyük Satış: 4.200 TL /
   10.000 TL") ve hedefe en yakın olan en üstte. Açılan rozetin ödülü buradan (ya da telefondaki Rozetler'den) alınır.
-  Ödülü bekleyen rozet varsa düğmede ve oyundaki menü düğmesinde kırmızı sayı görünür.
+  Ödülü bekleyen rozet varsa düğmenin sağında ve oyundaki menü düğmesinde kırmızı sayı görünür.
 - **Koleksiyon:** müze duvarını açar; duvarın **Menü** çipi buraya döner.
 - **Ayarlar:** müzik ve efektler için ayrı **aç/kapa** ve **10 basamaklı ses seviyesi**, **Ekran kararmasın**
-  (oyun açıkken telefon ekranı kapanmaz), oyun bilgisi (gün, dükkân, kasa) ve **YENİ OYUN** (onay ister). Ayarlar
+  (oyun açıkken telefon ekranı kapanmaz), oyun bilgisi (gün, dükkân, kasa) ve **Yeni oyun** (onay ister). Ayarlar
   cihazda saklanır, yeni oyunda silinmez.
 
-Başarımlar ve Ayarlar, sahnenin üstünde aşağıdan kayan bir pencerede açılır; **X**'e, pencerenin dışına ya da geri
+Başarımlar ve Ayarlar, menünün üstünde aşağıdan kayan bir pencerede açılır; **X**'e, pencerenin dışına ya da geri
 tuşuna basınca kapanır. Pencere kapalıyken geri tuşu, oyunun açılışında oyundan çıkmak isteyip istemediğini sorar.
 
-Oyunun adı `Views/Prefs.cs` içindeki `GameInfo`'dadır; logodaki yazı ve sahne `Tools/ArtGen/title-art.js`'te çizilir
-(adı değiştirmek istersen ikisini ve `Editor/ProjectSetup.cs`'teki ürün adını değiştir, sonra çizimleri yeniden üret).
+Oyunun adı `Views/Prefs.cs` içindeki `GameInfo`'dadır; menüdeki başlık yazısı `Tools/ArtGen/title-art.js`'te
+Cormorant Garamond yazı tipiyle çizilir (`Tools/ArtGen/fonts/`, SIL Open Font License). Adı değiştirmek istersen
+ikisini ve `Editor/ProjectSetup.cs`'teki ürün adını değiştir, sonra başlığı yeniden üret (`ARTGEN_ONLY=Menu`).
+Menünün renkleri `Views/Screens/MenuScreen.cs`'in başındadır.
 
 ### Gün döngüsü
 
@@ -822,21 +822,20 @@ Assets/Scripts/
     CustomerAvatar.cs Parçalardan müşteri kurar: ten/saç/kıyafet renkleri, 5 yüz ifadesi, göz kırpma
     WatchIcon.cs     Saat resmi (çizimi yoksa koddan çizer)
     Watch3D.cs, Watch3DViewer.cs 3D saat (WatchShape'ten ağ, malzeme, yazı) ve inceleme penceresi
-    UIEffects.cs     Küçük animasyonlar: kayarak giriş, nabız, kısa ekranda sahneyi küçültme
+    UIEffects.cs     Küçük animasyonlar: kayarak giriş, nabız, siyahtan açılış, kısa ekranda sahneyi küçültme
     CleaningMinigame.cs Dükkân temizliği mini oyunu (önce tezgâh camını bezle sil, sonra yeri süpür)
     ChaseMinigame.cs Kapkaç kovalamacası: üç şeritli koşu (zıpla, kay, şerit değiştir), görevli ya da sen koşarsın
     Music.cs         Arka plan müziği: parçaları arka planda üretir, geçiş yapar, aç/kapa ve seviye ayarı
-    TitleScene.cs    Giriş ekranının canlı sahnesi: yıldızlar, vitrin ve fener ışığı, duman, martılar, kedi, logo parıltısı
     KeyInput.cs      Editörde mini oyunlar için klavye (ok tuşları, WASD, boşluk; eski ve yeni Input System) ve geri tuşu
     Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik, fuar ve
                      bit pazarı: MarketScreens.cs), telefon (Sarı Site: PhoneScreen.SariSite.cs);
-                     MenuScreen.cs: ana menü (giriş ekranı: logo, DÜKKÂNA GİR ve üç yuvarlak düğme),
+                     MenuScreen.cs: ana menü (giriş ekranı: başlık, Dükkâna gir ve üç düğme),
                      MenuScreen.Pages.cs: Başarımlar/Ayarlar penceresi ve geliştirici tuşları;
                      ShopScreen.Staff.cs: kir görünümü, Temizle düğmesi, şubeden gelen arama;
                      CollectionScreen.cs: müze duvarı; SupplierScreen.Dealer.cs: toptancıdaki bayi kataloğu;
                      SupplierScreen.Workshop.cs: atölye rafı, malzeme penceresi ve malzeme çizimleri
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
-Assets/Resources/Art/  Çizimler (PNG): Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI, Minigame (temizlik ve kovalamaca), Watch3D (3D saat dokuları), Menu (giriş ekranı sahnesi, logo, martı)
+Assets/Resources/Art/  Çizimler (PNG): Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI, Minigame (temizlik ve kovalamaca), Watch3D (3D saat dokuları), Menu (menüdeki başlık yazısı)
 Assets/Resources/Materials/, Assets/Shaders/  3D saatin malzemeleri ve yazı gölgelendiricisi
 Tools/ArtGen/          Çizim üretici: çizimler SVG olarak kodda tanımlı, PNG'ye çevrilip yukarıdaki klasöre yazılır
                        (preview3d/: 3D saatleri Unity olmadan görmek için önizleme)
@@ -888,14 +887,14 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | 3D saat: kasa kalınlığı, kayış uzunluğu, malzemeler (metal/parlaklık), cam, arka kapak yazıları | `Core/WatchShape.cs`; ışıklar, kamera ve yansıma: `Views/Watch3DViewer.cs` (ölçüler çizimden gelir: `watch-art.js`, sonra çizimleri yeniden üret) |
 | Kovalamaca: süre, mesafe, engel sıklığı | `Views/ChaseMinigame.cs`; görevli hızı ve itibar: `Core/Security.cs` |
 | Ekranların düzeni | `Views/Screens/*.cs` |
-| Ana menü (giriş ekranı) ve Ayarlar penceresi | `Views/Screens/MenuScreen.cs`, `MenuScreen.Pages.cs`; canlı sahne: `Views/TitleScene.cs`; oyunun adı: `Views/Prefs.cs` |
-| Giriş ekranının çizimi (dükkân cephesi, sokak, gökyüzü, logo, martı) | `Tools/ArtGen/title-art.js` (sahnedeki ışık ve kedi yerleri `Views/TitleScene.cs`'te de yazılı; birini değiştirirsen ötekini de değiştir) |
+| Ana menü (giriş ekranı): renkler, düğmeler, Ayarlar penceresi | `Views/Screens/MenuScreen.cs`, `MenuScreen.Pages.cs`; oyunun adı: `Views/Prefs.cs` |
+| Menüdeki başlık yazısı (yazı tipi, boyut, renk) | `Tools/ArtGen/title-art.js` (yazı tipi dosyaları `Tools/ArtGen/fonts/`) |
 
 Ekonomide değişiklik yaptıktan sonra simülasyonu çalıştırıp (bkz. Testler) oyunun hızını kontrol etmek iyi olur.
 
 ### Çizimleri yeniden üretmek
 
-Çizimler elle değil koddan çizilir: `Tools/ArtGen/art.js` her şeyi SVG olarak tanımlar (saatler `watch-art.js`, mini oyunlar `minigame-art.js`, giriş ekranı `title-art.js`), `build.js` bunları
+Çizimler elle değil koddan çizilir: `Tools/ArtGen/art.js` her şeyi SVG olarak tanımlar (saatler `watch-art.js`, mini oyunlar `minigame-art.js`, menüdeki başlık `title-art.js`), `build.js` bunları
 tarayıcı motoruyla (Playwright/Chromium) PNG'ye çevirip `Assets/Resources/Art` klasörüne sprite ayarlı `.meta`
 dosyalarıyla birlikte yazar. **Oyunu oynamak için gerekmez**; sadece bir çizimi değiştirdiğinde ya da kataloğa yeni
 saat eklediğinde çalıştırılır. [Node.js 18+](https://nodejs.org) gerekir.
@@ -916,7 +915,7 @@ node Tools/ArtGen/build.js
 # Sadece birkaç çizimi üret (ör. yeni ikonlar): diğer dosyalara dokunmaz
 ARTGEN_ONLY=Icons/gear,Icons/play node Tools/ArtGen/build.js
 
-# Sadece giriş ekranının çizimleri (sahne, logo, martı)
+# Sadece menüdeki başlık yazısı
 ARTGEN_ONLY=Menu node Tools/ArtGen/build.js
 ```
 

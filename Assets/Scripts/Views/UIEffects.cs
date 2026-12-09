@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace SaatOyunu.Views
 {
@@ -119,6 +120,37 @@ namespace SaatOyunu.Views
             float e = 1f - (1f - p) * (1f - p) * (1f - p); // yavaşlayarak dur
             _rt.anchoredPosition = _target + _from * (1f - e);
             _group.alpha = e;
+        }
+    }
+
+    /// <summary>Siyahtan açılış: resim, verilen andan başlayarak saydamlaşır ve kendini siler.</summary>
+    public sealed class FadeAway : MonoBehaviour
+    {
+        private Image _image;
+        private float _start;
+        private float _duration;
+
+        /// <param name="start">Saydamlaşmanın başladığı an (Time.unscaledTime); ekran yeniden çizilse de aynı yerden sürer.</param>
+        public static void Play(Image image, float start, float duration)
+        {
+            var f = image.gameObject.AddComponent<FadeAway>();
+            f._image = image;
+            f._start = start;
+            f._duration = Mathf.Max(0.01f, duration);
+            f.Update();
+        }
+
+        private void Update()
+        {
+            float p = (Time.unscaledTime - _start) / _duration;
+            if (p >= 1f)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            var c = _image.color;
+            c.a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(p));
+            _image.color = c;
         }
     }
 }

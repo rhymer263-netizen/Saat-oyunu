@@ -6,18 +6,20 @@ using UnityEngine.UI;
 namespace SaatOyunu.Views
 {
     /// <summary>
-    /// Ana menünün penceresi: Başarımlar ya da Ayarlar, karartılmış sahnenin üstünde aşağıdan açılır. Boş alana, X'e
+    /// Ana menünün penceresi: Başarımlar ya da Ayarlar, karartılmış menünün üstünde aşağıdan açılır. Boş alana, X'e
     /// ya da geri tuşuna basınca kapanır. Ayarlar: müzik ve efektler (aç/kapa, 10 basamaklı seviye), ekran kararmasın,
-    /// yeni oyun, kısa bilgi; test sürümünde geliştirici tuşları.
+    /// oyun bilgisi ve yeni oyun; test sürümünde geliştirici tuşları. Menünün sade renkleriyle çizilir.
     /// </summary>
     public sealed partial class MenuScreen
     {
-        private const float SheetSide = 18f;
-        private const float SheetTop = 96f;      // pencerenin güvenli alanın tepesinden uzaklığı (logonun üstü görünür)
-        private const float SheetRadius = 46f;
-        private const float SheetHeader = 168f;
-        private static readonly Color SheetColor = new Color(0.085f, 0.06f, 0.045f, 0.985f);
-        private static readonly Color SheetDim = new Color(0.02f, 0.01f, 0.04f, 0.68f);
+        private const float SheetTop = 120f;     // pencerenin güvenli alanın tepesinden uzaklığı
+        private const float SheetRadius = 44f;
+        private const float SheetHeader = 150f;
+        private static readonly Color SheetColor = new Color32(0x26, 0x37, 0x31, 0xFF);
+        private static readonly Color CardColor = new Color32(0x2E, 0x41, 0x3A, 0xFF);
+        private static readonly Color WellColor = new Color32(0x1A, 0x27, 0x23, 0xFF);
+        private static readonly Color DangerText = new Color32(0xE8, 0x8A, 0x7C, 0xFF);
+        private static readonly Color SheetDim = new Color(0f, 0f, 0f, 0.5f);
 
         private void OpenSheet(Sheet sheet)
         {
@@ -40,41 +42,33 @@ namespace SaatOyunu.Views
             var root = host.Root;
             bool achievements = _sheet == Sheet.Achievements;
 
-            // Karartma (dokununca kapanır) ve pirinç kenarlı pencere; pencerenin alt köşeleri ekranın dışında kalır.
+            // Karartma (dokununca kapanır) ve pencere; pencerenin alt köşeleri ekranın dışında kalır.
             var dim = UIKit.MakeImage(root, null, SheetDim, "SheetDim");
             UIKit.Stretch(dim.rectTransform);
             UIKit.AddButton(dim, CloseSheet);
 
-            var rim = UIKit.MakePanel(root, Theme.Brass, SheetRadius, "Sheet");
-            rim.raycastTarget = true; // pencereye dokunmak onu kapatmasın
-            UIKit.Stretch(rim.rectTransform, SheetSide, SheetSide, host.TopInset + SheetTop, -SheetRadius);
-            var lift = rim.gameObject.AddComponent<Shadow>();
-            lift.effectColor = new Color(0f, 0f, 0f, 0.55f);
-            lift.effectDistance = new Vector2(0f, 14f);
-            var body = UIKit.MakePanel(rim.transform, SheetColor, SheetRadius - 6f, "Body");
-            UIKit.Stretch(body.rectTransform, 6f, 6f, 6f, 0f);
+            var sheet = UIKit.MakePanel(root, SheetColor, SheetRadius, "Sheet");
+            sheet.raycastTarget = true; // pencereye dokunmak onu kapatmasın
+            UIKit.Stretch(sheet.rectTransform, 0f, 0f, host.TopInset + SheetTop, -SheetRadius);
 
-            // Başlık: altın daire içinde ikon, ad, kapat düğmesi; altında ince çizgi
-            var badge = UIKit.MakeCircle(body.transform, Theme.Gold, "Badge");
-            UIKit.PlaceTL(badge.rectTransform, 36f, 36f, 96f, 96f);
-            UIKit.AddShadow(badge, new Color(0f, 0f, 0f, 0.4f), 4f);
-            var ic = UIKit.MakeIcon(badge.transform, achievements ? "trophy" : "gear", 58f, Theme.OnGold);
-            UIKit.Place(ic.rectTransform, 58f, 58f);
-            var title = UIKit.MakeBold(body.transform, achievements ? "Başarımlar" : "Ayarlar", 52, Theme.Gold);
-            UIKit.PlaceTL(title.rectTransform, 156f, 36f, 560f, 96f);
-            UIKit.AddShadow(title, null, 3f);
-            var close = UIKit.MakeRoundButton(body.transform, "x", CloseSheet, 92f);
-            UIKit.Set((RectTransform)close.transform, Vector2.one, Vector2.one, new Vector2(-30f, -38f), new Vector2(92f, 92f));
-            var line = UIKit.MakeImage(body.transform, null, Theme.WithAlpha(Theme.Brass, 0.4f), "Line");
-            UIKit.DockTop(line.rectTransform, 3f, SheetHeader - 4f);
-            line.rectTransform.sizeDelta = new Vector2(-72f, 3f);
+            // Başlık, kapat düğmesi ve altında ince çizgi
+            var title = UIKit.MakeBold(sheet.transform, achievements ? "Başarımlar" : "Ayarlar", 46, Cream);
+            UIKit.PlaceTL(title.rectTransform, 56f, 40f, 700f, 80f);
+            var close = UIKit.MakeImage(sheet.transform, null, new Color(0f, 0f, 0f, 0f), "Close");
+            UIKit.Set(close.rectTransform, Vector2.one, new Vector2(1f, 1f), new Vector2(-24f, -24f), new Vector2(112f, 112f));
+            var x = UIKit.MakeIcon(close.transform, "x", 44f, Muted);
+            UIKit.Place(x.rectTransform, 44f, 44f);
+            UIKit.AddButton(close, CloseSheet);
+            var line = UIKit.MakeImage(sheet.transform, null, Theme.WithAlpha(Cream, 0.1f), "Line");
+            UIKit.DockTop(line.rectTransform, 2f, SheetHeader - 2f);
+            line.rectTransform.sizeDelta = new Vector2(-112f, 2f);
 
             // Kayan liste başlığın altında kalır (başlığın ve X düğmesinin üstüne çıkmasın).
-            var area = UIKit.MakeRect("Content", body.transform);
+            var area = UIKit.MakeRect("Content", sheet.transform);
             UIKit.Stretch(area, 0f, 0f, SheetHeader, 0f);
-            var list = host.MakeScrollIn(area, 10f, SheetRadius + Ui.BottomInset + 24f, 18f, 30);
+            var list = host.MakeScrollIn(area, 24f, SheetRadius + Ui.BottomInset + 30f, 20f, 40);
             if (achievements)
-                AchievementCards.Build(list, Ui, (parent, padding, spacing) => UIKit.MakeCard(parent, null, padding, spacing));
+                AchievementCards.Build(list, Ui, (parent, padding, spacing) => UIKit.MakeCard(parent, CardColor, padding, spacing, false));
             else
                 BuildSettings(list);
 
@@ -82,7 +76,7 @@ namespace SaatOyunu.Views
             float elapsed = Time.unscaledTime - _sheetOpenedAt;
             if (elapsed < 0.3f)
             {
-                SlideIn.Play(rim.rectTransform, new Vector2(0f, -340f), 0.3f, -elapsed);
+                SlideIn.Play(sheet.rectTransform, new Vector2(0f, -300f), 0.3f, -elapsed);
                 SlideIn.Play(dim.rectTransform, Vector2.zero, 0.22f, -elapsed);
             }
         }
@@ -109,15 +103,14 @@ namespace SaatOyunu.Views
 
             Section(list, "Oyun");
             var game = Card(list);
-            UIKit.MakeInfoRow(game, "Gün", s.day.ToString(), null, 30);
-            UIKit.MakeInfoRow(game, "Dükkân", s.shops.Count.ToString(), null, 30);
-            UIKit.MakeInfoRow(game, "Kasa", Money.Format(s.money), s.money < 0 ? Theme.NegativeText : (Color?)null, 30);
-            UIKit.MakeButton(game, "YENİ OYUN", ButtonStyle.Red, ConfirmNewGame, "flag", 112f, 38,
-                "Bütün ilerleme silinir");
+            UIKit.MakeInfoRow(game, "Gün", s.day.ToString(), Cream, 30, Muted);
+            UIKit.MakeInfoRow(game, "Dükkân", s.shops.Count.ToString(), Cream, 30, Muted);
+            UIKit.MakeInfoRow(game, "Kasa", Money.Format(s.money), s.money < 0 ? Theme.NegativeText : Cream, 30, Muted);
+            OutlinePill(game, "Yeni oyun", DangerText, ConfirmNewGame);
 
             var about = UIKit.MakeLabel(list, GameInfo.Title + " · sürüm " + Application.version +
                                               "\nOyun her adımda kendiliğinden kaydedilir. Markalar ve modeller oyun içi isimlerdir.",
-                24, Theme.TextMuted, TextAnchor.MiddleCenter);
+                24, Muted, TextAnchor.MiddleCenter);
             about.horizontalOverflow = HorizontalWrapMode.Wrap;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -134,20 +127,20 @@ namespace SaatOyunu.Views
 
             int steps = Mathf.RoundToInt(Mathf.Clamp01(level) * 10f);
             var row = UIKit.MakeRow(card, 14f);
-            UIKit.MakeRoundButton(row, "minus", () => SetLevel(steps - 1), 80f);
+            RoundIcon(row, "minus", () => SetLevel(steps - 1), 80f);
             var bars = UIKit.MakeRow(row, 6f, true, TextAnchor.LowerCenter);
             UIKit.SetLayout(bars.gameObject, minHeight: 46f, preferredHeight: 46f, preferredWidth: 0f, flexibleWidth: 1f);
             for (int i = 0; i < 10; i++)
             {
                 int target = i + 1;
-                var color = i < steps ? (on ? Theme.Gold : Theme.TextDim) : Theme.Well;
-                var bar = UIKit.MakePanel(bars, color, 7f, "Step");
+                var color = i < steps ? (on ? Cream : Muted) : WellColor;
+                var bar = UIKit.MakePanel(bars, color, 6f, "Step");
                 float h = 20f + i * 2.6f;
                 UIKit.SetLayout(bar.gameObject, minHeight: h, preferredHeight: h, preferredWidth: 0f, flexibleWidth: 1f);
                 UIKit.AddButton(bar, () => SetLevel(target));
             }
-            UIKit.MakeRoundButton(row, "plus", () => SetLevel(steps + 1), 80f);
-            var pct = UIKit.MakeBold(row, "%" + steps * 10, 30, on ? Theme.Text : Theme.TextDim, TextAnchor.MiddleRight);
+            RoundIcon(row, "plus", () => SetLevel(steps + 1), 80f);
+            var pct = UIKit.MakeBold(row, "%" + steps * 10, 30, on ? Cream : Muted, TextAnchor.MiddleRight);
             UIKit.SetLayout(pct.gameObject, minWidth: 92f, preferredWidth: 92f);
 
             void SetLevel(int value)
@@ -165,20 +158,18 @@ namespace SaatOyunu.Views
         private void SwitchRow(Transform card, string icon, string title, string desc, bool on, Action<bool> set)
         {
             var row = UIKit.MakeRow(card, 18f);
-            UIKit.MakeIcon(row, icon, 58f, on ? Theme.Gold : Theme.TextDim);
+            UIKit.MakeIcon(row, icon, 54f, on ? Cream : Muted);
             var col = UIKit.MakeColumn(row, 2f, 1f);
-            UIKit.MakeBold(col, title, 34, on ? Theme.Text : Theme.TextMuted);
+            UIKit.MakeBold(col, title, 34, on ? Cream : Muted);
             if (!string.IsNullOrEmpty(desc))
             {
-                var d = UIKit.MakeLabel(col, desc, 24, Theme.TextMuted);
+                var d = UIKit.MakeLabel(col, desc, 24, Muted);
                 d.horizontalOverflow = HorizontalWrapMode.Wrap;
             }
-            var track = UIKit.MakePanel(row, on ? Theme.Positive : Theme.Well, 32f, "Switch");
-            UIKit.MakeOutline(track.transform, on ? Theme.WithAlpha(Theme.PositiveText, 0.7f) : Theme.ChipBorder, 32f);
-            UIKit.FixedSize(track.gameObject, 124f, 64f);
-            var knob = UIKit.MakeCircle(track.transform, on ? Theme.Text : Theme.TextMuted, "Knob");
-            UIKit.Place(knob.rectTransform, 50f, 50f, on ? 30f : -30f);
-            UIKit.AddShadow(knob, new Color(0f, 0f, 0f, 0.35f), 3f);
+            var track = UIKit.MakePanel(row, on ? Cream : WellColor, 32f, "Switch");
+            UIKit.FixedSize(track.gameObject, 116f, 64f);
+            var knob = UIKit.MakeCircle(track.transform, on ? Ground : Muted, "Knob");
+            UIKit.Place(knob.rectTransform, 48f, 48f, on ? 26f : -26f);
             UIKit.AddButton(track, () =>
             {
                 set(!on);
@@ -202,13 +193,35 @@ namespace SaatOyunu.Views
         //  Ortak parçalar
         // ------------------------------------------------------------------
 
-        private static RectTransform Card(Transform list) => UIKit.MakeCard(list, null, 30, 16f);
+        private static RectTransform Card(Transform list) => UIKit.MakeCard(list, CardColor, 30, 16f, false);
 
         private static void Section(Transform list, string text)
         {
-            var t = UIKit.MakeBold(list, UIKit.UpperTr(text), 26, Theme.Gold);
-            UIKit.AddShadow(t, null, 2f);
-            UIKit.SetLayout(t.gameObject, minHeight: 52f, preferredHeight: 52f);
+            var t = UIKit.MakeBold(list, UIKit.UpperTr(text), 24, Muted);
+            UIKit.SetLayout(t.gameObject, minHeight: 50f, preferredHeight: 50f);
+        }
+
+        /// <summary>Daire içinde ikon düğmesi (satır içinde, sabit boyutlu).</summary>
+        private static void RoundIcon(Transform row, string icon, Action onClick, float size)
+        {
+            var circle = UIKit.MakeCircle(row, Theme.WithAlpha(Cream, 0.09f), icon);
+            UIKit.FixedSize(circle.gameObject, size, size);
+            var ic = UIKit.MakeIcon(circle.transform, icon, size * 0.46f, Cream);
+            UIKit.Place(ic.rectTransform, size * 0.46f, size * 0.46f);
+            UIKit.AddButton(circle, onClick);
+        }
+
+        /// <summary>Liste içinde ince kenarlı, yuvarlak uçlu düğme (ör. Yeni oyun).</summary>
+        private static void OutlinePill(Transform parent, string label, Color color, Action onClick)
+        {
+            const float height = 104f;
+            var ring = UIKit.MakePanel(parent, Theme.WithAlpha(color, 0.55f), height * 0.5f, label);
+            UIKit.SetLayout(ring.gameObject, minHeight: height, preferredHeight: height);
+            var face = UIKit.MakePanel(ring.transform, CardColor, height * 0.5f - 2f, "Face");
+            UIKit.Stretch(face.rectTransform, 2f, 2f, 2f, 2f);
+            var text = UIKit.MakeLabel(face.transform, label, 34, color, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Stretch(text.rectTransform);
+            UIKit.AddButton(face, onClick);
         }
 
         // ------------------------------------------------------------------
