@@ -5,207 +5,95 @@ using UnityEngine.UI;
 
 namespace SaatOyunu.Views
 {
-    /// <summary>Ana menünün alt sayfaları: Başarımlar, Esnaf Defteri, Nasıl Oynanır, Ayarlar (ve test sürümünde geliştirici tuşları).</summary>
+    /// <summary>
+    /// Ana menünün penceresi: Başarımlar ya da Ayarlar, karartılmış sahnenin üstünde aşağıdan açılır. Boş alana, X'e
+    /// ya da geri tuşuna basınca kapanır. Ayarlar: müzik ve efektler (aç/kapa, 10 basamaklı seviye), ekran kararmasın,
+    /// yeni oyun, kısa bilgi; test sürümünde geliştirici tuşları.
+    /// </summary>
     public sealed partial class MenuScreen
     {
-        /// <summary>Nasıl Oynanır kartları: ikon, başlık, metin.</summary>
-        private static readonly string[][] HowToCards =
-        {
-            new[]
-            {
-                "sun", "Gün döngüsü",
-                "Sabah dükkân kapalıdır: vitrini düzenle, toptancıdan saat al, haritada işlerini gör. Hazır olunca " +
-                "DÜKKÂNI AÇ. Müşteriler tek tek gelir; gün bitince akşam fişini oku ve YENİ GÜNE BAŞLA.",
-            },
-            new[]
-            {
-                "chat", "Pazarlık",
-                "Satıcıdan ucuza al, alıcıya kârla sat. Alttaki çubukla fiyatını seç, TEKLİF VER'e bas. Her müşterinin " +
-                "sabrı var (yeşil noktalar); fiyatından çok uzak teklif onu kızdırır, sabrı biten müşteri kızıp gider.",
-            },
-            new[]
-            {
-                "cabinet", "Vitrin ve etiketler",
-                "Aldığın saatler vitrin dolabına girer. Tezgâhın camına dokun, her saatin etiket fiyatını eksi / artı " +
-                "düğmeleriyle ayarla. Alıcılar etikete göre teklif verir; aradığını vitrinde bulamayan müşteri eli boş döner.",
-            },
-            new[]
-            {
-                "wrench", "Bakım ve atölye",
-                "Kirli, çizik, kayışı eski ya da bozuk saatler ucuza gelir. Vitrinde saate dokunup BAKIM'a bas, mini " +
-                "oyunu oyna: saatin değeri artar. Malzemeyi toptancının ATÖLYE rafından al; bakım yaptıkça yeni aletler açılır.",
-            },
-            new[]
-            {
-                "search", "Sahte saatler",
-                "Pahalı markaların taklitleri de gelir. Tezgâhta İNCELE ile kadran yazısına büyüteçle bak, arka kapağı aç, " +
-                "seri numarasını sorgula. Emin olunca SAHTE! de: haklıysan itibar kazanırsın, yanılırsan kaybedersin.",
-            },
-            new[]
-            {
-                "map", "Harita ve semtler",
-                "Harita sekmesinde toptancı, mobilyacı, reklam ajansı ve güvenlik var; ayda bir fuar, ayın ilk ve son " +
-                "pazarı bit pazarı kurulur. Paran ve itibarın yettikçe Kapalıçarşı'dan Nişantaşı'na yeni dükkânlar aç.",
-            },
-            new[]
-            {
-                "phone", "Telefon",
-                "Saatgram'da saatini paylaş, takipçi kazan. Zaman Bank'ta kredi, vadeli hesap ve saat sigortası var. " +
-                "Canlı Mezat'ta saat al ya da sat; Sarı Site'den dükkân kirala, eleman tut.",
-            },
-            new[]
-            {
-                "star", "İtibar",
-                "Adil fiyata alıp sattıkça itibarın artar; kızıp giden müşteri, vitrinde yakalanan sahte ve pis dükkân " +
-                "düşürür. Yüksek itibar daha çok müşteri getirir ve yeni semtlerin kilidini açar.",
-            },
-        };
+        private const float SheetSide = 18f;
+        private const float SheetTop = 96f;      // pencerenin güvenli alanın tepesinden uzaklığı (logonun üstü görünür)
+        private const float SheetRadius = 46f;
+        private const float SheetHeader = 168f;
+        private static readonly Color SheetColor = new Color(0.085f, 0.06f, 0.045f, 0.985f);
+        private static readonly Color SheetDim = new Color(0.02f, 0.01f, 0.04f, 0.68f);
 
-        // ------------------------------------------------------------------
-        //  Başarımlar
-        // ------------------------------------------------------------------
-
-        private void BuildAchievements(ScreenHost host)
+        private void OpenSheet(Sheet sheet)
         {
-            var list = PageList(host, 18f);
-            SubPageTop(host);
-            AchievementCards.Build(list, Ui, (parent, padding, spacing) => UIKit.MakeCard(parent, null, padding, spacing));
+            _sheet = sheet;
+            _sheetOpenedAt = Time.unscaledTime;
+            Sfx.Play(Sfx.Kind.Click, 0.7f);
+            Ui.RefreshNow();
         }
 
-        // ------------------------------------------------------------------
-        //  Esnaf Defteri (istatistikler)
-        // ------------------------------------------------------------------
-
-        private void BuildStats(ScreenHost host)
+        private void CloseSheet()
         {
-            var s = Game.State;
-            var st = s.stats;
-            var list = PageList(host, 18f);
-            SubPageTop(host);
-            HeaderCard(list, "book", "Esnaf Defteri", "Dükkânının ilk günden bugüne hesabı.");
-
-            Section(list, "Genel");
-            var grid = new StatGrid(list);
-            grid.Add("calendar", null, s.day.ToString(), "gün");
-            grid.Add("shop", Theme.TextSoft, s.shops.Count.ToString(), s.shops.Count == 1 ? "dükkân" : "dükkân ve şube");
-            grid.Add("star", null, s.reputation.ToString(), "itibar");
-            grid.Add("coin", null, Money.Format(s.money), "kasa", s.money < 0 ? Theme.NegativeText : (Color?)null);
-            grid.Add("camera", Theme.TextSoft, s.followers.ToString(), "Saatgram takipçisi");
-            grid.Add("museum", Theme.TextSoft, s.collection.Count.ToString(), "koleksiyondaki saat");
-            grid.End();
-
-            Section(list, "Alım satım");
-            grid = new StatGrid(list);
-            grid.Add("people", Theme.TextSoft, st.customersServed.ToString(), "ağırlanan müşteri");
-            grid.Add("tag", Theme.TextSoft, st.watchesSold.ToString(), "satılan saat");
-            grid.Add("box", Theme.TextSoft, st.watchesBought.ToString(), "alınan saat");
-            grid.Add("star", Theme.GoldLight, Money.Format(st.bestSale), "en pahalı satış");
-            grid.Add("coin", null, Money.Format(st.totalRevenue), "toplam ciro");
-            grid.Add("coin", null, Money.FormatSigned(st.totalProfit), "satışlardan kâr", Theme.SignColor(st.totalProfit));
-            grid.Add("swap", Theme.TextSoft, st.trades.ToString(), "takas");
-            grid.Add("box", Theme.GoldLight, st.fullSetsSold.ToString(), "tam takım satış");
-            grid.Add("doc", Theme.TextSoft, st.ordersDelivered.ToString(), "koleksiyoner siparişi");
-            grid.Add("truck", Theme.TextSoft, st.dealerOrders.ToString(), "bayi siparişi");
-            grid.Add("chat", Theme.TextSoft, st.regularsServed.ToString(), "tanıdık müşteriyle anlaşma");
-            grid.End();
-
-            Section(list, "Atölye");
-            grid = new StatGrid(list);
-            for (int i = 0; i < Repairs.All.Count && i < st.repairsDone.Length; i++)
-                grid.Add(Repairs.All[i].Icon, Theme.TextSoft, st.repairsDone[i].ToString(), LowerTr(Repairs.All[i].Name));
-            grid.Add("sparkle", Theme.GoldLight, st.perfectRepairs.ToString(), "kusursuz bakım");
-            grid.Add("gift", Theme.TextSoft, st.giftWraps.ToString(), "hediye paketi");
-            grid.Add("wrench", Theme.TextSoft, s.tools.Count.ToString(), "atölye aleti");
-            grid.End();
-
-            Section(list, "Güvenlik");
-            grid = new StatGrid(list);
-            grid.Add("search", Theme.PositiveText, st.fakesCaught.ToString(), "yakalanan sahteci");
-            grid.Add("warning", Theme.NegativeText, st.fakesBought.ToString(), "fark etmeden alınan taklit");
-            grid.Add("shield", Theme.PositiveText, st.thievesCaught.ToString(), "yakalanan hırsız");
-            grid.Add("mask", Theme.NegativeText, st.robberies.ToString(), "soygun");
-            grid.Add("key", Theme.TextSoft, st.policeTurnIns.ToString(), "polise teslim edilen saat");
-            grid.End();
-
-            Section(list, "Hatıralar");
-            grid = new StatGrid(list);
-            grid.Add("camera", Theme.TextSoft, st.celebrityPhotos.ToString(), "ünlüyle fotoğraf");
-            grid.Add("sparkle", Theme.GoldLight, st.gemsFound.ToString(), "bit pazarı hazinesi");
-            grid.Add("trophy", Theme.GoldLight, s.trophies.Count.ToString(), "yarışma kupası");
-            grid.Add("star", Theme.GoldLight, s.examsPassed.ToString(), "3 yıldızlı usta sınavı");
-            grid.Add("museum", Theme.TextSoft, st.collected.ToString(), "koleksiyona konan saat");
-            grid.Add("trophy", null, s.achievements.Count + " / " + Achievements.All.Count, "rozet");
-            grid.End();
+            if (_sheet == Sheet.None) return;
+            _sheet = Sheet.None;
+            Sfx.Play(Sfx.Kind.Click, 0.6f);
+            Ui.RefreshNow();
         }
 
-        /// <summary>İkişer ikişer dizilen istatistik kutucukları.</summary>
-        private sealed class StatGrid
+        private void BuildSheet(ScreenHost host)
         {
-            private readonly Transform _list;
-            private RectTransform _row;
+            var root = host.Root;
+            bool achievements = _sheet == Sheet.Achievements;
 
-            public StatGrid(Transform list)
+            // Karartma (dokununca kapanır) ve pirinç kenarlı pencere; pencerenin alt köşeleri ekranın dışında kalır.
+            var dim = UIKit.MakeImage(root, null, SheetDim, "SheetDim");
+            UIKit.Stretch(dim.rectTransform);
+            UIKit.AddButton(dim, CloseSheet);
+
+            var rim = UIKit.MakePanel(root, Theme.Brass, SheetRadius, "Sheet");
+            rim.raycastTarget = true; // pencereye dokunmak onu kapatmasın
+            UIKit.Stretch(rim.rectTransform, SheetSide, SheetSide, host.TopInset + SheetTop, -SheetRadius);
+            var lift = rim.gameObject.AddComponent<Shadow>();
+            lift.effectColor = new Color(0f, 0f, 0f, 0.55f);
+            lift.effectDistance = new Vector2(0f, 14f);
+            var body = UIKit.MakePanel(rim.transform, SheetColor, SheetRadius - 6f, "Body");
+            UIKit.Stretch(body.rectTransform, 6f, 6f, 6f, 0f);
+
+            // Başlık: altın daire içinde ikon, ad, kapat düğmesi; altında ince çizgi
+            var badge = UIKit.MakeCircle(body.transform, Theme.Gold, "Badge");
+            UIKit.PlaceTL(badge.rectTransform, 36f, 36f, 96f, 96f);
+            UIKit.AddShadow(badge, new Color(0f, 0f, 0f, 0.4f), 4f);
+            var ic = UIKit.MakeIcon(badge.transform, achievements ? "trophy" : "gear", 58f, Theme.OnGold);
+            UIKit.Place(ic.rectTransform, 58f, 58f);
+            var title = UIKit.MakeBold(body.transform, achievements ? "Başarımlar" : "Ayarlar", 52, Theme.Gold);
+            UIKit.PlaceTL(title.rectTransform, 156f, 36f, 560f, 96f);
+            UIKit.AddShadow(title, null, 3f);
+            var close = UIKit.MakeRoundButton(body.transform, "x", CloseSheet, 92f);
+            UIKit.Set((RectTransform)close.transform, Vector2.one, Vector2.one, new Vector2(-30f, -38f), new Vector2(92f, 92f));
+            var line = UIKit.MakeImage(body.transform, null, Theme.WithAlpha(Theme.Brass, 0.4f), "Line");
+            UIKit.DockTop(line.rectTransform, 3f, SheetHeader - 4f);
+            line.rectTransform.sizeDelta = new Vector2(-72f, 3f);
+
+            // Kayan liste başlığın altında kalır (başlığın ve X düğmesinin üstüne çıkmasın).
+            var area = UIKit.MakeRect("Content", body.transform);
+            UIKit.Stretch(area, 0f, 0f, SheetHeader, 0f);
+            var list = host.MakeScrollIn(area, 10f, SheetRadius + Ui.BottomInset + 24f, 18f, 30);
+            if (achievements)
+                AchievementCards.Build(list, Ui, (parent, padding, spacing) => UIKit.MakeCard(parent, null, padding, spacing));
+            else
+                BuildSettings(list);
+
+            // Açılırken aşağıdan kayar (açıldıktan sonraki yeniden çizimlerde değil)
+            float elapsed = Time.unscaledTime - _sheetOpenedAt;
+            if (elapsed < 0.3f)
             {
-                _list = list;
+                SlideIn.Play(rim.rectTransform, new Vector2(0f, -340f), 0.3f, -elapsed);
+                SlideIn.Play(dim.rectTransform, Vector2.zero, 0.22f, -elapsed);
             }
-
-            public void Add(string icon, Color? iconColor, string value, string caption, Color? valueColor = null)
-            {
-                if (_row == null || _row.childCount >= 2) _row = UIKit.MakeRow(_list, 16f, true);
-                var tile = UIKit.MakeTile(_row, icon, iconColor, value, caption, 118f, 36, valueColor);
-                UIKit.EqualWidth(tile);
-            }
-
-            /// <summary>Son satırda tek kutu kaldıysa yanına boşluk koyar (yarım genişlikte kalsın).</summary>
-            public void End()
-            {
-                if (_row == null || _row.childCount != 1) return;
-                var spacer = UIKit.MakeSpacer(_row);
-                UIKit.EqualWidth(spacer);
-            }
-        }
-
-        // ------------------------------------------------------------------
-        //  Nasıl Oynanır
-        // ------------------------------------------------------------------
-
-        private void BuildHowTo(ScreenHost host)
-        {
-            var list = PageList(host, 18f);
-            SubPageTop(host);
-            HeaderCard(list, "question", "Nasıl Oynanır", "Mahalledeki küçük dükkândan Nişantaşı'na: " + HowToCards.Length +
-                                                       " kısa derste saatçiliğin temeli.");
-            for (int i = 0; i < HowToCards.Length; i++)
-            {
-                var card = Card(list);
-                var row = UIKit.MakeRow(card, 22f);
-                row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
-                var badge = UIKit.MakeCircle(row, Theme.Gold, "Badge");
-                UIKit.FixedSize(badge.gameObject, 84f, 84f);
-                var ic = UIKit.MakeIcon(badge.transform, HowToCards[i][0], 50f, Theme.OnGold);
-                UIKit.Place(ic.rectTransform, 50f, 50f);
-                var col = UIKit.MakeColumn(row, 6f, 1f);
-                UIKit.MakeBold(col, (i + 1) + ". " + HowToCards[i][1], 34, Theme.TextWarm);
-                var text = UIKit.MakeLabel(col, HowToCards[i][2], 27, Theme.TextSoft);
-                text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            }
-            var tip = UIKit.MakeLabel(list, "Ayrıntılar oyunun içinde: düğmelerin altındaki küçük yazıları ve müşterilerin " +
-                                            "söylediklerini oku. Takıldığında menüdeki esnaf sözünün altında da bir ipucu var.",
-                Theme.FontSmall, Theme.TextMuted, TextAnchor.MiddleCenter);
-            tip.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UIKit.MakeButton(list, "HAYDİ DÜKKÂNA!", ButtonStyle.Gold, () => Ui.GoTo(GameUI.Place.Shop), "play", 140f, 46);
         }
 
         // ------------------------------------------------------------------
         //  Ayarlar
         // ------------------------------------------------------------------
 
-        private void BuildSettings(ScreenHost host)
+        private void BuildSettings(RectTransform list)
         {
             var s = Game.State;
-            var list = PageList(host, 18f);
-            SubPageTop(host);
-            HeaderCard(list, "gear", "Ayarlar", "Bu cihazda saklanır; yeni oyun başlatınca da kalır.");
 
             Section(list, "Ses");
             AudioCard(list, "music", "Müzik", "Gündüz Kapalıçarşı, akşam vapur: makamlı dükkân parçaları",
@@ -227,23 +115,14 @@ namespace SaatOyunu.Views
             UIKit.MakeButton(game, "YENİ OYUN", ButtonStyle.Red, ConfirmNewGame, "flag", 112f, 38,
                 "Bütün ilerleme silinir");
 
-            Section(list, "Hakkında");
-            var about = UIKit.MakePaper(list, 32, 10f);
-            UIKit.MakeBold(about, GameInfo.Title + " · sürüm " + Application.version, 32, Theme.Ink);
-            AboutLine(about, GameInfo.Tagline + ".");
-            AboutLine(about, "Müzik ve sesler oyunun içinde kodla üretilir; hiçbir ses dosyası yoktur.");
-            AboutLine(about, "Oyundaki markalar ve modeller gerçek markalara gönderme yapan oyun içi isimlerdir.");
-            AboutLine(about, "Oyun her adımda kendiliğinden kaydedilir: kapatıp açınca kaldığın yerden devam edersin.");
+            var about = UIKit.MakeLabel(list, GameInfo.Title + " · sürüm " + Application.version +
+                                              "\nOyun her adımda kendiliğinden kaydedilir. Markalar ve modeller oyun içi isimlerdir.",
+                24, Theme.TextMuted, TextAnchor.MiddleCenter);
+            about.horizontalOverflow = HorizontalWrapMode.Wrap;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             BuildDeveloper(list);
 #endif
-        }
-
-        private static void AboutLine(Transform paper, string text)
-        {
-            var t = UIKit.MakeLabel(paper, text, 26, Theme.InkMuted);
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
 
         /// <summary>Ses kartı: aç/kapa düğmesi ve 10 basamaklı seviye (basamağa dokunmak da seviyeyi seçer).</summary>
@@ -330,13 +209,6 @@ namespace SaatOyunu.Views
             var t = UIKit.MakeBold(list, UIKit.UpperTr(text), 26, Theme.Gold);
             UIKit.AddShadow(t, null, 2f);
             UIKit.SetLayout(t.gameObject, minHeight: 52f, preferredHeight: 52f);
-        }
-
-        /// <summary>Türkçe küçük harf: "Kayış Değişimi" -> "kayış değişimi" (I -> ı, İ -> i).</summary>
-        private static string LowerTr(string text)
-        {
-            if (string.IsNullOrEmpty(text)) return text;
-            return text.Replace('I', 'ı').Replace('İ', 'i').ToLowerInvariant();
         }
 
         // ------------------------------------------------------------------

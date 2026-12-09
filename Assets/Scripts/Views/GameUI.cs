@@ -83,9 +83,6 @@ namespace SaatOyunu.Views
         public Tab CurrentTab => TabOf(_place);
         public Place CurrentPlace => _place;
 
-        /// <summary>Menü oyunun ortasında açıldıysa geri dönülecek yer (oyun açılışında null).</summary>
-        public Place? MenuReturn => _menuReturn;
-
         public static Tab TabOf(Place place)
         {
             if (place == Place.Phone) return Tab.Telefon;
@@ -343,8 +340,8 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>
-        /// Geri tuşu (Android) / Esc: açık pencere ya da mini oyun varsa dokunmaz. Menüde alt sayfadan ana sayfaya,
-        /// ana sayfadan oyuna döner (oyun açılışındaysa çıkmak isteyip istemediğini sorar); oyunda menüyü açar.
+        /// Geri tuşu (Android) / Esc: açık pencere ya da mini oyun varsa dokunmaz. Menüde açık Başarımlar/Ayarlar
+        /// penceresini kapatır, yoksa oyuna döner (oyun açılışındaysa çıkmak isteyip istemediğini sorar); oyunda menüyü açar.
         /// </summary>
         private void HandleBack()
         {

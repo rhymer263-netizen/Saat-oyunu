@@ -2,18 +2,16 @@ using UnityEngine;
 
 namespace SaatOyunu.Views
 {
-    /// <summary>Oyunun adı ve ana menüde görünen yazılar (isim değişirse sadece burayı değiştir).</summary>
+    /// <summary>Oyunun adı (Ayarlar'daki bilgi satırında görünür; logodaki yazı Tools/ArtGen/title-art.js'te çizilir).</summary>
     public static class GameInfo
     {
         public const string Title = "Saat Dükkanı";
-        public const string Tagline = "Mahalleden Nişantaşı'na bir saatçinin hikâyesi";
     }
 
     /// <summary>Cihazda saklanan ayarlar (kayıt dosyasından ayrı: yeni oyunda silinmez).</summary>
     public static class Prefs
     {
         private const string KeepAwakeKey = "keep_awake";
-        private const string SeenHowToKey = "seen_howto";
 
         /// <summary>Oyun açıkken ekran kararmasın.</summary>
         public static bool KeepAwake
@@ -24,13 +22,6 @@ namespace SaatOyunu.Views
                 PlayerPrefs.SetInt(KeepAwakeKey, value ? 1 : 0);
                 ApplyScreen();
             }
-        }
-
-        /// <summary>"Nasıl Oynanır" bir kez açıldı mı (açılana kadar ana menüde YENİ etiketi durur).</summary>
-        public static bool SeenHowTo
-        {
-            get => PlayerPrefs.GetInt(SeenHowToKey, 0) == 1;
-            set => PlayerPrefs.SetInt(SeenHowToKey, value ? 1 : 0);
         }
 
         public static void ApplyScreen()

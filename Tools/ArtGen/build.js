@@ -332,6 +332,7 @@ function listPngs(dirRel) {
   await page.addScriptTag({ path: path.join(__dirname, 'art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'minigame-art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'watch-art.js') });
+  await page.addScriptTag({ path: path.join(__dirname, 'title-art.js') });
   const all = await page.evaluate(cat => window.Art.jobs(cat), catalog);
   const only = (process.env.ARTGEN_ONLY || '').split(',').map(x => x.trim()).filter(Boolean);
   const jobs = only.length ? all.filter(j => only.some(o => j.file === o || j.file.startsWith(o + '/'))) : all;
