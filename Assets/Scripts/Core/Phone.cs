@@ -169,8 +169,9 @@ namespace SaatOyunu.Core
         public long Price { get; internal set; }
         /// <summary>Kazanılan kutunun içinden çıkanlar (kutu değilse null).</summary>
         public BoxContents Opened { get; internal set; }
-        /// <summary>Kutudan çıkıp vitrine sığmadığı için hurdaya verilen saat sayısı.</summary>
-        public int Scrapped { get; internal set; }
+        /// <summary>Kutudan kaç kart açıldı (kartlar sırayla açılır; hepsi açılınca sonuç yazılır).</summary>
+        public int Revealed { get; internal set; }
+        public bool AllRevealed => Opened == null || Revealed >= Opened.Items.Count;
         public string Leader { get; internal set; }
         public bool PlayerLeads { get; internal set; }
         public bool Finished { get; internal set; }
@@ -261,20 +262,28 @@ namespace SaatOyunu.Core
                 lots.Add(lot);
             }
 
-            // İçi görünmeyen kutu: saatçi çekmecesi ya da miras kutusu
+            // İçi görünmeyen kutular: türü ve sınıfı farklı (bazen aynı gün iki kutu, riskleri farklı).
             if (rng.Chance(MysteryBoxes.LotChance))
             {
-                var box = new AuctionLot
-                {
-                    box = rng.Chance(0.35) ? MysteryBoxes.Heirloom : MysteryBoxes.Drawer,
-                    boxTier = Catalog.ClampTier(maxTier),
-                    boxSeed = rng.NextInt(1, int.MaxValue),
-                    seller = rng.NextInt(0, Nicknames.Length),
-                };
-                box.startPrice = Money.RoundNice(box.MarketValue * rng.NextRange(0.25, 0.4));
-                lots.Add(box);
+                var first = BoxLot(rng, weights, MysteryBoxes.None);
+                lots.Add(first);
+                if (rng.Chance(MysteryBoxes.SecondLotChance)) lots.Add(BoxLot(rng, weights, first.box));
             }
             return lots;
+        }
+
+        private static AuctionLot BoxLot(Rng rng, int[] tierWeights, int excludeKind)
+        {
+            int tier = Catalog.ClampTier(rng.WeightedIndex(tierWeights));
+            var lot = new AuctionLot
+            {
+                box = MysteryBoxes.RollKind(rng, tier, excludeKind),
+                boxTier = tier,
+                boxSeed = rng.NextInt(1, int.MaxValue),
+                seller = rng.NextInt(0, Nicknames.Length),
+            };
+            lot.startPrice = Money.RoundNice(lot.MarketValue * rng.NextRange(0.25, 0.4));
+            return lot;
         }
 
         internal static string RivalName(Rng rng, string avoid)

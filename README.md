@@ -630,12 +630,29 @@ görünür (`AchievementDef.Progress` / `ProgressText`); hedefe en yakın kilitl
   - *Saat al*: her gün 3 saat mezata çıkar (çoğu bakım ister). **Mezata katıl**'a bas: rakipler açılış fiyatını
     verir, sen **Teklif ver** ile artırırsın, rakipler birkaç saniye içinde karşılık verir. Her teklifte süre yenilenir;
     süre bittiğinde en yüksek teklif kazanır. Rakiplerin gizli bir üst sınırı vardır, sabırlı ol!
-  - *Gizemli kutular*: çoğu gün listeye bir de içi görünmeyen lot düşer: **Eski Saatçi Çekmecesi** (bol hurda, malzeme,
-    birkaç yıpranmış ucuz saat) ya da **Miras Kutusu** (daha az ama daha iyi parça). Listede yalnızca "ortalama içerik"
-    değeri yazar. Çoğu kutu ortalamanın altında, yani zararına çıkar; ama içinden **nadir bir mekanizma** (bozuk,
-    hasarlı bir premium ya da lüks saat; çekmecede %5, mirasta %8) çıkabilir. Kazanınca kutu hemen açılır: saatler
-    vitrine (yer yoksa hurdaya, değerinin %30'u), malzemeler atölyeye, hurda parçalar nakde döner; ödenen para saatlerin
-    maliyetine paylaştırılır. Kutu için vitrinde yer gerekmez. (Ayarlar: `Core/MysteryBoxes.cs`; kutu değerlerini görmek
+  - *Gizemli kutular*: çoğu gün listeye içi görünmeyen bir kutu düşer (bazen iki, farklı türde). Kutudan **yalnızca saatler
+    ve tamir malzemeleri** çıkar; hurda ya da nakit yoktur. Beş tür kutu vardır, her birinin **riski** (5 noktalık
+    gösterge) farklıdır:
+
+    | Kutu | Risk | İçinde |
+    |---|---|---|
+    | Eski Saatçi Çekmecesi | ● | 2-4 yıpranmış saat (bir alt sınıf) ve bol tamir malzemesi; nadiren hasarlı iyi bir saat |
+    | Kargo Paleti | ●● | 3-5 sıfır ya da çok iyi saat, çoğu aynı model; bazen ıslanmış (kirli) palet |
+    | Koleksiyoner Sandığı | ●● | Tek markadan 2-3 saat; bazen o markanın amiral saati |
+    | Miras Kutusu | ●●● | 1-3 saat, biri kutunun sınıfında; bazen bir üst sınıftan sürpriz |
+    | Kilitli Kasa | ●●●●● | Çoğu zaman neredeyse boş ya da tek saat; nadiren üst sınıftan efsane bir saat |
+
+    Listede kutunun riski, içeriğinin **genelde** düştüğü aralık (kutuların yarısı bu aralıkta) ve açılış fiyatı yazar.
+    Rakipler kutuya ortalama değerinin altında kalan bir üst sınır koyar; yani sabırlı teklif verirsen kutular
+    ortalamada kârlıdır, ama riskli kutular sık sık zararına çıkar. Kutudan saat çıkacağı için **teklif vermek için
+    vitrinde en az bir boş yer** gerekir; kutu açılınca tüm saatler vitrine girer (vitrin taşabilir, o zaman yeni saat
+    almadan önce satman gerekir). Malzemeler atölyeye gider; ödenen para saatlerin değerine göre maliyetlerine
+    paylaştırılır.
+
+    **Açılış:** kutuyu kazanınca içindekiler kapalı kartlar olarak dizilir. Kartlara dokundukça **en ucuzdan en
+    değerliye** tek tek çevrilir. Kartın rengi nadirliğini gösterir: gri **SIRADAN**, yeşil **İYİ**, mavi **NADİR**, altın
+    **EFSANE** (efsane kartın arkası parlar, fanfar çalar). **HEPSİNİ AÇ** hepsini birden çevirir. Hepsi açılınca
+    içeriğin toplam değeri, ödediğin fiyat ve kâr/zarar yazar. (Ayarlar: `Core/MysteryBoxes.cs`; kutu değerlerini görmek
     için `dotnet run -c Release -- kutular`.)
   - *Saatini sat*: günde bir saatini mezata koy; teklifler canlı olarak gelir, en yüksek teklife satılır
     (%10 komisyon). Satılmayan ve sahte çıkan saatleri elden çıkarmanın yolu. **Bozuk saat mezata konamaz.**
@@ -849,7 +866,7 @@ Assets/Scripts/
     ShopGame.cs      Oyunun beyni: gün döngüsü, müşteri üretimi, pazarlık, alım-satım
     ShopGame.Phone.cs Bakım (temizlik, tamir...), sosyal medya, banka, canlı mezat eylemleri
     Repairs.cs       Saat kusurları, bakım bedelleri, aletler ve atölye malzemesi
-    MysteryBoxes.cs  Mezattaki gizemli kutular (çekmece, miras kutusu) ve içerikleri
+    MysteryBoxes.cs  Mezattaki gizemli kutular (5 tür, risk, nadirlik) ve içerikleri
     Trends.cs        Saat kategorileri ve Saatgram gündemi (trend fiyatları)
     Orders.cs        Koleksiyoner siparişleri
     Calendar.cs      Takvim: ay/gün, hava, özel günler, fuar/bit pazarı/yarışma/usta günleri
@@ -946,7 +963,7 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Müzik (makamlar, usuller, melodiler, çalgılar, seviyeler) | `Core/MusicSynth.cs` (ses seviyesi ve geçiş: `Views/Music.cs`) |
 | Alet kilitleri (kaç bakımdan sonra açılır) | `Core/Repairs.cs` (`Repairs.Tools`) |
 | Saat kusurları, bakım bedelleri, kusur olasılıkları, malzeme fiyatları | `Core/Repairs.cs` |
-| Gizemli kutuların içeriği ve ikramiye olasılığı | `Core/MysteryBoxes.cs` |
+| Gizemli kutu türleri, riskleri, içerikleri ve nadirlik eşikleri | `Core/MysteryBoxes.cs` |
 | Saatgram, banka faizleri ve kredi limiti, mezat kuralları | `Core/Phone.cs` |
 | Haritadaki mekânların yeri | `Views/Screens/DistrictsScreen.cs` |
 | Başlangıç parası, pazarlık davranışı, itibar kuralları | `Core/ShopGame.cs` |

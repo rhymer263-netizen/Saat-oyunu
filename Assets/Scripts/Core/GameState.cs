@@ -246,7 +246,7 @@ namespace SaatOyunu.Core
         public int result;       // 0: bekliyor, 1: sen aldın, 2: başkası aldı
         public long finalPrice;
         public string winner;
-        public int box;          // MysteryBoxes: 0 saat, 1 saatçi çekmecesi, 2 miras kutusu
+        public int box;          // MysteryBoxes: 0 saat, 1 çekmece, 2 miras, 3 kargo paleti, 4 koleksiyoner sandığı, 5 kasa
         public int boxTier;      // kutunun sınıfı (semtin en yüksek saat sınıfı)
         public int boxSeed;      // içeriği belirleyen tohum
         public int stolenId;     // senden çalınan saat geri satışa çıktıysa StolenWatch.id (0: değil)
@@ -567,7 +567,7 @@ namespace SaatOyunu.Core
             if (bankDebt <= 0) { loanDay = 0; collectorDay = 0; garnish = false; }
             if (auctionLots == null) auctionLots = new List<AuctionLot>();
             foreach (var l in auctionLots) if (l != null && !l.IsBox) l.modelId = Catalog.UpgradeId(l.modelId);
-            auctionLots.RemoveAll(l => l == null || (l.IsBox ? l.box > MysteryBoxes.Heirloom : Catalog.Get(l.modelId) == null));
+            auctionLots.RemoveAll(l => l == null || (l.IsBox ? !MysteryBoxes.IsKind(l.box) : Catalog.Get(l.modelId) == null));
 
             if (employees == null) employees = new List<Employee>();
             employees.RemoveAll(e => e == null);

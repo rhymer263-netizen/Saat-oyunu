@@ -81,6 +81,46 @@ namespace SaatOyunu.Views
         }
     }
 
+    /// <summary>Kart çevirme: nesne yatayda sıfırdan açılır (biraz taşıp yerine oturur), sonra kendini siler.</summary>
+    public sealed class FlipIn : MonoBehaviour
+    {
+        private Vector3 _base;
+        private float _delay;
+        private float _duration;
+        private float _time;
+
+        public static FlipIn Play(Component target, float delay = 0f, float duration = 0.35f)
+        {
+            var f = target.gameObject.AddComponent<FlipIn>();
+            f._base = target.transform.localScale;
+            f._delay = Mathf.Max(0f, delay);
+            f._duration = Mathf.Max(0.01f, duration);
+            f.Apply(0f); // ilk karede kapalı görünsün
+            return f;
+        }
+
+        private void Update()
+        {
+            _time += Time.unscaledDeltaTime;
+            float p = Mathf.Clamp01((_time - _delay) / _duration);
+            Apply(p);
+            if (p >= 1f)
+            {
+                transform.localScale = _base;
+                Destroy(this);
+            }
+        }
+
+        private void Apply(float p)
+        {
+            // ease-out-back: hızlı açılır, biraz taşar, yerine oturur
+            const float c1 = 1.70158f, c3 = c1 + 1f;
+            float q = p - 1f;
+            float e = p <= 0f ? 0f : 1f + c3 * q * q * q + c1 * q * q;
+            transform.localScale = new Vector3(_base.x * Mathf.Max(0.001f, e), _base.y, _base.z);
+        }
+    }
+
     /// <summary>Ekrana kayarak ve belirerek giriş (yeni gelen müşteri, açılan sayfa).</summary>
     public sealed class SlideIn : MonoBehaviour
     {

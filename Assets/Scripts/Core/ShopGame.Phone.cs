@@ -499,7 +499,9 @@ namespace SaatOyunu.Core
             }
 
             var rng = Rng.For(State.seed, State.day, SaltAuctionLotBase + lotIndex);
-            long rivalMax = Money.RoundNice(lot.MarketValue * (lot.IsBox ? rng.NextRange(0.6, 1.2) : rng.NextRange(0.65, 1.1)));
+            double lo = 0.65, hi = 1.1;
+            if (lot.IsBox) MysteryBoxes.RivalRange(lot.box, out lo, out hi); // içini bilmeyen rakipler kutuya temkinli girer
+            long rivalMax = Money.RoundNice(lot.MarketValue * rng.NextRange(lo, hi));
             if (lot.stolenId > 0) rivalMax = Money.RoundNice(rivalMax * 0.85); // çalıntı olduğu sezilen saate az kişi girer
             _auction = new AuctionSession(lotIndex, lot, rng, Math.Max(rivalMax, lot.startPrice));
             _auction.Add(Auctions.RivalName(rng, null), lot.startPrice, false);
@@ -514,7 +516,7 @@ namespace SaatOyunu.Core
             if (a == null || a.Finished) return ActionResult.Fail("Süren bir mezat yok.");
             if (a.PlayerLeads) return ActionResult.Fail("En yüksek teklif zaten senin.");
             long bid = a.NextBid;
-            var check = a.Lot.IsBox ? CanAfford(bid) : CanBuyWatch(bid);
+            var check = a.Lot.IsBox ? CanBuyBox(bid) : CanBuyWatch(bid);
             if (!check.Ok) return check;
             a.Add(Auctions.PlayerName, bid, true);
             NotifyChanged();
@@ -547,7 +549,7 @@ namespace SaatOyunu.Core
 
             if (a.PlayerLeads)
             {
-                var check = Phase == DayPhase.Evening ? CheckBusinessHours() : lot.IsBox ? CanAfford(a.Price) : CanBuyWatch(a.Price);
+                var check = Phase == DayPhase.Evening ? CheckBusinessHours() : lot.IsBox ? CanBuyBox(a.Price) : CanBuyWatch(a.Price);
                 if (!check.Ok)
                 {
                     lot.result = 2;
@@ -611,8 +613,17 @@ namespace SaatOyunu.Core
             return ActionResult.Success(a.ResultText);
         }
 
-        /// <summary>Mezat lotuna bu fiyatı verebilir mi? (Kutuda vitrin yeri gerekmez.)</summary>
-        public ActionResult CanBidOn(AuctionLot lot, long price) => lot != null && lot.IsBox ? CanAfford(price) : CanBuyWatch(price);
+        /// <summary>Mezat lotuna bu fiyatı verebilir mi? (Kutu için vitrinde bir boş yer yeter; çıkan saatler vitrini taşırabilir.)</summary>
+        public ActionResult CanBidOn(AuctionLot lot, long price) => lot != null && lot.IsBox ? CanBuyBox(price) : CanBuyWatch(price);
+
+        private ActionResult CanBuyBox(long price)
+        {
+            var check = CanAfford(price);
+            if (!check.Ok) return check;
+            if (State.inventory.Count >= DisplayCapacity)
+                return ActionResult.Fail("Vitrinde hiç boş yer yok: kutudan çıkacak saatler için önce bir saat sat.");
+            return ActionResult.Success();
+        }
 
         private ActionResult CanAfford(long price)
         {
@@ -623,48 +634,32 @@ namespace SaatOyunu.Core
         }
 
         /// <summary>
-        /// Kazanılan kutuyu aç: saatler vitrine (yer yoksa hurdaya), malzemeler atölyeye, hurda parçalar nakde.
-        /// Ödenen para, saatlerin maliyetine değerleri oranında paylaştırılır.
+        /// Kazanılan kutuyu aç: saatler vitrine (vitrin dolu olsa da girer; taşarsa önce satman gerekir), malzemeler
+        /// atölyeye. Ödenen para eşyalara değerleri oranında paylaştırılır (saatlerin alış fiyatı). Kartlar arayüzde
+        /// tek tek açılır (<see cref="RevealBoxItem"/>); sonuç hepsi açılınca yazılır.
         /// </summary>
         private ActionResult OpenBox(AuctionSession a, AuctionLot lot, long price)
         {
             var box = MysteryBoxes.Open(lot.box, lot.boxTier, lot.boxSeed);
             State.money -= price;
             State.today.spent += price;
-            State.money += box.Scrap;
-            State.today.revenue += box.Scrap;
 
-            foreach (int slot in box.SupplySlots)
-                if (slot >= 0 && slot < State.supplies.Length) State.supplies[slot]++;
-
-            long watchValue = 0;
-            foreach (var w in box.Watches) watchValue += w.Value;
-            long remaining = price;
-            int scrapped = 0;
-            // Önce en değerliler vitrine girer
-            var ordered = new List<BoxWatch>(box.Watches);
-            ordered.Sort((x, y) => y.Value.CompareTo(x.Value));
-            for (int i = 0; i < ordered.Count; i++)
+            long total = Math.Max(1, box.Value);
+            foreach (var item in box.Items)
             {
-                var w = ordered[i];
-                if (InventoryFull)
+                if (!item.IsWatch)
                 {
-                    long scrap = Money.RoundNice(w.Value * 0.3);
-                    State.money += scrap;
-                    State.today.revenue += scrap;
-                    box.Scrap += scrap;
-                    scrapped++;
+                    if (item.Supply >= 0 && item.Supply < State.supplies.Length) State.supplies[item.Supply] += item.Count;
                     continue;
                 }
-                long share = watchValue > 0 ? Math.Min(remaining, (long)Math.Round((double)price * w.Value / watchValue)) : 0;
-                remaining -= share;
+                var w = item.Watch;
                 State.inventory.Add(new WatchItem
                 {
                     id = State.nextWatchId++,
                     modelId = w.ModelId,
                     condition = (int)w.Condition,
                     defects = w.Defects,
-                    purchasePrice = share,
+                    purchasePrice = (long)Math.Round((double)price * item.Value / total),
                     listPrice = Money.RoundNice(Catalog.MarketValue(w.Model, w.Condition) * DefaultMarkup),
                     acquiredDay = State.day,
                 });
@@ -677,17 +672,61 @@ namespace SaatOyunu.Core
             lot.winner = Auctions.PlayerName;
             a.PlayerWon = true;
             a.Opened = box;
-            a.Scrapped = scrapped;
-            a.ResultText = box.Jackpot ? "İnanılmaz! Kutudan nadir bir mekanizma çıktı!"
-                : box.Value >= price ? "Kutu kârlı çıktı!" : "Kutudan çoğunlukla hurda çıktı...";
+            a.Revealed = 0;
+            a.ResultText = "Kutu senin! Kartlara dokunup tek tek aç.";
             NotifyChanged();
-            return ActionResult.Success(a.ResultText);
+            return ActionResult.Success("Kutu senin! Bakalım içinden ne çıkacak...");
+        }
+
+        /// <summary>Kazanılan kutudan sıradaki kartı aç (en değerlisi en sonda).</summary>
+        public ActionResult RevealBoxItem()
+        {
+            var a = _auction;
+            if (a == null || a.Opened == null) return ActionResult.Fail("Açılacak kutu yok.");
+            if (a.AllRevealed) return ActionResult.Success();
+            a.Revealed++;
+            if (a.AllRevealed) a.ResultText = BoxVerdict(a);
+            NotifyChanged();
+            return ActionResult.Success();
+        }
+
+        /// <summary>Kutudaki kartların hepsini birden aç.</summary>
+        public ActionResult RevealAllBoxItems()
+        {
+            var a = _auction;
+            if (a == null || a.Opened == null) return ActionResult.Fail("Açılacak kutu yok.");
+            if (!a.AllRevealed)
+            {
+                a.Revealed = a.Opened.Items.Count;
+                a.ResultText = BoxVerdict(a);
+                NotifyChanged();
+            }
+            return ActionResult.Success();
+        }
+
+        private string BoxVerdict(AuctionSession a)
+        {
+            var box = a.Opened;
+            long value = box.Value;
+            string text;
+            if (box.BestRarity == BoxRarity.Efsane && value >= a.Price * 2) text = "İnanılmaz! Kutudan efsane bir parça çıktı!";
+            else if (value >= a.Price * 1.3) text = "Harika! Kutu çok kârlı çıktı.";
+            else if (value >= a.Price) text = "Kutu kârlı çıktı.";
+            else if (value * 10 >= a.Price * 7) text = "Az farkla zarar: kutu ödediğinden biraz az çıktı.";
+            else text = "Bu sefer şans yüzüne gülmedi.";
+            if (State.inventory.Count > DisplayCapacity)
+                text += " Vitrin taştı (" + State.inventory.Count + "/" + DisplayCapacity + "): yeni saat almadan önce biraz sat.";
+            return text;
         }
 
         /// <summary>Sonucu gösterilen mezatı kapat (listeye dön).</summary>
         public void AuctionDismiss()
         {
-            if (_auction != null && _auction.Finished) _auction = null;
+            if (_auction != null && _auction.Finished)
+            {
+                if (!_auction.AllRevealed) RevealAllBoxItems();
+                _auction = null;
+            }
         }
 
         /// <summary>Bir saati mezatta satmanın tahmini aralığı (komisyon düşülmeden).</summary>

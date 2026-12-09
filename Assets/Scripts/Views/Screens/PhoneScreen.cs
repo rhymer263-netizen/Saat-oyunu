@@ -1062,7 +1062,8 @@ namespace SaatOyunu.Views
         {
             var g = Game;
             UIKit.MakeLabel(list, "Bugün açık artırmadaki saatler. Rakiplerden yüksek teklif ver, süre bitince saat senin! Çoğu bakım ister. " +
-                                  "Bazen içi görünmeyen kutular da düşer: çoğu hurda çıkar ama içinden nadir bir mekanizma çıkabilir!",
+                                  "Bazen içi görünmeyen gizemli kutular da düşer: içinden saatler ve tamir malzemeleri çıkar. Her kutunun riski farklı; " +
+                                  "kasalar ya boş ya efsane çıkar, çekmeceler daha garantidir!",
                 26, Theme.TextMuted);
             if (g.Phase == DayPhase.Evening)
                 UIKit.MakeWarning(list, "Bugünün mezatı kapandı. Yarın sabah yeni saatler gelecek.", Theme.TextSoft, "moon");
@@ -1081,8 +1082,11 @@ namespace SaatOyunu.Views
                     col = UIKit.MakeColumn(row, 4f);
                     UIKit.MakeTag(col, "İÇİ GÖRÜNMEZ", Theme.Hex(0x6B3FA0), Theme.Text, 22, 40f, "lock");
                     UIKit.MakeBold(col, MysteryBoxes.Name(lot.box), 34, Theme.Text);
+                    RiskRow(col, MysteryBoxes.Risk(lot.box));
                     var desc = UIKit.MakeLabel(col, MysteryBoxes.Description(lot.box), 22, Theme.TextMuted);
                     desc.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    var hint = UIKit.MakeLabel(col, "İçinde: " + MysteryBoxes.ContentsHint(lot.box), 22, Theme.TextSoft);
+                    hint.horizontalOverflow = HorizontalWrapMode.Wrap;
                 }
                 else
                 {
@@ -1108,8 +1112,14 @@ namespace SaatOyunu.Views
                 }
 
                 var prices = UIKit.MakeRow(card, 12f, true);
-                UIKit.MakeTile(prices, lot.IsBox ? "box" : "search", Theme.TextSoft, (lot.IsBox ? "~" : "") + Money.Format(lot.MarketValue),
-                    lot.IsBox ? "ortalama içerik" : "tahmini değer", 96f, 30);
+                if (lot.IsBox)
+                {
+                    MysteryBoxes.TypicalRange(lot.box, lot.boxTier, out long low, out long high);
+                    UIKit.MakeTile(prices, "box", Theme.TextSoft, Money.Format(low) + " – " + Money.Format(high),
+                        "içerik genelde bu aralıkta", 96f, 30);
+                }
+                else
+                    UIKit.MakeTile(prices, "search", Theme.TextSoft, Money.Format(lot.MarketValue), "tahmini değer", 96f, 30);
                 UIKit.MakeTile(prices, "gavel", Live, Money.Format(lot.startPrice), "açılış fiyatı", 96f, 30);
 
                 if (lot.Done)
@@ -1122,6 +1132,9 @@ namespace SaatOyunu.Views
                 }
                 else
                 {
+                    if (lot.IsBox && g.InventoryFull)
+                        UIKit.MakeWarning(card, "Vitrin dolu: kutuya teklif vermek için önce bir saat sat (kutudan saat çıkacak).",
+                            Theme.Warning, "info");
                     int index = i;
                     var b = UIKit.MakeButton(card, "MEZATA KATIL", ButtonStyle.Red, () => JoinAuction(index), "gavel", 104f, 34);
                     UIKit.SetInteractable(b, g.Phase != DayPhase.Evening);
@@ -1215,14 +1228,16 @@ namespace SaatOyunu.Views
 
             // Sahne: spot ışığında saat, CANLI rozeti
             var stage = UIKit.MakeImage(list, null, Theme.Hex(0x2A1420), "Stage");
-            UIKit.SetLayout(stage.gameObject, minHeight: 420f, preferredHeight: 420f);
+            float stageHeight = a.Finished && a.Opened != null ? 300f : 420f; // kutu açılınca kartlara yer kalsın
+            UIKit.SetLayout(stage.gameObject, minHeight: stageHeight, preferredHeight: stageHeight);
             var glow = UIKit.MakeArt(stage.transform, "UI/glow", "Glow");
             glow.color = Theme.WithAlpha(Theme.GoldLight, 0.45f);
             UIKit.Place(glow.rectTransform, 560f, 560f);
             if (lot.IsBox)
             {
-                var boxArt = BoxArt(stage.transform, lot.box, 260f, a.Finished && a.PlayerWon);
-                UIKit.Place(boxArt, 260f, 260f);
+                float boxSize = a.Finished && a.Opened != null ? 200f : 260f;
+                var boxArt = BoxArt(stage.transform, lot.box, boxSize, a.Finished && a.PlayerWon);
+                UIKit.Place(boxArt, boxSize, boxSize);
             }
             else
             {
@@ -1252,9 +1267,13 @@ namespace SaatOyunu.Views
             UIKit.MakeBold(col, lot.Title, 34, Theme.Text);
             if (lot.IsBox)
             {
-                var say = UIKit.MakeLabel(col, "\"" + MysteryBoxes.SellerLine(lot.box, new Rng((ulong)(uint)lot.boxSeed)) + "\"  ·  ortalama içerik ~" +
-                                               Money.Format(lot.MarketValue), 24, Theme.TextMuted, TextAnchor.MiddleLeft, FontStyle.Italic);
+                MysteryBoxes.TypicalRange(lot.box, lot.boxTier, out long low, out long high);
+                var say = UIKit.MakeLabel(col, "\"" + MysteryBoxes.SellerLine(lot.box, new Rng((ulong)(uint)lot.boxSeed)) + "\"", 24,
+                    Theme.TextMuted, TextAnchor.MiddleLeft, FontStyle.Italic);
                 say.horizontalOverflow = HorizontalWrapMode.Wrap;
+                var meta = UIKit.MakeRow(col, 14f);
+                RiskRow(meta, MysteryBoxes.Risk(lot.box));
+                UIKit.MakeLabel(meta, "içerik genelde " + Money.Format(low) + " – " + Money.Format(high), 22, Theme.TextSoft);
             }
             else
             {
@@ -1277,7 +1296,7 @@ namespace SaatOyunu.Views
                 a.PlayerLeads ? Theme.PositiveText : Theme.GoldLight, TextAnchor.MiddleCenter);
 
             if (a.Finished && a.Opened != null) BoxReveal(list, a);
-            if (a.Finished)
+            if (a.Finished && a.AllRevealed)
             {
                 var result = Card(list, 26, 14f);
                 UIKit.MakeWarning(result, a.ResultText, a.PlayerWon ? Theme.PositiveText : Theme.TextSoft, a.PlayerWon ? "check" : "info");
@@ -1521,15 +1540,13 @@ namespace SaatOyunu.Views
             UIKit.Place(art, size * 0.8f, size * 0.8f);
         }
 
-        /// <summary>Tahta kutu / çekmece çizimi: gövde, kapak, pirinç kilit ve soru işareti (açıldıysa ışık).</summary>
+        /// <summary>
+        /// Kutu çizimi (türe göre): saatçi çekmecesi, miras kutusu, kargo paleti, koleksiyoner sandığı, çelik kasa.
+        /// Açılmamışsa soru işareti, açıldıysa arkasında ışık.
+        /// </summary>
         private static RectTransform BoxArt(Transform parent, int kind, float size, bool opened)
         {
             var root = UIKit.MakeRect("Box", parent);
-            bool heir = kind == MysteryBoxes.Heirloom;
-            var wood = heir ? Theme.Hex(0x5A3220) : Theme.Hex(0x7A5532);
-            var dark = heir ? Theme.Hex(0x3A1E12) : Theme.Hex(0x4E3420);
-            var brass = Theme.Hex(0xD9A441);
-
             if (opened)
             {
                 var glow = UIKit.MakeArt(root, "UI/glow", "Glow");
@@ -1537,32 +1554,14 @@ namespace SaatOyunu.Views
                 UIKit.Place(glow.rectTransform, size * 1.5f, size * 1.5f, 0f, size * 0.25f);
                 Pulse.Attach(glow.rectTransform, 0.1f, 1.2f);
             }
-
-            var body = UIKit.MakePanel(root, wood, size * 0.08f, "Body");
-            UIKit.Place(body.rectTransform, size, size * 0.55f, 0f, -size * 0.18f);
-            UIKit.MakeOutline(body.transform, dark, size * 0.08f);
-            for (int i = 1; i <= 2; i++) // tahta damarları
+            switch (kind)
             {
-                var grain = UIKit.MakePanel(body.transform, Theme.WithAlpha(dark, 0.45f), 2f, "Grain");
-                UIKit.Place(grain.rectTransform, size * 0.86f, 3f, 0f, size * (0.18f - 0.12f * i));
+                case MysteryBoxes.Pallet: PalletArt(root, size); break;
+                case MysteryBoxes.Safe: SafeArt(root, size, opened); break;
+                case MysteryBoxes.Chest: WoodBoxArt(root, size, opened, Theme.Hex(0x2F5A3E), Theme.Hex(0x1C3826), true, false); break;
+                case MysteryBoxes.Heirloom: WoodBoxArt(root, size, opened, Theme.Hex(0x5A3220), Theme.Hex(0x3A1E12), false, false); break;
+                default: WoodBoxArt(root, size, opened, Theme.Hex(0x7A5532), Theme.Hex(0x4E3420), false, true); break;
             }
-            if (!heir)
-            {
-                // çekmece: önde tutamak
-                var handle = UIKit.MakePanel(body.transform, brass, size * 0.03f, "Handle");
-                UIKit.Place(handle.rectTransform, size * 0.3f, size * 0.07f, 0f, -size * 0.02f);
-            }
-
-            var lid = UIKit.MakePanel(root, dark, size * 0.06f, "Lid");
-            float lidY = opened ? size * 0.32f : size * 0.15f;
-            UIKit.Place(lid.rectTransform, size * 1.06f, size * 0.2f, 0f, lidY);
-            if (opened) lid.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 12f);
-
-            var lockPlate = UIKit.MakePanel(root, brass, size * 0.03f, "Lock");
-            UIKit.Place(lockPlate.rectTransform, size * 0.14f, size * 0.17f, 0f, size * 0.07f);
-            var key = UIKit.MakePanel(lockPlate.transform, dark, size * 0.02f, "Keyhole");
-            UIKit.Place(key.rectTransform, size * 0.035f, size * 0.07f);
-
             if (!opened)
             {
                 var q = UIKit.MakeBold(root, "?", Mathf.RoundToInt(size * 0.32f), Theme.GoldLight, TextAnchor.MiddleCenter);
@@ -1572,59 +1571,312 @@ namespace SaatOyunu.Views
             return root;
         }
 
-        /// <summary>Kazanılan kutudan çıkanlar: saatler (nadir mekanizma vurgulu), malzemeler, hurda ve kâr/zarar.</summary>
-        private static void BoxReveal(RectTransform list, AuctionSession a)
+        /// <summary>Tahta kutu: gövde, kapak, pirinç kilit; çekmecede önde tutamak, sandıkta pirinç köşeler.</summary>
+        private static void WoodBoxArt(RectTransform root, float size, bool opened, Color wood, Color dark, bool corners, bool handle)
         {
-            var box = a.Opened;
-            if (box.Jackpot)
+            var brass = Theme.Hex(0xD9A441);
+            var body = UIKit.MakePanel(root, wood, size * 0.08f, "Body");
+            UIKit.Place(body.rectTransform, size, size * 0.55f, 0f, -size * 0.18f);
+            UIKit.MakeOutline(body.transform, dark, size * 0.08f);
+            for (int i = 1; i <= 2; i++) // tahta damarları
             {
-                var banner = UIKit.MakeTag(list, "NADİR MEKANİZMA!", Theme.GoldLight, Theme.OnGold, 40, 84f, "star");
-                Pulse.Attach(banner, 0.06f, 0.9f);
+                var grain = UIKit.MakePanel(body.transform, Theme.WithAlpha(dark, 0.45f), 2f, "Grain");
+                UIKit.Place(grain.rectTransform, size * 0.86f, 3f, 0f, size * (0.18f - 0.12f * i));
             }
-            Section(list, "Kutudan çıkanlar");
-            var card = Card(list, 24, 12f);
-            foreach (var w in box.Watches)
+            if (handle)
             {
-                var row = UIKit.MakeRow(card, 16f);
-                var bg = UIKit.MakePanel(row, w.Rare ? Theme.WithAlpha(Theme.GoldLight, 0.35f) : Theme.Hex(0x3A2230), 18f, "Pic");
-                UIKit.FixedSize(bg.gameObject, 110f, 120f);
-                var icon = WatchIcon.Create(bg.transform, w.Model, 86f, w.Defects);
-                UIKit.Place(icon, 86f, 86f * WatchIcon.Aspect * 0.85f);
-                var c = UIKit.MakeColumn(row, 0f, 1f);
-                var name = UIKit.MakeRow(c, 10f);
-                UIKit.MakeBold(name, w.Model.FullName, 30, w.Rare ? Theme.GoldLight : Theme.Text);
-                TierTag(name, w.Model.Tier, 20, 36f);
-                UIKit.MakeLabel(c, Catalog.ConditionName(w.Condition) + "  ·  " + Repairs.Names(w.Defects), 22, Theme.TextMuted);
-                UIKit.MakeBold(row, Money.Format(w.Value), 30, Theme.TextWarm, TextAnchor.MiddleRight);
+                var h = UIKit.MakePanel(body.transform, brass, size * 0.03f, "Handle");
+                UIKit.Place(h.rectTransform, size * 0.3f, size * 0.07f, 0f, -size * 0.02f);
             }
-            if (box.SupplySlots.Count > 0)
+            if (corners)
             {
-                var counts = new Dictionary<int, int>();
-                foreach (int s in box.SupplySlots) counts[s] = counts.TryGetValue(s, out int n) ? n + 1 : 1;
-                foreach (var kv in counts)
+                for (int i = 0; i < 4; i++)
                 {
-                    var defect = Repairs.All[kv.Key / Repairs.SupplyGrades].Defect;
-                    var row = UIKit.MakeRow(card, 16f);
-                    UIKit.MakeIcon(row, Repairs.SupplyIcon(defect), 48f, Theme.GoldLight);
-                    var t = UIKit.MakeLabel(row, kv.Value + " × " + Repairs.SupplyGradeName(kv.Key % Repairs.SupplyGrades) + " " +
-                                                 Repairs.SupplyName(defect).ToLowerInvariant(), 26, Theme.TextSoft);
-                    UIKit.SetLayout(t.gameObject, flexibleWidth: 1f);
-                    UIKit.MakeLabel(row, "atölyeye", 22, Theme.TextDim, TextAnchor.MiddleRight);
+                    var c = UIKit.MakePanel(body.transform, brass, size * 0.02f, "Corner");
+                    float x = (i % 2 == 0 ? -1f : 1f) * size * 0.44f;
+                    float y = (i < 2 ? 1f : -1f) * size * 0.2f;
+                    UIKit.Place(c.rectTransform, size * 0.1f, size * 0.1f, x, y);
                 }
             }
-            var scrapRow = UIKit.MakeRow(card, 16f);
-            UIKit.MakeIcon(scrapRow, "coin", 48f);
-            var st = UIKit.MakeLabel(scrapRow, "Hurda parçalar hurdacıya" + (a.Scrapped > 0 ? " (" + a.Scrapped + " saat vitrine sığmadı)" : ""),
-                26, Theme.TextSoft);
-            st.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UIKit.SetLayout(st.gameObject, flexibleWidth: 1f);
-            UIKit.MakeBold(scrapRow, "+" + Money.Format(box.Scrap), 30, Theme.PositiveText, TextAnchor.MiddleRight);
+            var lid = UIKit.MakePanel(root, dark, size * 0.06f, "Lid");
+            UIKit.Place(lid.rectTransform, size * 1.06f, size * 0.2f, 0f, opened ? size * 0.32f : size * 0.15f);
+            if (opened) lid.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 12f);
+            var lockPlate = UIKit.MakePanel(root, brass, size * 0.03f, "Lock");
+            UIKit.Place(lockPlate.rectTransform, size * 0.14f, size * 0.17f, 0f, size * 0.07f);
+            var key = UIKit.MakePanel(lockPlate.transform, dark, size * 0.02f, "Keyhole");
+            UIKit.Place(key.rectTransform, size * 0.035f, size * 0.07f);
+        }
 
+        /// <summary>Kargo paleti: tahta palet üstünde bantlı karton koliler.</summary>
+        private static void PalletArt(RectTransform root, float size)
+        {
+            var plank = Theme.Hex(0x9C7A4C);
+            var plankDark = Theme.Hex(0x6B5232);
+            var card = Theme.Hex(0xC9965A);
+            var cardDark = Theme.Hex(0x9A6E3C);
+            var tape = Theme.Hex(0xE8D9A8);
+            var pallet = UIKit.MakePanel(root, plank, 4f, "Pallet");
+            UIKit.Place(pallet.rectTransform, size * 1.05f, size * 0.1f, 0f, -size * 0.42f);
+            UIKit.MakeOutline(pallet.transform, plankDark, 4f);
+            for (int i = 0; i < 3; i++)
+            {
+                var foot = UIKit.MakePanel(root, plankDark, 3f, "Foot");
+                UIKit.Place(foot.rectTransform, size * 0.14f, size * 0.08f, (i - 1) * size * 0.42f, -size * 0.5f);
+            }
+            // Alt sırada iki koli, üstte bir koli
+            float[] xs = { -size * 0.25f, size * 0.25f, 0f };
+            float[] ys = { -size * 0.2f, -size * 0.2f, size * 0.17f };
+            for (int i = 0; i < 3; i++)
+            {
+                var box = UIKit.MakePanel(root, card, 6f, "Carton");
+                UIKit.Place(box.rectTransform, size * 0.48f, size * 0.36f, xs[i], ys[i]);
+                UIKit.MakeOutline(box.transform, cardDark, 6f);
+                var band = UIKit.MakePanel(box.transform, tape, 2f, "Tape");
+                UIKit.Place(band.rectTransform, size * 0.1f, size * 0.36f);
+                var label = UIKit.MakePanel(box.transform, Theme.Hex(0xF4EEDC), 2f, "Label");
+                UIKit.Place(label.rectTransform, size * 0.12f, size * 0.08f, size * 0.14f, -size * 0.08f);
+            }
+        }
+
+        /// <summary>Çelik kasa: gri gövde, perçinler, şifre çarkı ve kol; açıldıysa kapak yana döner.</summary>
+        private static void SafeArt(RectTransform root, float size, bool opened)
+        {
+            var steel = Theme.Hex(0x5E6670);
+            var steelDark = Theme.Hex(0x3A4048);
+            var steelLight = Theme.Hex(0x8A939E);
+            var body = UIKit.MakePanel(root, steel, size * 0.06f, "Body");
+            UIKit.Place(body.rectTransform, size * 0.9f, size * 0.85f, 0f, -size * 0.04f);
+            UIKit.MakeOutline(body.transform, steelDark, size * 0.06f);
+            if (opened)
+            {
+                var inside = UIKit.MakePanel(body.transform, Theme.Hex(0x1E2126), size * 0.04f, "Inside");
+                UIKit.Place(inside.rectTransform, size * 0.72f, size * 0.68f);
+                var door = UIKit.MakePanel(root, steelLight, size * 0.04f, "Door");
+                UIKit.Place(door.rectTransform, size * 0.22f, size * 0.8f, -size * 0.55f, -size * 0.04f);
+                UIKit.MakeOutline(door.transform, steelDark, size * 0.04f);
+                return;
+            }
+            var door2 = UIKit.MakePanel(body.transform, steelLight, size * 0.04f, "Door");
+            UIKit.Place(door2.rectTransform, size * 0.74f, size * 0.7f);
+            UIKit.MakeOutline(door2.transform, steelDark, size * 0.04f);
+            for (int i = 0; i < 4; i++) // perçinler
+            {
+                var rivet = UIKit.MakeCircle(door2.transform, steelDark, "Rivet");
+                UIKit.Place(rivet.rectTransform, size * 0.05f, size * 0.05f, (i % 2 == 0 ? -1f : 1f) * size * 0.3f, (i < 2 ? 1f : -1f) * size * 0.28f);
+            }
+            var dial = UIKit.MakeCircle(door2.transform, steelDark, "Dial");
+            UIKit.Place(dial.rectTransform, size * 0.26f, size * 0.26f, -size * 0.08f, 0f);
+            var dialFace = UIKit.MakeCircle(dial.transform, Theme.Hex(0xC9CED4), "Face");
+            UIKit.Place(dialFace.rectTransform, size * 0.19f, size * 0.19f);
+            var tick = UIKit.MakePanel(dialFace.transform, steelDark, 1f, "Tick");
+            UIKit.Place(tick.rectTransform, size * 0.02f, size * 0.07f, 0f, size * 0.05f);
+            var lever = UIKit.MakePanel(door2.transform, Theme.Hex(0xD9A441), size * 0.02f, "Lever");
+            UIKit.Place(lever.rectTransform, size * 0.06f, size * 0.22f, size * 0.22f, 0f);
+        }
+
+        /// <summary>Nadirlik rengi: gri, yeşil, mavi, altın.</summary>
+        private static Color RarityColor(BoxRarity r)
+        {
+            switch (r)
+            {
+                case BoxRarity.Efsane: return Theme.GoldLight;
+                case BoxRarity.Nadir: return Theme.Hex(0x4C9BF0);
+                case BoxRarity.Iyi: return Theme.Hex(0x5CC97A);
+                default: return Theme.Hex(0x9AA0A8);
+            }
+        }
+
+        /// <summary>Risk göstergesi: 5 nokta (yeşilden kırmızıya), yanında "Risk: az / orta / yüksek".</summary>
+        private static void RiskRow(Transform parent, int risk)
+        {
+            var row = UIKit.MakeRow(parent, 6f);
+            UIKit.MakeBold(row, "RİSK", 22, Theme.TextMuted);
+            Color[] colors = { Theme.Hex(0x5CC97A), Theme.Hex(0xA8C94C), Theme.Hex(0xE0B23C), Theme.Hex(0xE07A3C), Theme.Hex(0xE0483D) };
+            for (int i = 0; i < MysteryBoxes.MaxRisk; i++)
+            {
+                var pip = UIKit.MakeCircle(row, i < risk ? colors[Mathf.Clamp(risk - 1, 0, colors.Length - 1)] : Theme.WithAlpha(Color.white, 0.15f), "Risk");
+                UIKit.FixedSize(pip.gameObject, 22f, 22f);
+            }
+            string word = risk <= 1 ? "az" : risk <= 2 ? "orta" : risk <= 3 ? "yüksekçe" : "çok yüksek";
+            UIKit.MakeLabel(row, word, 22, Theme.TextSoft);
+        }
+
+        private int _revealFrom = -1, _revealTo = -1;
+
+        /// <summary>Kutudan sıradaki kartı aç (en değerlisi en sonda): kart çevrilir, nadirliğine göre ses çıkar.</summary>
+        private void RevealNext(bool all)
+        {
+            var g = Game;
+            var a = g.Auction;
+            if (a == null || a.Opened == null || a.AllRevealed) return;
+            int from = a.Revealed;
+            var result = all ? g.RevealAllBoxItems() : g.RevealBoxItem();
+            if (!result.Ok)
+            {
+                Ui.Report(result);
+                return;
+            }
+            _revealFrom = from;
+            _revealTo = a.Revealed;
+            var best = BoxRarity.Siradan;
+            for (int i = from; i < a.Revealed; i++)
+                if (a.Opened.Items[i].Rarity > best) best = a.Opened.Items[i].Rarity;
+            switch (best)
+            {
+                case BoxRarity.Efsane: Sfx.Play(Sfx.Kind.Fanfare); break;
+                case BoxRarity.Nadir: Sfx.Play(Sfx.Kind.Star); break;
+                case BoxRarity.Iyi: Sfx.Play(Sfx.Kind.Ding); break;
+                default: Sfx.Play(Sfx.Kind.Pop); break;
+            }
+        }
+
+        /// <summary>Kazanılan kutunun kartları: kapalılar dokununca sırayla açılır; hepsi açılınca toplam ve kâr/zarar.</summary>
+        private void BoxReveal(RectTransform list, AuctionSession a)
+        {
+            var box = a.Opened;
+            int count = box.Items.Count;
+            Section(list, "Kutudan çıkanlar  ·  " + Mathf.Min(a.Revealed, count) + "/" + count);
+            if (!a.AllRevealed)
+                UIKit.MakeLabel(list, "Kartlara dokun: en değerlisi en sonda çıkar!", 24, Theme.TextMuted);
+
+            const int columns = 3;
+            RectTransform row = null;
+            for (int i = 0; i < count; i++)
+            {
+                if (i % columns == 0)
+                {
+                    row = UIKit.MakeRow(list, 14f, true);
+                    UIKit.SetLayout(row.gameObject, minHeight: BoxCardHeight, preferredHeight: BoxCardHeight);
+                    row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
+                }
+                bool shown = i < a.Revealed;
+                var card = shown ? FaceUpCard(row, box.Items[i]) : FaceDownCard(row, box.Kind, i == a.Revealed);
+                if (shown && i >= _revealFrom && i < _revealTo) FlipIn.Play(card, (i - _revealFrom) * 0.12f);
+            }
+            // Son satırı boş kutucuklarla tamamla (kartlar aynı genişlikte kalsın)
+            for (int i = count; i % columns != 0; i++)
+            {
+                var pad = UIKit.MakeRect("Pad", row);
+                UIKit.SetLayout(pad.gameObject, preferredWidth: 0f, flexibleWidth: 1f);
+            }
+            _revealFrom = _revealTo = -1;
+
+            if (!a.AllRevealed)
+            {
+                UIKit.MakeButton(list, "HEPSİNİ AÇ", ButtonStyle.Gold, () => RevealNext(true), "box", 100f, 34);
+                return;
+            }
+
+            var sum = Card(list, 24, 10f);
+            var best = box.BestRarity;
+            if (best == BoxRarity.Efsane)
+            {
+                var banner = UIKit.MakeTag(sum, "EFSANE PARÇA!", Theme.GoldLight, Theme.OnGold, 36, 76f, "star");
+                Pulse.Attach(banner, 0.05f, 0.9f);
+            }
+            int watches = box.Watches.Count, supplies = box.SupplySlots.Count;
+            UIKit.MakeLabel(sum, (watches > 0 ? watches + " saat vitrine" : "") + (watches > 0 && supplies > 0 ? "  ·  " : "") +
+                                 (supplies > 0 ? supplies + " malzeme atölyeye" : ""), 26, Theme.TextSoft);
             long diff = box.Value - a.Price;
-            var total = UIKit.MakeRow(card, 16f);
+            var total = UIKit.MakeRow(sum, 16f);
             var tl = UIKit.MakeBold(total, "İçeriğin değeri " + Money.Format(box.Value) + "  ·  ödenen " + Money.Format(a.Price), 26, Theme.Text);
             UIKit.SetLayout(tl.gameObject, flexibleWidth: 1f);
             UIKit.MakeBold(total, (diff >= 0 ? "+" : "") + Money.Format(diff), 32, Theme.SignColor(diff), TextAnchor.MiddleRight);
+        }
+
+        private const float BoxCardHeight = 330f;
+
+        /// <summary>Kartın altında, kart genişliğinde (iki yandan 12 boşluk) bir şerit.</summary>
+        private static void BottomStrip(RectTransform rt, float y, float height)
+        {
+            rt.anchorMin = new Vector2(0f, 0f);
+            rt.anchorMax = new Vector2(1f, 0f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.anchoredPosition = new Vector2(0f, y);
+            rt.sizeDelta = new Vector2(-24f, height);
+        }
+
+        /// <summary>Kapalı kart: kutunun renginde arka yüz ve soru işareti; dokununca sıradaki kart açılır.</summary>
+        private RectTransform FaceDownCard(RectTransform row, int kind, bool next)
+        {
+            var back = kind == MysteryBoxes.Safe ? Theme.Hex(0x3A4048) : kind == MysteryBoxes.Chest ? Theme.Hex(0x1C3826)
+                : kind == MysteryBoxes.Pallet ? Theme.Hex(0x6B5232) : Theme.Hex(0x4E2A3A);
+            var card = UIKit.MakePanel(row, back, 24f, "CardBack");
+            UIKit.SetLayout(card.gameObject, preferredWidth: 0f, flexibleWidth: 1f, minHeight: BoxCardHeight);
+            UIKit.MakeOutline(card.transform, Theme.WithAlpha(Theme.GoldLight, next ? 0.9f : 0.35f), 24f, "Border", next);
+            var inner = UIKit.MakeOutline(card.transform, Theme.WithAlpha(Theme.GoldLight, 0.18f), 18f, "Inner");
+            UIKit.Stretch(inner.rectTransform, 14f, 14f, 14f, 14f);
+            var icon = UIKit.MakeIcon(card.transform, MysteryBoxes.Icon(kind), 64f, Theme.WithAlpha(Theme.GoldLight, 0.5f));
+            UIKit.Set(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(64f, 64f));
+            var q = UIKit.MakeBold(card.transform, "?", 110, Theme.GoldLight, TextAnchor.MiddleCenter);
+            UIKit.AddShadow(q);
+            UIKit.Set(q.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(160f, 140f));
+            UIKit.AddButton(card, () => RevealNext(false));
+            if (next) Pulse.Attach(card, 0.03f, 1.1f);
+            return card.rectTransform;
+        }
+
+        /// <summary>Açık kart: nadirlik renginde çerçeve ve şerit, saatin resmi (ya da malzeme), adı ve değeri.</summary>
+        private static RectTransform FaceUpCard(RectTransform row, BoxItem item)
+        {
+            var color = RarityColor(item.Rarity);
+            var card = UIKit.MakePanel(row, Theme.Hex(0x221A26), 24f, "Card");
+            UIKit.SetLayout(card.gameObject, preferredWidth: 0f, flexibleWidth: 1f, minHeight: BoxCardHeight);
+            if (item.Rarity == BoxRarity.Efsane)
+            {
+                var glow = UIKit.MakeArt(card.transform, "UI/glow", "Glow");
+                glow.color = Theme.WithAlpha(Theme.GoldLight, 0.55f);
+                UIKit.IgnoreLayout(glow.gameObject);
+                UIKit.Set(glow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(300f, 300f));
+                Pulse.Attach(glow.rectTransform, 0.08f, 1.1f);
+            }
+            UIKit.MakeOutline(card.transform, color, 24f, "Border", item.Rarity >= BoxRarity.Nadir);
+
+            var band = UIKit.MakePanel(card.transform, Theme.WithAlpha(color, 0.9f), 10f, "Band");
+            UIKit.Set(band.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(170f, 38f));
+            var bandText = UIKit.MakeBold(band.transform, MysteryBoxes.RarityName(item.Rarity), 22,
+                item.Rarity == BoxRarity.Efsane ? Theme.OnGold : Theme.Hex(0x14110F), TextAnchor.MiddleCenter);
+            UIKit.Stretch(bandText.rectTransform);
+
+            string name, sub;
+            if (item.IsWatch)
+            {
+                var w = item.Watch;
+                var icon = WatchIcon.Create(card.transform, w.Model, 90f, w.Defects);
+                UIKit.Set(icon, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -52f), new Vector2(90f, 90f * WatchIcon.Aspect));
+                name = w.Model.FullName;
+                sub = Catalog.ConditionName(w.Condition) + (w.Defects != 0 ? "  ·  " + Repairs.Names(w.Defects) : "");
+            }
+            else
+            {
+                var defect = item.SupplyDefect;
+                var circle = UIKit.MakeCircle(card.transform, Theme.WithAlpha(color, 0.25f), "SupplyBg");
+                UIKit.Set(circle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -58f), new Vector2(116f, 116f));
+                var icon = UIKit.MakeIcon(circle.transform, Repairs.SupplyIcon(defect), 72f, Theme.GoldLight);
+                UIKit.Place(icon.rectTransform, 72f, 72f);
+                var countBg = UIKit.MakePanel(card.transform, Theme.Hex(0x14110F), 19f, "Count");
+                UIKit.Set(countBg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(54f, -150f), new Vector2(64f, 38f));
+                var countText = UIKit.MakeBold(countBg.transform, "×" + item.Count, 24, Theme.Text, TextAnchor.MiddleCenter);
+                UIKit.Stretch(countText.rectTransform);
+                name = Repairs.SupplyGradeName(item.SupplyGrade) + " " + Repairs.SupplyName(defect).ToLowerInvariant();
+                sub = "atölyeye";
+            }
+            var title = UIKit.MakeBold(card.transform, name, 24, Theme.Text, TextAnchor.UpperCenter);
+            title.horizontalOverflow = HorizontalWrapMode.Wrap;
+            title.resizeTextForBestFit = true;
+            title.resizeTextMinSize = 18;
+            title.resizeTextMaxSize = 24;
+            BottomStrip(title.rectTransform, 82f, 62f);
+            var small = UIKit.MakeLabel(card.transform, sub, 19, Theme.TextMuted, TextAnchor.MiddleCenter);
+            small.horizontalOverflow = HorizontalWrapMode.Wrap;
+            small.resizeTextForBestFit = true;
+            small.resizeTextMinSize = 15;
+            small.resizeTextMaxSize = 19;
+            BottomStrip(small.rectTransform, 50f, 32f);
+            var value = UIKit.MakeBold(card.transform, Money.Format(item.Value), 28, color, TextAnchor.MiddleCenter);
+            UIKit.AddShadow(value);
+            BottomStrip(value.rectTransform, 12f, 38f);
+            return card.rectTransform;
         }
 
         private static void WatchFrame(Transform row, WatchModel model, int defects, float size)

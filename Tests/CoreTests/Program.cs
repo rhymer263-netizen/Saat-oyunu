@@ -25,11 +25,13 @@ namespace SaatOyunu.Tests
             Thread.CurrentThread.CurrentUICulture = new CultureInfo("tr-TR");
             if (args.Length > 0 && args[0] == "kutular")
             {
-                for (int k = 1; k <= 2; k++)
+                for (int k = 1; k <= MysteryBoxes.KindCount; k++)
                     for (int t = 0; t < Catalog.TierCount; t++)
                     {
+                        if (!MysteryBoxes.Allowed(k, t)) continue;
                         var vals = Enumerable.Range(0, 2000).Select(i => MysteryBoxes.Open(k, t, 9_000 + i).Value).OrderBy(v => v).ToList();
-                        Console.WriteLine($"{MysteryBoxes.Name(k),-22} sınıf {t}: ort {MysteryBoxes.Estimate(k, t),10:N0}  medyan {vals[1000],10:N0}  en iyi %5 {vals[1900],10:N0}  max {vals[1999],12:N0}");
+                        Console.WriteLine($"{MysteryBoxes.Name(k),-22} risk {MysteryBoxes.Risk(k)} sınıf {t}: ort {MysteryBoxes.Estimate(k, t),10:N0}  " +
+                                          $"medyan {vals[1000],10:N0}  en iyi %5 {vals[1900],10:N0}  max {vals[1999],12:N0}");
                     }
                 return 0;
             }
@@ -340,7 +342,8 @@ namespace SaatOyunu.Tests
                         if (n.IsOpen) bot.Negotiate(g, n);
                         else g.NextCustomer();
 
-                        if (g.State.inventory.Count > g.DisplayCapacity && g.State.shops.Count == 1)
+                        // Vitrin yalnızca bir kutudan çıkan saatlerle taşabilir (kutu için bir boş yer gerekir).
+                        if (g.State.inventory.Count > g.DisplayCapacity - 1 + MysteryBoxes.MaxWatchesAny && g.State.shops.Count == 1)
                             Failures.Add($"Vitrin kapasiteyi aştı (seed {seed})");
                         // (Takasta müşteri üstüne para verdiyse kasa eksideyken de olur: oyuncu para ödemedi.)
                         if (g.State.money < 0 && g.State.today.spent > 0 && g.Current != null && g.Current.State == DealState.Deal && g.Current.PlayerBuys
@@ -1808,46 +1811,82 @@ namespace SaatOyunu.Tests
 
 
         /// <summary>Mezatta satılan saat bir daha hiçbir müşteriye satılamamalı (kayıttan dönüşte de).</summary>
-        /// <summary>Gizemli kutular: çoğu zararına, nadiren büyük ikramiye; açınca her şey yerine gider.</summary>
+        /// <summary>Gizemli kutular: beş tür (farklı risk), içinden yalnızca saat ve malzeme çıkar, ortalamada kârlı.</summary>
         private static void TestMysteryBoxes()
         {
-            for (int kind = 1; kind <= 2; kind++)
+            for (int kind = 1; kind <= MysteryBoxes.KindCount; kind++)
                 for (int tier = 0; tier < Catalog.TierCount; tier++)
                 {
-                    int jackpots = 0, losers = 0, n = 2000;
+                    if (!MysteryBoxes.Allowed(kind, tier)) continue;
                     long ev = MysteryBoxes.Estimate(kind, tier);
+                    MysteryBoxes.TypicalRange(kind, tier, out long low, out long high);
+                    Check(ev > 0 && low > 0 && low <= high, $"Kutu değeri ({kind}/{tier})");
+                    MysteryBoxes.RivalRange(kind, out double rlo, out double rhi);
+                    Check(rlo < rhi && rhi < 1.0, "Rakipler kutuya ortalamanın altında çıkar");
+                    var rng = new Rng(4242);
+                    int n = 1500;
+                    double net = 0;
                     for (int i = 0; i < n; i++)
                     {
                         var b = MysteryBoxes.Open(kind, tier, 7_000 + i);
-                        if (b.Jackpot) jackpots++;
-                        if (b.Value < ev) losers++;
-                        Check(b.Value > 0, "Kutu boş çıkmaz");
-                        Check(!b.Jackpot || b.Watches.Exists(w => w.Rare && w.Model.Tier >= WatchTier.Premium && (w.Defects & (int)WatchDefect.Bozuk) != 0),
-                            "Nadir mekanizma bozuk premium/lüks");
+                        Check(b.Items.Count > 0 && b.Value > 0, "Kutu boş çıkmaz");
+                        Check(b.Watches.Count <= MysteryBoxes.MaxWatches(kind) && b.Watches.Count <= MysteryBoxes.MaxWatchesAny, "En fazla saat sayısı");
+                        Check(b.Items.All(it => it.IsWatch ? it.Watch.Model != null && it.Supply < 0
+                                : it.Supply >= 0 && it.Supply < Repairs.SupplySlots && it.Count > 0), "Kutudan sadece saat ve malzeme çıkar");
+                        Check(b.Items.Count(it => it.IsWatch) == b.Watches.Count &&
+                              b.Items.Where(it => !it.IsWatch).Sum(it => it.Count) == b.SupplySlots.Count, "Kartlar içerikle aynı");
+                        for (int k = 1; k < b.Items.Count; k++)
+                            Check(b.Items[k - 1].Value <= b.Items[k].Value, "En değerli kart en sonda açılır");
+                        Check(b.Jackpot == b.Watches.Any(w => w.Rare), "Sürpriz parça");
+                        Check(b.Items.All(it => !it.IsWatch || !it.Watch.Rare || it.Rarity >= BoxRarity.Nadir), "Sürpriz en az nadir");
+                        if (kind == MysteryBoxes.Pallet || kind == MysteryBoxes.Chest || kind == MysteryBoxes.Heirloom)
+                            Check(b.Watches.All(w => (w.Defects & (int)WatchDefect.Bozuk) == 0), "Bu kutulardan bozuk saat çıkmaz");
+                        if (kind == MysteryBoxes.Chest)
+                            Check(b.Watches.Select(w => w.Model.Brand).Distinct().Count() == 1, "Sandıktaki saatler tek marka");
+                        long price = (long)(ev * rng.NextRange(rlo, rhi)) + Auctions.Step(ev);
+                        net += b.Value - price;
                     }
-                    double rate = (double)jackpots / n;
-                    Check(rate > MysteryBoxes.JackpotChance(kind) * 0.6 && rate < MysteryBoxes.JackpotChance(kind) * 1.5,
-                        $"İkramiye oranı ({kind}/{tier}: {rate:0.000})");
-                    Check(losers > n / 2, $"Kutuların çoğu ortalamanın altında çıkar ({kind}/{tier}: {losers})");
+                    Check(net > 0, $"Kutular ortalamada kârlı ({kind}/{tier}: {net / n:0})");
                     Check(MysteryBoxes.Open(kind, tier, 5).Value == MysteryBoxes.Open(kind, tier, 5).Value, "İçerik tohuma bağlı");
                 }
+            Check(!MysteryBoxes.Allowed(MysteryBoxes.Safe, 0), "En ucuz semtte kasa çıkmaz");
+
+            // Risk: kasanın kötü çıkanı ortalamasına göre çekmeceninkinden çok daha düşük.
+            MysteryBoxes.TypicalRange(MysteryBoxes.Safe, 2, out long safeLow, out _);
+            MysteryBoxes.TypicalRange(MysteryBoxes.Drawer, 2, out long drawerLow, out _);
+            Check((double)safeLow / MysteryBoxes.Estimate(MysteryBoxes.Safe, 2) < 0.5 * drawerLow / MysteryBoxes.Estimate(MysteryBoxes.Drawer, 2),
+                "Kasa çekmeceden riskli");
+            Check(MysteryBoxes.Risk(MysteryBoxes.Drawer) < MysteryBoxes.Risk(MysteryBoxes.Safe), "Risk yıldızları");
 
             // Mezatta kutu kazan ve aç
-            int found = 0;
-            for (int seed = 1; seed < 60 && found < 6; seed++)
+            int found = 0, doubles = 0;
+            for (int seed = 1; seed < 80 && found < 8; seed++)
             {
                 var g = ShopGame.NewGame(seed);
                 g.DebugAddMoney(1_000_000);
                 g.StartDay();
+                var boxes = g.State.auctionLots.Where(l => l.IsBox).ToList();
+                if (boxes.Count == 2)
+                {
+                    doubles++;
+                    Check(boxes[0].box != boxes[1].box, "Aynı gün iki kutu farklı türden");
+                }
                 int idx = g.State.auctionLots.FindIndex(l => l.IsBox);
                 if (idx < 0) continue;
                 found++;
                 var lot = g.State.auctionLots[idx];
                 Check(lot.Model == null && lot.MarketValue > 0 && lot.startPrice < lot.MarketValue, "Kutu lotu");
+                Check(MysteryBoxes.IsKind(lot.box) && MysteryBoxes.Allowed(lot.box, lot.boxTier), "Kutu türü");
                 Check(Reload(g).State.auctionLots[idx].IsBox, "Kutu kayıtta kalır");
-                // vitrini doldur: kutu yine alınabilir, sığmayan saatler hurdaya gider
+                // vitrinde tek boş yer bırak: kutu yine alınabilir, saatler vitrine girer (vitrin taşabilir)
                 bool fill = found % 2 == 0;
-                while (fill && !g.InventoryFull) g.State.inventory.Add(new WatchItem { id = g.State.nextWatchId++, modelId = g.State.inventory[0].modelId, condition = 2, purchasePrice = 1, listPrice = 10 });
+                if (fill)
+                {
+                    while (!g.InventoryFull) g.State.inventory.Add(new WatchItem { id = g.State.nextWatchId++, modelId = g.State.inventory[0].modelId, condition = 2, purchasePrice = 1, listPrice = 10 });
+                    Check(!g.CanBidOn(lot, lot.startPrice).Ok, "Vitrin tamamen doluysa kutuya teklif verilmez");
+                    g.State.inventory.RemoveAt(g.State.inventory.Count - 1);
+                    Check(g.CanBidOn(lot, lot.startPrice).Ok, "Bir boş yer kutu için yeter");
+                }
                 int invBefore = g.State.inventory.Count;
                 int supBefore = g.State.supplies.Sum();
                 long before = g.State.money;
@@ -1858,19 +1897,28 @@ namespace SaatOyunu.Tests
                 if (!a.PlayerLeads) Check(g.AuctionBid().Ok, "Kutuya teklif (vitrin dolu olsa da)");
                 Check(g.AuctionClose().Ok && a.PlayerWon && a.Opened != null, "Kutu açıldı");
                 var box = a.Opened;
-                int expectedIn = fill ? 0 : box.Watches.Count;
-                Check(g.State.inventory.Count == invBefore + expectedIn, "Kutudan çıkan saatler vitrine");
-                Check(a.Scrapped == box.Watches.Count - expectedIn, "Sığmayan saatler hurdaya");
+                Check(a.Revealed == 0 && !a.AllRevealed && box.Items.Count > 0, "Kartlar kapalı başlar");
+                Check(g.State.inventory.Count == invBefore + box.Watches.Count, "Kutudan çıkan saatler vitrine (dolu olsa da)");
                 Check(g.State.supplies.Sum() == supBefore + box.SupplySlots.Count, "Malzemeler atölyeye");
-                Check(g.State.money == before - a.Price + box.Scrap, "Kasa: ödenen - hurda");
-                Check(r.revenue - revBefore == box.Scrap && r.spent - spentBefore == a.Price, "Rapor tutar");
-                if (!fill && box.Watches.Count > 0)
+                Check(g.State.money == before - a.Price, "Kasa: sadece ödenen para çıkar (hurda yok)");
+                Check(r.revenue == revBefore && r.spent - spentBefore == a.Price, "Rapor tutar");
+                if (box.Watches.Count > 0)
                 {
                     long cost = g.State.inventory.Skip(invBefore).Sum(w => w.purchasePrice);
-                    Check(Math.Abs(cost - a.Price) <= box.Watches.Count, "Ödenen para saatlere paylaştırılır");
+                    long watchValue = box.Items.Where(it => it.IsWatch).Sum(it => it.Value);
+                    long expected = (long)Math.Round((double)a.Price * watchValue / Math.Max(1, box.Value));
+                    Check(Math.Abs(cost - expected) <= box.Watches.Count, "Ödenen para eşyalara değerleri oranında paylaştırılır");
                 }
+                string before2 = a.ResultText;
+                Check(g.RevealBoxItem().Ok && a.Revealed == 1, "Sıradaki kart açılır");
+                if (box.Items.Count > 1) Check(a.ResultText == before2, "Sonuç hepsi açılınca yazılır");
+                Check(g.RevealAllBoxItems().Ok && a.AllRevealed && a.ResultText != before2, "Hepsini aç");
+                if (fill && box.Watches.Count > 1) Check(a.ResultText.Contains("Vitrin taştı"), "Vitrin taşınca uyarı");
+                g.AuctionDismiss();
+                Check(g.Auction == null, "Mezat listesine dön");
             }
-            Check(found >= 4, "Mezatta kutular görülmeli");
+            Check(found >= 6, "Mezatta kutular görülmeli");
+            Check(doubles >= 1, "Bazı günler iki kutu çıkar");
         }
 
         /// <summary>Saatgram gündemi: bir kategorinin fiyatı 1-2 gün fırlar; alıcılar ve mezat daha çok öder.</summary>
