@@ -58,6 +58,11 @@ Doğru klasör, içinde **Assets**, **Packages** ve **ProjectSettings** klasörl
 > **İpucu:** Projeyi Masaüstü ya da Belgeler gibi OneDrive ile eşitlenen klasörlere koyma. Unity binlerce küçük dosya
 > üretir; eşitleme yavaşlar ve sorun çıkabilir. `C:\Unity\` gibi kısa bir yol en iyisidir.
 > Mac'te kendi kullanıcı klasöründe `Unity/Saat-oyunu` gibi bir yer seçebilirsin.
+>
+> **Önemli (telefona atacaksan):** Klasörün yolunda **Türkçe harf** (ğ, ı, ş, ç, ö, ü, İ) ve **boşluk** olmasın.
+> Windows kullanıcı adın Türkçe harf içeriyorsa (ör. `C:\Users\Yağız ...`) Masaüstü ve Belgeler de bu yüzden olmaz:
+> Unity Android araçları böyle yollarda çalışmaz ve "Invalid project path ... non-ASCII characters" der.
+> `C:\Unity\Saat-oyunu` gibi bir yer kullan.
 
 ### Adım 3: Unity Hub'da aç
 
@@ -111,8 +116,9 @@ Oyun kaydın proje klasöründe değil, ayrı bir yerde tutulur; güncelleme yap
    **Add modules** → **Android Build Support** (OpenJDK ve Android SDK & NDK ile birlikte) kur.
 2. Telefonda geliştirici seçeneklerini aç (**Ayarlar → Telefon hakkında → Yapım numarası**na 7 kez dokun),
    sonra **USB hata ayıklama**yı aç ve telefonu USB kablosuyla bağla.
-3. Unity'de **File → Build Profiles** → **Android** → **Switch Platform**.
-4. **Build And Run**'a bas, APK için bir dosya adı ver. Oyun yüklenip telefonda açılır.
+3. Proje klasörünün yolunda Türkçe harf ve boşluk olmadığından emin ol (ör. `C:\Unity\Saat-oyunu`; bkz. Adım 2).
+4. Unity'de **File → Build Profiles** → **Android** → **Switch Platform**.
+5. **Build And Run**'a bas, APK için bir dosya adı ver. Oyun yüklenip telefonda açılır.
 
 iPhone için Mac ve Xcode gerekir (aynı pencereden **iOS** seçilir).
 
@@ -1039,6 +1045,13 @@ Bu araç NuGet'ten Unity'nin referans kütüphanelerini indirir (ilk seferde int
   Package Manager'dan **Input System** paketini kurman gerekir.
 - **Sahne yok ya da Play'e basınca boş ekran:** **Saat Oyunu → Projeyi Kur (Sahne + Ayarlar)** menüsünü çalıştır.
   Oyun aslında hangi sahnede olursan ol Play'e basınca kendini kurar.
+- **"Invalid project path ... contains non-ASCII characters":** Proje Türkçe harf (ğ, ı, ş...) ya da boşluk içeren
+  bir klasörde (çoğunlukla `C:\Users\<Türkçe kullanıcı adı>\Desktop`). Unity'yi kapat, klasörü `C:\Unity\Saat-oyunu`
+  gibi bir yere taşı; Unity Hub'da eski kaydı **Remove from list** ile kaldırıp **Add → Add project from disk** ile
+  yeni yeri ekle.
+- **Android derlemesi "Gradle build failed" diyorsa ve kullanıcı adında Türkçe harf varsa:** Gradle önbelleği de
+  kullanıcı klasöründedir. Windows'ta **Ortam değişkenleri** → **Kullanıcı değişkenleri** → **Yeni**: ad
+  `GRADLE_USER_HOME`, değer `C:\gradle`. Unity'yi kapatıp açtıktan sonra yeniden derle.
 - **Sıfırdan başlamak:** Oyunda **Ana menü → Ayarlar → YENİ OYUN**, ya da editörde **Saat Oyunu → Kayıt Dosyasını Sil**.
 - **Kayıt dosyası nerede?** **Saat Oyunu → Kayıt Klasörünü Aç** menüsü klasörü açar (`save.json`).
 - **Çizimler yerine boş/beyaz kutular ya da hiç resim yok:** `Assets/Resources/Art` klasörünün indirildiğinden emin ol
