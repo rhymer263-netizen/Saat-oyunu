@@ -505,7 +505,13 @@ namespace SaatOyunu.Views
             UIKit.PlaceTL(value.rectTransform, 0f, 20f, 1080f, 120f);
             UIKit.AddShadow(value);
             var sub = UIKit.MakeBold(panel, "", 31, Theme.TextMuted, TextAnchor.MiddleCenter);
-            UIKit.PlaceTL(sub.rectTransform, 0f, 140f, 1080f, 48f);
+            UIKit.PlaceTL(sub.rectTransform, 30f, 140f, 1020f, 48f);
+            // Uzun satır (alış fiyatı ve kâr, takas) tek satıra sığmazsa yazı biraz küçülür
+            sub.horizontalOverflow = HorizontalWrapMode.Wrap;
+            sub.verticalOverflow = VerticalWrapMode.Truncate;
+            sub.resizeTextForBestFit = true;
+            sub.resizeTextMinSize = 22;
+            sub.resizeTextMaxSize = 31;
 
             // Butonlar: Reddet · TEKLİF VER · Kabul
             var reject = UIKit.MakeButton(panel, "Reddet", ButtonStyle.Red, Act(g.Reject), "x", 132f, 42);
@@ -601,11 +607,16 @@ namespace SaatOyunu.Views
             return "piyasa değerinin " + Money.PercentPossessive(pct);
         }
 
+        /// <summary>Satarken fiyatın altı: "160 TL'ye aldın · bu fiyata kârın: +50 TL" (alış krem rengi, kâr yeşil, zarar kırmızı).</summary>
         private static string ProfitText(Customer customer, long price, Text target)
         {
-            long profit = price - customer.Watch.purchasePrice;
+            long cost = customer.Watch.purchasePrice;
+            long profit = price - cost;
             target.color = Theme.SignColor(profit);
-            return (profit >= 0 ? "bu fiyata kârın: " : "bu fiyata zararın: ") + Money.FormatSigned(profit);
+            string result = (profit >= 0 ? "bu fiyata kârın: " : "bu fiyata zararın: ") + Money.FormatSigned(profit);
+            if (cost <= 0) return result;
+            return "<color=#" + Theme.ToHtml(Theme.TextSoft) + ">" + Money.Format(cost) + "'ye aldın</color>" +
+                   "<color=#" + Theme.ToHtml(Theme.TextDim) + ">  ·  </color>" + result;
         }
 
         private static int NearestIndex(List<long> prices, long target)

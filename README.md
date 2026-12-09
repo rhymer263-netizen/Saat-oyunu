@@ -167,7 +167,8 @@ Her gün üç bölümden oluşur:
 - **Takasçılar** (arada bir, 2. günden itibaren) kendi saatini getirip vitrindeki bir saatini ister; bkz. Takas.
 - **Pazarlık:** alttaki paneldeki kaydırma çubuğuyla (ya da **−** / **+** tuşlarıyla) fiyatını seçip
   **TEKLİF VER**'e basarsın. Çubuğun altında müşterinin teklifi, saatin piyasa değeri ve (satarken) etiket fiyatı
-  işaretlidir; büyük rakamın altında alırken piyasa değerinin yüzde kaçını önerdiğin, satarken kârın yazar.
+  işaretlidir; büyük rakamın altında alırken piyasa değerinin yüzde kaçını önerdiğin, satarken saati kaça aldığın
+  ve o fiyata kârın yazar (ör. "160 TL'ye aldın · bu fiyata kârın: +50 TL").
   Çubuk müşterinin kabul edebileceği aralıkla sınırlıdır ve önceki teklifinden geri adım attırmaz.
 - Her müşterinin **sabrı** vardır (yüzünün yanındaki yeşil noktalar, 4-7 tur). Pazarlık karşılıklıdır: her
   karşı teklifinde müşteri kendi fiyatından **biraz** geri adım atar (yorgunlaştıkça daha çok). Fiyatın onun sınırına
