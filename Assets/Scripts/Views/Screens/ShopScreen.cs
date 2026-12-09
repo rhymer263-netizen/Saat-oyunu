@@ -980,6 +980,9 @@ namespace SaatOyunu.Views
                 return;
             }
             TodayLine(panel, g);
+            if (g.ShortTonight)
+                UIKit.MakeWarning(panel, "Bu akşam " + Money.Format(g.DueTonight) + " ödenecek (kira, maaş); kasan ve hesabın yetmiyor! " +
+                                         "Gün bitmeden saat sat ya da bankadan kredi çek, yoksa İFLAS edersin.", Theme.NegativeText);
 
             var tiles = UIKit.MakeRow(panel, 14f, true);
             UIKit.MakeTile(tiles, "cabinet", Theme.TextSoft, g.StockCount + "/" + g.DisplayCapacity, "vitrindeki saat",
@@ -1301,7 +1304,9 @@ namespace SaatOyunu.Views
             if (r.wages > 0) Row(paper, "Eleman maaşları", "-" + Money.Format(r.wages), -1);
             if (r.repairs > 0) Row(paper, "Bakım, tamir ve kutu", "-" + Money.Format(r.repairs), -1);
             if (r.collection > 0) Row(paper, "Koleksiyon ziyaretçileri", "+" + Money.Format(r.collection), 1);
-            if (r.bank != 0) Row(paper, "Banka (kredi, hesap)", Money.FormatSigned(r.bank), r.bank);
+            long bank = r.bank - r.rescued;
+            if (bank != 0) Row(paper, "Banka (kredi, hesap)", Money.FormatSigned(bank), bank);
+            if (r.rescued > 0) Row(paper, "Kasa eksiye düştü: hesaptan", "+" + Money.Format(r.rescued), 1);
             if (r.interestPaid > 0) Row(paper, "Krediye işleyen faiz", "+" + Money.Format(r.interestPaid) + " borç", -1);
             if (r.interestEarned > 0) Row(paper, "Hesaba işleyen faiz", "+" + Money.Format(r.interestEarned), 1);
             if (r.other != 0) Row(paper, "Diğer (sigorta, ödül, ceza, kutu)", Money.FormatSigned(r.other), r.other);
@@ -1317,12 +1322,7 @@ namespace SaatOyunu.Views
                 40, Theme.Ink);
             total.fontStyle = FontStyle.Bold;
 
-            if (g.State.money < 0)
-            {
-                var warn = UIKit.MakeCard(list, Theme.Hex(0x5A1E1A), 30, 8);
-                UIKit.MakeWarning(warn, "Kasa eksiye düştü! Kira ödemeye devam ediyorsun; vitrindeki saatleri satarak toparlan.",
-                    Theme.NegativeText);
-            }
+            if (g.Bankrupt) Bankruptcy(list, g);
 
             // Alt panel: kasa ve yeni gün
             var panel = UIKit.MakeBottomPanel(host.Root, 0f, 0f, 36, 18);
@@ -1333,7 +1333,38 @@ namespace SaatOyunu.Views
             UIKit.MakeBold(col, Money.Format(g.State.money), 48, g.State.money < 0 ? Theme.NegativeText : Theme.Text);
             var delta = UIKit.MakeBold(row, Money.FormatSigned(change), 44, Theme.SignColor(change), TextAnchor.MiddleRight);
             UIKit.AddShadow(delta);
-            UIKit.MakeButton(panel, "YENİ GÜNE BAŞLA", ButtonStyle.Gold, Act(g.AdvanceToNextDay), "sun", Theme.ButtonHeight, 48);
+            if (g.Bankrupt)
+                UIKit.MakeButton(panel, "YENİ OYUNA BAŞLA", ButtonStyle.Red, NewGameAfterBankruptcy, "play", Theme.ButtonHeight, 48);
+            else
+                UIKit.MakeButton(panel, "YENİ GÜNE BAŞLA", ButtonStyle.Gold, Act(g.AdvanceToNextDay), "sun", Theme.ButtonHeight, 48);
+        }
+
+        /// <summary>İflas: fişin üstünde kırmızı kart. Oyun biter; sadece yeni oyun başlatılabilir.</summary>
+        private static void Bankruptcy(RectTransform list, ShopGame g)
+        {
+            var card = UIKit.MakeCard(list, Theme.Hex(0x5A1E1A), 34, 12);
+            card.SetAsFirstSibling();
+            var title = UIKit.MakeLabel(card, "İFLAS ETTİN", 60, Theme.NegativeText, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.SetLayout(title.gameObject, minHeight: 76f);
+            var s = g.State;
+            var r = s.today;
+            string what = r.rent > 0 && r.wages > 0 ? "kirayı ve maaşları" : r.rent > 0 ? "kirayı" : r.wages > 0 ? "maaşları" : "borçlarını";
+            UIKit.MakeLabel(card, s.day + ". günün akşamı " + what + " ödeyemedin: kasa " + Money.Format(s.money) +
+                                  " eksiye düştü ve bankadaki hesabın da yetmedi. Ev sahibi dükkânı mühürledi.",
+                30, Theme.Text, TextAnchor.MiddleCenter);
+            UIKit.MakeLabel(card, s.day + " gün dayandın · " + s.stats.watchesSold + " saat sattın · itibar " + s.reputation,
+                26, Theme.TextMuted, TextAnchor.MiddleCenter);
+        }
+
+        private void NewGameAfterBankruptcy()
+        {
+            Modal.Confirm(Ui.OverlayLayer, "Yeni oyun",
+                "Her şey sıfırdan başlar: yeni bir mahalle dükkânı ve başlangıç parası. Ayarların kalır.",
+                "Yeni oyun", ButtonStyle.Red, () =>
+                {
+                    Ui.Controller.StartNewGame();
+                    Ui.ShowMessage("Yeni oyun başladı. Bu sefer kirayı unutma!", true);
+                }, "warning");
         }
 
         /// <summary>Fiş satırı: solda açıklama, sağda değer (sign: değerin rengi için işaret).</summary>

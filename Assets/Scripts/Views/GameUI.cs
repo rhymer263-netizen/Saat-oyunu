@@ -415,12 +415,20 @@ namespace SaatOyunu.Views
             RebuildScreen();
         }
 
+        private bool _wasShort; // kasa bu akşamki ödemeye yetmiyor muydu (uyarı bir kez çıksın)
+
         private void RefreshHud()
         {
             var g = Game;
             _dayText.text = g.State.day.ToString();
             _moneyText.text = Money.Format(g.State.money);
-            _moneyText.color = g.State.money < 0 ? Theme.NegativeText : Theme.Text;
+            bool short_ = g.ShortTonight && !g.Bankrupt;
+            _moneyText.color = g.State.money < 0 || short_ ? Theme.NegativeText : Theme.Text;
+            // Gün içinde kasa bu akşamki kira/maaşın altına inince bir kez uyar (sabah bunu dükkân ekranı gösterir).
+            if (short_ && !_wasShort && g.Phase == DayPhase.Open)
+                ShowMessage("Dikkat: bu akşam " + Money.Format(g.DueTonight) + " ödenecek (kira, maaş) ama kasan yetmiyor! " +
+                            "Saat sat ya da bankadan kredi çek, yoksa iflas edersin.", false);
+            _wasShort = short_;
             _reputationText.text = g.State.reputation.ToString();
             int waiting = g.UnclaimedAchievements;
             _menuBadge.SetActive(waiting > 0);

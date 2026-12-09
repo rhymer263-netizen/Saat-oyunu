@@ -272,6 +272,18 @@ namespace SaatOyunu.Core
         }
 
         /// <summary>Günü kapatır: kira ödenir, şube gelirleri kasaya girer, rapor hazırlanır.</summary>
+        /// <summary>Gün sonunda borcunu ödeyemedin: oyun bitti (sadece yeni oyun başlatılabilir).</summary>
+        public bool Bankrupt => State.bankrupt;
+
+        /// <summary>
+        /// Bu akşam ödenecek kira ve maaşlar (kira sadece pazar). Kasa ve vadeli hesap buna yetmiyorsa akşam iflas
+        /// edilir: sabah ve gün içinde uyarı gösterilir.
+        /// </summary>
+        public long DueTonight => (Property.IsSunday(State.day) ? RentDueThisWeek : 0) + TotalWages;
+
+        /// <summary>Bu akşamki ödemeye kasa ve vadeli hesap yetmiyor mu? (şubelerden gelecek para hesaba katılmaz)</summary>
+        public bool ShortTonight => DueTonight > 0 && State.money + State.bankSavings < DueTonight;
+
         public ActionResult CloseDay()
         {
             if (Phase != DayPhase.Open) return ActionResult.Fail("Dükkan zaten kapalı.");
@@ -297,6 +309,17 @@ namespace SaatOyunu.Core
             State.bankDebt += report.interestPaid;
             State.bankSavings += report.interestEarned;
 
+            // Kasa eksiye düştüyse önce vadeli hesaptan karşılanır; o da yetmezse iflas: oyun biter.
+            if (State.money < 0 && State.bankSavings > 0)
+            {
+                long take = Math.Min(State.bankSavings, -State.money);
+                State.bankSavings -= take;
+                State.money += take;
+                report.rescued = take;
+                report.bank += take;
+            }
+            if (State.money < 0) State.bankrupt = true;
+
             report.day = State.day;
             report.rent = rent;
             report.branchIncome += branch;
@@ -313,6 +336,7 @@ namespace SaatOyunu.Core
         public ActionResult AdvanceToNextDay()
         {
             if (Phase != DayPhase.Evening) return ActionResult.Fail("Gün henüz bitmedi.");
+            if (State.bankrupt) return ActionResult.Fail("İflas ettin: dükkân kapandı. Yeni oyuna başla.");
 
             State.lastReport = State.today.Clone();
             State.day++;

@@ -184,6 +184,7 @@ namespace SaatOyunu.Tests
             TestRepairs();
             TestSocial();
             TestBank();
+            TestBankruptcy();
             TestAuctions();
             TestAuctionNoDoubleSale();
             TestMysteryBoxes();
@@ -350,6 +351,7 @@ namespace SaatOyunu.Tests
                         $"Rapor kasayla tutmalı (seed {seed}, gün {g.State.day}): {expected} != {g.State.money}");
                     // Gece olanlar (sigorta ödemesi, polis cezası) sabah kasaya işler ve günün "diğer" kalemine yazılır.
                     Check(r.moneyStart == start || day == 0 || g.TodayNews.Count > 0, "moneyStart");
+                    Check(!g.Bankrupt, $"Bot iflas etmemeli (seed {seed}, gün {g.State.day}, kasa {g.State.money})");
                     Check(g.AdvanceToNextDay().Ok, "AdvanceToNextDay");
                     Check(g.State.lastReport.day == g.State.day - 1, "lastReport günü");
                 }
@@ -1291,6 +1293,43 @@ namespace SaatOyunu.Tests
                     "Kirli saatin gönderisi az beğenilmeli");
         }
 
+        /// <summary>Pazar akşamı kiraya kasa yetmezse önce vadeli hesap kullanılır; o da yetmezse iflas ve oyun biter.</summary>
+        private static void TestBankruptcy()
+        {
+            ShopGame Sunday(long money, long savings)
+            {
+                var g = ShopGame.NewGame(31);
+                while (!Property.IsSunday(g.State.day)) g.State.day++;
+                g.State.bankSavings = savings;
+                g.DebugAddMoney(money - g.State.money);
+                Check(g.StartDay().Ok, "İflas: gün açılır");
+                int guard = 0;
+                while (g.Phase == DayPhase.Open && guard++ < 200)
+                {
+                    var n = g.Current;
+                    if (n == null) { g.CloseDay(); break; }
+                    if (n.IsOpen) g.Reject(); // kimseyle iş yapma: kasa değişmesin
+                    else g.NextCustomer();
+                }
+                return g;
+            }
+
+            long rent = ShopGame.NewGame(31).State.shops[0].weeklyRent;
+            Check(rent > 0, "İflas: başlangıç dükkânının kirası var");
+
+            var ok = Sunday(rent + 5_000, 0);
+            Check(ok.Phase == DayPhase.Evening && !ok.Bankrupt && ok.State.money >= 0, "Kira ödenebiliyorsa iflas yok");
+            Check(ok.AdvanceToNextDay().Ok, "Ertesi güne geçilir");
+
+            var saved = Sunday(0, rent * 2);
+            Check(!saved.Bankrupt && saved.State.money >= 0 && saved.State.today.rescued > 0 &&
+                  saved.State.bankSavings < rent * 2, "Kasa yetmezse vadeli hesaptan karşılanır");
+
+            var broke = Sunday(0, 0);
+            Check(broke.Bankrupt && broke.State.money < 0, "Kira ödenemezse iflas");
+            Check(!broke.AdvanceToNextDay().Ok && broke.Phase == DayPhase.Evening, "İflasta yeni gün yok");
+        }
+
         private static void TestBank()
         {
             var g = ShopGame.NewGame(14);
@@ -1900,6 +1939,7 @@ namespace SaatOyunu.Tests
 
         public void Phone(ShopGame g)
         {
+            CoverTonight(g);
             if (g.PendingChase != null)
             {
                 // Kovalamaca mini oyunu: güvenlik ne kadar iyiyse yakalama o kadar olası
@@ -2015,6 +2055,15 @@ namespace SaatOyunu.Tests
                 g.AuctionClose();
                 g.AuctionDismiss();
             }
+
+            CoverTonight(g);
+        }
+
+        /// <summary>Bu akşamki kira ve maaşa kasa yetmeyecekse (iflas olmasın) krediyle tamamla.</summary>
+        private static void CoverTonight(ShopGame g)
+        {
+            long need = g.DueTonight + 2_000 - g.State.money - g.State.bankSavings;
+            if (need > 0 && g.LoanAvailable > 0) g.Borrow(Math.Min(need, g.LoanAvailable));
         }
 
         private readonly Random _eye = new Random(12345);

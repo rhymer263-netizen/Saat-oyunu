@@ -209,6 +209,7 @@ namespace SaatOyunu.Core
         public long stolen;         // çalınan saatlerin değeri (bilgi; kasadan çıkmaz)
         public long wages;          // eleman maaşları
         public long collection;     // koleksiyon ziyaretçilerinin bilet geliri
+        public long rescued;        // kasa eksiye düşünce vadeli hesaptan kendiliğinden çekilen para
 
         public DayReport Clone()
         {
@@ -378,6 +379,7 @@ namespace SaatOyunu.Core
         public long money;
         public int reputation;
         public int nextWatchId = 1;
+        public bool bankrupt;        // gün sonunda kasa eksiye düştü ve vadeli hesap da yetmedi: oyun bitti
 
         public int phase;            // DayPhase
         public int activeShop;       // shops listesindeki indeks

@@ -160,7 +160,8 @@ Her gün üç bölümden oluşur:
 1. **Sabah:** Dükkan kapalıdır. Vitrini düzenler, toptancıdan saat alır, geliştirme yapar,
    hangi dükkanında çalışacağını seçersin. Hazır olunca **DÜKKANI AÇ**.
 2. **Dükkan açık:** Müşteriler tek tek gelir. Gelen müşteri sayısı her gün değişir: semt, reklam, eşyalar ve itibarın yanında haftanın günü (hafta sonu kalabalık, pazartesi sakin) ve günün olayı da etkiler. Sabah panelinde bugün kaç müşteri beklendiği aralık olarak yazar.
-3. **Akşam:** Gün sonu raporu: satışlar, alışlar, kira, şube gelirleri, kasa ve itibar değişimi.
+3. **Akşam:** Gün sonu raporu: satışlar, alışlar, kira, şube gelirleri, kasa ve itibar değişimi. Kira ve maaşlardan
+   sonra kasa eksideyse (vadeli hesap da yetmezse) **iflas edersin ve oyun biter** (bkz. Semtler ve şubeler).
    **YENİ GÜNE BAŞLA** ile ertesi sabaha geçilir.
 
 ### Müşteriler
@@ -686,7 +687,12 @@ zengin müşterileri ilk günden gelir, orta segmentte takılı kalmazsın.
 
 Yeni bir semtte dükkan açınca eski dükkanın kapanmaz: **tezgâhtar tutarsan** şube olarak sen yokken de para kazandırır
 (geliştirmeleri arttıkça daha çok). Her sabah hangi dükkanda çalışacağını **Semtler** sekmesinden seçebilirsin.
-Kiradaki dükkânların kirası her pazar ödenir; kasa eksiye düşerse saat satarak toparlanman gerekir. Tablodaki
+Kiradaki dükkânların kirası her pazar ödenir (eleman maaşları her akşam). **İflas:** gün sonunda kira ve maaşlardan sonra
+kasa eksiye düşerse önce bankadaki vadeli hesabından kendiliğinden çekilir; o da yetmezse **iflas edersin ve oyun biter**
+(gün sonu fişinin üstünde kırmızı **İFLAS ETTİN** kartı, tek düğme **YENİ OYUNA BAŞLA**). Önceden uyarılırsın: o
+akşamki ödemeye kasan ve hesabın yetmiyorsa sabah dükkânda kırmızı uyarı çıkar, üstteki kasa kırmızı görünür ve gün
+içinde kasa bu tutarın altına inince bir kez mesaj gelir. Kurtulmak için gün bitmeden saat sat ya da bankadan kredi
+çek. (Kural: `ShopGame.CloseDay`, `ShopGame.DueTonight`, `ShopGame.ShortTonight`.) Tablodaki
 "açılış bedeli" satın alma fiyatının temelidir; kiralamak için bunun %60'ı kadar depozito yeter (bkz. Sarı Site).
 
 ### Sarı Site: dükkân kiralama, ev sahibi, elemanlar ve temizlik
