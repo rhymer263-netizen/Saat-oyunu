@@ -185,6 +185,7 @@ namespace SaatOyunu.Tests
             TestSocial();
             TestBank();
             TestBankruptcy();
+            TestLoanCollection();
             TestAuctions();
             TestAuctionNoDoubleSale();
             TestMysteryBoxes();
@@ -321,7 +322,8 @@ namespace SaatOyunu.Tests
                     long start = g.State.money;
                     bot.Morning(g);
                     if (day == 3) g.Borrow(1_000);
-                    if (day == 6) g.Repay(600);
+                    if (day == 5) g.Repay(300);
+                    if (day == 6) g.Repay(g.State.bankDebt); // kısmi ödeme, sonra kapat (aynı anda tek kredi)
                     if (day == 8) g.Deposit(Math.Min(500, Math.Max(0, g.State.money)));
                     if (day == 12) g.Withdraw(200);
                     var started = g.StartDay();
@@ -351,7 +353,7 @@ namespace SaatOyunu.Tests
                         $"Rapor kasayla tutmalı (seed {seed}, gün {g.State.day}): {expected} != {g.State.money}");
                     // Gece olanlar (sigorta ödemesi, polis cezası) sabah kasaya işler ve günün "diğer" kalemine yazılır.
                     Check(r.moneyStart == start || day == 0 || g.TodayNews.Count > 0, "moneyStart");
-                    Check(!g.Bankrupt, $"Bot iflas etmemeli (seed {seed}, gün {g.State.day}, kasa {g.State.money})");
+                    Check(!g.Bankrupt, $"Bot iflas etmemeli (seed {seed}, gün {g.State.day}, kasa {g.State.money}, borç {g.State.bankDebt}, kira {r.rent}, alış {r.spent}, banka {r.bank}, kapanış {g.State.loanClosedDay})");
                     Check(g.AdvanceToNextDay().Ok, "AdvanceToNextDay");
                     Check(g.State.lastReport.day == g.State.day - 1, "lastReport günü");
                 }
@@ -1330,6 +1332,71 @@ namespace SaatOyunu.Tests
             Check(!broke.AdvanceToNextDay().Ok && broke.Phase == DayPhase.Evening, "İflasta yeni gün yok");
         }
 
+        /// <summary>Kredi: tek kredi, kapanınca 2 gün bekleme, 10 günde ödenmezse görevli, 2 gün sonra haciz, sonra kesinti.</summary>
+        private static void TestLoanCollection()
+        {
+            // Kimseyle iş yapmadan bir gün geçir (kira iflası olmasın diye kasa dolu).
+            void PassDay(ShopGame x)
+            {
+                if (x.State.money < 1_000_000) x.DebugAddMoney(1_000_000);
+                Check(x.StartDay().Ok, "Kredi: gün açılır");
+                int guard = 0;
+                while (x.Phase == DayPhase.Open && guard++ < 200)
+                {
+                    var n = x.Current;
+                    if (n == null) { x.CloseDay(); break; }
+                    if (n.IsOpen) x.Reject();
+                    else x.NextCustomer();
+                }
+                Check(x.AdvanceToNextDay().Ok, "Kredi: yeni gün");
+            }
+
+            var g = ShopGame.NewGame(41);
+            Check(g.Borrow(1_000).Ok && g.State.loanDay == g.State.day, "Kredi çekilir, vade başlar");
+            Check(!g.Borrow(500).Ok && g.LoanAvailable == 0, "Borç varken ikinci kredi yok");
+            Check(g.LoanDueDay == g.State.day + Bank.LoanDays, "Vade 10 gün");
+            Check(g.Repay(g.State.bankDebt).Ok && g.State.bankDebt == 0, "Kredi kapanır");
+            Check(!g.Borrow(500).Ok && g.CooldownLeft == Bank.LoanCooldownDays, "Kapanınca 2 gün yeni kredi yok");
+            PassDay(g);
+            Check(!g.Borrow(500).Ok && g.CooldownLeft == 1, "Ertesi gün de yok");
+            PassDay(g);
+            Check(g.CooldownLeft == 0 && g.Borrow(500).Ok, "2 gün sonra kredi çekilir");
+
+            // Vade geçer: görevli gelir, 2 gün süre verir, sonra borç kadar saate el koyar.
+            int start = g.State.day;
+            for (int i = 0; i < Bank.LoanDays; i++)
+            {
+                Check(g.State.collectorDay == 0, "Vade dolmadan görevli gelmez");
+                PassDay(g);
+            }
+            Check(g.State.day == start + Bank.LoanDays && g.CollectorVisitToday && g.State.collectorDay == g.State.day,
+                "10. gün sabahı tahsilat görevlisi gelir");
+            int stock = g.State.inventory.Count;
+            PassDay(g);
+            Check(!g.SeizureToday && g.State.inventory.Count == stock, "Süre içinde haciz yok");
+            long debt = g.State.bankDebt;
+            long stockValue = 0;
+            foreach (var w in g.State.inventory) stockValue += Bank.SeizeValue(w);
+            PassDay(g);
+            Check(g.SeizureToday && g.State.seizedWatches.Count > 0 && g.State.inventory.Count < stock, "2 gün sonra haciz");
+            if (stockValue >= debt)
+                Check(g.State.bankDebt == 0 && !g.State.garnish && g.State.loanClosedDay == g.State.day, "Saatler borcu kapatır");
+
+            // Saatler yetmez: borç bitene kadar her satıştan yarısı kesilir.
+            var h = ShopGame.NewGame(42);
+            Check(h.Borrow(1_000).Ok, "Kredi (2)");
+            h.State.bankDebt = 10_000_000; // saatlerin hepsi yetmeyecek
+            for (int i = 0; i < Bank.LoanDays + Bank.CollectorGraceDays; i++) PassDay(h);
+            Check(h.SeizureToday && h.State.inventory.Count == 0 && h.State.garnish && h.State.bankDebt > 0,
+                "Saatlerin hepsi alınır, kesinti başlar");
+            h.State.inventory.Add(new WatchItem { id = h.State.nextWatchId++, modelId = "t1_kasi_retro", condition = (int)WatchCondition.Iyi });
+            long before = h.State.bankDebt, cash = h.State.money;
+            Check(h.SellAtAuction(h.State.inventory[0].id, out var sale).Ok, "Mezatta satış");
+            long cut = before - h.State.bankDebt;
+            Check(cut > 0 && Math.Abs(cut - sale.Net * Bank.GarnishRatio) <= 1 && h.State.money == cash + sale.Net - cut &&
+                  h.State.today.garnished == cut, "Satışın yarısı borca kesilir");
+        }
+
         private static void TestBank()
         {
             var g = ShopGame.NewGame(14);
@@ -2062,6 +2129,13 @@ namespace SaatOyunu.Tests
         /// <summary>Bu akşamki kira ve maaşa kasa yetmeyecekse (iflas olmasın) krediyle tamamla.</summary>
         private static void CoverTonight(ShopGame g)
         {
+            // Kredi borcu: para yetince kapat (vadesi yaklaştıysa elden geldiğince öde), tahsilata kalmasın.
+            if (g.State.bankDebt > 0)
+            {
+                long spare = g.State.money - g.DueTonight - 2_000;
+                if (spare >= g.State.bankDebt) g.Repay(g.State.bankDebt);
+                else if (g.LoanDaysLeft <= 3 && spare > 0) g.Repay(spare);
+            }
             long need = g.DueTonight + 2_000 - g.State.money - g.State.bankSavings;
             if (need > 0 && g.LoanAvailable > 0) g.Borrow(Math.Min(need, g.LoanAvailable));
         }
@@ -2111,11 +2185,14 @@ namespace SaatOyunu.Tests
                 var sw = n.Customer.Watch;
                 if (sw != null && sw.IsBroken && !g.CanDoRepair(WatchDefect.Bozuk)) { g.Reject(); return; }
                 double value = n.Customer.MarketValue;
-                if (n.Offer <= value * 0.7 && g.CanAfford(n, n.Offer).Ok) { g.AcceptOffer(); return; }
-                long pick = opts.Where(p => g.CanAfford(n, p).Ok)
+                // Haftanın kirası ve bugünün maaşı için para ayır (kredi çekilemiyorsa iflas olmasın).
+                long reserve = g.LoanAvailable >= g.RentDueThisWeek + g.TotalWages ? 0 : g.RentDueThisWeek + g.TotalWages;
+                Func<long, bool> afford = p => g.CanAfford(n, p).Ok && (n.IsTrade || g.State.money - p >= reserve);
+                if (n.Offer <= value * 0.7 && afford(n.Offer)) { g.AcceptOffer(); return; }
+                long pick = opts.Where(afford)
                     .OrderBy(p => Math.Abs(p - value * 0.62)).FirstOrDefault();
                 if (pick > 0 && n.Patience > 1) g.Counter(pick);
-                else if (n.Offer <= value * 0.85 && g.CanAfford(n, n.Offer).Ok) g.AcceptOffer();
+                else if (n.Offer <= value * 0.85 && afford(n.Offer)) g.AcceptOffer();
                 else g.Reject();
             }
             else

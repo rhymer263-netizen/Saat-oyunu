@@ -210,6 +210,8 @@ namespace SaatOyunu.Core
         public long wages;          // eleman maaşları
         public long collection;     // koleksiyon ziyaretçilerinin bilet geliri
         public long rescued;        // kasa eksiye düşünce vadeli hesaptan kendiliğinden çekilen para
+        public long garnished;      // haciz sonrası satışlardan bankanın kestiği (bank kalemine de yazılır)
+        public long seized;         // hacizde alınan saatlerin borçtan düşülen değeri (bilgi; kasadan çıkmaz)
 
         public DayReport Clone()
         {
@@ -437,6 +439,12 @@ namespace SaatOyunu.Core
         // Telefon: banka
         public long bankDebt;            // kredi borcu
         public long bankSavings;         // vadeli hesap
+        public int loanDay;              // kredinin çekildiği gün (0: borç yok); Bank.LoanDays içinde kapatılmalı
+        public int loanClosedDay;        // son kredinin kapandığı gün (Bank.LoanCooldownDays boyunca yeni kredi yok)
+        public int collectorDay;         // tahsilat görevlisinin geldiği gün (0: gelmedi); süre bitince haciz
+        public int seizeDay;             // haciz günü (sabah gösterilir)
+        public List<string> seizedWatches = new List<string>(); // hacizde alınan saatlerin adları
+        public bool garnish;             // haciz borcu kapatmadı: borç bitene kadar her satıştan kesinti
 
         // Telefon: canlı mezat
         public int auctionDay;           // auctionLots hangi günün
@@ -552,6 +560,9 @@ namespace SaatOyunu.Core
             achievementsClaimed.RemoveAll(a => !achievements.Contains(a));
             if (bankDebt < 0) bankDebt = 0;
             if (bankSavings < 0) bankSavings = 0;
+            if (seizedWatches == null) seizedWatches = new List<string>();
+            if (bankDebt > 0 && loanDay <= 0) loanDay = day; // eski kayıt: vade bugünden başlar
+            if (bankDebt <= 0) { loanDay = 0; collectorDay = 0; garnish = false; }
             if (auctionLots == null) auctionLots = new List<AuctionLot>();
             foreach (var l in auctionLots) if (l != null && !l.IsBox) l.modelId = Catalog.UpgradeId(l.modelId);
             auctionLots.RemoveAll(l => l == null || (l.IsBox ? l.box > MysteryBoxes.Heirloom : Catalog.Get(l.modelId) == null));

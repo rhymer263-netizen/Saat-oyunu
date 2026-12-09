@@ -403,14 +403,17 @@ namespace SaatOyunu.Core
         public long LoanLimit => Bank.LoanLimit(State);
 
         /// <summary>Daha çekilebilecek kredi.</summary>
-        public long LoanAvailable => Math.Max(0, LoanLimit - State.bankDebt);
+        public long LoanAvailable => BorrowBlock != null ? 0 : Math.Max(0, LoanLimit - State.bankDebt);
 
         public ActionResult Borrow(long amount)
         {
             var hours = CheckBusinessHours();
             if (!hours.Ok) return hours;
             if (amount <= 0) return ActionResult.Fail("Geçersiz tutar.");
+            string why = BorrowBlock;
+            if (why != null) return ActionResult.Fail(why);
             if (amount > LoanAvailable) return ActionResult.Fail("Kredi limitin yetmiyor (" + Money.Format(LoanAvailable) + ").");
+            State.loanDay = State.day;
             State.bankDebt += amount;
             State.money += amount;
             State.today.bank += amount;
@@ -429,8 +432,11 @@ namespace SaatOyunu.Core
             State.bankDebt -= amount;
             State.money -= amount;
             State.today.bank -= amount;
+            if (State.bankDebt == 0) LoanClosed();
             NotifyChanged();
-            return ActionResult.Success(State.bankDebt == 0 ? "Borcun bitti, tebrikler!" : Money.Format(amount) + " ödendi.");
+            return ActionResult.Success(State.bankDebt == 0
+                ? "Borcun bitti, tebrikler! Yeni kredi " + Bank.LoanCooldownDays + " gün sonra çekilebilir."
+                : Money.Format(amount) + " ödendi.");
         }
 
         public ActionResult Deposit(long amount)
@@ -752,6 +758,7 @@ namespace SaatOyunu.Core
             State.money += sale.Net;
             State.inventory.Remove(watch);
             RecordSold(watch);
+            Garnish(sale.Net);
             State.lastAuctionSellDay = State.day;
             State.today.sold++;
             State.today.revenue += sale.Net;

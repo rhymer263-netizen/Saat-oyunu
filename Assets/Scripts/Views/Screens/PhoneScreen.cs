@@ -899,9 +899,21 @@ namespace SaatOyunu.Views
             Section(list, "Kredi");
             var loan = Card(list, 30, 14f);
             UIKit.MakeInfoRow(loan, "Kredi limitin", Money.Format(g.LoanLimit), null, 30);
-            UIKit.MakeInfoRow(loan, "Çekilebilir", Money.Format(g.LoanAvailable), Theme.PositiveText, 30);
-            UIKit.MakeLabel(loan, "Borca her gün %1 faiz işler (kasadan değil, borca eklenir). Limitin itibarın ve dükkânlarınla büyür.",
+            UIKit.MakeInfoRow(loan, "Çekilebilir", Money.Format(g.LoanAvailable), g.LoanAvailable > 0 ? Theme.PositiveText : Theme.TextMuted, 30);
+            if (s.bankDebt > 0)
+            {
+                string due = s.garnish ? "haciz: satışlardan kesiliyor"
+                    : s.collectorDay > 0 ? "görevli geldi, son gün " + g.CollectorDeadline
+                    : g.LoanDaysLeft <= 0 ? "bugün" : "gün " + g.LoanDueDay + " (" + g.LoanDaysLeft + " gün kaldı)";
+                UIKit.MakeInfoRow(loan, "Son ödeme", due, g.LoanDaysLeft <= 3 || s.collectorDay > 0 ? Theme.NegativeText : (Color?)null, 30);
+            }
+            UIKit.MakeLabel(loan, "Aynı anda tek kredi çekilir ve " + Bank.LoanDays + " gün içinde tamamen kapatılmalı. Kapatmazsan " +
+                                  "tahsilat görevlisi gelir, " + Bank.CollectorGraceDays + " gün süre verir; sonra borç kadar saatine " +
+                                  "el konur, yetmezse her satışının yarısı kesilir. Kredi kapanınca " + Bank.LoanCooldownDays +
+                                  " gün yeni kredi yok. Borca her gün %1 faiz işler. Limitin itibarın ve dükkânlarınla büyür.",
                 24, Theme.TextMuted);
+            string block = g.BorrowBlock;
+            if (block != null && !closed) UIKit.MakeWarning(loan, block, Theme.Warning, "lock");
             long small = Money.RoundNice(Math.Max(500, g.LoanLimit / 10));
             var borrow = UIKit.MakeRow(loan, 14f, true);
             AmountButton(borrow, "Çek", small, ButtonStyle.Green, () => g.Borrow(Math.Min(small, g.LoanAvailable)),

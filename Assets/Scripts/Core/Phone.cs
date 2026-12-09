@@ -113,6 +113,18 @@ namespace SaatOyunu.Core
         public const double DailyLoanRate = 0.01;
         public const double DailySavingsRate = 0.002;
 
+        // Kredi vadesi ve tahsilat (ShopGame.Loans.cs)
+        public const int LoanDays = 10;            // kredi bu kadar günde kapatılmalı, yoksa tahsilat görevlisi gelir
+        public const int CollectorGraceDays = 2;    // görevlinin verdiği süre: sonra haciz
+        public const int LoanCooldownDays = 2;      // kredi kapandıktan sonra yeni kredi için beklenen gün
+        public const double SeizeValueRatio = 0.8;  // hacizde saat piyasa değerinin %80'inden sayılır
+        public const double GarnishRatio = 0.5;     // haciz yetmezse her satıştan kesilen pay
+        public const string CollectorName = "Necmi Bey";
+        public const int CollectorLook = 6259;      // takım elbise, kravat, gözlük, bıyık (CustomerLook tohumu)
+
+        /// <summary>Hacizde bir saatin borçtan düşülen değeri.</summary>
+        public static long SeizeValue(WatchItem w) => Math.Max(1, Money.RoundNice(w.MarketValue * SeizeValueRatio));
+
         public static long LoanLimit(GameState state)
         {
             double limit = 3_000 + Math.Max(0, state.reputation) * 100.0;

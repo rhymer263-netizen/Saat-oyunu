@@ -1360,6 +1360,30 @@
     return svg(480, 320, b, '');
   }
 
+  /** Tahsilat görevlisinin evrak çantası (tezgâhın üstünde durur): koyu deri, pirinç kilitler, sapı. 300 x 230. */
+  function briefcase() {
+    const defs = `<linearGradient id="bcL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5A3622"/><stop offset="1" stop-color="#2E1A10"/></linearGradient>
+      <linearGradient id="bcB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3D886"/><stop offset="1" stop-color="#A8812E"/></linearGradient>`;
+    let b = `<ellipse cx="150" cy="214" rx="140" ry="12" fill="#000" opacity="0.35"/>`;
+    // sap
+    b += `<path d="M112 70 L112 40 Q112 22 130 22 L170 22 Q188 22 188 40 L188 70" fill="none" stroke="#24140C" stroke-width="16" stroke-linecap="round"/>`;
+    b += `<path d="M118 60 L118 42 Q118 30 131 30 L169 30 Q182 30 182 42 L182 60" fill="none" stroke="#6B4129" stroke-width="5" stroke-linecap="round"/>`;
+    b += `<rect x="100" y="60" width="22" height="20" rx="4" fill="url(#bcB)"/><rect x="178" y="60" width="22" height="20" rx="4" fill="url(#bcB)"/>`;
+    // gövde
+    b += `<rect x="14" y="72" width="272" height="138" rx="16" fill="url(#bcL)" stroke="#1E110A" stroke-width="3"/>`;
+    b += `<path d="M30 80 L270 80" stroke="#8A5A3A" stroke-width="3" opacity="0.6"/>`;
+    // kapak çizgisi ve dikiş
+    b += `<path d="M14 116 L286 116" stroke="#1E110A" stroke-width="4"/>`;
+    b += `<rect x="24" y="82" width="252" height="118" rx="10" fill="none" stroke="#C9A27A" stroke-width="2" stroke-dasharray="6 5" opacity="0.45"/>`;
+    // kilitler
+    for (const x of [62, 206]) {
+      b += `<rect x="${x}" y="104" width="32" height="26" rx="4" fill="url(#bcB)" stroke="#6E5418" stroke-width="2"/>`;
+      b += `<rect x="${x + 11}" y="112" width="10" height="10" rx="2" fill="#5A4314"/>`;
+    }
+    b += `<path d="M24 196 Q150 204 276 196" stroke="#000" stroke-width="3" opacity="0.25" fill="none"/>`;
+    return svg(300, 230, b, defs);
+  }
+
   // ------------------------------------------------------------------
   //  Vitrin dolabı parçaları (Unity'de raf sayısına göre dizilir)
   // ------------------------------------------------------------------
@@ -1827,6 +1851,7 @@
     add('Shop/sign_closed', 'sign', ['KAPALI', '#B23A2E'], 380, 300);
     add('Shop/sign_open', 'sign', ['AÇIK', '#2E8B4E'], 380, 300);
     add('Shop/note', 'note', [], 480, 320);
+    add('Shop/briefcase', 'briefcase', [], 300, 230);
     for (const m of catalog) add('Watches/' + m.id, 'watch', [m], 400, 560);
     for (const k of ['dirt', 'scratch', 'strap', 'crack']) add('Watches/fx_' + k, 'defectOverlay', [k], 400, 560);
     for (const id of Object.keys(APPS)) add('Phone/app_' + id, 'appIcon', [id], 256, 256);
@@ -1859,7 +1884,7 @@
   }
 
   global.Art = {
-    customerParts, customerPart, watch, shopBackground, counter, counterGlass, furniture, FURNITURE_SLOTS, THEMES, venueMarker, venueBackground, venueCounter, VENUES, pillow, sign, note,
+    customerParts, customerPart, watch, shopBackground, counter, counterGlass, furniture, FURNITURE_SLOTS, THEMES, venueMarker, venueBackground, venueCounter, VENUES, pillow, sign, note, briefcase,
     cabCrown, cabFrame, cabVelvet, cabSpot, cabShelf, cabBase, cabGlass,
     istanbulMap, pin, icon, iconBody, moodFace, knob, bubbleTail, dashed, softShadow, glow, zigzag,
     defectOverlay, appIcon, phoneWallpaper, APPS,

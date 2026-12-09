@@ -344,6 +344,8 @@ namespace SaatOyunu.Core
             State.customersToday = 0;
             State.customerIndex = 0;
             ResetTodayReport();
+            LastGarnish = 0;
+            LoanMorning();
             WeeklyLandlords();
             NightRobbery();
             PoliceMorning();
@@ -446,6 +448,7 @@ namespace SaatOyunu.Core
             State.money += price;
             State.inventory.RemoveAll(w => w.id == watch.id);
             RecordSold(watch);
+            Garnish(price);
             long profit = price - watch.purchasePrice;
             State.today.sold++;
             State.today.revenue += price;
@@ -774,6 +777,7 @@ namespace SaatOyunu.Core
         private void BeginCurrentCustomer()
         {
             _current = null;
+            LastGarnish = 0;
             if (State.customerIndex >= State.customersToday) return;
 
             _current = CreateNegotiation(State.customerIndex);
@@ -1201,6 +1205,7 @@ namespace SaatOyunu.Core
                 State.money += price;
                 State.inventory.RemoveAll(w => w.id == watch.id);
                 RecordSold(watch);
+                Garnish(price);
                 long profit = price - watch.purchasePrice;
 
                 State.today.sold++;
@@ -1253,6 +1258,7 @@ namespace SaatOyunu.Core
             n.State = DealState.Deal;
             n.FinalPrice = credit;
             State.money += cash;
+            Garnish(cash);
 
             // Senin saatin: etiket fiyatından satıldı.
             State.inventory.RemoveAll(w => w.id == mine.id);

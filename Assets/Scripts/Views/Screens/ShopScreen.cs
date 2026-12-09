@@ -778,6 +778,9 @@ namespace SaatOyunu.Views
                                        Money.Format(customer.Budget), Theme.FontSmall, Theme.TextMuted);
             }
 
+            if (g.LastGarnish > 0)
+                UIKit.MakeWarning(panel, "Haciz kesintisi: bu satıştan " + Money.Format(g.LastGarnish) + " bankaya gitti. Kalan borç " +
+                                         Money.Format(g.State.bankDebt) + ".", Theme.NegativeText, "bank");
             if (g.CanGiftWrap) GiftWrapRow(panel, n);
 
             bool more = g.HasMoreCustomers;
@@ -925,9 +928,14 @@ namespace SaatOyunu.Views
             DistrictChips(host, null);
 
             // Kapalı tabelası ve ipucu notu (koleksiyoner ya da usta geldiyse o konuşur)
-            var offer = g.OfferedOrder;
-            bool master = offer == null && g.MasterVisitToday;
-            if (offer != null)
+            bool bank = g.CollectorVisitToday || g.SeizureToday; // bankanın tahsilat görevlisi her şeyden önce konuşur
+            var offer = bank ? null : g.OfferedOrder;
+            bool master = !bank && offer == null && g.MasterVisitToday;
+            if (bank)
+            {
+                CollectorScene(back, front, g);
+            }
+            else if (offer != null)
             {
                 var collector = new Customer { Index = -1, Name = offer.name, Female = offer.female, Look = offer.look, Tier = offer.MinTier };
                 PlaceCustomer(back, collector, Expression.Happy);
@@ -959,6 +967,11 @@ namespace SaatOyunu.Views
             var name = UIKit.MakeLabel(col, district.Name, 48, Theme.TextWarm, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIKit.AddShadow(name);
 
+            if (bank)
+            {
+                CollectorPanel(panel, g);
+                return;
+            }
             if (offer != null)
             {
                 OrderOffer(panel, offer);
@@ -980,6 +993,7 @@ namespace SaatOyunu.Views
                 return;
             }
             TodayLine(panel, g);
+            LoanWarning(panel, g);
             if (g.ShortTonight)
                 UIKit.MakeWarning(panel, "Bu akşam " + Money.Format(g.DueTonight) + " ödenecek (kira, maaş); kasan ve hesabın yetmiyor! " +
                                          "Gün bitmeden saat sat ya da bankadan kredi çek, yoksa İFLAS edersin.", Theme.NegativeText);
@@ -1025,6 +1039,83 @@ namespace SaatOyunu.Views
         /// yoksa bir ipucu yazar.
         /// </summary>
         /// <summary>Koleksiyonerin teklifi: şartlar, ödül, süre ve KABUL ET / İSTEMEM.</summary>
+        // ------------------------------------------------------------------
+        //  Bankanın tahsilat görevlisi (kredi vadesi geçince)
+        // ------------------------------------------------------------------
+
+        /// <summary>Takım elbiseli görevli tezgâhın arkasında, çantası tezgâhın üstünde; ne dediği balonda.</summary>
+        private void CollectorScene(RectTransform back, RectTransform front, ShopGame g)
+        {
+            var s = g.State;
+            var man = new Customer { Index = -3, Name = Bank.CollectorName, Female = false, Look = Bank.CollectorLook, Tier = WatchTier.Premium };
+            bool seized = g.SeizureToday;
+            PlaceCustomer(back, man, seized ? Expression.Annoyed : Expression.Neutral);
+            string line;
+            if (!seized)
+            {
+                line = "İyi günler, " + Bank.AppName + "'tan geliyorum. Kredinizin " + Bank.LoanDays + " günlük vadesi doldu, borcunuz " +
+                       Money.Format(s.bankDebt) + ". Borcunuzu ödemeniz lazım: size " + Bank.CollectorGraceDays +
+                       " gün süre veriyorum. Ödemezseniz borç kadar saatinize el koymak zorunda kalırım.";
+            }
+            else
+            {
+                string taken = s.seizedWatches.Count == 0 ? "Vitrinde alacak saat bile yok."
+                    : s.seizedWatches.Count <= 3 ? string.Join(", ", s.seizedWatches) + " saatlerini borca karşılık alıyorum."
+                    : s.seizedWatches.Count + " saatinizi borca karşılık alıyorum.";
+                line = "Size süre vermiştim. " + taken + (s.bankDebt > 0
+                    ? " Kalan " + Money.Format(s.bankDebt) + " için borç bitene kadar her satışınızın yarısını keseceğiz."
+                    : " Borcunuz kapandı. İyi günler.");
+            }
+            SpeechBubble(back, Bank.CollectorName + "  ·  " + Bank.AppName, line, 0);
+
+            var bag = UIKit.MakeArt(front, "Shop/briefcase", "Briefcase");
+            bag.raycastTarget = false;
+            UIKit.PlaceBottom(bag.rectTransform, -260f, -36f, 270f, 207f);
+        }
+
+        /// <summary>Görevli geldiği sabah alt panel: borç, süre ve hemen ödeme düğmesi.</summary>
+        private void CollectorPanel(RectTransform panel, ShopGame g)
+        {
+            var s = g.State;
+            var title = UIKit.MakeRow(panel, 14f);
+            UIKit.MakeIcon(title, "bank", 56f, Theme.NegativeText);
+            UIKit.MakeBold(title, g.SeizureToday ? "HACİZ" : "TAHSİLAT  ·  " + Bank.CollectorGraceDays + " GÜN SÜRE", 30, Theme.NegativeText);
+            var tiles = UIKit.MakeRow(panel, 14f, true);
+            UIKit.MakeTile(tiles, "warning", Theme.NegativeText, Money.Format(s.bankDebt), "kalan borç", 112f, 38, Theme.NegativeText);
+            if (g.SeizureToday)
+                UIKit.MakeTile(tiles, "cabinet", Theme.TextSoft, s.seizedWatches.Count + " saat", "el konuldu (" + Money.Format(s.today.seized) + ")", 112f, 38);
+            else
+                UIKit.MakeTile(tiles, "calendar", Theme.TextSoft, "Gün " + g.CollectorDeadline, "son ödeme", 112f, 38);
+            UIKit.MakeTile(tiles, "coin", null, Money.Format(s.money), "kasan", 112f, 38);
+
+            if (s.bankDebt > 0)
+            {
+                var pay = UIKit.MakeButton(panel, "BORCU ÖDE", ButtonStyle.Gold, Act(() => g.Repay(s.bankDebt)), "bank", 100f, 40,
+                    s.money >= s.bankDebt ? Money.Format(s.bankDebt) : "kasan yetmiyor: saat sat, sonra telefondan öde");
+                UIKit.SetInteractable(pay, s.money >= s.bankDebt);
+            }
+            UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Dark, Act(g.StartDay), "shop", 100f, 40,
+                s.bankDebt > 0 && !g.SeizureToday ? "ödemezsen gün " + (g.CollectorDeadline + 1) + " sabahı haciz" : null);
+        }
+
+        /// <summary>Sabah panelinde kredi uyarısı: vade yaklaşıyor, görevlinin süresi işliyor ya da kesinti sürüyor.</summary>
+        private static void LoanWarning(RectTransform panel, ShopGame g)
+        {
+            var s = g.State;
+            if (s.bankDebt <= 0) return;
+            string text = null;
+            if (s.garnish)
+                text = "Haciz sürüyor: kalan borç " + Money.Format(s.bankDebt) + ". Bitene kadar her satışının %" +
+                       (int)(Bank.GarnishRatio * 100) + "'sini banka kesiyor.";
+            else if (s.collectorDay > 0)
+                text = Bank.CollectorName + "'e söz verdin: borç " + Money.Format(s.bankDebt) + ", son gün " +
+                       (g.CollectorDeadline == s.day ? "BUGÜN" : "yarın") + ". Ödemezsen saatlerine el konacak!";
+            else if (g.LoanDaysLeft <= 3)
+                text = "Kredinin vadesine " + (g.LoanDaysLeft <= 0 ? "bugün son gün" : g.LoanDaysLeft + " gün") + ": " +
+                       Money.Format(s.bankDebt) + " borcu kapat, yoksa bankanın tahsilat görevlisi gelir.";
+            if (text != null) UIKit.MakeWarning(panel, text, Theme.NegativeText, "bank");
+        }
+
         private void OrderOffer(RectTransform panel, CollectorOrder o)
         {
             var g = Game;
@@ -1304,7 +1395,9 @@ namespace SaatOyunu.Views
             if (r.wages > 0) Row(paper, "Eleman maaşları", "-" + Money.Format(r.wages), -1);
             if (r.repairs > 0) Row(paper, "Bakım, tamir ve kutu", "-" + Money.Format(r.repairs), -1);
             if (r.collection > 0) Row(paper, "Koleksiyon ziyaretçileri", "+" + Money.Format(r.collection), 1);
-            long bank = r.bank - r.rescued;
+            long bank = r.bank - r.rescued + r.garnished;
+            if (r.garnished > 0) Row(paper, "Haciz: satışlardan kesinti", "-" + Money.Format(r.garnished), -1);
+            if (r.seized > 0) Row(paper, "Haciz: el konan saatler", Money.Format(r.seized) + " borç", -1);
             if (bank != 0) Row(paper, "Banka (kredi, hesap)", Money.FormatSigned(bank), bank);
             if (r.rescued > 0) Row(paper, "Kasa eksiye düştü: hesaptan", "+" + Money.Format(r.rescued), 1);
             if (r.interestPaid > 0) Row(paper, "Krediye işleyen faiz", "+" + Money.Format(r.interestPaid) + " borç", -1);

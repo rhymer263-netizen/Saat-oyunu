@@ -571,6 +571,14 @@ görünür (`AchievementDef.Progress` / `ProgressText`); hedefe en yakın kilitl
   getirir (en fazla +4). Keşfet bölümünde başka saat meraklılarının gönderileri var.
 - **Zaman Bank**: kredi çek, borcunu öde; vadeli hesaba para yatır, çek. Kredi limiti itibarın ve dükkânlarınla
   büyür. Borca her gece %1 faiz işler, hesaba %0,2. Gün sonu fişinde banka hareketleri ve faizler görünür.
+  **Kredi kuralları:** aynı anda **tek kredi** çekilir (borcun varken yeni kredi yok); kredi kapanınca **2 gün** yeni
+  kredi çekilemez. Kredi **10 gün** içinde tamamen kapatılmalı (son 3 günde sabah uyarısı çıkar). Kapatmazsan 10. gün
+  sabahı dükkâna bankanın **tahsilat görevlisi Necmi Bey** gelir: takım elbiseli, çantası tezgâhta; "borcunuzu
+  ödemeniz lazım" der ve **2 gün süre** verir (panelden hemen **BORCU ÖDE** de diyebilirsin). Yine ödemezsen 2 gün
+  sonraki sabah **haciz**: borç kadar saatine el konur (saat piyasa değerinin %80'inden sayılır, para üstü verilmez).
+  Saatler borcu kapatmazsa kalan borç bitene kadar **her satışının yarısı** (müşteri, sipariş, takas, mezat) bankaya
+  kesilir; satış ekranında ve gün sonu fişinde görünür. (Ayarlar: `Core/Phone.cs` → `Bank`; kurallar
+  `Core/ShopGame.Loans.cs`; çanta çizimi `Shop/briefcase`.)
   **Saat sigortası** da buradan yapılır: saatlerin listelenir, her birinin yanında **SİGORTALA** düğmesi ve primi var.
 - **Canlı Mezat** (açık artırma):
   - *Saat al*: her gün 3 saat mezata çıkar (çoğu bakım ister). **Mezata katıl**'a bas: rakipler açılış fiyatını
@@ -807,6 +815,7 @@ Assets/Scripts/
     Achievements.cs  Başarımlar (rozet duvarı)
     Property.cs      Sarı Site: dükkân ilanları, kira/depozito/satın alma, ev sahibi, eleman ilanları, kir
     ShopGame.Staff.cs Kirala/satın al/bırak, zam ve tahliye, eleman al/gönder/çıkar, şube günü, aramalar, temizlik
+    ShopGame.Loans.cs Kredi vadesi (10 gün), tahsilat görevlisi, haciz ve satışlardan kesinti, tek kredi kuralı
     ShopGame.Events.cs Yukarıdaki sistemlerin oyun içi eylemleri (takvim, hırsızlık, fuar, sınav, rozet...)
     Phone.cs         Telefon uygulamalarının kuralları (SocialMedia, Bank, Auctions)
     Trades.cs        Takas: takasçının sıklığı, saatlerin değer oranları, konuşmaları
