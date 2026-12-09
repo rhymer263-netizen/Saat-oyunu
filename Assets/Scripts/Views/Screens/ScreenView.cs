@@ -145,7 +145,8 @@ namespace SaatOyunu.Views
         /// Dükkânın içi: semte göre duvar ve dükkâna alınmış eşyalar. Alttan hizalanır; uzun ekranlarda üstte
         /// daha çok duvar görünür. brightness &lt; 1 ise karartılır (vitrin, listeler).
         /// </summary>
-        protected static Image ShopBackdrop(RectTransform root, ShopState shop, float brightness = 1f, List<Trophy> trophies = null)
+        protected static Image ShopBackdrop(RectTransform root, ShopState shop, float brightness = 1f, List<Trophy> trophies = null,
+            bool sign = true)
         {
             string districtId = shop != null ? shop.districtId : Districts.StartId;
             string path = "Shop/background_" + districtId;
@@ -156,7 +157,7 @@ namespace SaatOyunu.Views
             if (shop != null)
             {
                 WallPaint(bg.rectTransform, shop);
-                ShopSign(bg.rectTransform, shop);
+                if (sign) ShopSign(bg.rectTransform, shop);
             }
             if (trophies != null && trophies.Count > 0) TrophyShelf(bg.rectTransform, trophies);
 
@@ -251,7 +252,64 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>Tezgâh camının rengi (mobilyacıdan seçilen cam).</summary>
-        protected static Color GlassTint(ShopState shop)
+        // Tezgâh çiziminin (Shop/counter, 1080 x 260) camlı bölmesi: x 36..1044, üstten 74..224
+        protected const float CounterArtHeight = 260f;
+        private const float GlassLeft = 36f;
+        private const float GlassWidth = 1008f;
+        private const float GlassFromTop = 224f;
+        private const float GlassHeight = 150f;
+        private const int GlassSlots = 8;
+
+        /// <summary>
+        /// Tezgâh (camı hariç) ve camlı bölmesinde vitrindeki saatlerimizden en çok sekizi (hiddenId'ler hariç).
+        /// counterBottom tezgâhın alt kenarının alttan yüksekliği. Saatlerin üstüne cam için ayrıca CounterGlass çağrılır.
+        /// </summary>
+        protected static void CounterWithStock(RectTransform root, IList<WatchItem> inventory, float counterBottom,
+            int hiddenId = 0, int hiddenId2 = 0)
+        {
+            var counter = UIKit.MakeArt(root, "Shop/counter", "Counter");
+            UIKit.PlaceBottom(counter.rectTransform, 0f, counterBottom, 1080f, CounterArtHeight);
+
+            var shown = new List<WatchItem>();
+            foreach (var w in inventory)
+            {
+                if (w.id == hiddenId || w.id == hiddenId2 || w.Model == null) continue;
+                shown.Add(w);
+                if (shown.Count >= GlassSlots) break;
+            }
+            if (shown.Count == 0) return;
+
+            const float width = 86f;
+            float glassBottom = counterBottom + CounterArtHeight - GlassFromTop;
+            float step = GlassWidth / GlassSlots;
+            // Saatler ortadan dağılsın: az saat varken tezgâhın ortasında dursun.
+            float start = GlassLeft + (GlassWidth - step * shown.Count) / 2f;
+            for (int i = 0; i < shown.Count; i++)
+            {
+                float cx = start + step * (i + 0.5f);
+                var shadow = UIKit.MakeArt(root, "UI/shadow", "DisplayShadow");
+                shadow.color = new Color(1f, 1f, 1f, 0.6f);
+                shadow.raycastTarget = false;
+                UIKit.PlaceBottom(shadow.rectTransform, cx - 540f, glassBottom + 2f, width + 24f, 26f);
+
+                var watch = WatchIcon.Create(root, shown[i].Model, width, shown[i].defects);
+                UIKit.PlaceBottom(watch, cx - 540f, glassBottom + (GlassHeight - width * WatchIcon.Aspect) / 2f + 2f,
+                    width, width * WatchIcon.Aspect);
+                watch.localRotation = Quaternion.Euler(0f, 0f, i % 2 == 0 ? -6f : 6f);
+                foreach (var g in watch.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+            }
+        }
+
+        /// <summary>Tezgâhın camı (vitrindeki saatlerin üstüne), dükkânın cam görünüşünün renginde.</summary>
+        protected static Image CounterGlass(RectTransform root, ShopState shop, float counterBottom)
+        {
+            var glass = UIKit.MakeArt(root, "Shop/counter_glass", "CounterGlass");
+            glass.color = GlassTint(shop);
+            UIKit.PlaceBottom(glass.rectTransform, 0f, counterBottom, 1080f, CounterArtHeight);
+            return glass;
+        }
+
+        private static Color GlassTint(ShopState shop)
         {
             if (shop == null || shop.glass <= 0) return Color.white;
             var c = Theme.Hex((uint)Looks.Current(shop, LookPart.Glass).Color);

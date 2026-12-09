@@ -45,7 +45,7 @@ namespace SaatOyunu.Views
 
         // Sahne ölçüleri
         private const float PanelHeight = 530f;
-        private const float CounterHeight = 260f;
+        private const float CounterHeight = CounterArtHeight;
         private const float CounterTop = PanelHeight + CounterHeight; // tezgâhın üst kenarı (alttan)
         private const float StageHeight = 730f;                       // tezgâh üstünden balonun tepesine
         private const float CustomerWidth = 690f;
@@ -116,58 +116,16 @@ namespace SaatOyunu.Views
             ShopBackdrop(host.Root, Game.ActiveShop, 1f, Game.State.trophies);
             DirtOverlay(host.Root, Game.ActiveShop);
             back = StageGroup(host, "StageBack");
-            var counter = UIKit.MakeArt(host.Root, "Shop/counter", "Counter");
-            UIKit.PlaceBottom(counter.rectTransform, 0f, PanelHeight, 1080f, CounterHeight);
 
             // Tezgâhın camlı bölmesinde vitrindeki saatlerimiz (yastıktaki saat hariç), üstünde cam.
             int hiddenId = n != null && n.Customer.Watch != null ? n.Customer.Watch.id : 0;
             int wantedId = n != null && n.IsOpen && n.Customer.Wants != null ? n.Customer.Wants.id : 0; // takasta tezgâhın üstünde
-            CounterDisplay(host.Root, hiddenId, wantedId);
-            var glass = UIKit.MakeArt(host.Root, "Shop/counter_glass", "CounterGlass");
-            glass.color = GlassTint(Game.ActiveShop);
-            UIKit.PlaceBottom(glass.rectTransform, 0f, PanelHeight, 1080f, CounterHeight);
+            CounterWithStock(host.Root, Game.State.inventory, PanelHeight, hiddenId, wantedId);
+            var glass = CounterGlass(host.Root, Game.ActiveShop, PanelHeight);
             // Cama dokununca vitrin dolabı açılır (etiket fiyatları).
             UIKit.AddButton(glass, () => Ui.GoTo(GameUI.Place.Cabinet));
 
             front = StageGroup(host, "StageFront");
-        }
-
-        // Tezgâh camının içi (tezgâh resminde x 36..1044, üstten 74..224)
-        private const float GlassLeft = 36f;
-        private const float GlassWidth = 1008f;
-        private const float GlassBottom = PanelHeight + CounterHeight - 224f;
-        private const float GlassHeight = 150f;
-        private const int GlassSlots = 8;
-
-        private void CounterDisplay(RectTransform root, int hiddenId, int hiddenId2 = 0)
-        {
-            var shown = new List<WatchItem>();
-            foreach (var w in Game.State.inventory)
-            {
-                if (w.id == hiddenId || w.id == hiddenId2 || w.Model == null) continue;
-                shown.Add(w);
-                if (shown.Count >= GlassSlots) break;
-            }
-            if (shown.Count == 0) return;
-
-            const float width = 86f;
-            float step = GlassWidth / GlassSlots;
-            // Saatler ortadan dağılsın: az saat varken tezgâhın ortasında dursun.
-            float start = GlassLeft + (GlassWidth - step * shown.Count) / 2f;
-            for (int i = 0; i < shown.Count; i++)
-            {
-                float cx = start + step * (i + 0.5f);
-                var shadow = UIKit.MakeArt(root, "UI/shadow", "DisplayShadow");
-                shadow.color = new Color(1f, 1f, 1f, 0.6f);
-                shadow.raycastTarget = false;
-                UIKit.PlaceBottom(shadow.rectTransform, cx - 540f, GlassBottom + 2f, width + 24f, 26f);
-
-                var watch = WatchIcon.Create(root, shown[i].Model, width, shown[i].defects);
-                UIKit.PlaceBottom(watch, cx - 540f, GlassBottom + (GlassHeight - width * WatchIcon.Aspect) / 2f + 2f,
-                    width, width * WatchIcon.Aspect);
-                watch.localRotation = Quaternion.Euler(0f, 0f, i % 2 == 0 ? -6f : 6f);
-                foreach (var g in watch.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
-            }
         }
 
         private static RectTransform StageGroup(ScreenHost host, string name)

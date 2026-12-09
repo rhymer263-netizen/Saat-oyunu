@@ -126,15 +126,19 @@ Oyun her açılışta bu ekranla başlar (siyahtan yavaşça açılır). Oyun s�
 telefonun **geri** tuşu (bilgisayarda **Esc**) da buraya getirir. Menüdeyken üst çipler ve sekmeler gizlenir ve akşamın
 sakin vapur parçası çalar.
 
-Ekran bilerek sade ve sakindir: koyu yeşil düz bir zemin, ortada ince serifli harflerle oyunun adı (**Saat
-Dükkanı**), altında kısa bir çizgi ile gün ve semt (ilk açılışta "İlk gün"); aşağıda alt alta dört düğme. Yazılar ve
-düğmeler açılışta yavaşça belirir; başka hareket yoktur.
+Arkada **kendi dükkânın** durur: semtin arka planı, seçtiğin duvar rengi, aldığın mobilyalar ve kupa rafı (dükkânı
+güzelleştirdikçe menü de değişir). Üstte koyulaşan bir geçişin üstünde ince serifli, krem renkli harflerle oyunun adı
+(**Saat Dükkanı**). En altta tezgâh: camlı bölmesinde vitrindeki saatlerin, ortasında kadife yastıkta **en değerli
+saatin** (dokununca 3 boyutlu açılır). Düğmeler ortadadır ve saatlere asılan **kâğıt fiyat etiketleri** gibidir:
+krem kâğıt, ucunda pirinç halkalı delik, kenarında kesik çizgi, hafif yamuk asılı. Büyük etikette **DÜKKÂNA GİR** ve
+altında gün ile semt (ilk açılışta "İlk gün"), altında üç küçük etiket. Başlık, saat ve etiketler açılışta yavaşça
+belirir; başka hareket yoktur.
 
-- **Dükkâna gir:** krem renkli ana düğme, dükkâna götürür. Oyunun ortasında menüyü açtıysan geri tuşu (Esc) seni
+- **Dükkâna gir:** büyük etiket, dükkâna götürür. Oyunun ortasında menüyü açtıysan geri tuşu (Esc) seni
   menüyü açtığın yere geri götürür.
 - **Başarımlar:** 28 rozet; kilitli rozetlerde ilerleme çubuğu (ör. "Satıcı: 7 / 25", "Büyük Satış: 4.200 TL /
   10.000 TL") ve hedefe en yakın olan en üstte. Açılan rozetin ödülü buradan (ya da telefondaki Rozetler'den) alınır.
-  Ödülü bekleyen rozet varsa düğmenin sağında ve oyundaki menü düğmesinde kırmızı sayı görünür.
+  Ödülü bekleyen rozet varsa etiketin sağ üst köşesinde ve oyundaki menü düğmesinde kırmızı sayı görünür.
 - **Koleksiyon:** müze duvarını açar; duvarın **Menü** çipi buraya döner.
 - **Ayarlar:** müzik ve efektler için ayrı **aç/kapa** ve **10 basamaklı ses seviyesi**, **Ekran kararmasın**
   (oyun açıkken telefon ekranı kapanmaz), oyun bilgisi (gün, dükkân, kasa) ve **Yeni oyun** (onay ister). Ayarlar
@@ -146,7 +150,8 @@ tuşuna basınca kapanır. Pencere kapalıyken geri tuşu, oyunun açılışınd
 Oyunun adı `Views/Prefs.cs` içindeki `GameInfo`'dadır; menüdeki başlık yazısı `Tools/ArtGen/title-art.js`'te
 Cormorant Garamond yazı tipiyle çizilir (`Tools/ArtGen/fonts/`, SIL Open Font License). Adı değiştirmek istersen
 ikisini ve `Editor/ProjectSetup.cs`'teki ürün adını değiştir, sonra başlığı yeniden üret (`ARTGEN_ONLY=Menu`).
-Menünün renkleri `Views/Screens/MenuScreen.cs`'in başındadır.
+Etiketlerin kâğıdı da aynı dosyada çizilir (`Menu/tag_big`, `Menu/tag_small`); etiketlerin yazısı, ikonu, yeri ve
+eğikliği ile menünün renkleri `Views/Screens/MenuScreen.cs`'in başındadır.
 
 ### Gün döngüsü
 
@@ -829,7 +834,7 @@ Assets/Scripts/
     KeyInput.cs      Editörde mini oyunlar için klavye (ok tuşları, WASD, boşluk; eski ve yeni Input System) ve geri tuşu
     Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik, fuar ve
                      bit pazarı: MarketScreens.cs), telefon (Sarı Site: PhoneScreen.SariSite.cs);
-                     MenuScreen.cs: ana menü (giriş ekranı: başlık, Dükkâna gir ve üç düğme),
+                     MenuScreen.cs: ana menü (giriş ekranı: arkada dükkân, başlık, tezgâh, fiyat etiketi düğmeler),
                      MenuScreen.Pages.cs: Başarımlar/Ayarlar penceresi ve geliştirici tuşları;
                      ShopScreen.Staff.cs: kir görünümü, Temizle düğmesi, şubeden gelen arama;
                      CollectionScreen.cs: müze duvarı; SupplierScreen.Dealer.cs: toptancıdaki bayi kataloğu;
@@ -887,14 +892,14 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | 3D saat: kasa kalınlığı, kayış uzunluğu, malzemeler (metal/parlaklık), cam, arka kapak yazıları | `Core/WatchShape.cs`; ışıklar, kamera ve yansıma: `Views/Watch3DViewer.cs` (ölçüler çizimden gelir: `watch-art.js`, sonra çizimleri yeniden üret) |
 | Kovalamaca: süre, mesafe, engel sıklığı | `Views/ChaseMinigame.cs`; görevli hızı ve itibar: `Core/Security.cs` |
 | Ekranların düzeni | `Views/Screens/*.cs` |
-| Ana menü (giriş ekranı): renkler, düğmeler, Ayarlar penceresi | `Views/Screens/MenuScreen.cs`, `MenuScreen.Pages.cs`; oyunun adı: `Views/Prefs.cs` |
-| Menüdeki başlık yazısı (yazı tipi, boyut, renk) | `Tools/ArtGen/title-art.js` (yazı tipi dosyaları `Tools/ArtGen/fonts/`) |
+| Ana menü (giriş ekranı): renkler, etiket düğmeler, Ayarlar penceresi | `Views/Screens/MenuScreen.cs`, `MenuScreen.Pages.cs`; oyunun adı: `Views/Prefs.cs` |
+| Menüdeki başlık yazısı (yazı tipi, boyut, renk) ve etiketlerin kâğıdı | `Tools/ArtGen/title-art.js` (yazı tipi dosyaları `Tools/ArtGen/fonts/`) |
 
 Ekonomide değişiklik yaptıktan sonra simülasyonu çalıştırıp (bkz. Testler) oyunun hızını kontrol etmek iyi olur.
 
 ### Çizimleri yeniden üretmek
 
-Çizimler elle değil koddan çizilir: `Tools/ArtGen/art.js` her şeyi SVG olarak tanımlar (saatler `watch-art.js`, mini oyunlar `minigame-art.js`, menüdeki başlık `title-art.js`), `build.js` bunları
+Çizimler elle değil koddan çizilir: `Tools/ArtGen/art.js` her şeyi SVG olarak tanımlar (saatler `watch-art.js`, mini oyunlar `minigame-art.js`, menüdeki başlık ve fiyat etiketleri `title-art.js`), `build.js` bunları
 tarayıcı motoruyla (Playwright/Chromium) PNG'ye çevirip `Assets/Resources/Art` klasörüne sprite ayarlı `.meta`
 dosyalarıyla birlikte yazar. **Oyunu oynamak için gerekmez**; sadece bir çizimi değiştirdiğinde ya da kataloğa yeni
 saat eklediğinde çalıştırılır. [Node.js 18+](https://nodejs.org) gerekir.
@@ -915,7 +920,7 @@ node Tools/ArtGen/build.js
 # Sadece birkaç çizimi üret (ör. yeni ikonlar): diğer dosyalara dokunmaz
 ARTGEN_ONLY=Icons/gear,Icons/play node Tools/ArtGen/build.js
 
-# Sadece menüdeki başlık yazısı
+# Sadece menüdeki başlık yazısı ve fiyat etiketleri
 ARTGEN_ONLY=Menu node Tools/ArtGen/build.js
 ```
 

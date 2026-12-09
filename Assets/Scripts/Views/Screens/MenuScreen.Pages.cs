@@ -8,16 +8,16 @@ namespace SaatOyunu.Views
     /// <summary>
     /// Ana menünün penceresi: Başarımlar ya da Ayarlar, karartılmış menünün üstünde aşağıdan açılır. Boş alana, X'e
     /// ya da geri tuşuna basınca kapanır. Ayarlar: müzik ve efektler (aç/kapa, 10 basamaklı seviye), ekran kararmasın,
-    /// oyun bilgisi ve yeni oyun; test sürümünde geliştirici tuşları. Menünün sade renkleriyle çizilir.
+    /// oyun bilgisi ve yeni oyun; test sürümünde geliştirici tuşları. Dükkânın koyu ahşap renkleriyle çizilir.
     /// </summary>
     public sealed partial class MenuScreen
     {
         private const float SheetTop = 120f;     // pencerenin güvenli alanın tepesinden uzaklığı
         private const float SheetRadius = 44f;
         private const float SheetHeader = 150f;
-        private static readonly Color SheetColor = new Color32(0x26, 0x37, 0x31, 0xFF);
-        private static readonly Color CardColor = new Color32(0x2E, 0x41, 0x3A, 0xFF);
-        private static readonly Color WellColor = new Color32(0x1A, 0x27, 0x23, 0xFF);
+        private static readonly Color SheetColor = new Color32(0x2A, 0x1E, 0x15, 0xFF);
+        private static readonly Color CardColor = new Color32(0x3A, 0x2A, 0x1E, 0xFF);
+        private static readonly Color WellColor = new Color32(0x1A, 0x12, 0x0D, 0xFF);
         private static readonly Color DangerText = new Color32(0xE8, 0x8A, 0x7C, 0xFF);
         private static readonly Color SheetDim = new Color(0f, 0f, 0f, 0.5f);
 
@@ -25,7 +25,6 @@ namespace SaatOyunu.Views
         {
             _sheet = sheet;
             _sheetOpenedAt = Time.unscaledTime;
-            Sfx.Play(Sfx.Kind.Click, 0.7f);
             Ui.RefreshNow();
         }
 
@@ -168,7 +167,7 @@ namespace SaatOyunu.Views
             }
             var track = UIKit.MakePanel(row, on ? Cream : WellColor, 32f, "Switch");
             UIKit.FixedSize(track.gameObject, 116f, 64f);
-            var knob = UIKit.MakeCircle(track.transform, on ? Ground : Muted, "Knob");
+            var knob = UIKit.MakeCircle(track.transform, on ? SheetColor : Muted, "Knob");
             UIKit.Place(knob.rectTransform, 48f, 48f, on ? 26f : -26f);
             UIKit.AddButton(track, () =>
             {
