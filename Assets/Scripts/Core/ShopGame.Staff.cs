@@ -115,41 +115,95 @@ namespace SaatOyunu.Core
                                         (wasEvicting ? " Tahliye ihtarı da çöpe gitti." : ""));
         }
 
-        /// <summary>Kiradaki bir dükkânı bırak: depozito ve eşyaların bir kısmı geri gelir.</summary>
+        /// <summary>
+        /// Çalışmadığın bir dükkânı kapat (kiralıksa bırakırsın, tapuluysa satarsın): depozito, mülk bedeli ve eşyaların
+        /// bir kısmı geri gelir, o dükkânın kirası biter. Günün her saatinde olur; bugün çalıştığın dükkân kapatılamaz.
+        /// </summary>
         public ActionResult LeaveShop(int shopIndex)
         {
             if (shopIndex < 0 || shopIndex >= State.shops.Count) return ActionResult.Fail("Böyle bir dükkân yok.");
-            if (State.shops.Count < 2) return ActionResult.Fail("Tek dükkânını bırakamazsın.");
-            if (Phase != DayPhase.Morning) return ActionResult.Fail("Dükkân bırakmak için sabahı beklemelisin.");
-            if (shopIndex == State.activeShop) return ActionResult.Fail("Önce başka bir dükkâna geç.");
+            if (State.shops.Count < 2) return ActionResult.Fail("Tek dükkânını kapatamazsın.");
+            if (shopIndex == State.activeShop)
+                return ActionResult.Fail("Bugün bu dükkândasın: önce başka dükkâna geç (ya da oraya taşın).");
             var shop = State.shops[shopIndex];
-            long back = CloseShop(shopIndex);
+            string staff;
+            long back = CloseShop(shopIndex, out staff);
             NotifyChanged();
-            return ActionResult.Success(shop.District.Name + " dükkânını " + (shop.owned ? "sattın" : "bıraktın") +
-                                        ". Kasaya " + Money.Format(back) + " girdi.");
+            return ActionResult.Success(shop.District.Name + " dükkânını " + (shop.owned ? "sattın" : "kapattın, kirası bitti") +
+                                        ". Kasaya " + Money.Format(back) + " girdi." + staff);
         }
 
-        /// <summary>Dükkânı kapatır; geri gelen parayı döndürür.</summary>
-        private long CloseShop(int shopIndex)
+        /// <summary>
+        /// Başka dükkânına taşın: bugünden orada çalışırsın ve şu an çalıştığın dükkân kapanır (kirası biter,
+        /// depozito ve eşyaların bir kısmı geri gelir). Yalnız sabah.
+        /// </summary>
+        public ActionResult MoveToShop(int shopIndex)
         {
-            var shop = State.shops[shopIndex];
+            if (shopIndex < 0 || shopIndex >= State.shops.Count) return ActionResult.Fail("Böyle bir dükkân yok.");
+            if (shopIndex == State.activeShop) return ActionResult.Fail("Zaten bu dükkândasın.");
+            if (Phase != DayPhase.Morning) return ActionResult.Fail("Taşınmak için sabahı beklemelisin.");
+            var old = ActiveShop;
+            var target = State.shops[shopIndex];
+            var switched = SwitchActiveShop(shopIndex);
+            if (!switched.Ok) return switched;
+            string staff;
+            long back = CloseShop(State.shops.IndexOf(old), out staff);
+            NotifyChanged();
+            string message = target.District.Name + " dükkânına taşındın! " + old.District.Name + " dükkânını " +
+                             (old.owned ? "sattın" : "kapattın") + ", kasaya " + Money.Format(back) + " girdi." + staff;
+            if (State.inventory.Count > DisplayCapacity) message += " Bu dükkânın vitrini küçük, önce saat satmalısın.";
+            return ActionResult.Success(message);
+        }
+
+        /// <summary>Dükkân kapanırsa kasaya ne geri gelir (depozito + mülkün %85'i + eşyaların iadesi).</summary>
+        public long CloseRefund(ShopState shop)
+        {
             var d = shop.District;
             long back = shop.deposit;
-            if (shop.owned) back += Money.RoundNice(ListingFor(d).BuyPrice * 0.85); // mülkü satarsın
+            if (shop.owned) back += Money.RoundNice(ListingFor(d).BuyPrice * Property.SellBackShare); // mülkü satarsın
             foreach (string id in shop.furniture)
             {
                 var def = Furniture.Get(id);
                 if (def != null) back += Money.RoundNice(Furniture.Cost(def, d) * Property.FurnitureRefund);
             }
+            return back;
+        }
+
+        /// <summary>Kimse çalışmayan (sen orada değilsin, tezgâhtar yok) ama kirası işleyen dükkân: boşuna para yer.</summary>
+        public bool IdleRentedShop(ShopState shop) => shop != ActiveShop && !shop.owned && TellerOf(shop) == null;
+
+        /// <summary>
+        /// Dükkânı kapatır; geri gelen parayı döndürür. Temizlikçi, temizlikçisi olmayan aktif dükkâna geçer;
+        /// tezgâhtar boşta kalır (maaşı sürer). staff: elemanlara ne olduğunu anlatan cümle.
+        /// </summary>
+        private long CloseShop(int shopIndex, out string staff)
+        {
+            var shop = State.shops[shopIndex];
+            long back = CloseRefund(shop);
             State.money += back;
             State.today.other += back;
-            foreach (var e in State.employees)
-                if (e.shop == shop.districtId) e.shop = null;
             State.calls.RemoveAll(c => c.shop == shop.districtId && c.Status == CallStatus.Pending);
             var active = ActiveShop;
             State.shops.RemoveAt(shopIndex);
             int idx = State.shops.IndexOf(active);
             State.activeShop = idx >= 0 ? idx : 0;
+
+            staff = "";
+            var here = ActiveShop;
+            foreach (var e in State.employees)
+            {
+                if (e.shop != shop.districtId) continue;
+                if (!e.IsTeller && here != null && CleanerOf(here) == null)
+                {
+                    e.shop = here.districtId;
+                    staff += " Temizlikçin " + e.name + " artık " + here.District.Name + " dükkânında.";
+                }
+                else
+                {
+                    e.shop = null;
+                    staff += " " + e.name + " boşta kaldı (maaşı sürüyor: Sarı Site'den başka şubeye gönder ya da yollarınızı ayırın).";
+                }
+            }
             return back;
         }
 
@@ -238,9 +292,10 @@ namespace SaatOyunu.Core
                 if (shop.evictionDay <= 0 || State.day < shop.evictionDay) continue;
                 if (shop.owned || State.shops.Count < 2) { shop.evictionDay = 0; continue; }
                 string name = shop.District.Name, lord = shop.landlord;
-                long back = CloseShop(i);
+                string staff;
+                long back = CloseShop(i, out staff);
                 AddNews("DÜKKÂNDAN ÇIKARILDIN!", lord + " " + name + " dükkânını boşalttırdı. Depozito ve eşyalardan " +
-                                                Money.Format(back) + " geri aldın. Elemanlar boşta kaldı.", true, "key");
+                                                Money.Format(back) + " geri aldın." + staff, true, "key");
             }
 
             if (!Property.IsMonday(State.day) || State.day <= 1) return;

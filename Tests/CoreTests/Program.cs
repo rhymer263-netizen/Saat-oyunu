@@ -176,6 +176,7 @@ namespace SaatOyunu.Tests
             TestCounterPrices();
             TestShopsAndUpgrades();
             TestSariSite();
+            TestCloseAndMove();
             TestChase();
             TestNormalize();
             TestFurniture();
@@ -1088,6 +1089,65 @@ namespace SaatOyunu.Tests
             // Kayıt / yükleme
             var copy = Snapshot(g);
             Check(copy.Contains("employees") && copy.Contains("weeklyRent"), "Kayda yazılır");
+        }
+
+        /// <summary>Dükkân kapatma ve taşınma: kira biter, para geri gelir, temizlikçi gelir, tezgâhtar boşta kalır.</summary>
+        private static void TestCloseAndMove()
+        {
+            var g = ShopGame.NewGame(91);
+            g.DebugAddMoney(50_000_000);
+            g.DebugAddReputation(200);
+            Check(g.RentShop("carsi").Ok, "Çarşı kiralandı");
+            var home = g.State.shops[0];
+            var carsi = g.State.shops[1];
+            var cl = g.Candidates.FirstOrDefault(c => !c.IsTeller);
+            var t = g.Candidates.FirstOrDefault(c => c.IsTeller);
+            Check(cl != null && t != null, "İlanda temizlikçi ve tezgâhtar var");
+            if (cl == null || t == null) return;
+            Check(g.Hire(cl.id, 0).Ok && g.Hire(t.id, 0).Ok, "Mahalle'ye eleman");
+            Check(!g.LeaveShop(0).Ok, "Çalıştığın dükkân kapatılamaz");
+            Check(g.IdleRentedShop(carsi) && !g.IdleRentedShop(home), "Tezgâhtarsız kiralık şube boşuna kira öder");
+
+            // Taşın: Mahalle kapanır, Çarşı'da çalışırsın
+            long refund = g.CloseRefund(home);
+            Check(refund >= home.deposit, "İade depozitoyu içerir");
+            long before = g.State.money;
+            Check(g.MoveToShop(1).Ok, "Çarşı'ya taşın");
+            Check(g.State.shops.Count == 1 && g.ActiveDistrict.Id == "carsi" && !g.Owns("mahalle"), "Eski dükkân kapandı");
+            Check(g.State.money == before + refund, "Depozito geri geldi");
+            Check(g.TotalWeeklyRent == carsi.weeklyRent, "Eski dükkânın kirası bitti");
+            Check(g.State.employees.Find(e => e.id == cl.id).shop == "carsi", "Temizlikçi yeni dükkâna geçer");
+            Check(g.State.employees.Find(e => e.id == t.id).shop == null, "Tezgâhtar boşta kalır");
+            Check(!g.MoveToShop(0).Ok, "Zaten buradasın");
+            Check(!g.LeaveShop(0).Ok, "Tek dükkân kapatılamaz");
+
+            // Tapulu dükkân satılır (ilan fiyatının %85'i)
+            var listing = g.ListingFor(Districts.Get("kadikoy"));
+            Check(g.BuyShop("kadikoy").Ok, "Kadıköy satın alındı");
+            int kd = g.IndexOfShop("kadikoy");
+            Check(g.CloseRefund(g.State.shops[kd]) == Money.RoundNice(listing.BuyPrice * Property.SellBackShare), "Satış bedeli");
+            before = g.State.money;
+            Check(g.LeaveShop(kd).Ok && g.State.money == before + Money.RoundNice(listing.BuyPrice * Property.SellBackShare),
+                "Tapulu dükkân satıldı");
+
+            // Gün içinde de boş dükkân kapatılır, ama taşınma sabah olur
+            Check(g.RentShop("mahalle").Ok, "Mahalle yeniden");
+            g.StartDay();
+            Check(g.Phase == DayPhase.Open, "Gün açıldı");
+            int mh = g.IndexOfShop("mahalle");
+            Check(!g.MoveToShop(mh).Ok, "Gün içinde taşınılmaz");
+            Check(g.LeaveShop(mh).Ok && !g.Owns("mahalle") && g.ActiveDistrict.Id == "carsi", "Gün içinde kapatılır, aktif dükkân korunur");
+            int guard = 0;
+            while (g.Phase == DayPhase.Open && guard++ < 200)
+            {
+                var c = g.IncomingCall;
+                if (c != null) g.DelegateCall(c.id);
+                var n = g.Current;
+                if (n == null) { g.CloseDay(); break; }
+                if (n.IsOpen) g.Reject(); else g.NextCustomer();
+            }
+            g.AdvanceToNextDay();
+            Check(g.State.shops.Count == 1, "Ertesi gün tek dükkân");
         }
 
         private static void TestShopsAndUpgrades()

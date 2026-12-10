@@ -389,11 +389,15 @@ namespace SaatOyunu.Views
             if (owned)
             {
                 bool morning = g.Phase == DayPhase.Morning;
-                int shopIndex = index;
-                var go = UIKit.MakeButton(sheet, "BUGÜN BURADA ÇALIŞ", ButtonStyle.Blue, Act(() => g.SwitchActiveShop(shopIndex)),
-                    "flag", h, 44, morning ? null : "dükkân ancak sabah değiştirilebilir");
-                UIKit.PlaceTL((RectTransform)go.transform, x, y, w, h);
+                var shop = g.State.shops[index];
+                float closeW = 330f, goW = w - closeW - 18f;
+                var go = UIKit.MakeButton(sheet, "BUGÜN BURADA ÇALIŞ", ButtonStyle.Blue, () => AskSwitchShop(shop),
+                    "flag", h, 40, morning ? null : "dükkân ancak sabah değiştirilebilir");
+                UIKit.PlaceTL((RectTransform)go.transform, x, y, goW, h);
                 UIKit.SetInteractable(go, morning);
+                var close = UIKit.MakeButton(sheet, shop.owned ? "SAT" : "KAPAT", ButtonStyle.Red, () => AskCloseShop(shop), "x", h, 40,
+                    "+" + Money.Format(g.CloseRefund(shop)) + " geri");
+                UIKit.PlaceTL((RectTransform)close.transform, x + goW + 18f, y, closeW, h);
                 return;
             }
 

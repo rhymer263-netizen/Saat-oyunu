@@ -101,7 +101,6 @@ namespace SaatOyunu.Views
                                   "). Bu hafta ödenecek: " + Money.Format(g.RentDueThisWeek), 24, SiteInk);
             UIKit.MakeLabel(head, "Günlük maaşlar: " + Money.Format(g.TotalWages), 24, SiteInk);
 
-            bool morning = g.Phase == DayPhase.Morning;
             for (int i = 0; i < g.State.shops.Count; i++)
             {
                 int index = i;
@@ -131,7 +130,9 @@ namespace SaatOyunu.Views
                 if (!active)
                 {
                     if (teller == null)
-                        UIKit.MakeWarning(card, "Şube kapalı! Tezgâhtar tutmazsan para kazandırmaz.", Theme.NegativeText);
+                        UIKit.MakeWarning(card, shop.owned
+                            ? "Şube kapalı! Tezgâhtar tutmazsan para kazandırmaz."
+                            : "Şube kapalı ama kirası işliyor! Tezgâhtar tut ya da kullanmıyorsan dükkânı kapat.", Theme.NegativeText);
                     else if (shop.branchDay > 0)
                         UIKit.MakeInfoRow(card, "Dün " + shop.branchCustomers + " müşteri", Money.FormatSigned(shop.branchProfit),
                             shop.branchProfit >= 0 ? Theme.PositiveText : Theme.NegativeText, 24);
@@ -165,12 +166,9 @@ namespace SaatOyunu.Views
                 }
                 if (!active && g.State.shops.Count > 1)
                 {
-                    var leave = UIKit.MakeButton(br, shop.owned ? "Sat" : "Bırak", ButtonStyle.Dark, () =>
-                        Modal.Confirm(Ui.OverlayLayer, shop.District.Name + " dükkânından çıkılsın mı?",
-                            "Depozito ve eşyaların %40'ı geri gelir" + (shop.owned ? ", mülk piyasa fiyatının %85'ine satılır" : "") +
-                            ". Elemanlar boşta kalır.", "Evet", ButtonStyle.Red, Act(() => g.LeaveShop(index))), "x", 92f, 26);
+                    var leave = UIKit.MakeButton(br, shop.owned ? "Sat" : "Kapat", ButtonStyle.Red, () => AskCloseShop(shop), "x", 92f, 26,
+                        "+" + Money.Format(g.CloseRefund(shop)) + " geri");
                     UIKit.EqualWidth(leave);
-                    UIKit.SetInteractable(leave, morning);
                 }
             }
         }

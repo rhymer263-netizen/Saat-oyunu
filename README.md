@@ -777,7 +777,16 @@ Dükkânlar artık **Sarı Site**'den (telefon uygulaması ya da haritada semte 
   ya da **tahliye ihtarı** çeker (7 gün). Pazara kadar cevap vermezsen zam kabul sayılır. Birden fazla dükkânın varsa
   ev sahibi "dükkânı oğluma vereceğim" deyip seni çıkarabilir de. Çıkarılınca depozito ve eşyaların %40'ı geri gelir.
 - **Satın al**: ilandan doğrudan ya da kiradaki dükkânı ev sahibinden (depozito düşülür) satın alırsın. Mülkte kira yok,
-  zam yok, kimse çıkaramaz. Tahliye ihtarı gelmişse satın alınca iptal olur. Dükkânı bırakabilir/satabilirsin (sabah).
+  zam yok, kimse çıkaramaz. Tahliye ihtarı gelmişse satın alınca iptal olur.
+- **Dükkân kapatma**: o gün çalışmadığın her dükkânı kapatabilirsin. Haritada dükkâna dokunup **KAPAT** düğmesine bas
+  (tapuluysa **SAT**); Sarı Site'deki "Dükkânlarım" listesinde de aynı düğme var. Günün her saatinde olur. Kiralık dükkânın
+  kirası biter, depozito ve eşyaların %40'ı geri gelir. Tapulu dükkân ilan fiyatının %85'ine satılır. Düğmede ve onay
+  penceresinde kasaya ne gireceği yazar. O dükkândaki geliştirmeler gider. Temizlikçi, temizlikçisi olmayan bugünkü
+  dükkânına geçer; tezgâhtar boşta kalır (maaşı sürer, başka şubeye gönder ya da çıkar).
+- **Taşınma**: başka dükkânında **BUGÜN BURADA ÇALIŞ**'a bastığında, şu anki dükkânında tezgâhtar yoksa (yani sen gidince
+  boş kalıp kira ödeyecekse) oyun sorar: **Taşın, eskisi kapansın** (eski dükkân kapanır, parası geri gelir) ya da
+  **Açık kalsın, sadece geç** (şube olarak durur). Taşınma sabah yapılır. Sarı Site'de kirası işleyip tezgâhtarı
+  olmayan şube için "kirası işliyor" uyarısı çıkar.
 - **Elemanlar**: senin olmadığın dükkân artık **elemansız çalışmaz**. Sarı Site'nin eleman ilanlarında her hafta
   5 **tezgâhtar** (1-5 yıldız) ve 2 **temizlikçi** var. Tezgâhtar pahalıdır (günlük maaşı şube gelirinin %35-75'i,
   yıldızla artar), temizlikçi ucuzdur. Tezgâhtarlı şubeye günde **3-4 müşteri** gelir; yıldızı yüksek tezgâhtar daha iyi
@@ -877,7 +886,7 @@ Assets/Scripts/
     Looks.cs         Dükkânın görünüşü (duvar rengi, tezgâh camı, tabela)
     Achievements.cs  Başarımlar (rozet duvarı)
     Property.cs      Sarı Site: dükkân ilanları, kira/depozito/satın alma, ev sahibi, eleman ilanları, kir
-    ShopGame.Staff.cs Kirala/satın al/bırak, zam ve tahliye, eleman al/gönder/çıkar, şube günü, aramalar, temizlik
+    ShopGame.Staff.cs Kirala/satın al/kapat/taşın, zam ve tahliye, eleman al/gönder/çıkar, şube günü, aramalar, temizlik
     ShopGame.Loans.cs Kredi vadesi (10 gün), tahsilat görevlisi, haciz ve satışlardan kesinti, tek kredi kuralı
     ShopGame.Events.cs Yukarıdaki sistemlerin oyun içi eylemleri (takvim, hırsızlık, fuar, sınav, rozet...)
     Phone.cs         Telefon uygulamalarının kuralları (SocialMedia, Bank, Auctions)

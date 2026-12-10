@@ -96,6 +96,67 @@ namespace SaatOyunu.Views
             return () => Ui.Report(action());
         }
 
+        /// <summary>Dükkânı kapatma onayı (kiralıksa kapat, tapuluysa sat): geri gelecek parayı ve elemanları söyler.</summary>
+        protected void AskCloseShop(ShopState shop)
+        {
+            var g = Game;
+            string text = (shop.owned
+                              ? "Dükkânı satarsın: ilan fiyatının %85'i"
+                              : "Haftalık " + Money.Format(shop.weeklyRent) + " kirası biter. Depozito") +
+                          " ve eşyaların %40'ı geri gelir: kasaya " + Money.Format(g.CloseRefund(shop)) + " girer.\n" +
+                          "Bu dükkândaki geliştirmeler de gider." + StaffNote(shop, g.ActiveShop);
+            Modal.Confirm(Ui.OverlayLayer, shop.District.Name + (shop.owned ? " dükkânını sat?" : " dükkânını kapat?"), text,
+                shop.owned ? "Sat" : "Kapat", ButtonStyle.Red, Act(() => g.LeaveShop(g.State.shops.IndexOf(shop))), "x");
+        }
+
+        /// <summary>
+        /// Başka dükkânına geç. Şu an çalıştığın dükkânda tezgâhtar yoksa sen gidince boş kalır (kirası da işler):
+        /// o zaman "taşın, eskisi kapansın" ya da "açık kalsın" diye sorar.
+        /// </summary>
+        protected void AskSwitchShop(ShopState target)
+        {
+            var g = Game;
+            var current = g.ActiveShop;
+            if (current == null || current == target || g.TellerOf(current) != null)
+            {
+                Ui.Report(g.SwitchActiveShop(g.State.shops.IndexOf(target)));
+                return;
+            }
+            var modal = Modal.Open(Ui.OverlayLayer, target.District.Name + " dükkânına geç", "shop");
+            string why = current.District.Name + " dükkânında tezgâhtar yok: sen gidince kapalı kalır" +
+                         (current.owned ? " (tapulu, kira yok)." : " ama haftalık " + Money.Format(current.weeklyRent) + " kirası işlemeye devam eder.");
+            var label = UIKit.MakeLabel(modal.Body, why, 32, Theme.TextSoft, TextAnchor.MiddleCenter);
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            UIKit.MakeSpacer(modal.Body, 6f);
+            UIKit.MakeButton(modal.Body, "Taşın, eskisi " + (current.owned ? "satılsın" : "kapansın"), ButtonStyle.Green, () =>
+            {
+                modal.Close();
+                Ui.Report(g.MoveToShop(g.State.shops.IndexOf(target)));
+            }, "key", 124f, 34, current.District.Name + (current.owned ? " satılır" : " kapanır") + ", kasaya +" +
+                                 Money.Format(g.CloseRefund(current)) + " gelir");
+            UIKit.MakeButton(modal.Body, "Açık kalsın, sadece geç", ButtonStyle.Blue, () =>
+            {
+                modal.Close();
+                Ui.Report(g.SwitchActiveShop(g.State.shops.IndexOf(target)));
+            }, "flag", 124f, 34, "şube olarak durur: tezgâhtar tutarsan para kazandırır");
+            UIKit.MakeButton(modal.Body, "Vazgeç", ButtonStyle.Dark, modal.Close, "x", 100f, 32);
+        }
+
+        /// <summary>Dükkân kapanınca elemanlarına ne olacağı (temizlikçi, temizlikçisi olmayan dükkânına geçer).</summary>
+        private string StaffNote(ShopState closing, ShopState stay)
+        {
+            var g = Game;
+            string note = "";
+            var teller = g.TellerOf(closing);
+            var cleaner = g.CleanerOf(closing);
+            if (teller != null) note += "\nTezgâhtar " + teller.name + " boşta kalır (maaşı sürer).";
+            if (cleaner != null)
+                note += stay != null && stay != closing && g.CleanerOf(stay) == null
+                    ? "\nTemizlikçi " + cleaner.name + " " + stay.District.Name + " dükkânına geçer."
+                    : "\nTemizlikçi " + cleaner.name + " boşta kalır (maaşı sürer).";
+            return note;
+        }
+
         /// <summary>
         /// Eşyaların dükkân içindeki yeri: x, y (sahnenin tepesinden), genişlik, yükseklik. Sahne, arka planın
         /// alttaki 1240 piksellik kısmıdır. Tools/ArtGen/art.js içindeki FURNITURE_SLOTS ile aynı olmalı.

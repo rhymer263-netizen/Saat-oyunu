@@ -102,6 +102,7 @@ namespace SaatOyunu.Core
         public const int EvictionMinWeeks = 4;
         public const int NoticeDays = 7;
         public const double FurnitureRefund = 0.4;     // tahliyede eşyalar yarı fiyatına bile gitmez
+        public const double SellBackShare = 0.85;      // tapulu dükkânı satınca ilan fiyatının bu kadarı gelir
 
         // Elemanlar
         public const int MaxStars = 5;
