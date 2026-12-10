@@ -161,16 +161,8 @@ namespace SaatOyunu.Core
             M("t1_kasi_minimal", "Kasi", "Minimal Analog", WatchTier.Ekonomik, 800, S(BlackPlastic, Black, Rubber, "rubber,baton,pencil")),
             M("t1_kasi_retro", "Kasi", "Retro Altın", WatchTier.Ekonomik, 900, Digital(Gold, Gold, "vintage,bracelet")),
             M("t1_kasi_gumus", "Kasi", "Gümüş Retro", WatchTier.Ekonomik, 950, Digital(Steel, Steel, "vintage,bracelet")),
-            M("t1_kasi_dunya", "Kasi", "Dünya Saati", WatchTier.Ekonomik, 1_300, Digital(Gunmetal, Rubber, "worldtime")),
-            M("t1_timeks_demiradam", "Timeks", "Demir Adam", WatchTier.Ekonomik, 1_200, Digital(BlackPlastic, Rubber, "ironman")),
             M("t1_svoc_gent", "Svoç", "Gent Kırmızı", WatchTier.Ekonomik, 1_300, S(PlasticRed, White, PlasticRed, "rubber,baton")),
-            M("t1_velington_klasik", "Velington", "Klasik Lacivert", WatchTier.Ekonomik, 1_900, S(RoseGold, White, NavyStrap, "thin,baton,nato")),
-            M("t1_skagin_hasir", "Skagin", "İnce Hasır", WatchTier.Ekonomik, 2_000, S(Steel, Silver, Mesh, "thin,baton,mesh")),
-            M("t1_fosil_minimal", "Fosil", "Minimal Deri", WatchTier.Ekonomik, 2_100, S(Steel, Blue, DarkLeather, "leather,date,baton,thin,sunburst")),
             M("t1_sekio_asker", "Sekio", "Beşli Asker", WatchTier.Ekonomik, 2_300, S(BlackIP, Black, Olive, "field,daydate,nato,arabic,sword")),
-            M("t1_fosil_grent", "Fosil", "Grent Krono", WatchTier.Ekonomik, 2_600, S(Steel, Cream, Tan, "chrono,leather,romans,dauphine")),
-            M("t1_maykil_pist", "Maykıl Kors", "Pist Altın", WatchTier.Ekonomik, 3_200,
-                S(Gold, Champagne, Gold, "date,bracelet,oversize,baton,sunburst")),
             M("t1_kasi_gdarbe", "Kasi", "G-Darbe", WatchTier.Ekonomik, 1_100, Digital(BlackPlastic, Red, "gshock")),
             M("t1_kasi_dalgic", "Kasi", "Dalgıç", WatchTier.Ekonomik, 1_500,
                 S(Steel, Black, Rubber, "diver,date,bezelnums,bigidx,arrow", BezelBlack)),
@@ -325,6 +317,10 @@ namespace SaatOyunu.Core
             { "t4_regalis_kraliyet", "t4_roler_tarihci" }, { "t4_regalis_altin", "t4_roler_gunluk" },
             { "t4_imperia_ayfazi", "t4_petek_kalatrava" }, { "t4_imperia_tourbillon", "t4_petek_gezgin" },
             { "t4_aurelius_platin", "t4_roler_kozmograf" }, { "t4_aurelius_elmas", "t4_petek_kabuk" },
+            // Kısa süre katalogda kalıp çıkarılan modeller
+            { "t1_kasi_dunya", "t1_kasi_f91" }, { "t1_timeks_demiradam", "t1_kasi_f91" },
+            { "t1_velington_klasik", "t1_lorien_bambi" }, { "t1_skagin_hasir", "t1_timeks_marlin" },
+            { "t1_fosil_minimal", "t1_people_ekoisik" }, { "t1_fosil_grent", "t1_kasi_edifis" }, { "t1_maykil_pist", "t1_kasi_retro" },
         };
 
         /// <summary>Eski bir model kimliğini günceline çevirir (değişmediyse aynısı).</summary>

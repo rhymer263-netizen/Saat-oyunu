@@ -256,38 +256,6 @@
     }
   },
   {
-    "id": "t1_kasi_dunya",
-    "brand": "Kasi",
-    "name": "Dünya Saati",
-    "tier": 1,
-    "style": {
-      "caseColor": "#3A3F44",
-      "dialColor": "#9DB39A",
-      "strapColor": "#222222",
-      "square": true,
-      "digital": true,
-      "features": "worldtime",
-      "bezel": "",
-      "bezel2": ""
-    }
-  },
-  {
-    "id": "t1_timeks_demiradam",
-    "brand": "Timeks",
-    "name": "Demir Adam",
-    "tier": 1,
-    "style": {
-      "caseColor": "#2B2B2B",
-      "dialColor": "#9DB39A",
-      "strapColor": "#222222",
-      "square": true,
-      "digital": true,
-      "features": "ironman",
-      "bezel": "",
-      "bezel2": ""
-    }
-  },
-  {
     "id": "t1_svoc_gent",
     "brand": "Svoç",
     "name": "Gent Kırmızı",
@@ -304,54 +272,6 @@
     }
   },
   {
-    "id": "t1_velington_klasik",
-    "brand": "Velington",
-    "name": "Klasik Lacivert",
-    "tier": 1,
-    "style": {
-      "caseColor": "#C9897A",
-      "dialColor": "#F5F5F0",
-      "strapColor": "#1F2D4A",
-      "square": false,
-      "digital": false,
-      "features": "thin,baton,nato",
-      "bezel": "",
-      "bezel2": ""
-    }
-  },
-  {
-    "id": "t1_skagin_hasir",
-    "brand": "Skagin",
-    "name": "İnce Hasır",
-    "tier": 1,
-    "style": {
-      "caseColor": "#B8BEC6",
-      "dialColor": "#D8D8D8",
-      "strapColor": "#A0A6AD",
-      "square": false,
-      "digital": false,
-      "features": "thin,baton,mesh",
-      "bezel": "",
-      "bezel2": ""
-    }
-  },
-  {
-    "id": "t1_fosil_minimal",
-    "brand": "Fosil",
-    "name": "Minimal Deri",
-    "tier": 1,
-    "style": {
-      "caseColor": "#B8BEC6",
-      "dialColor": "#1F4E8C",
-      "strapColor": "#3B2A1E",
-      "square": false,
-      "digital": false,
-      "features": "leather,date,baton,thin,sunburst",
-      "bezel": "",
-      "bezel2": ""
-    }
-  },
-  {
     "id": "t1_sekio_asker",
     "brand": "Sekio",
     "name": "Beşli Asker",
@@ -363,38 +283,6 @@
       "square": false,
       "digital": false,
       "features": "field,daydate,nato,arabic,sword",
-      "bezel": "",
-      "bezel2": ""
-    }
-  },
-  {
-    "id": "t1_fosil_grent",
-    "brand": "Fosil",
-    "name": "Grent Krono",
-    "tier": 1,
-    "style": {
-      "caseColor": "#B8BEC6",
-      "dialColor": "#EFE6CF",
-      "strapColor": "#8C5A3C",
-      "square": false,
-      "digital": false,
-      "features": "chrono,leather,romans,dauphine",
-      "bezel": "",
-      "bezel2": ""
-    }
-  },
-  {
-    "id": "t1_maykil_pist",
-    "brand": "Maykıl Kors",
-    "name": "Pist Altın",
-    "tier": 1,
-    "style": {
-      "caseColor": "#D4AF37",
-      "dialColor": "#E8D7A9",
-      "strapColor": "#D4AF37",
-      "square": false,
-      "digital": false,
-      "features": "date,bracelet,oversize,baton,sunburst",
       "bezel": "",
       "bezel2": ""
     }

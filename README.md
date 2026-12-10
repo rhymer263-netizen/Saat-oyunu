@@ -261,16 +261,15 @@ Beş sınıf vardır: **Markasız → Ekonomik → Orta Segment → Premium → 
 | Sınıf | Markalar (fiyat aralığı, sıfır) |
 |---|---|
 | Markasız | Dijital, klasik, silikon, hasır, altın görünümlü, çocuk, taraftar, askeri tarz, akıllı bileklik, gül altın kadın, krono görünümlü, ahşap kasa (150 – 650 TL) |
-| Ekonomik | Kasi, People, Sekio, Lorien, Timeks, Dizel, Svoç, Fosil, Velington, Skagin, Maykıl Kors (750 – 3.800 TL) |
+| Ekonomik | Kasi, People, Sekio, Lorien, Timeks, Dizel, Svoç (750 – 3.800 TL) |
 | Orta Segment | People, Sekio, Kissot, Versene, Mango, Hamilten, Bulava, Lorien, Svoç (6.200 – 19.000 TL) |
 | Premium | Tagg, Shortines, Sekio, Psi, Cartir (36.000 – 120.000 TL) |
 | Lüks | Roler, Cartir, Ad, Petek (380.000 – 9.500.000 TL) |
 
-Toplam 96 model var (dalgıç, kronograf, pilot, GMT, ay fazı, tourbillon...). Başlangıçta sık görülen ilk üç sınıf
-kalabalıktır (12 markasız, 28 ekonomik, 25 orta segment) ve gerçekte en çok satan, en sevilen saatlerden esinlenir:
-efsane F-91 dijital, gümüş retro dijital, dünya saati, Demir Adam koşu saati, renkli plastik Svoç, Ay Görevi
-bioseramik krono, Velington'un NATO kayışlı ince saati, Skagin'in hasır kordonu, Fosil'in Romen rakamlı kronosu,
-Maykıl Kors'un iri altın saati, Sekio'nun 5 numaralı asker saati, 007 dalgıcı, Samuray'ı ve panda Hız Ölçer'i,
+Toplam 89 model var (dalgıç, kronograf, pilot, GMT, ay fazı, tourbillon...). Başlangıçta sık görülen ilk üç sınıf
+kalabalıktır (12 markasız, 21 ekonomik, 25 orta segment) ve gerçekte en çok satan, en sevilen saatlerden esinlenir:
+efsane F-91 dijital, gümüş retro dijital, renkli plastik Svoç, Ay Görevi bioseramik krono,
+Sekio'nun 5 numaralı asker saati, 007 dalgıcı, Samuray'ı ve panda Hız Ölçer'i,
 Hamilten'in haki saha saati, Caz Ustası ve film yıldızı Murf'u, Bulava'nın Ay Pilotu, People'ın sarı kadranlı
 Güçlü'sü, Lorien'in güç rezervli Yıldız'ı. Markasızlar da çarşıda gördüğün saatler: çocuk saati, taraftar saati,
 askeri tarz saat, akıllı bileklik, krono görünümlü saat. **Her yeni oyunda başlangıç vitrinindeki 3 markasız saat
@@ -872,8 +871,8 @@ saklanır). Parçaları Unity açmadan dinlemek için
 
 ### Markalar hakkında
 
-Oyundaki markalar (Kasi, Sekio, People, Lorien, Timeks, Dizel, Svoç, Fosil, Velington, Skagin, Maykıl Kors, Hamilten, Bulava, Psi, Tagg,
-Shortines, Mango, Kissot, Versene, Cartir, Ad, Roler, Petek) gerçek
+Oyundaki markalar (Kasi, Sekio, People, Lorien, Timeks, Dizel, Svoç, Hamilten, Bulava, Psi, Tagg, Shortines, Mango,
+Kissot, Versene, Cartir, Ad, Roler, Petek) gerçek
 markalara gönderme yapan **oyun içi isimlerdir**; modeller de sevilen saatlerden esinlenip yeniden adlandırıldı.
 Oyunu bir mağazada yayınlamayı düşünürsen gerçek markalara bu kadar yakın isimler hukuki sorun çıkarabilir;
 yayından önce gözden geçir. Bütün isimler ve fiyatlar `Assets/Scripts/Core/Catalog.cs` içinde, istediğin gibi

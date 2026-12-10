@@ -74,7 +74,7 @@
       bracelet: has('bracelet') || has('jubilee') || has('president') || has('halfmoon'),
       leather: has('leather'),
       rubber: ['#222222', '#2E86DE'].includes(strap.toUpperCase()) || has('rubber') || m.id === 't0_silikon',
-      mesh: m.id === 't0_hasir' || has('mesh'),
+      mesh: m.id === 't0_hasir',
       gold: lum(caseC) > 0.45 && rgb(caseC)[0] > rgb(caseC)[2] + 40,
       luxury: m.tier >= 4,
     };
@@ -649,21 +649,9 @@
       case 'Bulava':
         font = SERIF; size = nums ? 15 : 17; spacing = 2.5;
         break;
-      case 'Fosil':
-        font = SERIF; size = nums ? 16 : 19; spacing = 1;
-        break;
       case 'Svoç':
         size = 20; spacing = 0.5; style = 'font-style="italic"';
         b += `<circle cx="236" cy="${top - 7}" r="5" fill="${RED}"/>`;
-        break;
-      case 'Velington':
-        font = SERIF; size = 13; spacing = 3.5; weight = 'normal';
-        break;
-      case 'Skagin':
-        size = 15; spacing = 5; weight = 'normal';
-        break;
-      case 'Maykıl Kors':
-        size = 14; spacing = 3; weight = 'normal';
         break;
     }
     const brandFill = m.brand === 'Tagg' ? (dark(dial) ? '#F1F1EC' : '#1E1E1E') : col;
@@ -1004,17 +992,6 @@
     b += `<text x="200" y="314" font-family="DejaVu Sans Mono, monospace" font-size="52" font-weight="bold" fill="#1E2A1E" opacity="0.08" text-anchor="middle">88:88</text>`;
     b += lcd(200, 314, 52, `<text x="200" y="314" font-family="DejaVu Sans Mono, monospace" font-size="52" font-weight="bold" fill="#1E2A1E" text-anchor="middle">10:10</text>`);
     b += `<text x="200" y="244" ${FONT} font-size="17" font-weight="bold" fill="#1E2A1E" text-anchor="middle" opacity="0.85">PZT 17</text>`;
-    // Model yazısı (ekranın üstünde): dünya saati haritası ya da spor saatinin adı
-    if (f.worldtime) {
-      const map = seeded(7);
-      for (let x = 140; x <= 260; x += 6) for (let y = 186; y <= 202; y += 5)
-        if (map() < 0.45) b += `<circle cx="${x}" cy="${y}" r="1.4" fill="#E0B13A" opacity="0.7"/>`;
-      b += `<text x="200" y="355" ${FONT} font-size="8" letter-spacing="1.5" fill="#E0B13A" text-anchor="middle">DÜNYA SAATİ</text>`;
-    }
-    if (f.ironman) {
-      b += `<text x="200" y="202" ${FONT} font-size="14" font-weight="bold" font-style="italic" letter-spacing="1" fill="#D2302A" text-anchor="middle">DEMİR ADAM</text>`;
-      b += `<text x="200" y="355" ${FONT} font-size="7.5" letter-spacing="1.5" fill="#BDBDBD" text-anchor="middle">100 TUR · ARA ZAMAN</text>`;
-    }
     b += m.brand
       ? brandAt(200, 372, 15, '#BDBDBD', true, `<text x="200" y="372" ${FONT} font-size="15" font-weight="bold" letter-spacing="2" fill="#BDBDBD" text-anchor="middle">${m.brand.toLocaleUpperCase('tr-TR')}</text>`)
       : `<text x="200" y="372" ${FONT} font-size="13" letter-spacing="2" fill="#8A8A8A" text-anchor="middle">DIGITAL</text>`;
