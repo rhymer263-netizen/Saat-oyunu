@@ -288,6 +288,22 @@
     }
   },
   {
+    "id": "t1_kasi_hesap",
+    "brand": "Kasi",
+    "name": "Hesap Makineli",
+    "tier": 1,
+    "style": {
+      "caseColor": "#2B2B2B",
+      "dialColor": "#9DB39A",
+      "strapColor": "#222222",
+      "square": true,
+      "digital": true,
+      "features": "calc",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
     "id": "t1_kasi_gdarbe",
     "brand": "Kasi",
     "name": "G-Darbe",
@@ -560,22 +576,6 @@
     }
   },
   {
-    "id": "t2_sekio_007",
-    "brand": "Sekio",
-    "name": "007 Dalgıç",
-    "tier": 2,
-    "style": {
-      "caseColor": "#B8BEC6",
-      "dialColor": "#1A1A1A",
-      "strapColor": "#B8BEC6",
-      "square": false,
-      "digital": false,
-      "features": "diver,daydate,jubilee,bezelnums,dots,sword,crown4",
-      "bezel": "#161616",
-      "bezel2": ""
-    }
-  },
-  {
     "id": "t2_hamilten_haki",
     "brand": "Hamilten",
     "name": "Haki Saha Kurmalı",
@@ -587,22 +587,6 @@
       "square": false,
       "digital": false,
       "features": "field,nato,arabic,sword",
-      "bezel": "",
-      "bezel2": ""
-    }
-  },
-  {
-    "id": "t2_bulava_aypilot",
-    "brand": "Bulava",
-    "name": "Ay Pilotu Krono",
-    "tier": 2,
-    "style": {
-      "caseColor": "#B8BEC6",
-      "dialColor": "#1A1A1A",
-      "strapColor": "#6B3E1F",
-      "square": false,
-      "digital": false,
-      "features": "chrono,leather,tachy,baton",
       "bezel": "",
       "bezel2": ""
     }
@@ -635,6 +619,22 @@
       "square": false,
       "digital": false,
       "features": "date,leather,sunburst,baton,dauphine",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t2_hamilten_ventura",
+    "brand": "Hamilten",
+    "name": "Ventura Elektrik",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#1C1B1A",
+      "square": false,
+      "digital": false,
+      "features": "ventura,leather,baton",
       "bezel": "",
       "bezel2": ""
     }

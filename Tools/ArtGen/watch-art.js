@@ -90,7 +90,7 @@
     const big = f.oversize ? 1.08 : 1;
     // Kadran yarıçapı
     const ringBezel = f.bezel || f.diver || f.tachy || f.bezel24 || f.bezelnums;
-    const dr = f.porthole ? 102 : f.dodeca ? 104 : ringBezel ? 106 : f.claws ? 108 : f.fluted || f.coinedge || f.grip ? 112
+    const dr = f.ventura ? 100 : f.porthole ? 102 : f.dodeca ? 104 : ringBezel ? 106 : f.claws ? 108 : f.fluted || f.coinedge || f.grip ? 112
       : f.thin ? 124 : f.square ? 100 : 116;
     const idxCol = f.cream ? CREAM : f.goldidx || (f.luxury && !dark) || (f.gold && !dark) ? GOLD : dark ? '#F1F1EC' : '#262626';
     const ink = dark ? '#EDEDE6' : '#1E1E1E';
@@ -99,16 +99,16 @@
 
     let defs = metalDefs(caseC, dial, strap, isFace());
     if (MODE === 'hands') return handsAtlas(f, dial, dr, handFill, accent, defs);
-    const dialShape = f.porthole ? portholePath(dr, 0)
+    const dialShape = f.porthole ? portholePath(dr, 0) : f.ventura ? `<path d="${venturaPath(VENTURA_DIAL)}"/>`
       : f.square ? `<rect x="104" y="184" width="192" height="192" rx="26"/>` : `<circle cx="${CX}" cy="${CY}" r="${dr}"/>`;
     defs += `<clipPath id="dialClip">${dialShape}</clipPath>`;
-    INFO.dial = [f.porthole ? PATH.of(portholePath(dr, 0)) : f.square ? PATH.rect(104, 184, 192, 192, 26) : PATH.circle(dr)];
+    INFO.dial = [f.porthole ? PATH.of(portholePath(dr, 0)) : f.ventura ? venturaPath(VENTURA_DIAL) : f.square ? PATH.rect(104, 184, 192, 192, 26) : PATH.circle(dr)];
     strapTile(f);
 
     let b = '';
     // ---- Kayış ve kulplar --------------------------------------------------------------------------
     if (!isFace()) b += straps(f, strap, caseC, big);
-    if (!f.integrated && !f.porthole) {
+    if (!f.integrated && !f.porthole && !f.ventura) {
       const lw = f.oversize ? 30 : 24, lx = f.oversize ? [124, 246] : [134, 242];
       for (const x of lx) for (const y of [116, 386]) {
         pushTo('blocks', { kind: 'lug', x, y, w: lw, h: 58 });
@@ -160,8 +160,9 @@
     }
 
     // ---- Cam parlaması ----------------------------------------------------------------------------
-    b += `<path d="M112 230 A${dr} ${dr} 0 0 1 238 172" stroke="#FFFFFF" stroke-width="${f.dome ? 22 : 16}" fill="none" opacity="${f.dome ? 0.16 : 0.12}" stroke-linecap="round"/>`;
-    b += `<path d="M120 262 A${dr - 14} ${dr - 14} 0 0 1 150 206" stroke="#FFFFFF" stroke-width="6" fill="none" opacity="0.18" stroke-linecap="round"/>`;
+    let glare = `<path d="M112 230 A${dr} ${dr} 0 0 1 238 172" stroke="#FFFFFF" stroke-width="${f.dome ? 22 : 16}" fill="none" opacity="${f.dome ? 0.16 : 0.12}" stroke-linecap="round"/>`;
+    glare += `<path d="M120 262 A${dr - 14} ${dr - 14} 0 0 1 150 206" stroke="#FFFFFF" stroke-width="6" fill="none" opacity="0.18" stroke-linecap="round"/>`;
+    b += f.ventura ? `<g clip-path="url(#dialClip)">${glare}</g>` : glare;
     if (f.dome) b += `<circle cx="${CX}" cy="${CY}" r="${dr}" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.25"/>`;
     return svg(400, 560, b, defs);
   }
@@ -195,6 +196,38 @@
   }
 
   /** Nautilus/Aquanaut tarzı yuvarlatılmış sekizgen (enine biraz geniş). */
+  // Kalkan biçimli üçgen kasa (ventura): [x, y, köşe yuvarlaması]; sağ kenarda kurma kolunun altında basamak.
+  // Kadran ve çerçeve aynı hattın merkeze göre küçültülmüşüdür.
+  const VENTURA = [[78, 158, 34], [322, 158, 30], [340, 296, 8], [324, 326, 6], [332, 346, 10], [216, 436, 30], [54, 330, 70]];
+  const VENTURA_DIAL = 0.8, VENTURA_BEZEL = 0.9;
+  function venturaOutline(s) {
+    const P = VENTURA.map(([x, y, r]) => [CX + (x - CX) * s, CY + (y - CY) * s, r * s]), n = P.length, out = [];
+    for (let i = 0; i < n; i++) {
+      const [x, y, r] = P[i], [px, py] = P[(i + n - 1) % n], [nx, ny] = P[(i + 1) % n];
+      const cut = (ax, ay) => { const L = Math.hypot(ax - x, ay - y), k = Math.min(r, L / 2) / L; return [x + (ax - x) * k, y + (ay - y) * k]; };
+      const a = cut(px, py), c = cut(nx, ny);
+      for (let j = 0; j <= 12; j++) {
+        const t = j / 12, u = 1 - t;
+        out.push([u * u * a[0] + 2 * u * t * x + t * t * c[0], u * u * a[1] + 2 * u * t * y + t * t * c[1]]);
+      }
+    }
+    return out;
+  }
+  const venturaPath = s => PATH.poly(venturaOutline(s));
+  /** Merkezden a açısında (radyan; 0 = saat 12, saat yönünde) kalkan hattına uzaklık. */
+  function venturaR(a, s) {
+    const P = venturaOutline(s), dx = Math.sin(a), dy = -Math.cos(a);
+    let best = 0;
+    for (let i = 0; i < P.length; i++) {
+      const ax = P[i][0] - CX, ay = P[i][1] - CY, bx = P[(i + 1) % P.length][0] - CX, by = P[(i + 1) % P.length][1] - CY;
+      const ex = bx - ax, ey = by - ay, den = dx * ey - dy * ex;
+      if (Math.abs(den) < 1e-9) continue;
+      const t = (ax * ey - ay * ex) / den, u = (ax * dy - ay * dx) / den;
+      if (t > best && u >= -1e-6 && u <= 1 + 1e-6) best = t;
+    }
+    return best;
+  }
+
   function portholePath(r, grow) {
     const R = r + grow, w = R * 1.06, h = R, c = R * 0.42;
     return `<path d="M${f1(CX - w + c)} ${f1(CY - h)} L${f1(CX + w - c)} ${f1(CY - h)} Q${f1(CX + w)} ${f1(CY - h)} ${f1(CX + w)} ${f1(CY - h + c)} ` +
@@ -286,6 +319,7 @@
   function caseBody(f, caseC, big) {
     let b = '';
     if (f.porthole) INFO.case = [PATH.of(portholePath(118, 22))];
+    else if (f.ventura) INFO.case = [venturaPath(1)];
     else if (f.cushion) INFO.case = ['M90 186 Q100 140 200 138 Q300 140 310 186 Q338 280 310 374 Q300 420 200 422 Q100 420 90 374 Q62 280 90 186 Z'];
     else if (f.square) INFO.case = [PATH.rect(70, 150, 260, 260, 46)];
     else INFO.case = [PATH.circle(Math.round(142 * big))];
@@ -296,6 +330,10 @@
       }
       b += portholePath(118, 22).replace('/>', ` fill="url(#metal)"/>`);
       b += portholePath(118, 20).replace('/>', ` fill="none" stroke="${shade(caseC, 0.6)}" stroke-width="2.5" opacity="0.7"/>`);
+    } else if (f.ventura) {
+      const d = venturaPath(1);
+      b += `<path d="${d}" fill="url(#metal)"/>`;
+      b += `<path d="${d}" fill="none" stroke="${shade(caseC, 0.55)}" stroke-width="3" opacity="0.6"/>`;
     } else if (f.cushion) {
       b += `<path d="M90 186 Q100 140 200 138 Q300 140 310 186 Q338 280 310 374 Q300 420 200 422 Q100 420 90 374 Q62 280 90 186 Z" fill="url(#metal)"/>`;
       b += `<path d="M90 186 Q100 140 200 138 Q300 140 310 186 Q338 280 310 374 Q300 420 200 422 Q100 420 90 374 Q62 280 90 186 Z" fill="none" stroke="${shade(caseC, 0.55)}" stroke-width="3" opacity="0.6"/>`;
@@ -319,6 +357,7 @@
     // 3D: çerçevenin dış hattı ve kasanın üstünden yüksekliği
     const ringBezel = f.bezel || f.diver || f.tachy || f.bezel24 || f.bezelnums || f.sliderule;
     if (f.porthole) { INFO.bezel = [PATH.of(portholePath(118, 6))]; INFO.bezelH = 0.04; }
+    else if (f.ventura) { INFO.bezel = [venturaPath(VENTURA_BEZEL)]; INFO.bezelH = 0.02; }
     else if (f.square) { INFO.bezel = [PATH.rect(88, 168, 224, 224, 34)]; INFO.bezelH = 0.012; }
     else if (f.dodeca) { INFO.bezel = [PATH.poly(Array.from({ length: 12 }, (_, i) => pol(136, i * 30 + 15)))]; INFO.bezelH = 0.1; }
     else if (f.scallop) { INFO.bezel = [PATH.circle(137)]; INFO.bezelH = 0.09; }
@@ -337,6 +376,11 @@
       return b;
     }
     if (f.square) return b;
+    if (f.ventura) {
+      const d = venturaPath(VENTURA_BEZEL);
+      b += `<path d="${d}" fill="${shade(caseC, -0.12)}"/><path d="${d}" fill="none" stroke="${shade(caseC, 0.45)}" stroke-width="2" opacity="0.7"/>`;
+      return b;
+    }
     if (f.dodeca) {
       const pts = Array.from({ length: 12 }, (_, i) => pol(136, i * 30 + 15).map(f1).join(',')).join(' ');
       b += `<polygon points="${pts}" fill="url(#metal)" stroke="${shade(caseC, -0.35)}" stroke-width="2"/>`;
@@ -456,6 +500,15 @@
 
   function flange(f, dial, dr, idxCol, ink) {
     let b = '';
+    if (f.ventura) {
+      // Dakika çizgileri kalkan hattını izler
+      for (let i = 0; i < 60; i++) {
+        if (i % 5 === 0) continue;
+        const r = venturaR(i * Math.PI / 30, VENTURA_DIAL) - 4;
+        b += `<rect x="199.2" y="${f1(CY - r)}" width="1.6" height="6" fill="${idxCol}" opacity="0.55" ${rot(i * 6)}/>`;
+      }
+      return b;
+    }
     if (f.compass) {
       // İç döner pusula halkası (kadranın kenarında, ayrı tonda)
       b += `<circle cx="${CX}" cy="${CY}" r="${dr}" fill="none" stroke="${shade(dial, -0.25)}" stroke-width="22"/>`;
@@ -508,6 +561,15 @@
       return `<text x="${f1(x)}" y="${f1(y + size * 0.36)}" ${font || FONT} font-size="${size}" font-weight="bold" fill="${col}" text-anchor="middle">${txt}</text>`;
     };
     const baton = (h, w, len, col, extra) => `<rect x="${f1(CX - w / 2)}" y="${f1(CY - inner + 2)}" width="${w}" height="${len}" rx="2" fill="${col}" ${extra || ''} ${rot(h * 30)}/>`;
+    if (f.ventura) {
+      // Çubuk indeksler kalkan kadranın kenarına dizilir; 12'de çift çubuk
+      for (let h = 0; h < 12; h++) {
+        const y = f1(CY - venturaR(h * Math.PI / 6, VENTURA_DIAL) + 12), q = h % 3 === 0, len = q ? 22 : 16;
+        if (h === 0) b += `<rect x="${CX - 10}" y="${y}" width="7" height="${len}" rx="2" fill="${idxCol}"/><rect x="${CX + 3}" y="${y}" width="7" height="${len}" rx="2" fill="${idxCol}"/>`;
+        else b += `<rect x="${f1(CX - (q ? 4.5 : 3))}" y="${y}" width="${q ? 9 : 6}" height="${len}" rx="2" fill="${idxCol}" ${rot(h * 30)}/>`;
+      }
+      return b;
+    }
 
     for (let h = 0; h < 12; h++) {
       if (h === 3 && (skip3 || (f.chrono && !f.chrono2 && false))) continue;
@@ -596,6 +658,7 @@
     if (f.dayarc) top = 256;
     if (f.moon && f.tourbillon) top = 256;
     if (f.mrdaddy) top = 262;
+    if (f.ventura) top = 234;
     const col = ink;
     let brand = m.brand.toLocaleUpperCase('tr-TR'), font = FONT, size = nums ? 16 : 19, spacing = nums ? 2 : 2.5, weight = 'bold', style = '';
     switch (m.brand) {
@@ -646,9 +709,6 @@
       case 'Hamilten':
         size = nums ? 15 : 17; spacing = 3;
         break;
-      case 'Bulava':
-        font = SERIF; size = nums ? 15 : 17; spacing = 2.5;
-        break;
       case 'Svoç':
         size = 20; spacing = 0.5; style = 'font-style="italic"';
         b += `<circle cx="236" cy="${top - 7}" r="5" fill="${RED}"/>`;
@@ -664,6 +724,7 @@
       if (m.brand === 'Roler') sub = 'İSTİRİDYE SÜREKLİ';
       if (m.brand === 'Sekio' && f.snow) sub = 'SPRING DRIVE';
       if (m.brand === 'Timeks') sub = '';
+      if (f.ventura) sub = 'ELEKTRİK';
       if (m.brand === 'Petek' || m.brand === 'Dizel') sub = '';
       const y = top + (m.brand === 'Kissot' ? 24 : m.brand === 'Tagg' ? 26 : 17);
       if (f.dayarc || (f.daymonth && nums) || (f.moon && f.tourbillon)) sub = '';
@@ -941,6 +1002,38 @@
       b += `<text x="200" y="330" ${FONT} font-size="13" font-weight="bold" fill="#35D0C0" text-anchor="middle">8.432</text><text x="200" y="342" ${FONT} font-size="8" fill="#9AA3AD" text-anchor="middle">adım</text>`;
       b += `<rect x="174" y="352" width="52" height="5" rx="2.5" fill="#2A2F36"/><rect x="174" y="352" width="38" height="5" rx="2.5" fill="#35D0C0"/>`;
       b += `<circle cx="200" cy="390" r="4" fill="#2E2E2E"/>`;
+      return b;
+    }
+    if (f.calc) {
+      // Hesap makineli saat: reçine kasa, üstte ekran, altta 16 tuşlu tuş takımı
+      INFO.strap = { kind: 'rubber', x0: 150, x1: 250, y0: 0, y1: 112 };
+      const casePath = 'M104 140 L296 140 L314 166 L314 394 L296 420 L104 420 L86 394 L86 166 Z';
+      INFO.case = [casePath];
+      INFO.bezel = [PATH.rect(104, 156, 192, 248, 10)]; INFO.bezelH = 0.01;
+      INFO.dial = [PATH.rect(126, 196, 148, 60, 4)];
+      if (!face) {
+        b += `<path d="M146 0 L254 0 L250 160 L150 160 Z" fill="url(#strapG)"/><path d="M150 400 L250 400 L254 560 L146 560 Z" fill="url(#strapG)"/>`;
+        for (let i = 0; i < 4; i++) b += `<ellipse cx="200" cy="${456 + i * 26}" rx="6" ry="7" fill="${shade(strap, -0.55)}"/>`;
+        for (let y = 12; y < 136; y += 20) b += `<rect x="154" y="${y}" width="92" height="5" rx="2.5" fill="${shade(strap, 0.18)}" opacity="0.35"/>`;
+      }
+      for (const [x, y] of [[74, 184], [74, 330], [314, 184], [314, 330]]) b += button(x, y, 12, 26, `<rect x="${x}" y="${y}" width="12" height="26" rx="3" fill="url(#metalH)"/>`);
+      b += `<path d="${casePath}" fill="#1B1B1B"/><path d="${casePath}" fill="none" stroke="#3C3C3C" stroke-width="3"/>`;
+      b += `<rect x="104" y="156" width="192" height="248" rx="10" fill="#2A2D31"/>`;
+      b += brandAt(138, 178, 13, '#FFFFFF', true, `<text x="138" y="178" ${FONT} font-size="13" font-weight="bold" letter-spacing="1" fill="#FFFFFF" text-anchor="middle">KASI</text>`);
+      b += `<text x="284" y="177" ${FONT} font-size="7.5" font-weight="bold" fill="#E8843E" text-anchor="end">VERİ BANKASI</text>`;
+      b += `<rect x="118" y="186" width="164" height="78" rx="6" fill="#121212"/>`;
+      b += `<rect x="126" y="196" width="148" height="60" rx="4" fill="${m.style.dialColor}"/>`;
+      b += `<text x="200" y="210" ${FONT} font-size="10" font-weight="bold" fill="#1E2A1E" text-anchor="middle" opacity="0.85">PZT 17</text>`;
+      b += `<text x="200" y="248" font-family="DejaVu Sans Mono, monospace" font-size="34" font-weight="bold" fill="#1E2A1E" opacity="0.08" text-anchor="middle">88:88</text>`;
+      b += lcd(200, 248, 34, `<text x="200" y="248" font-family="DejaVu Sans Mono, monospace" font-size="34" font-weight="bold" fill="#1E2A1E" text-anchor="middle">10:10</text>`);
+      b += `<text x="200" y="277" ${FONT} font-size="7" letter-spacing="1.5" fill="#C9CED6" text-anchor="middle">HESAP MAKİNESİ · ALARM</text>`;
+      const keys = ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', '.', '=', '+'];
+      for (let i = 0; i < 16; i++) {
+        const c = i % 4, x = 122 + c * 40, y = 286 + Math.floor(i / 4) * 27, op = c === 3;
+        b += `<rect x="${x}" y="${y}" width="34" height="22" rx="5" fill="${op ? '#5E646C' : '#9AA1A9'}" stroke="#151515" stroke-width="1.5"/>`;
+        b += `<rect x="${x + 3}" y="${y + 2}" width="28" height="6" rx="3" fill="#FFFFFF" opacity="0.18"/>`;
+        b += `<text x="${x + 17}" y="${y + 16}" ${FONT} font-size="13" font-weight="bold" fill="${op ? '#F09A4A' : '#1B1B1B'}" text-anchor="middle">${keys[i]}</text>`;
+      }
       return b;
     }
     if (f.gshock) {

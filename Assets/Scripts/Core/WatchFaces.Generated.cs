@@ -369,6 +369,26 @@ namespace SaatOyunu.Core
             });
             Add(new WatchFace
             {
+                Id = "t1_kasi_hesap",
+                Digital = true,
+                CaseR = new float[] { 140f, 140.2f, 140.8f, 141.7f, 143.1f, 144.9f, 147.2f, 150f, 153.2f, 157.1f, 161.7f, 166.9f, 168.1f, 165.3f, 163f, 161f, 153.4f, 146.7f, 140.9f, 135.9f, 131.6f, 127.9f, 124.8f, 122.1f, 119.9f, 118f, 116.5f, 115.4f, 114.6f, 114.2f, 114f, 114.2f, 114.6f, 115.4f, 116.5f, 118f, 119.9f, 122.1f, 124.8f, 127.9f, 131.6f, 135.9f, 140.9f, 146.7f, 153.4f, 161f, 163f, 165.3f, 168.1f, 166.9f, 161.7f, 157.1f, 153.2f, 150f, 147.2f, 144.9f, 143.1f, 141.7f, 140.8f, 140.2f, 140f, 140.2f, 140.8f, 141.7f, 143.1f, 144.9f, 147.2f, 150f, 153.2f, 157.1f, 161.7f, 166.9f, 168.1f, 165.3f, 163f, 161f, 153.4f, 146.7f, 140.9f, 135.9f, 131.6f, 127.9f, 124.8f, 122.1f, 119.9f, 118f, 116.5f, 115.4f, 114.6f, 114.2f, 114f, 114.2f, 114.6f, 115.4f, 116.5f, 118f, 119.9f, 122.1f, 124.8f, 127.9f, 131.6f, 135.9f, 140.9f, 146.7f, 153.4f, 161f, 163f, 165.3f, 168.1f, 166.9f, 161.7f, 157.1f, 153.2f, 150f, 147.2f, 144.9f, 143.1f, 141.7f, 140.8f, 140.2f },
+                BezelR = new float[] { 124f, 124.2f, 124.7f, 125.5f, 126.8f, 128.4f, 130.4f, 132.8f, 135.7f, 139.2f, 143.2f, 147.9f, 152.4f, 151.4f, 143.5f, 135.8f, 129.2f, 123.5f, 118.7f, 114.5f, 110.9f, 107.7f, 105.1f, 102.8f, 100.9f, 99.4f, 98.1f, 97.2f, 96.5f, 96.1f, 96f, 96.1f, 96.5f, 97.2f, 98.1f, 99.4f, 100.9f, 102.8f, 105.1f, 107.7f, 110.9f, 114.5f, 118.7f, 123.5f, 129.2f, 135.8f, 143.5f, 151.4f, 152.4f, 147.9f, 143.2f, 139.2f, 135.7f, 132.8f, 130.4f, 128.4f, 126.8f, 125.5f, 124.7f, 124.2f, 124f, 124.2f, 124.7f, 125.5f, 126.8f, 128.4f, 130.4f, 132.8f, 135.7f, 139.2f, 143.2f, 147.9f, 152.4f, 151.4f, 143.5f, 135.8f, 129.2f, 123.5f, 118.7f, 114.5f, 110.9f, 107.7f, 105.1f, 102.8f, 100.9f, 99.4f, 98.1f, 97.2f, 96.5f, 96.1f, 96f, 96.1f, 96.5f, 97.2f, 98.1f, 99.4f, 100.9f, 102.8f, 105.1f, 107.7f, 110.9f, 114.5f, 118.7f, 123.5f, 129.2f, 135.8f, 143.5f, 151.4f, 152.4f, 147.9f, 143.2f, 139.2f, 135.7f, 132.8f, 130.4f, 128.4f, 126.8f, 125.5f, 124.7f, 124.2f },
+                DialR = new float[] { 84f, 84.1f, 84.5f, 85f, 85.9f, 87f, 88.3f, 90f, 91.9f, 94.3f, 97f, 100.2f, 103.8f, 108.1f, 110f, 104.7f, 99.6f, 95.2f, 91.5f, 88.2f, 85.4f, 83.1f, 81f, 79.3f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 79.3f, 81f, 83.1f, 85.4f, 88.2f, 91.5f, 95.2f, 99.6f, 104.7f, 110f, 108.1f, 103.8f, 100.2f, 97f, 94.3f, 91.9f, 90f, 88.3f, 87f, 85.9f, 85f, 84.5f, 84.1f },
+                BezelHeight = 0.01f,
+                Blocks = new WatchFaceBlock[] { new WatchFaceBlock(WatchFaceBlockKind.Button, 74f, 184f, 12f, 26f), new WatchFaceBlock(WatchFaceBlockKind.Button, 74f, 330f, 12f, 26f), new WatchFaceBlock(WatchFaceBlockKind.Button, 314f, 184f, 12f, 26f), new WatchFaceBlock(WatchFaceBlockKind.Button, 314f, 330f, 12f, 26f) },
+                Crowns = new WatchFaceCrown[] {  },
+                Strap = new WatchFaceStrap(WatchFaceStrapKind.Rubber, 150f, 250f, 0f, 112f),
+                Brand = new WatchFaceLabel(138f, 178f, 13f, 0xFFFFFFu, true, false, false, "KASİ"),
+                Date = null,
+                Lcd = new WatchFaceLabel(200f, 248f, 34f, 0x1E2A1Eu, true, false, false, ""),
+                Tourbillon = null,
+                Cyclops = null,
+                Hands = false,
+                GmtHand = false,
+                SecondHand = false,
+            });
+            Add(new WatchFace
+            {
                 Id = "t1_kasi_gdarbe",
                 Digital = true,
                 CaseR = new float[] { 148f, 148.2f, 148.8f, 149.8f, 151.3f, 153.2f, 155.6f, 158.5f, 162f, 166.1f, 170.9f, 175.2f, 178.1f, 180f, 180.7f, 180f, 178f, 174.9f, 170.9f, 166.4f, 161.7f, 157.1f, 153.2f, 150f, 147.2f, 144.9f, 143.1f, 141.7f, 140.8f, 140.2f, 140f, 140.2f, 140.8f, 141.7f, 143.1f, 144.9f, 147.2f, 150f, 153.2f, 157.1f, 161.7f, 166.4f, 170.9f, 174.9f, 178f, 180f, 180.7f, 180f, 178.1f, 175.2f, 170.9f, 166.1f, 162f, 158.5f, 155.6f, 153.2f, 151.3f, 149.8f, 148.8f, 148.2f, 148f, 148.2f, 148.8f, 149.8f, 151.3f, 153.2f, 155.6f, 158.5f, 162f, 166.1f, 170.9f, 175.2f, 178.1f, 180f, 180.7f, 180f, 178f, 174.9f, 170.9f, 166.4f, 161.7f, 157.1f, 153.2f, 150f, 147.2f, 144.9f, 143.1f, 141.7f, 140.8f, 140.2f, 140f, 140.2f, 140.8f, 141.7f, 143.1f, 144.9f, 147.2f, 150f, 153.2f, 157.1f, 161.7f, 166.4f, 170.9f, 174.9f, 178f, 180f, 180.7f, 180f, 178.1f, 175.2f, 170.9f, 166.1f, 162f, 158.5f, 155.6f, 153.2f, 151.3f, 149.8f, 148.8f, 148.2f },
@@ -709,26 +729,6 @@ namespace SaatOyunu.Core
             });
             Add(new WatchFace
             {
-                Id = "t2_sekio_007",
-                Digital = false,
-                CaseR = new float[] { 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f },
-                BezelR = new float[] { 130f, 130f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130.1f, 130.1f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130.1f, 130.1f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130f, 130f, 130f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130.1f, 130.1f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130.1f, 130.1f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130f },
-                DialR = new float[] { 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f },
-                BezelHeight = 0.1f,
-                Blocks = new WatchFaceBlock[] { new WatchFaceBlock(WatchFaceBlockKind.Lug, 134f, 116f, 24f, 58f), new WatchFaceBlock(WatchFaceBlockKind.Lug, 134f, 386f, 24f, 58f), new WatchFaceBlock(WatchFaceBlockKind.Lug, 242f, 116f, 24f, 58f), new WatchFaceBlock(WatchFaceBlockKind.Lug, 242f, 386f, 24f, 58f) },
-                Crowns = new WatchFaceCrown[] { new WatchFaceCrown(WatchFaceCrownKind.Crown, 120f, 1f, 1f) },
-                Strap = new WatchFaceStrap(WatchFaceStrapKind.Bracelet, 150f, 250f, 26f, 116f),
-                Brand = new WatchFaceLabel(200f, 238f, 19f, 0xEDEDE6u, true, false, false, "SEKİO"),
-                Date = new WatchFaceLabel(276f, 286f, 15f, 0x222222u, true, false, false, ""),
-                Lcd = null,
-                Tourbillon = null,
-                Cyclops = null,
-                Hands = true,
-                GmtHand = false,
-                SecondHand = true,
-            });
-            Add(new WatchFace
-            {
                 Id = "t2_hamilten_haki",
                 Digital = false,
                 CaseR = new float[] { 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f },
@@ -739,26 +739,6 @@ namespace SaatOyunu.Core
                 Crowns = new WatchFaceCrown[] { new WatchFaceCrown(WatchFaceCrownKind.Crown, 90f, 1f, 1f) },
                 Strap = new WatchFaceStrap(WatchFaceStrapKind.Nato, 150f, 250f, 0f, 48f),
                 Brand = new WatchFaceLabel(200f, 246f, 15f, 0xEDEDE6u, true, false, false, "HAMİLTEN"),
-                Date = null,
-                Lcd = null,
-                Tourbillon = null,
-                Cyclops = null,
-                Hands = true,
-                GmtHand = false,
-                SecondHand = true,
-            });
-            Add(new WatchFace
-            {
-                Id = "t2_bulava_aypilot",
-                Digital = false,
-                CaseR = new float[] { 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f, 142.1f },
-                BezelR = new float[] { 130f, 130f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130.1f, 130.1f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130.1f, 130.1f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130f, 130f, 130f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130.1f, 130.1f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130.1f, 130.1f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130.1f, 130f },
-                DialR = new float[] { 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f, 106f },
-                BezelHeight = 0.1f,
-                Blocks = new WatchFaceBlock[] { new WatchFaceBlock(WatchFaceBlockKind.Lug, 134f, 116f, 24f, 58f), new WatchFaceBlock(WatchFaceBlockKind.Lug, 134f, 386f, 24f, 58f), new WatchFaceBlock(WatchFaceBlockKind.Lug, 242f, 116f, 24f, 58f), new WatchFaceBlock(WatchFaceBlockKind.Lug, 242f, 386f, 24f, 58f) },
-                Crowns = new WatchFaceCrown[] { new WatchFaceCrown(WatchFaceCrownKind.Crown, 90f, 1f, 1f), new WatchFaceCrown(WatchFaceCrownKind.Pusher, 50f, 0.688f, 1f), new WatchFaceCrown(WatchFaceCrownKind.Pusher, 130f, 0.688f, 1f) },
-                Strap = new WatchFaceStrap(WatchFaceStrapKind.Leather, 150f, 250f, 0f, 96f),
-                Brand = new WatchFaceLabel(200f, 220f, 17f, 0xEDEDE6u, true, false, true, "BULAVA"),
                 Date = null,
                 Lcd = null,
                 Tourbillon = null,
@@ -800,6 +780,26 @@ namespace SaatOyunu.Core
                 Strap = new WatchFaceStrap(WatchFaceStrapKind.Leather, 150f, 250f, 0f, 96f),
                 Brand = new WatchFaceLabel(200f, 220f, 17f, 0x1E1E1Eu, true, false, false, "HAMİLTEN"),
                 Date = new WatchFaceLabel(267f, 286f, 16f, 0x222222u, true, false, false, ""),
+                Lcd = null,
+                Tourbillon = null,
+                Cyclops = null,
+                Hands = true,
+                GmtHand = false,
+                SecondHand = true,
+            });
+            Add(new WatchFace
+            {
+                Id = "t2_hamilten_ventura",
+                Digital = false,
+                CaseR = new float[] { 122f, 122.2f, 122.7f, 123.5f, 124.7f, 126.3f, 128.3f, 130.7f, 133.5f, 136.9f, 140.9f, 145.5f, 150.8f, 156.4f, 160.6f, 162.6f, 162.2f, 159.7f, 155.7f, 151.6f, 148.1f, 145.2f, 142.7f, 140.7f, 139.1f, 138f, 137.2f, 136.8f, 136.8f, 137.2f, 137.9f, 139.1f, 139.7f, 138.6f, 136.4f, 134.5f, 133.1f, 134.2f, 140.6f, 144.7f, 143.7f, 140.9f, 138.5f, 136.6f, 135.2f, 134.1f, 133.4f, 133.1f, 133.1f, 133.5f, 134.3f, 135.5f, 137f, 139f, 141.4f, 144.2f, 146.6f, 147.9f, 148.1f, 146.9f, 144.4f, 140.8f, 136.9f, 133.5f, 130.6f, 128.2f, 126.2f, 124.6f, 123.4f, 122.5f, 122f, 121.8f, 121.9f, 122.4f, 123.2f, 124.3f, 125.6f, 127.1f, 128.6f, 129.9f, 131.3f, 132.6f, 133.7f, 134.7f, 135.7f, 136.3f, 136.8f, 137.2f, 137.5f, 137.6f, 137.6f, 137.7f, 137.6f, 137.7f, 138f, 138.7f, 139.8f, 141.3f, 143.3f, 145.7f, 148.6f, 152f, 155.9f, 159.1f, 161.1f, 161.3f, 159.5f, 155.9f, 150.8f, 145.5f, 140.9f, 136.9f, 133.5f, 130.7f, 128.3f, 126.3f, 124.7f, 123.5f, 122.7f, 122.2f },
+                BezelR = new float[] { 109.8f, 110f, 110.4f, 111.2f, 112.3f, 113.7f, 115.5f, 117.6f, 120.2f, 123.2f, 126.8f, 130.9f, 135.7f, 140.8f, 144.5f, 146.3f, 146f, 143.7f, 140.1f, 136.4f, 133.3f, 130.6f, 128.4f, 126.6f, 125.2f, 124.2f, 123.5f, 123.1f, 123.1f, 123.5f, 124.1f, 125.2f, 125.8f, 124.7f, 122.7f, 121.1f, 119.8f, 120.9f, 126.6f, 130.2f, 129.3f, 126.8f, 124.7f, 123f, 121.7f, 120.7f, 120f, 119.7f, 119.8f, 120.1f, 120.8f, 121.9f, 123.3f, 125f, 127.2f, 129.8f, 131.9f, 133.2f, 133.3f, 132.2f, 129.9f, 126.7f, 123.2f, 120.2f, 117.5f, 115.4f, 113.6f, 112.1f, 111f, 110.2f, 109.8f, 109.6f, 109.7f, 110.2f, 110.9f, 112f, 113.1f, 114.4f, 115.7f, 116.9f, 118.2f, 119.4f, 120.3f, 121.2f, 122.1f, 122.7f, 123.1f, 123.5f, 123.7f, 123.8f, 123.8f, 123.9f, 123.8f, 123.9f, 124.2f, 124.9f, 125.8f, 127.2f, 128.9f, 131.1f, 133.7f, 136.8f, 140.2f, 143.3f, 145f, 145.1f, 143.5f, 140.3f, 135.7f, 130.9f, 126.8f, 123.2f, 120.2f, 117.6f, 115.5f, 113.7f, 112.3f, 111.2f, 110.4f, 110f },
+                DialR = new float[] { 97.6f, 97.7f, 98.1f, 98.8f, 99.8f, 101f, 102.6f, 104.5f, 106.8f, 109.5f, 112.7f, 116.4f, 120.6f, 125.1f, 128.5f, 130.1f, 129.7f, 127.8f, 124.6f, 121.3f, 118.5f, 116.1f, 114.1f, 112.6f, 111.3f, 110.4f, 109.8f, 109.5f, 109.5f, 109.7f, 110.4f, 111.3f, 111.8f, 110.9f, 109.1f, 107.7f, 106.5f, 107.4f, 112.5f, 115.8f, 115f, 112.7f, 110.9f, 109.3f, 108.2f, 107.3f, 106.8f, 106.5f, 106.5f, 106.8f, 107.5f, 108.4f, 109.6f, 111.2f, 113.2f, 115.4f, 117.2f, 118.4f, 118.4f, 117.5f, 115.5f, 112.7f, 109.6f, 106.8f, 104.5f, 102.6f, 101f, 99.7f, 98.7f, 98f, 97.6f, 97.4f, 97.6f, 97.9f, 98.6f, 99.5f, 100.6f, 101.7f, 102.9f, 104f, 105.1f, 106.1f, 107f, 107.8f, 108.6f, 109.1f, 109.5f, 109.8f, 110f, 110f, 110.1f, 110.2f, 110.1f, 110.2f, 110.5f, 111f, 111.9f, 113.1f, 114.7f, 116.6f, 118.9f, 121.6f, 124.7f, 127.3f, 128.9f, 129f, 127.6f, 124.7f, 120.6f, 116.4f, 112.7f, 109.5f, 106.8f, 104.5f, 102.6f, 101f, 99.8f, 98.8f, 98.1f, 97.7f },
+                BezelHeight = 0.02f,
+                Blocks = new WatchFaceBlock[] {  },
+                Crowns = new WatchFaceCrown[] { new WatchFaceCrown(WatchFaceCrownKind.Crown, 90f, 1f, 1f) },
+                Strap = new WatchFaceStrap(WatchFaceStrapKind.Leather, 150f, 250f, 0f, 96f),
+                Brand = new WatchFaceLabel(200f, 234f, 17f, 0xEDEDE6u, true, false, false, "HAMİLTEN"),
+                Date = null,
                 Lcd = null,
                 Tourbillon = null,
                 Cyclops = null,
