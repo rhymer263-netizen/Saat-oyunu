@@ -742,7 +742,7 @@ Sabah, dükkânı açmadan önce reklam ajansından günde bir kampanya yapabili
 Eski "Dekorasyon" geliştirmesinin yerini aldı. Her semtin mobilyacısı **o semte özgü yedi eşya** satar (her etki
 türünden bir tane): ilk dükkâna aldığın eşyalarla Nişantaşı'na alacakların bambaşkadır. Üst semtlerin eşyaları hem
 daha pahalı hem daha güçlüdür. Her eşya bir kez alınır, dükkânın içinde kendi yerinde görünür ve kalıcı bir etki
-verir; eşyalar şube gelirini de biraz artırır. Eski kayıtlarda başka semtin eşyası olan dükkân onu korur (etkisi
+verir; eşyaların etkisi (müşteri, cömert alıcı, ucuz satıcı, zengin müşteri) tezgâhtarın işlettiği şubede de geçer. Eski kayıtlarda başka semtin eşyası olan dükkân onu korur (etkisi
 sürer; mobilyacıda "Başka semtten gelenler" altında görünür).
 
 Etkiler: **satış** (alıcılar daha cömert), **alış** (satıcılar daha ucuza verir), **müşteri** (günde +N),
@@ -818,8 +818,35 @@ Her gün aynı sayıda müşteri gelmez. Müşteri sayısı ortalamanın ±%25'i
 Bağdat Caddesi ve Nişantaşı dükkânları **hazır güvenlikle** açılır (Bağdat 1, Nişantaşı 2. seviye): bu semtlerin
 zengin müşterileri ilk günden gelir, orta segmentte takılı kalmazsın.
 
-Yeni bir semtte dükkan açınca eski dükkanın kapanmaz: **tezgâhtar tutarsan** şube olarak sen yokken de para kazandırır
-(geliştirmeleri arttıkça daha çok). Her sabah hangi dükkanda çalışacağını **Semtler** sekmesinden seçebilirsin.
+Yeni bir semtte dükkan açınca eski dükkanın kapanmaz, **şube** olur. Her sabah hangi dükkanda çalışacağını
+**Semtler** sekmesinden seçebilirsin.
+
+**Her dükkânın kendi vitrini var.** Başka dükkâna geçince tezgâhtaki saatler seninle gelmez, o dükkânın vitrininde
+kalır; gittiğin dükkânda da o dükkânın kendi saatlerini bulursun. Saatleri dükkânlar arasında **kuryeyle** taşırsın
+(ücretsiz, müşteri yokken): vitrinde "Diğer dükkânlarının vitrinleri" kartındaki **KURYE** ya da Sarı Site'deki
+**Kurye** düğmesi. Pencerede **Getir** (şubedeki saate dokun, tezgâhına gelir) ve **Gönder** (tezgâhtaki saate dokun,
+şubeye gider) sekmeleri var; vitrin doluysa saat gitmez. Taşınırsan (eski dükkân kapanır) ya da bir şube kapanırsa
+o dükkânın saatleri bugünkü dükkânına taşınır. Eski bir kayıt açılınca bütün saatler o gün çalıştığın dükkânda kalır,
+şubelerin vitrini boş başlar (tezgâhtar toptancıdan ve gelen satıcılardan mal toplar ya da kuryeyle saat gönderirsin).
+
+**Şubede tezgâhtar gerçekten çalışır** (sen başka dükkândayken, akşam hesaplanır; `Core/ShopGame.Branches.cs`):
+
+- O semtin müşterisi gelir (semt, reklam, eşyalar, itibar, haftanın günü, hava ve kir hesaba katılır). Bazı günler
+  şube çok kalabalık olur, bazı günler sokakta kazı vardır: her gün farklı geçer.
+- **Alıcıya** vitrindeki, sınıfına ve cebine uyan saati satar; yıldızı yüksek tezgâhtar pazarlıkta daha iyi fiyat alır.
+- **Saat getirene** değerini tahmin edip ucuza alabilirse alır (en fazla tahmininin %72'sine); sahteyi yıldızına göre
+  fark eder. Tamir edemeyeceği bozuk saati almaz.
+- **Tamire saat bırakan** müşteriden ücret alır; akşam vitrindeki kusurlu saatleri onarır (günde 1-3 kusur, makine
+  tamirini 3 yıldız ve üstü yapar).
+- Vitrin yarıdan çok boşalınca **toptancıdan** birkaç sıfır saat çeker.
+- Tek bir saate en fazla kasanın %25'ini ve **limitini** verir (şubenin tipik saatinin 1,75-2,75 katı, yıldızla
+  artar); limitin 1,5 katından pahalı saati sana sormadan satmaz. Daha büyük işler için seni **arar**.
+- Düşük yıldızlı tezgâhtar arada **çam devirir**: taklidi orijinal diye alır, pahalı saati yok pahasına satar,
+  vitrini açık unutur (sigortalıysa sigorta öder) ya da müşteriyle kavga eder (itibar -1). Sahte olduğu anlaşılan saati
+  vitrinde tutmaz, taklitçiye verir.
+- Sarı Site'deki şube kartında vitrin (saat sayısı ve değeri), ortalama günlük kâr, tezgâhtarın limiti ve
+  **tezgâhtarın defteri** (dün ne sattı, ne aldı, ne onardı) görünür. Gün sonu fişinde her şubenin satış/alış sayısı ve
+  kârı yazar. Tezgâhtarsız şube kapalıdır: saatleri öylece bekler.
 Kiradaki dükkânların kirası her pazar ödenir (eleman maaşları her akşam). **İflas:** gün sonunda kira ve maaşlardan sonra
 kasa eksiye düşerse önce bankadaki vadeli hesabından kendiliğinden çekilir; o da yetmezse **iflas edersin ve oyun biter**
 (gün sonu fişinin üstünde kırmızı **İFLAS ETTİN** kartı, tek düğme **YENİ OYUNA BAŞLA**). Önceden uyarılırsın: o
@@ -851,12 +878,15 @@ Dükkânlar artık **Sarı Site**'den (telefon uygulaması ya da haritada semte 
   olmayan şube için "kirası işliyor" uyarısı çıkar.
 - **Elemanlar**: senin olmadığın dükkân artık **elemansız çalışmaz**. Sarı Site'nin eleman ilanlarında her hafta
   5 **tezgâhtar** (1-5 yıldız) ve 2 **temizlikçi** var. Tezgâhtar pahalıdır (günlük maaşı şube gelirinin %35-75'i,
-  yıldızla artar), temizlikçi ucuzdur. Tezgâhtarlı şubeye günde **3-4 müşteri** gelir; yıldızı yüksek tezgâhtar daha iyi
-  pazarlık yapar, daha az hata yapar ve sahteyi daha iyi tanır. Düşük yıldızlı tezgâhtar arada **yanlış karar** verir
-  (sahte alır, ucuza satar, müşteriye ters davranır): para kaybettirir ve **ana itibarın düşer** (günde en çok -3).
-- **Telefon araması**: tezgâhtarın büyük bir alış ya da satış olunca dükkânda çalışırken seni arar: saati, istenen
-  fiyatı ve kendi tahminini söyler (düşük yıldızlının tahmini şaşar). **Al/Sat**, **Reddet** ya da **Sen karar ver**.
-  Müşteriyi çok kazıklamak ya da sahte almak itibarı düşürür. Açmadığın aramaya eleman kendi karar verir.
+  yıldızla artar), temizlikçi ucuzdur. Tezgâhtar şubede gerçekten alıp satar ve tamir eder (bkz. Semtler ve şubeler);
+  yıldızı yüksek tezgâhtar daha iyi pazarlık yapar, daha az hata yapar ve sahteyi daha iyi tanır. Düşük yıldızlı
+  tezgâhtar arada **yanlış karar** verir: para kaybettirir, kavga ederse **ana itibarın düşer** (günde en çok -3).
+- **Telefon araması**: büyük bir iş olunca tezgâhtar dükkânda çalışırken seni arar. **Alış**: şubeye pahalı bir saat
+  geldi; saati (kusurlarıyla), istenen fiyatı ve kendi tahminini söyler. Alırsan para kasandan çıkar, saat **şubenin
+  vitrinine** girer (sahte çıkarsa hemen anlaşılır). **Satış**: şube vitrinindeki en değerli saate alıcı çıktı; fiyatı,
+  tahminini ve kaça almış olduğunuzu söyler, satarsan saat vitrinden çıkar, para kasaya girer. **Al/Sat**, **Reddet**
+  ya da **Sen karar ver** (düşük yıldızlının tahmini şaşar). Müşteriyi çok kazıklamak ya da taklit satmak itibarı düşürür.
+  Saat o arada kuryeyle getirildiyse iş olmaz; kasada para yoksa alamazsın. Açmadığın aramaya eleman kendi karar verir.
 - **Kir ve temizlik**: her müşteri dükkânı biraz kirletir. Kirli dükkânda (%60+) müşteriler daha sabırsız ve daha az
   istekli olur, daha az müşteri gelir; çok pis dükkânda (%85+) şikâyet eder, itibar düşer. Sabah panelindeki
   **Temizle** ile iki bölümlü mini oyunu oyna ya da temizlikçi tut: her akşam sıfırlar.
@@ -865,7 +895,7 @@ Dükkânlar artık **Sarı Site**'den (telefon uygulaması ya da haritada semte 
   2. **Yerleri süpür**: süpürgeyle tozları, fişleri, kâğıtları ve yaprakları faraşa it.
   İki bölümün ortalama puanı kadar kir temizlenir.
 
-Ayarlar `Core/Property.cs`'te, eylemler `Core/ShopGame.Staff.cs`'te.
+Ayarlar `Core/Property.cs`'te (şube işletme ayarları `Core/ShopGame.Branches.cs`'te), eylemler `Core/ShopGame.Staff.cs` ve `Core/ShopGame.Branches.cs`'te.
 
 ### İtibar
 
@@ -950,7 +980,8 @@ Assets/Scripts/
     Looks.cs         Dükkânın görünüşü (duvar rengi, tezgâh camı, tabela)
     Achievements.cs  Başarımlar (rozet duvarı)
     Property.cs      Sarı Site: dükkân ilanları, kira/depozito/satın alma, ev sahibi, eleman ilanları, kir
-    ShopGame.Staff.cs Kirala/satın al/kapat/taşın, zam ve tahliye, eleman al/gönder/çıkar, şube günü, aramalar, temizlik
+    ShopGame.Staff.cs Kirala/satın al/kapat/taşın, zam ve tahliye, eleman al/gönder/çıkar, temizlik
+    ShopGame.Branches.cs Her dükkânın vitrini, kurye (gönder/getir), şube günü (tezgâhtar alır, satar, tamir eder), aramalar
     ShopGame.Loans.cs Kredi vadesi (10 gün), tahsilat görevlisi, haciz ve satışlardan kesinti, tek kredi kuralı
     ShopGame.Events.cs Yukarıdaki sistemlerin oyun içi eylemleri (takvim, hırsızlık, fuar, sınav, rozet...)
     Phone.cs         Telefon uygulamalarının kuralları (SocialMedia, Bank, Auctions)
@@ -994,6 +1025,7 @@ Assets/Scripts/
                      MenuScreen.cs: ana menü (giriş ekranı: arkada dükkân, başlık, tezgâh, fiyat etiketi düğmeler),
                      MenuScreen.Pages.cs: Başarımlar/Ayarlar penceresi ve geliştirici tuşları;
                      ShopScreen.Staff.cs: kir görünümü, Temizle düğmesi, şubeden gelen arama;
+                     CourierModal.cs (Views/): dükkânlar arasında saat getir / gönder;
                      CollectionScreen.cs: müze duvarı; SupplierScreen.Dealer.cs: toptancıdaki bayi kataloğu;
                      SupplierScreen.Workshop.cs: atölye rafı, malzeme penceresi ve malzeme çizimleri
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
@@ -1028,7 +1060,8 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Usta sınavı, nadir aletler, tamirci yarışması | `Core/Contests.cs` |
 | Dükkânın görünüşü (renkler, cam, tabela) | `Core/Looks.cs` |
 | Başarımlar ve ödülleri | `Core/Achievements.cs` |
-| Kira, depozito, satın alma fiyatı, zam/tahliye olasılığı, eleman maaşı ve yıldızları, şube müşterisi, arama, kir | `Core/Property.cs` |
+| Kira, depozito, satın alma fiyatı, zam/tahliye olasılığı, eleman maaşı ve yıldızları, arama, kir | `Core/Property.cs` |
+| Şubede tezgâhtar: müşteri payı, alış/satış sınırları, limit, tamir, toptancıdan mal çekme | `Core/ShopGame.Branches.cs` (`Branches`) |
 | Reklam kampanyaları | `Core/Campaigns.cs` |
 | Takas: takasçının sıklığı, getirdiği saatin değeri, senin saatine saydığı fiyat, konuşmalar | `Core/Trades.cs` (takasçının saati ve pazarlık sınırları: `Core/ShopGame.cs`, `CreateTraderDeal`) |
 | Kutu ve belgenin değere etkisi, olma olasılıkları, kayıp kutu fiyatı | `Core/FullSet.cs` |

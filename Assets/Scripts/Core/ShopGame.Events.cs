@@ -339,26 +339,30 @@ namespace SaatOyunu.Core
             var rng = Rng.For(State.seed, State.day, SaltRaid);
             var all = new List<WatchItem>(State.inventory);
             all.AddRange(State.collection); // koleksiyondaki saat de aranır
+            foreach (var shop in State.shops) if (shop.stock != null) all.AddRange(shop.stock); // şube vitrinleri de
             foreach (var w in all)
             {
                 if (!w.hot || w.hotNoticeDay <= 0) continue;
                 bool collected = State.collection.Contains(w);
+                var branch = collected ? null : State.shops.Find(s => s.stock != null && s.stock.Contains(w));
+                string where = collected ? "koleksiyonundaki" : branch != null ? branch.District.Name + " şubesindeki" : "vitrindeki";
                 if (w.hotNoticeDay == State.day)
                 {
                     AddNews("KAYIP MAL İLANI", "Emniyet duyurusu: seri numarası " + Fakes.SerialOf(w) + " olan " + w.Model.FullName +
-                                               " çalıntı. " + (collected ? "Koleksiyonundaki" : "Vitrinindeki") +
-                                               " saat bu! " + (collected ? "Vitrine alıp polise" : "Polise") +
+                                               " çalıntı. " + (collected ? "Koleksiyonundaki" : branch != null ? branch.District.Name + " şubendeki" : "Vitrinindeki") +
+                                               " saat bu! " + (collected ? "Vitrine alıp polise" : branch != null ? "Kuryeyle getirip polise" : "Polise") +
                                                " teslim edersen itibar kazanırsın.", true, "shield");
                 }
                 else if (w.hotNoticeDay < State.day && rng.Chance(Security.RaidChance))
                 {
                     if (collected) State.collection.Remove(w);
+                    else if (branch != null) branch.stock.Remove(w);
                     else State.inventory.Remove(w);
                     long fine = Money.RoundNice(w.MarketValue * Security.RaidFineRatio);
                     State.money -= fine;
                     State.today.other -= fine;
                     AddReputation(-Security.RaidReputation);
-                    AddNews("POLİS BASKINI!", "Polis " + (collected ? "koleksiyonundaki" : "vitrindeki") + " çalıntı " + w.Model.FullName + " saatine el koydu. Ceza " +
+                    AddNews("POLİS BASKINI!", "Polis " + where + " çalıntı " + w.Model.FullName + " saatine el koydu. Ceza " +
                                               Money.Format(fine) + ", itibar -" + Security.RaidReputation + ".", true, "warning");
                 }
             }

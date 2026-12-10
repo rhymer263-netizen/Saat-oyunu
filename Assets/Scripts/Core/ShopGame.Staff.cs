@@ -151,7 +151,7 @@ namespace SaatOyunu.Core
             NotifyChanged();
             string message = target.District.Name + " dükkânına taşındın! " + old.District.Name + " dükkânını " +
                              (old.owned ? "sattın" : "kapattın") + ", kasaya " + Money.Format(back) + " girdi." + staff;
-            if (State.inventory.Count > DisplayCapacity) message += " Bu dükkânın vitrini küçük, önce saat satmalısın.";
+            if (State.inventory.Count > DisplayCapacity) message += " Saatler vitrine sığmadı, önce biraz sat.";
             return ActionResult.Success(message);
         }
 
@@ -179,6 +179,7 @@ namespace SaatOyunu.Core
         private long CloseShop(int shopIndex, out string staff)
         {
             var shop = State.shops[shopIndex];
+            bool wasActive = shopIndex == State.activeShop;
             long back = CloseRefund(shop);
             State.money += back;
             State.today.other += back;
@@ -190,6 +191,21 @@ namespace SaatOyunu.Core
 
             staff = "";
             var here = ActiveShop;
+            // Kapanan dükkânın saatleri kamyonetle bugünkü dükkâna taşınır.
+            int moved;
+            if (wasActive)
+            {
+                moved = State.inventory.Count;
+                if (here.stock != null) State.inventory.AddRange(here.stock);
+                here.stock = new List<WatchItem>();
+            }
+            else
+            {
+                moved = shop.stock != null ? shop.stock.Count : 0;
+                if (moved > 0) State.inventory.AddRange(shop.stock);
+                shop.stock = new List<WatchItem>();
+            }
+            if (moved > 0) staff += " Vitrindeki " + moved + " saat " + here.District.Name + " dükkânına taşındı.";
             foreach (var e in State.employees)
             {
                 if (e.shop != shop.districtId) continue;
@@ -402,6 +418,7 @@ namespace SaatOyunu.Core
         private string Assign(Employee e, ShopState shop)
         {
             var old = e.IsTeller ? TellerOf(shop) : CleanerOf(shop);
+            if (e.IsTeller && old != e) shop.branchDays = 0; // yeni tezgâhtar: şubenin ortalaması baştan hesaplanır
             e.shop = shop.districtId;
             if (old == null || old == e) return "";
             old.shop = null;
@@ -421,17 +438,8 @@ namespace SaatOyunu.Core
         /// <summary>Şube bugün açık mı? (Sen oradaysan ya da tezgâhtar varsa.)</summary>
         public bool BranchOpen(ShopState shop) => shop == ActiveShop || TellerOf(shop) != null;
 
-        /// <summary>Tezgâhtarlı bir şubenin ortalama günlük kârı (maaş hariç).</summary>
-        public long ExpectedBranchProfit(ShopState shop)
-        {
-            var t = TellerOf(shop);
-            if (t == null) return 0;
-            return Money.RoundNice(BranchIncomeOf(shop) * Property.BranchProfitFactor * Property.Skill(t.stars)
-                                   * Property.DirtCustomers(shop.dirt));
-        }
-
         // =====================================================================
-        //  Şube günü (akşam) ve aramalar
+        //  Şube aramaları (ayrıntılar: ShopGame.Branches.cs)
         // =====================================================================
 
         /// <summary>Bugün çalan, henüz cevap verilmemiş şube araması (aktif dükkânda sırası geldiyse).</summary>
@@ -443,194 +451,6 @@ namespace SaatOyunu.Core
         public List<BranchCall> TodayCalls => State.calls.FindAll(c => c.day == State.day);
 
         public Employee CallerOf(BranchCall c) => FindEmployee(c.employeeId);
-
-        /// <summary>Sabah: tezgâhtarlı şubelerden gün içinde gelecek büyük işler.</summary>
-        private void PlanBranchCalls()
-        {
-            State.calls.RemoveAll(c => c.day < State.day - 3);
-            for (int i = 0; i < State.shops.Count; i++)
-            {
-                if (i == State.activeShop) continue;
-                var shop = State.shops[i];
-                var t = TellerOf(shop);
-                if (t == null) continue;
-                var rng = Rng.For(State.seed, State.day, Property.SaltCalls + i * 13);
-                if (!rng.Chance(Property.CallChance)) continue;
-                var d = shop.District;
-                int tier = Math.Max(0, d.MaxTier - (rng.Chance(0.3) ? 1 : 0));
-                tier = Math.Min(tier, Math.Max(1, Upgrades.SecurityTierCap(shop.Level(UpgradeType.Guvenlik))));
-                var models = Catalog.ModelsOfTier((WatchTier)tier);
-                var model = rng.Pick(models);
-                var cond = (WatchCondition)rng.WeightedIndex(Catalog.SellerConditionWeights);
-                long value = Catalog.MarketValue(model, cond);
-                var call = new BranchCall
-                {
-                    id = State.nextCallId++,
-                    day = State.day,
-                    shop = shop.districtId,
-                    employeeId = t.id,
-                    kind = (int)(rng.Chance(0.5) ? CallKind.Buy : CallKind.Sell),
-                    modelId = model.Id,
-                    atCustomer = rng.NextInt(1, Math.Max(2, State.customersToday)),
-                };
-                if (call.Kind == CallKind.Buy)
-                {
-                    call.fake = rng.Chance(Property.CallFakeChance);
-                    call.trueValue = call.fake ? Fakes.FakeValue(model) : value;
-                    call.price = Money.RoundNice(value * rng.NextRange(0.45, 1.1));
-                    call.suspicious = call.fake ? rng.Chance(Property.SenseFake(t.stars)) : rng.Chance(0.05);
-                }
-                else
-                {
-                    call.trueValue = value;
-                    call.price = Money.RoundNice(value * rng.NextRange(0.85, 1.5));
-                }
-                double noise = Property.Noise(t.stars);
-                call.estimate = Money.RoundNice(value * Math.Max(0.3, 1 + (rng.NextDouble() * 2 - 1) * noise * 1.7));
-                State.calls.Add(call);
-            }
-        }
-
-        /// <summary>Telefonu aç ve kararı ver.</summary>
-        public ActionResult AnswerCall(int callId, bool accept)
-        {
-            var c = State.calls.Find(x => x.id == callId);
-            if (c == null || c.Status != CallStatus.Pending) return ActionResult.Fail("Bu arama bitti.");
-            ResolveCall(c, accept, false);
-            NotifyChanged();
-            return ActionResult.Success(CallOutcome(c));
-        }
-
-        /// <summary>"Sen karar ver" — tezgâhtar kendi bildiğini okur.</summary>
-        public ActionResult DelegateCall(int callId)
-        {
-            var c = State.calls.Find(x => x.id == callId);
-            if (c == null || c.Status != CallStatus.Pending) return ActionResult.Fail("Bu arama bitti.");
-            ResolveCall(c, EmployeeWouldAccept(c), true);
-            NotifyChanged();
-            return ActionResult.Success(CallOutcome(c));
-        }
-
-        private bool EmployeeWouldAccept(BranchCall c)
-        {
-            if (c.Kind == CallKind.Buy) return !c.suspicious && c.price < c.estimate * 0.9;
-            return c.price > c.estimate;
-        }
-
-        private void ResolveCall(BranchCall c, bool accept, bool auto)
-        {
-            c.status = (int)(auto ? (accept ? CallStatus.AutoAccepted : CallStatus.AutoRejected)
-                                  : (accept ? CallStatus.Accepted : CallStatus.Rejected));
-            c.result = 0;
-            c.repDelta = 0;
-            if (accept)
-            {
-                if (c.Kind == CallKind.Buy)
-                {
-                    c.result = Money.RoundNice(c.trueValue * 0.95) - c.price;
-                    if (c.fake) c.repDelta = -2;                        // taklit satan dükkân diye adın çıkar
-                    else if (c.price < c.trueValue * 0.5) c.repDelta = -1; // adamı soydun, çarşıda konuşulur
-                }
-                else
-                {
-                    c.result = c.price - Money.RoundNice(c.trueValue * 0.85);
-                    if (c.price > c.trueValue * 1.4) c.repDelta = -2;   // müşteriyi kazıkladın
-                }
-            }
-            State.money += c.result;
-            State.today.branchIncome += c.result;
-            if (c.repDelta != 0) AddReputation(c.repDelta);
-        }
-
-        public static string CallOutcome(BranchCall c)
-        {
-            string who = c.Status == CallStatus.AutoAccepted || c.Status == CallStatus.AutoRejected ? "Tezgâhtar " : "";
-            if (c.Status == CallStatus.Rejected || c.Status == CallStatus.AutoRejected)
-                return who + "İş olmadı, müşteri gitti.";
-            string money = c.result >= 0 ? "+" + Money.Format(c.result) : "-" + Money.Format(-c.result);
-            string s = (c.Kind == CallKind.Buy ? "Saat alındı. " : "Saat satıldı. ") + "Sonuç: " + money + ".";
-            if (c.fake) s += " Eyvah, saat TAKLİT çıktı!";
-            if (c.repDelta < 0) s += " İtibar " + c.repDelta + ".";
-            return who + s;
-        }
-
-        /// <summary>Akşam: şubeleri tezgâhtarlar işletir, maaşlar ödenir, kir birikir.</summary>
-        private long RunBranches()
-        {
-            long total = 0;
-            int repLoss = 0;
-            // Cevapsız aramaları tezgâhtar kendisi karara bağlar.
-            foreach (var c in State.calls)
-                if (c.day == State.day && c.Status == CallStatus.Pending)
-                {
-                    ResolveCall(c, EmployeeWouldAccept(c), true);
-                    if (c.repDelta < 0)
-                        AddNews("ŞUBEDE YANLIŞ KARAR", "Telefonu açmadın, " + Districts.Get(c.shop).Name + " tezgâhtarı kendi karar verdi: " + CallOutcome(c), true, "phone");
-                }
-
-            for (int i = 0; i < State.shops.Count; i++)
-            {
-                var shop = State.shops[i];
-                if (i == State.activeShop)
-                {
-                    shop.dirt = Property.ClampDirt(shop.dirt + Property.DirtPerCustomer * State.customersToday);
-                    continue;
-                }
-                shop.branchDay = State.day;
-                shop.branchNote = null;
-                var t = TellerOf(shop);
-                if (t == null)
-                {
-                    shop.branchCustomers = 0;
-                    shop.branchProfit = 0;
-                    shop.branchNote = "Kapalı: tezgâhtar yok";
-                    continue;
-                }
-                var rng = Rng.For(State.seed, State.day, Property.SaltBranch + i * 17);
-                int customers = rng.NextInt(Property.BranchCustomersMin, Property.BranchCustomersMax + 1);
-                double clean = Property.DirtCustomers(shop.dirt);
-                double perCustomer = BranchIncomeOf(shop) * Property.BranchProfitFactor / 3.5 * Property.Skill(t.stars) * clean;
-                long profit = 0;
-                for (int k = 0; k < customers; k++) profit += Money.RoundNice(perCustomer * rng.NextRange(0.6, 1.4));
-                if (rng.Chance(Property.Mistake(t.stars)))
-                {
-                    long loss = Money.RoundNice(BranchIncomeOf(shop) * rng.NextRange(0.4, 1.0));
-                    profit -= loss;
-                    string what = rng.Pick(new[]
-                    {
-                        "taklit bir saati orijinal diye aldı",
-                        "pahalı bir saati yok pahasına sattı",
-                        "müşteriye ters cevap verdi, adam kavga edip gitti",
-                        "kasayı açık unuttu, bir saat kayboldu",
-                    });
-                    shop.branchNote = t.name + " " + what + " (-" + Money.Format(loss) + ")";
-                    if (repLoss < Property.MaxBranchRepLoss)
-                    {
-                        repLoss++;
-                        AddReputation(-1);
-                        shop.branchNote += ", itibar -1";
-                    }
-                    AddNews("ŞUBEDE YANLIŞ KARAR", shop.District.Name + ": " + shop.branchNote + ". Ana dükkânın adı da etkilendi.", true, "phone");
-                }
-                if (CleanerOf(shop) == null)
-                    shop.dirt = Property.ClampDirt(shop.dirt + Property.DirtPerBranchCustomer * customers);
-                shop.branchCustomers = customers;
-                shop.branchProfit = profit;
-                total += profit;
-            }
-
-            // Temizlikçiler akşam her yeri pırıl pırıl yapar.
-            foreach (var shop in State.shops)
-                if (CleanerOf(shop) != null) shop.dirt = 0;
-
-            // Pis dükkân: müşteriler şikâyet eder.
-            if (ActiveShop.dirt >= Property.FilthyLevel)
-            {
-                AddReputation(-1);
-                AddNews("MÜŞTERİLER ŞİKÂYETÇİ", ActiveDistrict.Name + " dükkânı çok pis! Müşteriler internette yorum yazdı. İtibar -1.", true, "warning");
-            }
-            return total;
-        }
 
         // =====================================================================
         //  Temizlik

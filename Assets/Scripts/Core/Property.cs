@@ -59,6 +59,13 @@ namespace SaatOyunu.Core
         public bool fake;         // alışta: saat taklit
         public bool suspicious;   // tezgâhtar sahte olduğundan şüpheleniyor
         public int atCustomer;    // aktif dükkânda kaçıncı müşteriden sonra çalar
+        public int watchId;       // satışta: şube vitrinindeki saat
+        public int condition;     // alışta: getirilen saatin durumu (WatchCondition)
+        public int defects;       // alışta: kusurları
+        public bool box, papers;  // alışta: kutusu / belgesi
+        public long cost;         // satışta: saatin alış fiyatı
+        public bool gone;         // satışta: saat o arada şubeden ayrılmış (iş olmadı)
+        public bool broke;        // alışta: kasada para yoktu (iş olmadı)
         public int status;        // CallStatus
         public long result;       // kasaya etkisi (+/-)
         public int repDelta;      // itibara etkisi
@@ -114,13 +121,12 @@ namespace SaatOyunu.Core
         public const int CleanerCandidates = 2;
 
         // Şube
-        public const int BranchCustomersMin = 3, BranchCustomersMax = 4;
-        public const double BranchProfitFactor = 1.5;   // şube geliri x1.5 (eleman maaşı bundan çıkar)
+        public const double BranchProfitFactor = 1.2;   // yeni şubenin ilk günlerdeki kâr tahmini: şube geliri x1.2 (maaş hariç)
         private static readonly double[] StarSkill = { 0.6, 0.8, 1.0, 1.2, 1.4 };
         private static readonly double[] MistakeChance = { 0.16, 0.11, 0.07, 0.04, 0.02 };
         private static readonly double[] EstimateNoise = { 0.35, 0.25, 0.15, 0.08, 0.04 };
         private static readonly double[] FakeSense = { 0.1, 0.3, 0.5, 0.7, 0.9 };
-        public const double CallChance = 0.15;
+        public const double CallChance = 0.2;
         public const double CallFakeChance = 0.10;
         public const int MaxBranchRepLoss = 3;
 

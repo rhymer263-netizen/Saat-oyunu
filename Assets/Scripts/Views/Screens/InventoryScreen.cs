@@ -88,9 +88,11 @@ namespace SaatOyunu.Views
             else if (g.StockCount == 0)
             {
                 var card = UIKit.MakeCard(list, null, 30, 8);
-                UIKit.MakeWarning(card, "Vitrinin boş. Müşterilerden saat alabilir ya da haritadaki toptancıdan sıfır saat getirebilirsin.",
+                UIKit.MakeWarning(card, "Vitrinin boş. Müşterilerden saat alabilir, haritadaki toptancıdan sıfır saat getirebilir" +
+                                        (g.State.shops.Count > 1 ? " ya da diğer dükkânlarından kuryeyle saat getirtebilirsin." : "sin."),
                     Theme.TextSoft, "info");
             }
+            BranchesCard(list);
 
             var miniRow = MiniRowLeft(host);
             BackChip(miniRow, "Dükkân", () => Ui.GoTo(GameUI.Place.Shop));
@@ -109,6 +111,30 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>Kayıp mal ilanı: polisin aradığı seri numaralı saatler vitrindeyse teslim et ya da riski göze al.</summary>
+        /// <summary>Diğer dükkânların vitrinleri: her dükkânın kendi saatleri var, kuryeyle gidip gelir.</summary>
+        private void BranchesCard(RectTransform list)
+        {
+            var g = Game;
+            if (g.State.shops.Count < 2) return;
+            var card = UIKit.MakeCard(list, null, 26, 10f);
+            UIKit.MakeBold(card, "Diğer dükkânlarının vitrinleri", 30, Theme.GoldLight);
+            for (int i = 0; i < g.State.shops.Count; i++)
+            {
+                if (i == g.State.activeShop) continue;
+                int index = i;
+                var shop = g.State.shops[i];
+                var teller = g.TellerOf(shop);
+                var row = UIKit.MakeRow(card, 14f);
+                UIKit.MakeIcon(row, "shop", 52f, Theme.TextSoft);
+                var col = UIKit.MakeColumn(row, 0f, 1f);
+                UIKit.MakeBold(col, shop.District.Name + "  ·  " + g.StockOf(shop).Count + "/" + g.CapacityOf(shop) + " saat", 28, Theme.Text);
+                UIKit.MakeLabel(col, teller != null ? "Tezgâhtar " + teller.name + " alıp satıyor" : "Tezgâhtar yok: saatler satılmaz", 22,
+                    teller != null ? Theme.TextMuted : Theme.NegativeText);
+                var b = UIKit.MakeButton(row, "KURYE", ButtonStyle.Blue, () => CourierModal.Open(Ui, index), "truck", 72f, 26);
+                UIKit.SetLayout(b.gameObject, minWidth: 220f, preferredWidth: 220f, minHeight: 72f, preferredHeight: 72f);
+            }
+        }
+
         private void PoliceCard(RectTransform list)
         {
             var g = Game;

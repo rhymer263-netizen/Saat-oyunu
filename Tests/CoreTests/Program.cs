@@ -87,6 +87,12 @@ namespace SaatOyunu.Tests
                 return 0;
             }
 
+            if (args.Length > 0 && args[0] == "sube")
+            {
+                BranchCalibration();
+                return 0;
+            }
+
             bool simOnly = args.Contains("sim");
             if (!simOnly)
             {
@@ -177,6 +183,7 @@ namespace SaatOyunu.Tests
             TestShopsAndUpgrades();
             TestSariSite();
             TestCloseAndMove();
+            TestBranchStock();
             TestChase();
             TestNormalize();
             TestFurniture();
@@ -962,6 +969,58 @@ namespace SaatOyunu.Tests
             Check(!poor.CanBuyWatch(10).Ok, "Para yetmezse alınamaz");
         }
 
+        /// <summary>Şube ekonomisi: her semtte, her yıldızdaki tezgâhtarın günlük ortalama getirisi (geliştirici aracı).</summary>
+        private static void BranchCalibration()
+        {
+            for (int t = 0; t < Catalog.TierCount; t++) Console.WriteLine($"Sınıf {t}: tipik {Catalog.TypicalPrice((WatchTier)t):N0}");
+            foreach (var d in Districts.All)
+            {
+                if (d.Id == "mahalle") continue;
+                foreach (int stars in new[] { 1, 3, 5 })
+                {
+                    double sumCash = 0, sumProfit = 0, sumNet = 0, sumCust = 0, sumSold = 0, sumBought = 0, sumGuess = 0;
+                    long wage = 0;
+                    int runs = 6, days = 60;
+                    for (int r = 0; r < runs; r++)
+                    {
+                        var g = ShopGame.NewGame(500 + r * 31 + stars);
+                        g.DebugAddMoney(d.OpenCost * 3 + 200_000);
+                        g.DebugAddReputation(d.RequiredReputation);
+                        g.RentShop(d.Id);
+                        int bi = g.IndexOfShop(d.Id);
+                        var shop = g.State.shops[bi];
+                        var e = new Employee { id = 9000, name = "Deneme", role = (int)EmployeeRole.Tezgahtar, stars = stars };
+                        g.State.employees.Add(e);
+                        e.shop = shop.districtId;
+                        wage = g.WageAt(e, shop);
+                        sumGuess += g.ExpectedBranchProfit(shop);
+                        long cash = 0, profit = 0;
+                        long stock0 = g.StockValueOf(shop);
+                        for (int k = 0; k < days; k++)
+                        {
+                            g.State.reputation = Math.Max(g.State.reputation, d.RequiredReputation);
+                            PlainDay(g);
+                            if (g.State.bankrupt) break;
+                            cash += shop.branchCash;
+                            foreach (var c in g.State.calls)
+                                if (c.day == g.State.day - 1 && c.shop == shop.districtId) cash += c.result;
+                            profit += shop.branchProfit;
+                            sumCust += shop.branchCustomers;
+                            sumSold += shop.branchSold;
+                            sumBought += shop.branchBought;
+                        }
+                        long stock1 = g.StockValueOf(shop);
+                        sumCash += cash / (double)days;
+                        sumProfit += profit / (double)days;
+                        sumNet += (cash + stock1 - stock0) / (double)days;
+                    }
+                    Console.WriteLine($"{d.Name,-16} {stars}★  müşteri {sumCust / runs / days,4:F1}  sat {sumSold / runs / days,4:F2}  al {sumBought / runs / days,4:F2}  " +
+                                      $"nakit {sumCash / runs,9:N0}  kâr {sumProfit / runs,9:N0}  net(+stok) {sumNet / runs,9:N0}  maaş {wage,7:N0}  " +
+                                      $"tahmin {sumGuess / runs,9:N0}  eski {d.BranchIncome * 1.5 * Property.Skill(stars),9:N0}");
+                }
+            }
+        }
+
         private static void PlainDay(ShopGame g)
         {
             g.StartDay();
@@ -1075,7 +1134,7 @@ namespace SaatOyunu.Tests
             PlainDay(g);
             var kd = g.State.shops[1];
             Check(g.State.lastReport.wages == g.WageAt(t, kd) + g.WageAt(cl, kd), "Maaş ödenir");
-            Check(kd.branchCustomers >= 3 && kd.branchCustomers <= 4 && kd.dirt == 0, "Şube 3-4 müşteri, temizlikçi temizler");
+            Check(kd.branchCustomers >= 1 && kd.branchDays == 1 && kd.dirt == 0, "Şubeye müşteri gelir, temizlikçi temizler");
             Check(g.State.shops[0].dirt > 0 && g.State.shops[2].dirt == 0, "Aktif dükkân kirlenir, kapalı şube kirlenmez");
             // Kir ve temizlik
             g.ActiveShop.dirt = 90;
@@ -1095,15 +1154,112 @@ namespace SaatOyunu.Tests
             Check(g.State.shops.Count == count - 1 && !g.Owns("mahalle"), "Tahliye: dükkân gider");
             Check(g.ActiveDistrict.Id == "kadikoy", "Aktif dükkân korunur");
             // Aramalar: kabul/ret kasaya işler
+            var kshop = g.State.shops[g.IndexOfShop("kadikoy")];
+            var sw = new WatchItem { id = g.State.nextWatchId++, modelId = Catalog.Models[0].Id, condition = (int)WatchCondition.Iyi, purchasePrice = 500 };
+            g.StockOf(kshop).Add(sw);
             var call = new BranchCall { id = 999, day = g.State.day, shop = "kadikoy", employeeId = t.id, kind = (int)CallKind.Sell,
-                modelId = Catalog.Models[0].Id, price = 2000, trueValue = 1000, estimate = 1000 };
+                modelId = sw.modelId, watchId = sw.id, cost = 500, price = 2000, trueValue = 1000, estimate = 1000 };
             g.State.calls.Add(call);
             long m = g.State.money; int rep = g.State.reputation;
-            Check(g.AnswerCall(999, true).Ok && g.State.money == m + 2000 - Money.RoundNice(850) && g.State.reputation == rep - 2, "Kazık satış itibarı düşürür");
+            Check(g.AnswerCall(999, true).Ok && g.State.money == m + 2000 && g.State.reputation == rep - 2 && !g.StockOf(kshop).Contains(sw),
+                "Kazık satış itibarı düşürür, saat vitrinden çıkar");
             Check(!g.AnswerCall(999, false).Ok, "Arama bir kez cevaplanır");
             // Kayıt / yükleme
             var copy = Snapshot(g);
             Check(copy.Contains("employees") && copy.Contains("weeklyRent"), "Kayda yazılır");
+        }
+
+        /// <summary>Her dükkânın kendi vitrini: saatler dükkânla gezmez, kuryeyle gider gelir, şubede tezgâhtar alıp satar.</summary>
+        private static void TestBranchStock()
+        {
+            var g = ShopGame.NewGame(123);
+            g.DebugAddMoney(500_000);
+            g.DebugAddReputation(200);
+            Check(g.RentShop("carsi").Ok, "Çarşı kiralandı");
+            var home = g.State.shops[0];
+            var carsi = g.State.shops[1];
+            int n0 = g.State.inventory.Count;
+            Check(n0 > 0 && carsi.stock.Count == 0, "Yeni şubenin vitrini boş");
+
+            // Dükkân değiştirince tezgâhtaki saatler eski dükkânda kalır.
+            var sw = g.SwitchActiveShop(1);
+            Check(sw.Ok && g.State.inventory.Count == 0 && home.stock.Count == n0, "Saatler Mahalle'de kaldı");
+            Check(g.StockOf(home).Count == n0 && g.TotalWatchCount == n0, "Şube stoku sayılır");
+            Check(g.SwitchActiveShop(0).Ok && g.State.inventory.Count == n0 && home.stock.Count == 0 && carsi.stock.Count == 0,
+                "Geri dönünce saatler tezgâhta");
+
+            // Kuryeyle gönder / getir
+            var w = g.State.inventory[0];
+            Check(g.SendToShop(w.id, 1).Ok && carsi.stock.Contains(w) && !g.State.inventory.Contains(w), "Saat Çarşı'ya gitti");
+            Check(!g.SendToShop(w.id, 1).Ok, "Tezgâhta olmayan saat gönderilmez");
+            Check(!g.SendToShop(g.State.inventory[0].id, 0).Ok, "Aynı dükkâna gönderilmez");
+            Check(g.BringFromShop(1, w.id).Ok && g.State.inventory.Contains(w) && carsi.stock.Count == 0, "Saat geri geldi");
+            for (int i = 0; i < g.CapacityOf(carsi); i++)
+                carsi.stock.Add(new WatchItem { id = g.State.nextWatchId++, modelId = Catalog.Models[0].Id, condition = (int)WatchCondition.Iyi });
+            Check(!g.SendToShop(w.id, 1).Ok, "Dolu vitrine saat gönderilmez");
+            carsi.stock.Clear();
+            Check(g.SendToShop(w.id, 1).Ok, "Saat yine Çarşı'da");
+
+            // Tezgâhtarsız şube kapalı: saat yerinde bekler.
+            PlainDay(g);
+            Check(carsi.stock.Count == 1 && carsi.branchNote != null && carsi.branchCustomers == 0, "Tezgâhtarsız şube kapalı");
+
+            // Tezgâhtar şubeyi işletir: alır, satar, tamir eder, deftere yazar; her gün farklı geçer.
+            var teller = g.Candidates.Where(c => c.IsTeller).OrderByDescending(c => c.stars).First();
+            Check(g.Hire(teller.id, 1).Ok, "Çarşı'ya tezgâhtar");
+            for (int i = 0; i < 3 && g.State.inventory.Count > 0; i++) g.SendToShop(g.State.inventory[0].id, 1);
+            int sold = 0, bought = 0, logs = 0;
+            var customers = new HashSet<int>();
+            var profits = new HashSet<long>();
+            long cashSum = 0, profitSum = 0;
+            for (int d = 0; d < 14; d++)
+            {
+                PlainDay(g);
+                Check(carsi.branchDay == g.State.day - 1 && carsi.branchCustomers >= 1, "Şube her gün açık");
+                Check(carsi.stock.Count <= g.CapacityOf(carsi) + 1, "Şube vitrini taşmaz");
+                sold += carsi.branchSold;
+                bought += carsi.branchBought;
+                logs += carsi.branchLog.Count;
+                customers.Add(carsi.branchCustomers);
+                profits.Add(carsi.branchProfit);
+                cashSum += carsi.branchCash;
+                profitSum += carsi.branchProfit;
+            }
+            Check(sold > 0 && bought > 0 && logs > 0, $"Tezgâhtar alıp satıyor (satış {sold}, alış {bought})");
+            Check(customers.Count > 1 && profits.Count > 1, "Her gün farklı geçer");
+            Check(profitSum > 0, "Usta tezgâhtar kâr eder");
+            Check(carsi.branchDays == 14 && g.ExpectedBranchProfit(carsi) == Math.Max(0, carsi.branchAvg), "Tahmin gerçek ortalamadan");
+            foreach (var x in carsi.stock) Check(!x.KnownFake, "Bilinen taklit vitrinde kalmaz");
+
+            // Kayıt / yükleme şube vitrinini korur.
+            var copy = Reload(g);
+            Check(copy.State.shops[1].stock.Count == carsi.stock.Count && copy.State.shops[1].branchLog.Count == carsi.branchLog.Count,
+                "Şube vitrini kayda yazılır");
+
+            // Büyük iş: tezgâhtar arar. Alışta saat şube vitrinine girer.
+            var kc = new BranchCall { id = 4242, day = g.State.day, shop = "carsi", employeeId = teller.id, kind = (int)CallKind.Buy,
+                modelId = Catalog.Models[5].Id, condition = (int)WatchCondition.Iyi, price = 300, trueValue = 500, estimate = 500 };
+            g.State.calls.Add(kc);
+            long before = g.State.money;
+            int stockBefore = carsi.stock.Count;
+            Check(g.AnswerCall(4242, true).Ok && g.State.money == before - 300 && carsi.stock.Count == stockBefore + 1 &&
+                  carsi.stock.Exists(x => x.id == kc.watchId && x.purchasePrice == 300), "Telefonla alınan saat şube vitrinine girer");
+            // Satış aramasında saat o arada getirildiyse iş olmaz.
+            var gone = new BranchCall { id = 4243, day = g.State.day, shop = "carsi", employeeId = teller.id, kind = (int)CallKind.Sell,
+                modelId = Catalog.Models[0].Id, watchId = -5, price = 1000, trueValue = 900, estimate = 900 };
+            g.State.calls.Add(gone);
+            before = g.State.money;
+            var ans = g.AnswerCall(4243, true);
+            Check(ans.Ok && gone.gone && g.State.money == before && ShopGame.CallOutcome(gone).Contains("vitrininde değil"), "Olmayan saat satılmaz");
+            var poor = new BranchCall { id = 4244, day = g.State.day, shop = "carsi", employeeId = teller.id, kind = (int)CallKind.Buy,
+                modelId = Catalog.Models[0].Id, price = g.State.money + 1, trueValue = 900, estimate = 900 };
+            g.State.calls.Add(poor);
+            Check(!g.AnswerCall(4244, true).Ok && poor.Status == CallStatus.Pending, "Kasada para yoksa alınmaz");
+
+            // Şube kapanınca saatleri bugünkü dükkâna taşınır.
+            int inv = g.State.inventory.Count, moving = carsi.stock.Count;
+            var left = g.LeaveShop(1);
+            Check(left.Ok && g.State.inventory.Count == inv + moving && (moving == 0 || left.Message.Contains("taşındı")), "Kapanan şubenin saatleri taşınır");
         }
 
         /// <summary>Dükkân kapatma ve taşınma: kira biter, para geri gelir, temizlikçi gelir, tezgâhtar boşta kalır.</summary>
@@ -2544,6 +2700,7 @@ namespace SaatOyunu.Tests
         }
 
         public int OrdersDelivered, OrdersFailed, OrdersOffered;
+        public int Couriers;
         public int GiftWraps, ThievesCaught, TurnIns, ExamsTaken, Competitions, FairBuys, FleaBuys;
         private readonly Random _hand = new Random(777);
         internal static readonly string Skip = Environment.GetEnvironmentVariable("BOT_SKIP") ?? "";
@@ -2737,7 +2894,16 @@ namespace SaatOyunu.Tests
                 if (g.State.reputation >= d.RequiredReputation && g.State.money >= d.OpenCost + reserve
                     && g.Phase == DayPhase.Morning)
                 {
-                    if (g.RentShop(d.Id).Ok) g.SwitchActiveShop(g.IndexOfShop(d.Id));
+                    if (g.RentShop(d.Id).Ok && g.SwitchActiveShop(g.IndexOfShop(d.Id)).Ok)
+                    {
+                        // Yeni dükkânın vitrini boş: eski dükkândan en değerli saatlerin bir kısmını kuryeyle getir.
+                        for (int i = 0; i < g.State.shops.Count; i++)
+                        {
+                            if (i == g.State.activeShop) continue;
+                            foreach (var w in g.StockOf(g.State.shops[i]).OrderByDescending(x => x.MarketValue).Take(3).ToList())
+                                if (g.State.inventory.Count < g.DisplayCapacity / 2 && g.BringFromShop(i, w.id).Ok) Couriers++;
+                        }
+                    }
                 }
                 break; // sadece sıradaki semti dene
             }
@@ -2961,7 +3127,7 @@ namespace SaatOyunu.Tests
             long totalSold = 0, totalBought = 0, totalCustomers = 0, totalWalkouts = 0, totalMissed = 0, negativeDays = 0;
             long ordersOffered = 0, ordersDelivered = 0, ordersFailed = 0;
             long robberies = 0, stolenValue = 0, caught = 0, pickpocketed = 0, photos = 0, cups = 0, trophies = 0, gems = 0;
-            long hires = 0, buyOuts = 0, calls = 0, evicted = 0, hikes = 0, dirtyDays = 0, wagesSum = 0, rentSum = 0;
+            long hires = 0, buyOuts = 0, calls = 0, evicted = 0, hikes = 0, dirtyDays = 0, wagesSum = 0, rentSum = 0, branchSum = 0, branchSold = 0, couriers = 0;
             long trades = 0;
             long storyDeals = 0, pitchesWon = 0, browsers = 0;
             long wraps = 0, turnIns = 0, raids = 0, fairBuys = 0, fleaBuys = 0, regulars = 0, badges = 0, rareTools = 0, other = 0;
@@ -2974,7 +3140,7 @@ namespace SaatOyunu.Tests
                 var seen = new HashSet<string>();
                 for (int day = 1; day <= days; day++)
                 {
-                    long worthBefore = g.State.money + g.StockMarketValue;
+                    long worthBefore = g.State.money + g.AllStockMarketValue;
                     PlayDay(g, bot);
                     if (day == days)
                     {
@@ -2997,11 +3163,12 @@ namespace SaatOyunu.Tests
                     evicted += g.TodayNews.Count(x => x.title.Contains("ÇIKARILDIN") && x.day == g.State.day);
                     hikes += g.TodayNews.Count(x => x.title.Contains("ZAM İSTİYOR") && x.day == g.State.day);
                     if (g.ActiveShop.dirt >= Property.DirtyLevel) dirtyDays++;
-                    wagesSum += g.State.lastReport.wages; rentSum += g.State.lastReport.rent;
-                    if (day == days) { hires += bot.Hires; buyOuts += bot.BuyOuts; calls += bot.CallsAnswered; }
+                    wagesSum += g.State.lastReport.wages; rentSum += g.State.lastReport.rent; branchSum += g.State.lastReport.branchIncome;
+                    foreach (var shop in g.State.shops) if (shop.branchDay == g.State.day - 1) branchSold += shop.branchSold;
+                    if (day == days) { hires += bot.Hires; buyOuts += bot.BuyOuts; calls += bot.CallsAnswered; couriers += bot.Couriers; }
                     raids += g.TodayNews.Count(x => x.title.Contains("BASKIN") && x.day == g.State.day);
                     var r = g.State.lastReport;
-                    long worthAfter = g.State.money + g.StockMarketValue;
+                    long worthAfter = g.State.money + g.AllStockMarketValue;
                     string active = g.ActiveDistrict.Id;
                     profitSum[active] += worthAfter - worthBefore + r.invested;
                     profitDays[active]++;
@@ -3020,7 +3187,8 @@ namespace SaatOyunu.Tests
 
                     if (verbose && seed == 1 && (day <= 15 || day % 10 == 0))
                         Console.WriteLine($"  [seed1] Gün {day,3}: kasa {Money.Format(g.State.money),16}  itibar {g.State.reputation,4}  " +
-                                          $"semt {g.ActiveDistrict.Name,-15} satış {r.sold} alış {r.bought} müşteri {r.customers} vitrin {g.State.inventory.Count}/{g.DisplayCapacity}");
+                                          $"semt {g.ActiveDistrict.Name,-15} satış {r.sold} alış {r.bought} müşteri {r.customers} vitrin {g.State.inventory.Count}/{g.DisplayCapacity} " +
+                                          $"şubeler {Money.Format(r.branchIncome)}");
                 }
             }
 
@@ -3049,6 +3217,8 @@ namespace SaatOyunu.Tests
             Console.WriteLine($"  Sarı Site (oyun başına): eleman alımı {hires / s:0.0}, ev sahibinden satın alma {buyOuts / s:0.0}, zam isteği {hikes / s:0.0}, " +
                               $"tahliye {evicted / s:0.0}, cevaplanan arama {calls / s:0.0}, kirli gün {dirtyDays / s:0.0}, " +
                               $"maaş {Money.Format((long)(wagesSum / s))}, kira {Money.Format((long)(rentSum / s))}");
+            Console.WriteLine($"  Şubeler (oyun başına): tezgâhtarların sattığı saat {branchSold / s:0.0}, şubelerden net nakit {Money.Format((long)(branchSum / s))}, " +
+                              $"kuryeyle getirilen saat {couriers / s:0.0}");
             Console.WriteLine($"  Diğer gider (prim, ücret, ceza) oyun başına: {Money.Format((long)(other / s))}");
             Console.WriteLine($"  Kutu/bayi/koleksiyon (oyun başına): kayıp kutu {spareBoxes / s:0.0}, tam takım satış {fullSetsSold / s:0.0}, " +
                               $"bayide açık model {unlocked / s:0.0}, bayi siparişi {dealerOrders / s:0.0}, koleksiyona konan {collected / s:0.0}, " +

@@ -127,17 +127,23 @@ namespace SaatOyunu.Views
                 UIKit.MakeInfoRow(card, "Tezgâhtar", teller != null ? teller.name + " " + Property.StarText(teller.stars) : "YOK",
                     teller == null && !active ? Theme.NegativeText : (Color?)null, 24);
                 UIKit.MakeInfoRow(card, "Temizlikçi", cleaner != null ? cleaner.name : "yok (kendin temizle)", null, 24);
+                var stock = g.StockOf(shop);
+                UIKit.MakeInfoRow(card, active ? "Tezgâhtaki saatler" : "Şube vitrini",
+                    stock.Count + "/" + g.CapacityOf(shop) + " saat · " + Money.Format(g.StockValueOf(shop)), null, 24);
                 if (!active)
                 {
                     if (teller == null)
                         UIKit.MakeWarning(card, shop.owned
-                            ? "Şube kapalı! Tezgâhtar tutmazsan para kazandırmaz."
+                            ? "Şube kapalı! Tezgâhtar tutmazsan vitrinindeki saatler satılmaz, para kazandırmaz."
                             : "Şube kapalı ama kirası işliyor! Tezgâhtar tut ya da kullanmıyorsan dükkânı kapat.", Theme.NegativeText);
-                    else if (shop.branchDay > 0)
-                        UIKit.MakeInfoRow(card, "Dün " + shop.branchCustomers + " müşteri", Money.FormatSigned(shop.branchProfit),
-                            shop.branchProfit >= 0 ? Theme.PositiveText : Theme.NegativeText, 24);
-                    if (!string.IsNullOrEmpty(shop.branchNote) && teller != null)
-                        UIKit.MakeWarning(card, shop.branchNote, Theme.Warning, "phone");
+                    else
+                    {
+                        UIKit.MakeInfoRow(card, "Ortalama günlük kâr (maaş " + Money.Format(g.WageOf(teller)) + ")",
+                            Money.Format(g.ExpectedBranchProfit(shop)), Theme.PositiveText, 24);
+                        UIKit.MakeInfoRow(card, "Sormadan alabileceği en pahalı saat", Money.Format(g.TellerLimit(shop, teller)), null, 22);
+                        if (shop.branchDay > 0 && shop.branchDay >= g.State.day - 1)
+                            BranchDiary(card, shop);
+                    }
                 }
 
                 if (shop.evictionDay > 0)
@@ -164,12 +170,40 @@ namespace SaatOyunu.Views
                     UIKit.EqualWidth(buy);
                     UIKit.SetInteractable(buy, g.State.money >= price);
                 }
+                if (!active)
+                {
+                    var courier = UIKit.MakeButton(br, "Kurye", ButtonStyle.Blue, () => CourierModal.Open(Ui, index), "truck", 92f, 26,
+                        "saat getir / gönder");
+                    UIKit.EqualWidth(courier);
+                }
                 if (!active && g.State.shops.Count > 1)
                 {
                     var leave = UIKit.MakeButton(br, shop.owned ? "Sat" : "Kapat", ButtonStyle.Red, () => AskCloseShop(shop), "x", 92f, 26,
                         "+" + Money.Format(g.CloseRefund(shop)) + " geri");
                     UIKit.EqualWidth(leave);
                 }
+            }
+        }
+
+        /// <summary>Şubenin defteri: tezgâhtarın gün içinde yaptıkları (sattı, aldı, onardı, hata).</summary>
+        private void BranchDiary(RectTransform card, ShopState shop)
+        {
+            var g = Game;
+            bool today = shop.branchDay == g.State.day;
+            string head = (today ? "Bugün " : "Dün ") + shop.branchCustomers + " müşteri · " + shop.branchSold + " satış · " +
+                          shop.branchBought + " alış · " + shop.branchRepaired + " tamir";
+            UIKit.MakeInfoRow(card, head, Money.FormatSigned(shop.branchProfit) + " kâr",
+                shop.branchProfit >= 0 ? Theme.PositiveText : Theme.NegativeText, 24);
+            if (shop.branchCash != shop.branchProfit)
+                UIKit.MakeInfoRow(card, "Kasaya giren/çıkan (alımlar dahil)", Money.FormatSigned(shop.branchCash), null, 22);
+            if (!string.IsNullOrEmpty(shop.branchNote))
+                UIKit.MakeWarning(card, shop.branchNote, Theme.Warning, "phone");
+            if (shop.branchLog.Count == 0) return;
+            var diary = UIKit.MakeCard(card, Theme.Hex(0x221C26), 16, 4f, false);
+            UIKit.MakeBold(diary, "Tezgâhtarın defteri", 24, Theme.GoldLight);
+            foreach (var line in shop.branchLog)
+            {
+                UIKit.MakeLabel(diary, "- " + line, 22, Theme.TextSoft);
             }
         }
 

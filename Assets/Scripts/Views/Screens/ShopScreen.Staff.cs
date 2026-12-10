@@ -117,18 +117,21 @@ namespace SaatOyunu.Views
 
             var watchBox = UIKit.MakeRect("Watch", card.transform);
             UIKit.SetLayout(watchBox.gameObject, minHeight: 230f, preferredHeight: 230f);
-            var w = WatchIcon.Create(watchBox, c.Model, 200f);
+            var w = WatchIcon.Create(watchBox, c.Model, 200f, c.defects);
             w.anchorMin = w.anchorMax = new Vector2(0.5f, 0.5f);
             w.anchoredPosition = Vector2.zero;
 
             string msg;
             if (c.Kind == CallKind.Buy)
-                msg = "\"Alo patron! Bir müşteri " + c.Model.FullName + " getirdi, " + Money.Format(c.price) + " istiyor. " +
-                      "Bence değeri " + Money.Format(c.estimate) + " civarı." +
-                      (c.suspicious ? " Ama içime bir şey sinmedi, sahte olabilir..." : "") + " Alayım mı?\"";
+                msg = "\"Alo patron! Bir müşteri " + c.Model.FullName + " getirdi" +
+                      (c.defects != 0 ? " (" + Repairs.Names(c.defects).ToLowerInvariant() + ")" : "") + ", " + Money.Format(c.price) +
+                      " istiyor. Bence değeri " + Money.Format(c.estimate) + " civarı." +
+                      (c.suspicious ? " Ama içime bir şey sinmedi, sahte olabilir..." : "") +
+                      " Bu kadar büyük parayı sana sormadan veremem. Alayım mı? Alırsam bizim vitrine koyarım.\"";
             else
-                msg = "\"Alo patron! Vitrindeki " + c.Model.FullName + " için bir müşteri " + Money.Format(c.price) + " veriyor. " +
-                      "Bence değeri " + Money.Format(c.estimate) + " civarı. Satayım mı?\"";
+                msg = "\"Alo patron! Bizim vitrindeki " + c.Model.FullName + " için bir müşteri " + Money.Format(c.price) + " veriyor. " +
+                      "Bence değeri " + Money.Format(c.estimate) + " civarı" +
+                      (c.cost > 0 ? ", biz " + Money.Format(c.cost) + "'ye almıştık" : "") + ". Satayım mı?\"";
             var text = UIKit.MakeLabel(card.transform, msg, 32, Theme.TextSoft, TextAnchor.MiddleCenter);
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             if (c.Kind == CallKind.Sell && c.price > c.estimate * 1.35)
@@ -138,6 +141,11 @@ namespace SaatOyunu.Views
             var yes = UIKit.MakeButton(row, c.Kind == CallKind.Buy ? "Al" : "Sat", ButtonStyle.Green,
                 Act(() => g.AnswerCall(c.id, true)), "check", 110f, 36);
             UIKit.EqualWidth(yes);
+            if (c.Kind == CallKind.Buy && g.State.money < c.price)
+            {
+                UIKit.SetInteractable(yes, false);
+                UIKit.MakeWarning(card.transform, "Kasanda " + Money.Format(c.price) + " yok.", Theme.NegativeText);
+            }
             var no = UIKit.MakeButton(row, "Reddet", ButtonStyle.Red, Act(() => g.AnswerCall(c.id, false)), "x", 110f, 36);
             UIKit.EqualWidth(no);
             UIKit.MakeButton(card.transform, "Sen karar ver", ButtonStyle.Dark, Act(() => g.DelegateCall(c.id)), "phone", 96f, 30,

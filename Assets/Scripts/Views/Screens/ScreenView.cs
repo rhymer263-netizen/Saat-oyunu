@@ -124,7 +124,10 @@ namespace SaatOyunu.Views
             }
             var modal = Modal.Open(Ui.OverlayLayer, target.District.Name + " dükkânına geç", "shop");
             string why = current.District.Name + " dükkânında tezgâhtar yok: sen gidince kapalı kalır" +
-                         (current.owned ? " (tapulu, kira yok)." : " ama haftalık " + Money.Format(current.weeklyRent) + " kirası işlemeye devam eder.");
+                         (current.owned ? " (tapulu, kira yok)." : " ama haftalık " + Money.Format(current.weeklyRent) + " kirası işlemeye devam eder.") +
+                         (g.State.inventory.Count > 0
+                             ? " Tezgâhtaki " + g.State.inventory.Count + " saat orada kalır (taşınırsan seninle gelir)."
+                             : "");
             var label = UIKit.MakeLabel(modal.Body, why, 32, Theme.TextSoft, TextAnchor.MiddleCenter);
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             UIKit.MakeSpacer(modal.Body, 6f);
@@ -138,7 +141,7 @@ namespace SaatOyunu.Views
             {
                 modal.Close();
                 Ui.Report(g.SwitchActiveShop(g.State.shops.IndexOf(target)));
-            }, "flag", 124f, 34, "şube olarak durur: tezgâhtar tutarsan para kazandırır");
+            }, "flag", 124f, 34, "şube olarak durur: saatleri vitrininde bekler, tezgâhtar tutarsan alıp satar");
             UIKit.MakeButton(modal.Body, "Vazgeç", ButtonStyle.Dark, modal.Close, "x", 100f, 32);
         }
 

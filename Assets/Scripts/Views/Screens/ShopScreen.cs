@@ -30,7 +30,8 @@ namespace SaatOyunu.Views
             "Hafta sonları çarşı kalabalık olur. Sabah panelinde günün olayına göz at!",
             "Müşteri az mı? Sabah haritadaki reklam ajansından o güne kampanya yaptırabilirsin.",
             "Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir. Güvenlik şirketi haritada.",
-            "Başka semtte dükkân açınca eski dükkânın şube olarak para kazandırmaya devam eder.",
+            "Başka semtte dükkân açınca eski dükkânın şube olur: kendi vitrini vardır, tezgâhtar tutarsan alıp satar, tamir eder.",
+            "Her dükkânın kendi saatleri var. Saati başka dükkâna taşımak için vitrindeki KURYE'yi kullan.",
             "Aradığını bulamayan alıcının bütçesine bak: vitrinine ne koyman gerektiğini söyler.",
             "Kirli saati ucuza al, vitrinde BAKIM'a basıp temizle: değeri artar!",
             "Polisaj, kayış değişimi ve tamir için atölye aleti gerekir. İtibarın yükseldikçe aletler satışa çıkar.",
@@ -1627,7 +1628,13 @@ namespace SaatOyunu.Views
             if (r.spent > 0) Row(paper, "Saat alımları", "-" + Money.Format(r.spent), -1);
             if (r.invested > 0) Row(paper, "Yatırım (geliştirme, dükkân)", "-" + Money.Format(r.invested), -1);
             if (r.rent > 0) Row(paper, "Haftalık kira", "-" + Money.Format(r.rent), -1);
-            if (r.branchIncome != 0) Row(paper, "Şubelerden (tezgâhtarlar)", Money.FormatSigned(r.branchIncome), r.branchIncome);
+            if (r.branchIncome != 0) Row(paper, "Şubelerden (alış-satış, tamir)", Money.FormatSigned(r.branchIncome), r.branchIncome);
+            foreach (var shop in g.State.shops)
+            {
+                if (shop == g.ActiveShop || shop.branchDay != r.day || g.TellerOf(shop) == null) continue;
+                Row(paper, "   " + shop.District.Name + ": " + shop.branchSold + " satış, " + shop.branchBought + " alış",
+                    Money.FormatSigned(shop.branchProfit) + " kâr", shop.branchProfit);
+            }
             if (r.wages > 0) Row(paper, "Eleman maaşları", "-" + Money.Format(r.wages), -1);
             if (r.repairs > 0) Row(paper, "Bakım, tamir ve kutu", "-" + Money.Format(r.repairs), -1);
             if (r.collection > 0) Row(paper, "Koleksiyon ziyaretçileri", "+" + Money.Format(r.collection), 1);

@@ -75,11 +75,24 @@ namespace SaatOyunu.Core
         public int evictionDay;     // tahliye günü (0: ihtar yok)
         public int dirt;            // kirlilik 0..100
 
+        /// <summary>
+        /// Bu dükkânın vitrinindeki saatler. Bugün çalıştığın dükkânın saatleri GameState.inventory'de durur (bu liste o
+        /// sırada boştur); başka dükkâna geçince yer değiştirirler. Şubede tezgâhtar bu saatleri satar.
+        /// </summary>
+        public List<WatchItem> stock = new List<WatchItem>();
+
         // Şube: dün ne oldu
         public int branchDay;
         public int branchCustomers;
-        public long branchProfit;
-        public string branchNote;
+        public long branchProfit;      // gerçekleşen kâr (satılan saatlerin alış fiyatı düşülür; stok alımı kâr sayılmaz)
+        public string branchNote;      // tezgâhtarın hatası (varsa)
+        public int branchSold;         // satılan saat
+        public int branchBought;       // alınan saat
+        public int branchRepaired;     // giderilen kusur
+        public long branchCash;        // kasaya net giren (satış + usta parası - alış - tamir)
+        public long branchAvg;         // günlük kârın yürüyen ortalaması (tahmin için)
+        public int branchDays;         // tezgâhtarla açık geçen gün sayısı
+        public List<string> branchLog = new List<string>(); // dün şubede olanlar (Sarı Site'de gösterilir)
 
         public District District => Districts.Get(districtId);
 
@@ -128,6 +141,9 @@ namespace SaatOyunu.Core
             glass = Looks.Clamp(glass, Looks.Glasses.Count);
             sign = Looks.Clamp(sign, Looks.Signs.Count);
             if (furniture == null) furniture = new List<string>();
+            if (stock == null) stock = new List<WatchItem>();
+            GameState.NormalizeWatches(stock);
+            if (branchLog == null) branchLog = new List<string>();
             dirt = Property.ClampDirt(dirt);
             if (!owned && weeklyRent <= 0 && district != null) weeklyRent = Property.BaseWeeklyRent(district);
             if (owned) { weeklyRent = 0; hikeRent = 0; evictionDay = 0; }
@@ -377,7 +393,7 @@ namespace SaatOyunu.Core
     [Serializable]
     public class GameState
     {
-        public const int CurrentVersion = 11;
+        public const int CurrentVersion = 12;
 
         public int saveVersion = CurrentVersion;
         public int seed;
@@ -478,6 +494,14 @@ namespace SaatOyunu.Core
         public LifetimeStats stats = new LifetimeStats();
 
         /// <summary>Eksik/bozuk alanları düzeltir (eski kayıtlar ve elle oynanmış dosyalar için).</summary>
+        /// <summary>Saat listesini düzeltir: eski model kimliklerini günceller, bilinmeyenleri ve boşları atar.</summary>
+        public static void NormalizeWatches(List<WatchItem> list)
+        {
+            foreach (var w in list) if (w != null) w.modelId = Catalog.UpgradeId(w.modelId);
+            list.RemoveAll(w => w == null || Catalog.Get(w.modelId) == null);
+            foreach (var w in list) w.defects &= Repairs.AllMask;
+        }
+
         public void Normalize()
         {
             if (day < 1) day = 1;
@@ -496,6 +520,12 @@ namespace SaatOyunu.Core
                 foreach (var shop in shops) shop.MigrateFromVersion2();
             foreach (var shop in shops) shop.Normalize();
             if (activeShop < 0 || activeShop >= shops.Count) activeShop = 0;
+            // Bugün çalıştığın dükkânın saatleri inventory'dedir; onun stok listesi boş kalır.
+            if (shops[activeShop].stock.Count > 0)
+            {
+                inventory.AddRange(shops[activeShop].stock);
+                shops[activeShop].stock.Clear();
+            }
 
             if (supplierOffers == null) supplierOffers = new List<SupplierOffer>();
             foreach (var o in supplierOffers) if (o != null) o.modelId = Catalog.UpgradeId(o.modelId);
@@ -629,8 +659,14 @@ namespace SaatOyunu.Core
                 foreach (var w in inventory) w.insured = true;
             insured = false;
 
+            if (saveVersion < 12 && shops.Count > 1)
+                news.Add(new NewsItem { day = day, title = "ŞUBELERİN KENDİ VİTRİNİ VAR", icon = "shop", bad = false,
+                    body = "Artık her dükkânın kendi saatleri var: başka dükkâna geçince saatlerin seninle gelmez, orada kalır. " +
+                           "Şubedeki tezgâhtar gelen saatleri alıp satıyor, tamir ediyor. Vitrinden şubeye saat gönderebilirsin." });
+
             int maxId = 0;
             foreach (var w in inventory) maxId = Math.Max(maxId, w.id);
+            foreach (var shop in shops) foreach (var w in shop.stock) maxId = Math.Max(maxId, w.id);
             foreach (var w in collection) maxId = Math.Max(maxId, w.id);
             if (nextWatchId <= maxId) nextWatchId = maxId + 1;
 

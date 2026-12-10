@@ -299,7 +299,7 @@ namespace SaatOyunu.Core
                     if (shop.hikeRent > 0) { shop.weeklyRent = shop.hikeRent; shop.hikeRent = 0; } // cevap vermedin: kabul
                 }
             long wages = TotalWages;
-            State.money += branch - rent - wages;
+            State.money -= rent + wages; // şubelerin alış-satışı RunBranches içinde kasaya işlendi
             CollectionEvening(); // koleksiyon ziyaretçileri (bilet geliri kasaya ve rapora yazılır)
 
             var report = State.today;
@@ -1554,7 +1554,13 @@ namespace SaatOyunu.Core
             if (shopIndex == State.activeShop) return ActionResult.Success();
             if (Phase != DayPhase.Morning) return ActionResult.Fail("Dükkan değiştirmek için sabahı beklemelisin.");
 
+            // Her dükkânın kendi vitrini var: tezgâhtaki saatler eski dükkânda kalır, yeni dükkânın saatleri tezgâha gelir.
+            var old = ActiveShop;
+            var target = State.shops[shopIndex];
+            old.stock = State.inventory;
             State.activeShop = shopIndex;
+            State.inventory = target.stock ?? new List<WatchItem>();
+            target.stock = new List<WatchItem>();
             // Toptancı ve mezat o günün dükkânına (semtin müşterilerine) göre mal getirir.
             if (!State.supplierOffers.Exists(o => o.sold)) GenerateSupplierOffers();
             if (_auction == null && !State.auctionLots.Exists(l => l.Done))
@@ -1563,9 +1569,13 @@ namespace SaatOyunu.Core
                 EnsureAuctionLots();
             }
             NotifyChanged();
-            string message = "Bugün " + ActiveDistrict.Name + " dükkanındasın.";
+            string message = "Bugün " + ActiveDistrict.Name + " dükkânındasın. " +
+                             (State.inventory.Count == 0
+                                 ? "Vitrin bomboş: toptancıdan mal al ya da başka dükkândan saat getirt."
+                                 : "Vitrinde " + State.inventory.Count + " saat var.") +
+                             (old.stock.Count > 0 ? " " + old.District.Name + " vitrinindeki " + old.stock.Count + " saat orada kaldı." : "");
             if (State.inventory.Count > DisplayCapacity)
-                message += " Bu dükkanın vitrini küçük, önce saat satmalısın.";
+                message += " Bu dükkânın vitrini taşıyor, önce saat satmalısın.";
             return ActionResult.Success(message);
         }
 
