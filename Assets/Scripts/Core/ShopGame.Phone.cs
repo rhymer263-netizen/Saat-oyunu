@@ -335,29 +335,66 @@ namespace SaatOyunu.Core
         public bool PostedToday => State.lastPostDay == State.day;
 
         /// <summary>Vitrindeki bir saatin fotoğrafını paylaş (günde bir gönderi).</summary>
-        public ActionResult PostWatch(int watchId)
+        /// <summary>Bugün fotoğraf çekebileceğin yerler (bilek her zaman; gerisi günden, havaya göre).</summary>
+        public List<PostScene> TodayPostScenes => PostScenes.Daily(State.seed, State.day, TodayWeather, State.inventory.Count);
+
+        /// <summary>Saatin bugünkü sahnelerden hangisine en çok yakıştığı.</summary>
+        public PostScene BestSceneFor(WatchItem watch)
+        {
+            var best = PostScene.Bilek;
+            int bestFit = -1;
+            foreach (var s in TodayPostScenes)
+            {
+                int fit = PostScenes.Fit(s, watch.Model, watch.defects, watch.box);
+                if (fit > bestFit) { best = s; bestFit = fit; }
+            }
+            return best;
+        }
+
+        /// <summary>Saati paylaş (sahne verilmezse en çok yakıştığı yerde çekilir).</summary>
+        public ActionResult PostWatch(int watchId) => PostWatch(watchId, -1);
+
+        /// <summary>Koleksiyon tepsisinde saatin yanına dizilen öteki saatler (vitrinden en çok 3 tane, model kimlikleri).</summary>
+        public List<string> TrayExtras(WatchItem watch)
+        {
+            var others = new List<string>();
+            foreach (var w in State.inventory)
+                if (w != watch && others.Count < 3) others.Add(w.modelId);
+            return others;
+        }
+
+        /// <summary>Vitrindeki bir saatin fotoğrafını bugünkü sahnelerden birinde çekip Saatgram'da paylaş.</summary>
+        public ActionResult PostWatch(int watchId, int scene)
         {
             if (PostedToday) return ActionResult.Fail("Bugün zaten paylaştın. Takipçiler yarın yeni gönderi bekler.");
             var watch = FindWatch(watchId);
             if (watch == null) return ActionResult.Fail("Saat bulunamadı.");
+            var options = TodayPostScenes;
+            var where = scene < 0 ? BestSceneFor(watch) : (PostScene)scene;
+            if (!options.Contains(where)) return ActionResult.Fail("Bugün orada fotoğraf çekemezsin.");
 
             var rng = Rng.For(State.seed, State.day, SaltSocial);
-            int gained = SocialMedia.PostGain(rng, watch, State.followers);
+            int gained = SocialMedia.PostGain(rng, watch, State.followers, where);
             var post = new SocialPost
             {
                 day = State.day,
                 modelId = watch.modelId,
                 condition = watch.condition,
                 defects = watch.defects,
+                scene = (int)where,
                 gained = gained,
                 likes = SocialMedia.PostLikes(rng, gained, State.followers),
-                caption = SocialMedia.Caption(rng, watch.Model),
+                caption = PostScenes.Caption(rng, where, watch.Model),
             };
+            if (where == PostScene.Tepsi) post.extras = string.Join(",", TrayExtras(watch));
             State.lastPostDay = State.day;
             State.posts.Insert(0, post);
             if (State.posts.Count > SocialMedia.MaxStoredPosts) State.posts.RemoveRange(SocialMedia.MaxStoredPosts, State.posts.Count - SocialMedia.MaxStoredPosts);
             NotifyChanged();
-            return ActionResult.Success("Paylaşıldı! Kaç beğeni aldığını yarın telefonu açınca görürsün.");
+            int fit = PostScenes.Fit(where, watch.Model, watch.defects, watch.box);
+            return ActionResult.Success(PostScenes.Name(where) + " fotoğrafı paylaşıldı!" +
+                                        (fit >= 2 ? " Saat bu karede çok yakıştı." : fit <= 0 ? " Saat bu kareye pek uymadı." : "") +
+                                        " Kaç beğeni aldığını yarın göreceksin.");
         }
 
         /// <summary>Henüz sonucu görülmemiş (dün akşamdan beri belli olan) gönderiler.</summary>
@@ -503,8 +540,14 @@ namespace SaatOyunu.Core
             if (lot.IsBox) MysteryBoxes.RivalRange(lot.box, out lo, out hi); // içini bilmeyen rakipler kutuya temkinli girer
             long rivalMax = Money.RoundNice(lot.MarketValue * rng.NextRange(lo, hi));
             if (lot.stolenId > 0) rivalMax = Money.RoundNice(rivalMax * 0.85); // çalıntı olduğu sezilen saate az kişi girer
-            _auction = new AuctionSession(lotIndex, lot, rng, Math.Max(rivalMax, lot.startPrice));
-            _auction.Add(Auctions.RivalName(rng, null), lot.startPrice, false);
+            var a = new AuctionSession(lotIndex, lot, rng, Math.Max(rivalMax, lot.startPrice));
+            a.Rivals.AddRange(Auctions.MakeRivals(rng, a.RivalMax, lot.startPrice));
+            a.Viewers = 12 + lot.seller * 5 + rng.NextInt(0, 30);
+            // Açılışı son saniyeci olmayan bir rakip yapar.
+            var opener = a.Rivals.FindAll(r => r.Style != RivalStyle.SonSaniye);
+            a.Add(rng.Pick(opener).Name, lot.startPrice, false);
+            if (rng.Chance(0.6)) a.Say(rng.Pick(Auctions.Watchers), lot.IsBox ? "Kutu mezatı başladı, bakalım kim cesur!" : "Mezat başladı, iyi şanslar!");
+            _auction = a;
             NotifyChanged();
             return ActionResult.Success();
         }
@@ -518,25 +561,88 @@ namespace SaatOyunu.Core
             long bid = a.NextBid;
             var check = a.Lot.IsBox ? CanBuyBox(bid) : CanBuyWatch(bid);
             if (!check.Ok) return check;
-            a.Add(Auctions.PlayerName, bid, true);
+            Auctions.Comment(a, a.Add(Auctions.PlayerName, bid, true));
             NotifyChanged();
             return ActionResult.Success();
         }
 
-        /// <summary>Oyuncu öndeyse rakiplerden biri teklifi artırır (bütçesi yetiyorsa). Teklif verdiyse true.</summary>
+        /// <summary>
+        /// Rakiplerden biri teklifi artırır: önde sen olsan da başka bir rakip olsa da (rakipler kendi aralarında da
+        /// yarışır). Önde olan rakip kendine teklif vermez; sınırına yaklaşan tereddüt eder, bazen çekilir; agresif
+        /// olan bazen birkaç adım birden atlar. Son saniyeciler burada değil <see cref="AuctionSnipe"/> ile girer.
+        /// Teklif geldiyse true; false ise şu fiyata artık kimse (son saniyeciler dışında) artırmaz.
+        /// </summary>
         public bool AuctionRivalTurn()
         {
             var a = _auction;
-            if (a == null || a.Finished || !a.PlayerLeads) return false;
+            if (a == null || a.Finished) return false;
+            var rng = a.Rng;
+            while (true)
+            {
+                long next = a.Price + a.Step;
+                var candidates = a.Rivals.FindAll(r => !r.Out && r.Max >= next && (a.PlayerLeads || r.Name != a.Leader) &&
+                                                       (r.Style != RivalStyle.SonSaniye || r.Revealed));
+                if (candidates.Count == 0) return false;
+                var weights = new int[candidates.Count];
+                for (int i = 0; i < candidates.Count; i++) weights[i] = candidates[i].Style == RivalStyle.Agresif ? 3 : 2;
+                var r = candidates[rng.WeightedIndex(weights)];
+                // Sınırına yaklaştıkça tereddüt eder: kimi zaman çekilir.
+                double room = (double)(r.Max - next) / Math.Max(1, r.Max);
+                if (room < Auctions.HesitateRoom && rng.Chance(Auctions.HesitateQuit))
+                {
+                    r.Out = true;
+                    Auctions.Comment(a, null, r.Name);
+                    continue;
+                }
+                int steps;
+                long amount = RivalAmount(a, r, false, out steps);
+                var bid = a.Add(r.Name, amount, false);
+                bid.Jump = steps;
+                Auctions.Comment(a, bid);
+                NotifyChanged();
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// Süre bitmek üzere: pusudaki son saniyeci rakip girer (en çok iki kez). Teklif geldiyse true (arayüz süreyi uzatır).
+        /// </summary>
+        public bool AuctionSnipe()
+        {
+            var a = _auction;
+            if (a == null || a.Finished) return false;
+            var rng = a.Rng;
             long next = a.Price + a.Step;
-            if (next > a.RivalMax) return false;
-            // Sınırına yaklaştıkça rakip tereddüt eder.
-            double room = (double)(a.RivalMax - next) / Math.Max(1, a.RivalMax);
-            if (room < 0.08 && !a.Rng.Chance(0.55)) return false;
-            string previous = a.Bids.Count >= 2 ? a.Bids[a.Bids.Count - 2].Name : null;
-            a.Add(Auctions.RivalName(a.Rng, previous), next, false);
+            var snipers = a.Rivals.FindAll(r => !r.Out && r.Style == RivalStyle.SonSaniye && r.Snipes < Auctions.MaxSnipes &&
+                                                r.Max >= next && (a.PlayerLeads || r.Name != a.Leader));
+            if (snipers.Count == 0 || !rng.Chance(0.8)) return false;
+            var s = rng.Pick(snipers);
+            s.Snipes++;
+            s.Revealed = true;
+            int steps;
+            long amount = RivalAmount(a, s, true, out steps);
+            var bid = a.Add(s.Name, amount, false);
+            bid.Jump = steps;
+            bid.Snipe = true;
+            Auctions.Comment(a, bid);
             NotifyChanged();
             return true;
+        }
+
+        /// <summary>Rakibin vereceği fiyat: çoğu zaman bir adım; agresifler (ve fiyat daha düşükken herkes) bazen atlar.</summary>
+        private static long RivalAmount(AuctionSession a, AuctionRival r, bool snipe, out int steps)
+        {
+            var rng = a.Rng;
+            int room = (int)Math.Min(8, (r.Max - a.Price) / Math.Max(1, a.Step));
+            steps = 1;
+            if (room >= 2)
+            {
+                double along = (double)a.Price / Math.Max(1, r.Max);
+                if (r.Style == RivalStyle.Agresif && rng.Chance(along < 0.6 ? 0.5 : 0.25)) steps = rng.NextInt(2, Math.Min(4, room) + 1);
+                else if (snipe && rng.Chance(0.5)) steps = 2;
+                else if (along < 0.5 && rng.Chance(0.3)) steps = 2;
+            }
+            return a.Price + a.Step * steps;
         }
 
         /// <summary>Süre bitti: en yüksek teklif kazanır. Oyuncu kazandıysa saat vitrine gelir.</summary>

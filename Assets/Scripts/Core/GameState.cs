@@ -230,6 +230,8 @@ namespace SaatOyunu.Core
         public int likes;
         public int gained;  // kazanılan takipçi
         public string caption;
+        public int scene;     // PostScene: fotoğrafın çekildiği yer
+        public string extras; // tepside yanındaki saatler (model kimlikleri, virgülle)
         public bool revealed; // beğeniler belli oldu mu (ertesi sabah; takipçiler o zaman eklenir)
         public bool seen;     // oyuncu sonucu telefonda gördü mü
     }
@@ -504,6 +506,7 @@ namespace SaatOyunu.Core
             if (posts == null) posts = new List<SocialPost>();
             foreach (var p in posts) if (p != null) p.modelId = Catalog.UpgradeId(p.modelId);
             posts.RemoveAll(p => p == null || Catalog.Get(p.modelId) == null);
+            foreach (var p in posts) if (!PostScenes.IsValid(p.scene)) p.scene = 0;
             if (tools == null) tools = new List<string>();
             tools.RemoveAll(t => Repairs.GetTool(t) == null);
             if (saveVersion < 5) // eski sürümde bütün bakımlar açıktı: itibarı yetenlere aletleri hediye

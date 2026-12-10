@@ -76,6 +76,8 @@ namespace SaatOyunu.Views
         // Süren mezatın zamanlaması
         private float _deadline;
         private float _rivalAt = -1f;
+        private bool _rivalsIdle;   // şu fiyata artıracak rakip kalmadı (oyuncu teklif verene kadar)
+        private bool _snipeChecked; // bu son saniyelerde pusudaki rakibe bakıldı
         private Text _countdownText;
         private RectTransform _countdownFill;
 
@@ -108,7 +110,14 @@ namespace SaatOyunu.Views
             var a = Game.Auction;
             if (a != null && !a.Finished) Ui.Report(Game.AuctionClose());
             if (a != null) Game.AuctionDismiss();
+            ResetRivalClock();
+        }
+
+        private void ResetRivalClock()
+        {
             _rivalAt = -1f;
+            _rivalsIdle = false;
+            _snipeChecked = false;
         }
 
         private void Open(App app)
@@ -483,6 +492,9 @@ namespace SaatOyunu.Views
                     Theme.PositiveText);
             }
 
+            // Gönderilerin: profilde küçük fotoğraflar (en yenisi başta)
+            if (g.State.posts.Count > 0) ProfileGrid(profile);
+
             // Bugünün paylaşımı
             Section(list, "Bugün paylaş");
             if (g.PostedToday)
@@ -498,35 +510,18 @@ namespace SaatOyunu.Views
             }
             else
             {
-                UIKit.MakeLabel(list, "Bir saate dokun, fotoğrafını paylaş. Pahalı ve temiz saatler daha çok beğenilir.", 26,
-                    Theme.TextMuted);
-                WatchGrid(list, g.State.inventory, w => Ui.Report(g.PostWatch(w.id)), "camera");
+                var where = new List<string>();
+                foreach (var s in g.TodayPostScenes) where.Add(PostScenes.Name(s));
+                var hint = UIKit.MakeLabel(list, "Bugün çekim yapabileceğin yerler: " + string.Join(", ", where) +
+                                                 ". Bir saate dokun, fotoğrafın yerini seç. Saate yakışan yer daha çok beğeni getirir.",
+                    26, Theme.TextMuted);
+                hint.horizontalOverflow = HorizontalWrapMode.Wrap;
+                WatchGrid(list, g.State.inventory, AskPostScene, "camera");
             }
 
-            // Gönderilerin
-            if (g.State.posts.Count > 0)
-            {
-                Section(list, "Gönderilerin");
-                foreach (var post in g.State.posts)
-                {
-                    var model = Catalog.Get(post.modelId);
-                    if (model == null) continue;
-                    string likes = post.revealed
-                        ? Digits(post.likes) + " beğeni  ·  +" + post.gained + " takipçi"
-                        : "Beğeniler yarın belli olacak…";
-                    Post(list, "@" + Handle(), "Gün " + post.day + (_freshPosts.Contains(post.day) ? "  ·  YENİ" : ""), model,
-                        post.defects, post.caption, likes, true);
-                }
-            }
-
-            // Başkalarının gönderileri
-            Section(list, "Keşfet");
-            foreach (var p in SocialMedia.Feed(g.State.seed, g.State.day, 4))
-            {
-                var model = Catalog.Get(p.ModelId);
-                if (model == null) continue;
-                Post(list, "@" + p.Author, "bugün", model, 0, p.Text, Digits(p.Likes) + " beğeni", false);
-            }
+            // Akış: başkalarının bugünkü ve dünkü gönderileri; senin gönderin de aralarında
+            Section(list, "Akış");
+            Feed(list);
         }
 
         /// <summary>Gönderilerin gece topladığı beğeniler (üstte, büyük).</summary>
@@ -619,38 +614,297 @@ namespace SaatOyunu.Views
             }
         }
 
-        private static void Post(RectTransform list, string author, string when, WatchModel model, int defects, string caption,
-            string likes, bool mine)
+        // Saatgram gönderileri
+        private const float PostPhotoHeight = 675f;  // telefondaki kart 900 birim genişliğinde, fotoğraf 4:3
+        private const float ModalPhotoHeight = 600f; // açılır penceredeki kart biraz daha dar
+        private const float ScenePhotoHeight = 300f; // sahne seçimindeki küçük fotoğraflar
+        private const float GridCell = 266f;         // profildeki kare fotoğraflar
+        private const int FeedToday = 6;
+        private const int FeedYesterday = 3;
+        private static readonly Color HeartColor = Theme.Hex(0xE0457B);
+        private static readonly Color[] AvatarColors =
         {
-            var card = Card(list, 0, 0f);
+            Theme.Hex(0x3F7CAC), Theme.Hex(0x8E5BB5), Theme.Hex(0x2E8B6E), Theme.Hex(0xC0563B), Theme.Hex(0xB08A2E),
+            Theme.Hex(0x5A6B7A), Theme.Hex(0xA6466B),
+        };
+
+        /// <summary>Akıştaki bir gönderi (başkasının ya da senin).</summary>
+        private sealed class PostView
+        {
+            public string Author, When, Caption, Likes, CommentAuthor, Comment;
+            public PostScene Scene;
+            public WatchModel Model;
+            public int Defects, Look, Comments;
+            public IList<string> Extras;
+            public bool Mine, Shop, Fresh;
+        }
+
+        /// <summary>Akış: bugünün ve dünün gönderileri (başkalarının; senin o günkü gönderin de araya girer).</summary>
+        private void Feed(RectTransform list)
+        {
+            var g = Game;
+            int day = g.State.day;
+            FeedDay(list, SocialMedia.Feed(g.State.seed, day, FeedToday, g.TodayWeather, 0), OwnPostOn(day));
+            if (day > 1)
+                FeedDay(list, SocialMedia.Feed(g.State.seed, day - 1, FeedYesterday, g.WeatherOn(day - 1), 1), OwnPostOn(day - 1));
+        }
+
+        private void FeedDay(RectTransform list, List<FeedPost> posts, SocialPost mine)
+        {
+            const int at = 1; // senin gönderin ikinci sırada
+            bool placed = false;
+            for (int i = 0; i < posts.Count; i++)
+            {
+                if (i == at && mine != null)
+                {
+                    PostCard(list, OwnView(mine), PostPhotoHeight);
+                    placed = true;
+                }
+                PostCard(list, FeedView(posts[i]), PostPhotoHeight);
+            }
+            if (!placed && mine != null) PostCard(list, OwnView(mine), PostPhotoHeight);
+        }
+
+        private SocialPost OwnPostOn(int day)
+        {
+            foreach (var p in Game.State.posts)
+                if (p.day == day) return p;
+            return null;
+        }
+
+        private static string Ago(int days) => days <= 0 ? "bugün" : days == 1 ? "dün" : days + " gün önce";
+
+        private static PostView FeedView(FeedPost p)
+        {
+            var model = Catalog.Get(p.ModelId);
+            if (model == null) return null;
+            return new PostView
+            {
+                Author = p.Author,
+                When = Ago(p.DaysAgo),
+                Caption = p.Text,
+                Likes = Digits(p.Likes) + " beğeni",
+                CommentAuthor = p.CommentAuthor,
+                Comment = p.Comment,
+                Comments = p.Comment == null ? 0 : 1 + p.Likes / 60,
+                Scene = p.Scene,
+                Model = model,
+                Look = p.Look,
+                Extras = p.Extras,
+                Shop = p.Shop,
+            };
+        }
+
+        private PostView OwnView(SocialPost post)
+        {
+            var g = Game;
+            var model = Catalog.Get(post.modelId);
+            if (model == null) return null;
+            var v = new PostView
+            {
+                Author = Handle(),
+                When = Ago(g.State.day - post.day),
+                Caption = post.caption,
+                Likes = post.revealed
+                    ? Digits(post.likes) + " beğeni  ·  +" + Digits(post.gained) + " takipçi"
+                    : "Beğeniler yarın belli olacak…",
+                Scene = SceneOf(post),
+                Model = model,
+                Defects = post.defects,
+                Extras = ExtrasOf(post),
+                Mine = true,
+                Fresh = _freshPosts.Contains(post.day),
+            };
+            if (post.revealed)
+            {
+                SocialMedia.OwnComment(g.State.seed, post.day, out v.CommentAuthor, out v.Comment);
+                v.Comments = 1 + post.likes / 60;
+            }
+            return v;
+        }
+
+        private static PostScene SceneOf(SocialPost post) =>
+            PostScenes.IsValid(post.scene) ? (PostScene)post.scene : PostScene.Vitrin;
+
+        private static IList<string> ExtrasOf(SocialPost post) =>
+            string.IsNullOrEmpty(post.extras) ? null : post.extras.Split(',');
+
+        /// <summary>Gönderi kartı: hesap ve çekim yeri, fotoğraf, beğeniler, saatin adı, açıklama ve ilk yorum.</summary>
+        private static void PostCard(RectTransform parent, PostView v, float photoHeight)
+        {
+            if (v == null) return;
+            var card = Card(parent, 0, 0f);
             var head = UIKit.MakeRow(card, 16f);
-            var pad = head.GetComponent<HorizontalLayoutGroup>();
-            pad.padding = new RectOffset(24, 24, 20, 14);
-            var av = UIKit.MakeCircle(head, mine ? Theme.Gold : Theme.TierColor(model.Tier), "Avatar");
-            UIKit.FixedSize(av.gameObject, 64f, 64f);
-            var letter = UIKit.MakeBold(av.transform, UIKit.UpperTr(author.Substring(1, 1)), 32, mine ? Theme.OnGold : Theme.Text,
-                TextAnchor.MiddleCenter);
+            head.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(24, 24, 18, 14);
+            Avatar(head, v);
+            var names = UIKit.MakeColumn(head, 2f, 1f);
+            var nameRow = UIKit.MakeRow(names, 10f);
+            UIKit.MakeBold(nameRow, "@" + v.Author, 28, Theme.Text);
+            if (v.Mine) UIKit.MakeTag(nameRow, "SEN", Theme.Gold, Theme.OnGold, 18, 34f);
+            else if (v.Shop) UIKit.MakeTag(nameRow, "DÜKKÂN", AppColors[(int)App.Social], Theme.Text, 18, 34f);
+            if (v.Fresh) UIKit.MakeTag(nameRow, "YENİ", Theme.Positive, Theme.Text, 18, 34f);
+            UIKit.MakeLabel(names, PostScenes.Name(v.Scene), 22, Theme.TextMuted);
+            UIKit.MakeLabel(head, v.When, 22, Theme.TextMuted, TextAnchor.MiddleRight);
+
+            var photo = PostPhoto.Create(card, v.Scene, v.Model, v.Defects, v.Extras);
+            UIKit.SetLayout(photo.gameObject, minHeight: photoHeight, preferredHeight: photoHeight);
+
+            var body = UIKit.MakeColumn(card, 8f);
+            body.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(24, 24, 14, 24);
+            var bar = UIKit.MakeRow(body, 10f);
+            UIKit.MakeIcon(bar, "heart", 36f, HeartColor);
+            UIKit.MakeBold(bar, v.Likes, 28, Theme.Text);
+            if (v.Comments > 0)
+            {
+                var gap = UIKit.MakeRect("Gap", bar);
+                UIKit.FixedSize(gap.gameObject, 12f, 10f);
+                UIKit.MakeIcon(bar, "chat", 32f, Theme.TextSoft);
+                UIKit.MakeBold(bar, Digits(v.Comments), 26, Theme.TextSoft);
+            }
+            var tagRow = UIKit.MakeRow(body, 8f);
+            UIKit.MakeTag(tagRow, v.Model.FullName, Theme.Shade, Theme.TextSoft, 20, 38f, "watch");
+            var caption = UIKit.MakeLabel(body, Rich(v.Author, v.Caption), 26, Theme.TextSoft);
+            caption.horizontalOverflow = HorizontalWrapMode.Wrap;
+            if (!string.IsNullOrEmpty(v.Comment))
+            {
+                if (v.Comments > 1) UIKit.MakeLabel(body, Digits(v.Comments) + " yorumun tümünü gör", 22, Theme.TextDim);
+                var comment = UIKit.MakeLabel(body, Rich(v.CommentAuthor, v.Comment), 24, Theme.TextMuted);
+                comment.horizontalOverflow = HorizontalWrapMode.Wrap;
+            }
+        }
+
+        private static void Avatar(Transform row, PostView v)
+        {
+            var color = v.Mine ? Theme.Gold
+                : v.Shop ? AppColors[(int)App.Social]
+                : AvatarColors[(v.Look & 0x7fffffff) % AvatarColors.Length];
+            var av = UIKit.MakeCircle(row, color, "Avatar");
+            UIKit.FixedSize(av.gameObject, 68f, 68f);
+            if (v.Mine || v.Shop)
+            {
+                var ic = UIKit.MakeIcon(av.transform, v.Mine ? "watch" : "shop", 38f, v.Mine ? Theme.OnGold : Theme.Text);
+                UIKit.Place(ic.rectTransform, 38f, 38f);
+                return;
+            }
+            var letter = UIKit.MakeBold(av.transform, UIKit.UpperTr(v.Author.Substring(0, 1)), 32, Theme.Text, TextAnchor.MiddleCenter);
             UIKit.Stretch(letter.rectTransform);
-            var name = UIKit.MakeBold(head, author, 28, Theme.Text);
-            UIKit.SetLayout(name.gameObject, flexibleWidth: 1f);
-            UIKit.MakeLabel(head, when, 22, Theme.TextMuted, TextAnchor.MiddleRight);
+        }
 
-            // Fotoğraf: kadife zemin üstünde saat
-            var photo = UIKit.MakeImage(card, null, Theme.Hex(0x3A2230), "Photo");
-            UIKit.SetLayout(photo.gameObject, minHeight: 420f, preferredHeight: 420f);
-            var glow = UIKit.MakeArt(photo.transform, "UI/glow", "Glow");
-            glow.color = Theme.WithAlpha(Theme.TierColor(model.Tier), 0.5f);
-            UIKit.Place(glow.rectTransform, 520f, 520f);
-            var watch = WatchIcon.Create(photo.transform, model, 260f, defects);
-            UIKit.Place(watch, 260f, 260f * WatchIcon.Aspect);
+        /// <summary>"kullanıcı yazı #etiket": kullanıcı adı kalın, etiketler mavi.</summary>
+        private static string Rich(string author, string text)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append("<b>").Append(author).Append("</b> ");
+            var words = (text ?? "").Split(' ');
+            for (int i = 0; i < words.Length; i++)
+            {
+                if (i > 0) sb.Append(' ');
+                var w = words[i];
+                if (w.Length > 1 && (w[0] == '#' || w[0] == '@')) sb.Append("<color=#7FB2FF>").Append(w).Append("</color>");
+                else sb.Append(w);
+            }
+            return sb.ToString();
+        }
 
-            var body = UIKit.MakeColumn(card, 6f);
-            body.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(24, 24, 14, 22);
-            var like = UIKit.MakeRow(body, 10f);
-            UIKit.MakeIcon(like, "heart", 36f, Theme.Hex(0xE0457B));
-            UIKit.MakeBold(like, likes, 28, Theme.Text);
-            var c = UIKit.MakeLabel(body, caption, 26, Theme.TextSoft);
-            c.horizontalOverflow = HorizontalWrapMode.Wrap;
+        /// <summary>Profildeki gönderi ızgarası (3 sütun, en yenisi başta); dokununca gönderi büyür.</summary>
+        private void ProfileGrid(RectTransform profile)
+        {
+            const int columns = 3;
+            var posts = Game.State.posts;
+            RectTransform row = null;
+            int shown = 0;
+            foreach (var post in posts)
+            {
+                var model = Catalog.Get(post.modelId);
+                if (model == null) continue;
+                if (shown % columns == 0)
+                {
+                    row = UIKit.MakeRow(profile, 6f, true);
+                    UIKit.SetLayout(row.gameObject, minHeight: GridCell, preferredHeight: GridCell);
+                    row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
+                }
+                shown++;
+                var photo = PostPhoto.Create(row, SceneOf(post), model, post.defects, ExtrasOf(post));
+                UIKit.SetLayout(photo.gameObject, preferredWidth: 0f, flexibleWidth: 1f, minHeight: GridCell);
+                var chip = UIKit.MakeTag(photo, post.revealed ? Digits(post.likes) : "yarın", new Color(0f, 0f, 0f, 0.62f), Theme.Text, 20, 38f,
+                    post.revealed ? "heart" : "clock");
+                UIKit.FitContent(chip.gameObject, true, false);
+                UIKit.Set(chip, Vector2.zero, Vector2.zero, new Vector2(10f, 10f), new Vector2(0f, 38f));
+                if (_freshPosts.Contains(post.day))
+                {
+                    var fresh = UIKit.MakeTag(photo, "YENİ", Theme.Positive, Theme.Text, 18, 34f);
+                    UIKit.FitContent(fresh.gameObject, true, false);
+                    UIKit.Set(fresh, Vector2.one, Vector2.one, new Vector2(-10f, -10f), new Vector2(0f, 34f));
+                }
+                var item = post;
+                UIKit.AddButton(photo.GetComponent<Image>(), () => ShowPost(item));
+            }
+            // Son satırı boş hücrelerle doldur (fotoğraflar aynı boyda kalsın)
+            if (row != null)
+                for (int i = shown % columns; i != 0 && i < columns; i++)
+                {
+                    var spacer = UIKit.MakeRect("Empty", row);
+                    UIKit.SetLayout(spacer.gameObject, preferredWidth: 0f, flexibleWidth: 1f);
+                }
+        }
+
+        private void ShowPost(SocialPost post)
+        {
+            var modal = Modal.Open(Ui.OverlayLayer, "Gönderin");
+            PostCard(modal.Body, OwnView(post), ModalPhotoHeight);
+            UIKit.MakeButton(modal.Body, "Kapat", ButtonStyle.Dark, modal.Close, null, 96f, 32);
+        }
+
+        /// <summary>Saati nerede çekelim? Bugünkü yerler, saatle birlikte küçük fotoğrafları ve saate ne kadar yakıştıkları.</summary>
+        private void AskPostScene(WatchItem watch)
+        {
+            var g = Game;
+            var modal = Modal.Open(Ui.OverlayLayer, "Nerede çekelim?");
+            var info = UIKit.MakeLabel(modal.Body, watch.Model.FullName + ". Saate yakışan yer daha çok beğeni getirir.", 28,
+                Theme.TextSoft, TextAnchor.MiddleCenter);
+            info.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var extras = g.TrayExtras(watch);
+            var scenes = g.TodayPostScenes;
+            RectTransform row = null;
+            for (int i = 0; i < scenes.Count; i++)
+            {
+                if (i % 2 == 0)
+                {
+                    row = UIKit.MakeRow(modal.Body, 18f, true);
+                    row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
+                }
+                var scene = scenes[i];
+                int fit = PostScenes.Fit(scene, watch.Model, watch.defects, watch.box);
+                var tile = UIKit.MakeCard(row, CardDark, 10, 6f, false);
+                UIKit.SetLayout(tile.gameObject, preferredWidth: 0f, flexibleWidth: 1f);
+                var photo = PostPhoto.Create(tile, scene, watch.Model, watch.defects, extras);
+                UIKit.SetLayout(photo.gameObject, minHeight: ScenePhotoHeight, preferredHeight: ScenePhotoHeight);
+                UIKit.MakeBold(tile, PostScenes.Name(scene), 28, Theme.Text, TextAnchor.MiddleCenter);
+                var color = fit >= 2 ? Theme.PositiveText : fit <= 0 ? Theme.NegativeText : Theme.TextMuted;
+                var why = UIKit.MakeLabel(tile, FitNote(scene, fit, watch), 22, color, TextAnchor.MiddleCenter);
+                why.horizontalOverflow = HorizontalWrapMode.Wrap;
+                var chosen = scene;
+                UIKit.AddButton(tile.GetComponent<Image>(), () =>
+                {
+                    modal.Close();
+                    Ui.Report(g.PostWatch(watch.id, (int)chosen));
+                });
+            }
+            if (row != null && scenes.Count % 2 == 1)
+            {
+                var spacer = UIKit.MakeRect("Empty", row);
+                UIKit.SetLayout(spacer.gameObject, preferredWidth: 0f, flexibleWidth: 1f);
+            }
+            UIKit.MakeButton(modal.Body, "Vazgeç", ButtonStyle.Dark, modal.Close, null, 90f, 30);
+        }
+
+        /// <summary>Sahnenin bu saate uyumu, nedeniyle birlikte.</summary>
+        private static string FitNote(PostScene scene, int fit, WatchItem watch)
+        {
+            if (scene == PostScene.KutuAcilisi && !watch.box) return "Kutusu yok: -%25 beğeni";
+            if (scene == PostScene.Tezgah && watch.defects != 0) return "Restorasyon: kusur cezası yok, +%35";
+            if (scene == PostScene.Makro && watch.defects != 0) return "Yakın planda kusurlar belli olur";
+            return PostScenes.FitText(fit);
         }
 
         // ------------------------------------------------------------------
@@ -1151,7 +1405,7 @@ namespace SaatOyunu.Views
                 return;
             }
             _deadline = Time.unscaledTime + FirstCountdown;
-            _rivalAt = -1f;
+            ResetRivalClock();
             Ui.RefreshNow();
         }
 
@@ -1253,13 +1507,14 @@ namespace SaatOyunu.Views
                 live.pivot = new Vector2(0f, 1f);
                 live.anchoredPosition = new Vector2(20f, -20f);
                 Pulse.Attach(live, 0.06f, 1f);
-                var viewers = UIKit.MakeTag(stage.transform, (24 + lot.seller * 7 + a.Bids.Count * 3) + " izliyor",
+                var viewers = UIKit.MakeTag(stage.transform, a.Viewers + " izliyor",
                     new Color(0f, 0f, 0f, 0.55f), Theme.Text, 24, 50f, "people");
                 UIKit.IgnoreLayout(viewers.gameObject);
                 UIKit.FitContent(viewers.gameObject, true, false);
                 viewers.anchorMin = viewers.anchorMax = new Vector2(1f, 1f);
                 viewers.pivot = new Vector2(1f, 1f);
                 viewers.anchoredPosition = new Vector2(-20f, -20f);
+                LiveChat(stage.rectTransform, a);
             }
 
             var info = UIKit.MakeRow(list, 12f);
@@ -1344,6 +1599,7 @@ namespace SaatOyunu.Views
 
             // Teklif geçmişi (en yenisi üstte)
             Section(list, "Teklifler");
+            RivalChips(list, a);
             var history = Card(list, 24, 8f);
             int shown = 0;
             for (int i = a.Bids.Count - 1; i >= 0 && shown < 8; i--, shown++)
@@ -1353,10 +1609,72 @@ namespace SaatOyunu.Views
                 UIKit.MakeIcon(row, b.Player ? "star" : "people", 30f, b.Player ? (Color?)null : Theme.TextMuted);
                 var who = UIKit.MakeLabel(row, b.Player ? "Sen" : "@" + b.Name, 28, b.Player ? Theme.PositiveText : Theme.TextSoft,
                     TextAnchor.MiddleLeft, b.Player ? FontStyle.Bold : FontStyle.Normal);
-                UIKit.SetLayout(who.gameObject, flexibleWidth: 1f);
+                if (b.Snipe) UIKit.MakeTag(row, "SON SANİYE!", Live, Theme.Text, 20, 36f, "clock");
+                else if (b.Jump > 1) UIKit.MakeTag(row, b.Jump + " ADIM ATLADI", Theme.Hex(0x8A5CC0), Theme.Text, 20, 36f, "arrowup");
+                var spacer = UIKit.MakeSpacer(row, -1f, 1f);
+                UIKit.SetLayout(who.gameObject, flexibleWidth: 0f);
+                UIKit.SetLayout(spacer.gameObject, flexibleWidth: 1f);
                 UIKit.MakeBold(row, Money.Format(b.Amount), 28, i == a.Bids.Count - 1 ? Theme.GoldLight : Theme.TextMuted,
                     TextAnchor.MiddleRight);
             }
+        }
+
+        /// <summary>Canlı yayının köşesinde izleyici yorumları (son üç tanesi, en yenisi altta).</summary>
+        private static void LiveChat(RectTransform stage, AuctionSession a)
+        {
+            if (a.Chat.Count == 0) return;
+            var box = UIKit.MakeRect("Chat", stage);
+            UIKit.IgnoreLayout(box.gameObject);
+            box.anchorMin = new Vector2(0f, 0f);
+            box.anchorMax = new Vector2(0f, 0f);
+            box.pivot = new Vector2(0f, 0f);
+            box.anchoredPosition = new Vector2(18f, 16f);
+            box.sizeDelta = new Vector2(640f, 200f);
+            var v = UIKit.VStack(box.gameObject, 6f, 0, TextAnchor.LowerLeft);
+            v.childForceExpandWidth = false;
+            v.childControlWidth = true;
+            int from = Mathf.Max(0, a.Chat.Count - 3);
+            for (int i = from; i < a.Chat.Count; i++)
+            {
+                var c = a.Chat[i];
+                var bubble = UIKit.MakePanel(box, new Color(0f, 0f, 0f, i == a.Chat.Count - 1 ? 0.62f : 0.42f), 18f, "Msg");
+                var h = UIKit.HStack(bubble.gameObject, 8f, 0, TextAnchor.MiddleLeft);
+                h.padding = new RectOffset(16, 16, 6, 6);
+                h.childForceExpandWidth = false;
+                UIKit.FitContent(bubble.gameObject, true, false);
+                UIKit.SetLayout(bubble.gameObject, minHeight: 44f, preferredHeight: 44f);
+                UIKit.MakeBold(bubble.transform, "@" + c.Name, 21, Theme.GoldLight);
+                UIKit.MakeLabel(bubble.transform, c.Text, 21, Theme.Text);
+            }
+        }
+
+        /// <summary>Mezattaki rakipler: teklif verenler görünür, çekilenler soluk; son saniyeciler girene kadar gizli.</summary>
+        private static void RivalChips(RectTransform list, AuctionSession a)
+        {
+            RectTransform row = null;
+            int inRow = 3, hidden = 0;
+            foreach (var r in a.Rivals)
+            {
+                bool seen = a.Bids.Exists(b => !b.Player && b.Name == r.Name);
+                if (!seen)
+                {
+                    hidden++;
+                    continue;
+                }
+                if (inRow >= 3)
+                {
+                    row = UIKit.MakeRow(list, 10f);
+                    inRow = 0;
+                }
+                inRow++;
+                bool lead = !a.PlayerLeads && a.Leader == r.Name;
+                UIKit.MakeTag(row, "@" + r.Name + (r.Out ? " (çekildi)" : ""),
+                    r.Out ? Theme.Hex(0x2B2631) : lead ? Theme.WithAlpha(Live, 0.85f) : Theme.Hex(0x3A3344),
+                    r.Out ? Theme.TextDim : Theme.Text, 20, 38f);
+            }
+            if (hidden == 0) return;
+            if (row == null || inRow >= 3) row = UIKit.MakeRow(list, 10f);
+            UIKit.MakeTag(row, "+" + hidden + " sessiz izleyici", Theme.Hex(0x2B2631), Theme.TextMuted, 20, 38f, "lock");
         }
 
         private void PlayerBid()
@@ -1370,6 +1688,8 @@ namespace SaatOyunu.Views
             float now = Time.unscaledTime;
             _deadline = Mathf.Max(_deadline, now + BidCountdown);
             _rivalAt = now + UnityEngine.Random.Range(0.9f, 2.6f);
+            _rivalsIdle = false;
+            _snipeChecked = false;
             Ui.RefreshNow();
         }
 
@@ -1382,13 +1702,36 @@ namespace SaatOyunu.Views
             float now = Time.unscaledTime;
             if (_deadline <= 0f) _deadline = now + FirstCountdown;
 
+            // Rakipler sen teklif vermesen de kendi aralarında artırır; her teklif arası biraz düşünürler.
+            if (_rivalAt < 0f && !_rivalsIdle)
+                _rivalAt = now + (a.PlayerLeads ? UnityEngine.Random.Range(0.9f, 2.4f) : UnityEngine.Random.Range(0.7f, 2.0f));
             if (_rivalAt > 0f && now >= _rivalAt)
             {
                 _rivalAt = -1f;
-                if (g.AuctionRivalTurn()) _deadline = Mathf.Max(_deadline, now + BidCountdown);
+                if (g.AuctionRivalTurn())
+                {
+                    _deadline = Mathf.Max(_deadline, now + BidCountdown);
+                    var last = a.Bids[a.Bids.Count - 1];
+                    Sfx.Play(last.Jump > 1 ? Sfx.Kind.Whoosh : Sfx.Kind.Tick, 0.6f);
+                }
+                else _rivalsIdle = true;
             }
 
+            // Son saniyeler: pusudaki rakip girebilir (süre uzar).
             float left = _deadline - now;
+            if (left < 2.2f && !_snipeChecked)
+            {
+                _snipeChecked = true;
+                if (g.AuctionSnipe())
+                {
+                    _deadline = now + BidCountdown;
+                    _rivalsIdle = false;
+                    _snipeChecked = false;
+                    Sfx.Play(Sfx.Kind.Buzz, 0.7f);
+                    left = _deadline - now;
+                }
+            }
+
             if (left <= 0f)
             {
                 _deadline = 0f;

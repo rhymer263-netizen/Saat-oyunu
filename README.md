@@ -614,7 +614,26 @@ görünür (`AchievementDef.Progress` / `ProgressText`); hedefe en yakın kilitl
   toplar: **kaç beğeni aldığını ve kaç takipçi geldiğini ertesi gün telefonu açınca görürsün** (bildirim ve uygulama
   simgesinde kırmızı rozet; takipçiler o sabah eklenir). Beğeni ve takipçi gelir;
   pahalı ve temiz saatler daha çok beğenilir, kirli/çizik saatler az. **Her 200 takipçi dükkânına günde +1 müşteri**
-  getirir (en fazla +4). Keşfet bölümünde başka saat meraklılarının gönderileri var.
+  getirir (en fazla +4).
+  - **Çekim yeri:** saate dokununca "Nerede çekelim?" penceresi açılır. Her gün **4 yer** sunulur: **bilek çekimi**
+    her zaman var, gerisi günden gelir. Yağmurlu günde **yağmurlu pencere**, karlı günde **zirve** mutlaka çıkar.
+    **Koleksiyon tepsisi** için vitrinde en az 3 saat gerekir; saat vitrindeki 3 saatle birlikte tepsiye dizilir.
+    Pencerede her yerin saatle birlikte küçük fotoğrafı ve saate uyumu yazar: **çok yakışır +%35 beğeni**, olur,
+    **pek uymaz −%25**. 17 yer var (gerçek saat fotoğrafçılığındaki çekim türlerinden):
+
+    | Tür | Yerler | Kime yakışır |
+    |---|---|---|
+    | Bilekte (saat kolda, kayış kolun arkasında kalır) | Bilek çekimi, Takım elbiseyle, Direksiyonda, Zirvede, Dalışta | Dalgıç saat dalışta; pilot ve dijital saat zirvede; kronograf direksiyonda; deri kayışlı ve altın saat takım elbiseyle |
+    | Manzara | Boğaz'da gün batımı, Kumsalda, Yağmurlu pencere | Altın ve deri kayışlı saat Boğaz'da; dalgıç saat kumsalda |
+    | Masa (düz serim) | Çay ve simit, Kahve ve gazete, Düz serim, Vitrinde | Ucuz saatler çay-simitte; deri kayışlı saat kahve-gazetede; çelik bilezikli saat düz serimde |
+    | Özel | Makro kadran, Gece fosforu, Kutu açılışı, Koleksiyon tepsisi, Saatçi tezgâhı | Makro: pahalı ve kusursuz saat (kusur yakında belli olur). Fosfor: dalgıç ve pilot saat (karanlıkta göstergeler parlar). Kutu açılışı: yalnız kutusu olan saat. Tepsi: her saate yakışır. **Tezgâh: kusurlu saat** ("restorasyon" gönderisi, kusur cezası yok) |
+
+  - **Akış:** başka saat meraklılarının bugünkü ve dünkü gönderileri. Her biri saatine yakışan bir yerde çekilmiş
+    (dalgıç saat su altında, pilot saat dağda...). Arada başka saatçi dükkânlarının vitrin ve tepsi gönderileri,
+    altında yorumlar, bazen patlayan bir gönderi var. Senin o günkü gönderin akışta onların arasında görünür.
+  - **Profil:** gönderilerin kare küçük fotoğraflar olarak dizilir (beğeni sayısıyla); dokununca büyür.
+    (Ayarlar: yerler, uyum ve yazılar `Core/PostScenes.cs`; fotoğraf çizimleri `Tools/ArtGen/saatgram-art.js`;
+    saatin fotoğraftaki yeri `Views/PostPhoto.cs`.)
 - **Zaman Bank**: kredi çek, borcunu öde; vadeli hesaba para yatır, çek. Kredi limiti itibarın ve dükkânlarınla
   büyür. Borca her gece %1 faiz işler, hesaba %0,2. Gün sonu fişinde banka hareketleri ve faizler görünür.
   **Kredi kuralları:** aynı anda **tek kredi** çekilir (borcun varken yeni kredi yok); kredi kapanınca **2 gün** yeni
@@ -628,8 +647,15 @@ görünür (`AchievementDef.Progress` / `ProgressText`); hedefe en yakın kilitl
   **Saat sigortası** da buradan yapılır: saatlerin listelenir, her birinin yanında **SİGORTALA** düğmesi ve primi var.
 - **Canlı Mezat** (açık artırma):
   - *Saat al*: her gün 3 saat mezata çıkar (çoğu bakım ister). **Mezata katıl**'a bas: rakipler açılış fiyatını
-    verir, sen **Teklif ver** ile artırırsın, rakipler birkaç saniye içinde karşılık verir. Her teklifte süre yenilenir;
-    süre bittiğinde en yüksek teklif kazanır. Rakiplerin gizli bir üst sınırı vardır, sabırlı ol!
+    verir, sen **Teklif ver** ile artırırsın. Her teklifte süre yenilenir; süre bittiğinde en yüksek teklif kazanır.
+    Rakiplerin gizli bir üst sınırı vardır, sabırlı ol!
+  - **Canlı mezat:** her mezatta 3-5 rakip vardır ve **sen beklesen de kendi aralarında artırırlar**; fiyat sen
+    dokunmadan da yükselir. Her rakibin bir tarzı var: **temkinli** adım adım artırır, **agresif** bazen 2-4 adım
+    birden atlar, **son saniyeci** sessiz bekler ve süre bitmek üzereyken teklif atar (süre yenilenir). Üst sınırına
+    yaklaşan rakip tereddüt eder ve çoğu zaman çekilir. Sahnede izleyici sayısı ve canlı yorumlar akar ("Bu fiyata
+    kaçmaz!", "Son saniye!"); listede rakipler ve çekilenler, teklif geçmişinde **SON SANİYE!** ve **N ADIM ATLADI**
+    etiketleri görünür. Kazanmak için yine en güçlü rakibin sınırını geçmen gerekir: canlılık fiyatı senin aleyhine
+    şişirmez. (Ayarlar: `Core/Phone.cs` → `Auctions`.)
   - *Gizemli kutular*: çoğu gün listeye içi görünmeyen bir kutu düşer (bazen iki, farklı türde). Kutudan **yalnızca saatler
     ve tamir malzemeleri** çıkar; hurda ya da nakit yoktur. Beş tür kutu vardır, her birinin **riski** (5 noktalık
     gösterge) farklıdır:
@@ -877,6 +903,7 @@ Assets/Scripts/
     Repairs.cs       Saat kusurları, bakım bedelleri, aletler ve atölye malzemesi
     MysteryBoxes.cs  Mezattaki gizemli kutular (5 tür, risk, nadirlik) ve içerikleri
     Trends.cs        Saat kategorileri ve Saatgram gündemi (trend fiyatları)
+    PostScenes.cs    Saatgram çekim yerleri (bilek, manzara, masa, makro, fosfor...), saate uyumu, günlük seçenekler, yazılar
     Orders.cs        Koleksiyoner siparişleri
     Calendar.cs      Takvim: ay/gün, hava, özel günler, fuar/bit pazarı/yarışma/usta günleri
     Security.cs      Hırsızlık: gece soygunu, kasa, sigorta, yankesici, çalıntı mal ve polis
@@ -918,6 +945,7 @@ Assets/Scripts/
     ArtManifest.cs   Müşteri parçalarının yerleri (çizim üretici yazar, elle değiştirme)
     CustomerAvatar.cs Parçalardan müşteri kurar (görünüşü CustomerStyle'dan alır): 5 yüz ifadesi, göz kırpma
     WatchIcon.cs     Saat resmi (çizimi yoksa koddan çizer)
+    PostPhoto.cs     Saatgram fotoğrafı: sahne çizimi + saat (kolda, masada eğik ve gölgeli, makroda büyük, fosforda parlayan)
     Watch3D.cs, Watch3DViewer.cs 3D saat (WatchShape'ten ağ, malzeme, yazı) ve inceleme penceresi
     UIEffects.cs     Küçük animasyonlar: kayarak giriş, nabız, siyahtan açılış, kısa ekranda sahneyi küçültme
     CleaningMinigame.cs Dükkân temizliği mini oyunu (önce tezgâh camını bezle sil, sonra yeri süpür)
@@ -995,7 +1023,7 @@ Ekonomide değişiklik yaptıktan sonra simülasyonu çalıştırıp (bkz. Testl
 
 ### Çizimleri yeniden üretmek
 
-Çizimler elle değil koddan çizilir: `Tools/ArtGen/art.js` her şeyi SVG olarak tanımlar (saatler `watch-art.js`, mini oyunlar `minigame-art.js`, menüdeki başlık ve fiyat etiketleri `title-art.js`), `build.js` bunları
+Çizimler elle değil koddan çizilir: `Tools/ArtGen/art.js` her şeyi SVG olarak tanımlar (saatler `watch-art.js`, mini oyunlar `minigame-art.js`, menüdeki başlık ve fiyat etiketleri `title-art.js`, Saatgram fotoğraf sahneleri `saatgram-art.js`), `build.js` bunları
 tarayıcı motoruyla (Playwright/Chromium) PNG'ye çevirip `Assets/Resources/Art` klasörüne sprite ayarlı `.meta`
 dosyalarıyla birlikte yazar. **Oyunu oynamak için gerekmez**; sadece bir çizimi değiştirdiğinde ya da kataloğa yeni
 saat eklediğinde çalıştırılır. [Node.js 18+](https://nodejs.org) gerekir.

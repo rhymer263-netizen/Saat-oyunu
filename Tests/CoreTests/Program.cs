@@ -186,6 +186,7 @@ namespace SaatOyunu.Tests
             TestCampaigns();
             TestRepairs();
             TestSocial();
+            TestPostScenes();
             TestBank();
             TestBankruptcy();
             TestLoanCollection();
@@ -193,6 +194,7 @@ namespace SaatOyunu.Tests
             TestStories();
             TestBrowsing();
             TestAuctions();
+            TestLiveAuction();
             TestAuctionNoDoubleSale();
             TestMysteryBoxes();
             TestTrends();
@@ -1736,6 +1738,107 @@ namespace SaatOyunu.Tests
                     "Kirli saatin gönderisi az beğenilmeli");
         }
 
+        /// <summary>Saatgram çekim yerleri: günlük seçenekler, sahneye uyum, tezgâhta kusur, akış çeşitliliği, kayıtta sahne.</summary>
+        private static void TestPostScenes()
+        {
+            // Günlük seçenekler
+            int trayDays = 0;
+            for (int day = 1; day <= 150; day++)
+            {
+                foreach (Weather weather in Enum.GetValues(typeof(Weather)))
+                {
+                    var few = PostScenes.Daily(5, day, weather, 2);
+                    var many = PostScenes.Daily(5, day, weather, 8);
+                    Check(few.Count == PostScenes.DailyChoices && many.Count == PostScenes.DailyChoices, "Sahne: her gün 4 çekim yeri");
+                    Check(few[0] == PostScene.Bilek && few.Distinct().Count() == few.Count, "Sahne: bilek her zaman var, tekrar yok");
+                    Check(!few.Contains(PostScene.Tepsi), "Sahne: tepsi için en az 3 saat gerekir");
+                    Check(few.Contains(PostScene.Yagmur) == (weather == Weather.Yagmurlu), "Sahne: yağmurlu pencere yalnız yağmurda");
+                    if (weather == Weather.Karli) Check(few.Contains(PostScene.Zirve), "Sahne: karlı günde zirve");
+                    Check(few.SequenceEqual(PostScenes.Daily(5, day, weather, 2)), "Sahne: seçenekler deterministik");
+                    if (many.Contains(PostScene.Tepsi)) trayDays++;
+                }
+            }
+            Check(trayDays > 0, "Sahne: tepsi de çıkar");
+
+            // Akış: başkalarının gönderileri farklı yerlerde
+            var seen = new HashSet<PostScene>();
+            int shops = 0, comments = 0, total = 0;
+            for (int day = 1; day <= 150; day++)
+            {
+                var weather = SaatOyunu.Core.Calendar.WeatherOn(5, day);
+                var feed = SocialMedia.Feed(5, day, 6, weather, 1);
+                Check(feed.Count == 6, "Akış: 6 gönderi");
+                Check(feed.Select(p => p.Author).Distinct().Count() == feed.Count, "Akış: herkes günde bir kez paylaşır");
+                foreach (var p in feed)
+                {
+                    total++;
+                    Check(PostScenes.IsValid((int)p.Scene) && Catalog.Get(p.ModelId) != null && p.DaysAgo == 1, "Akış: gönderi geçerli");
+                    Check(p.Scene != PostScene.Yagmur || weather == Weather.Yagmurlu, "Akış: yağmurlu pencere yalnız yağmurlu günde");
+                    if (p.Scene == PostScene.Tepsi)
+                        Check(p.Extras.Count == 3 && p.Extras.All(id => Catalog.Get(id) != null), "Akış: tepside 3 saat daha");
+                    if (p.Comment != null)
+                    {
+                        comments++;
+                        Check(p.CommentAuthor != p.Author, "Akış: kişi kendi gönderisine yorum yazmaz");
+                    }
+                    if (p.Shop) shops++;
+                    seen.Add(p.Scene);
+                }
+                Check(SocialMedia.Feed(5, day, 6, weather, 1)[3].Text == feed[3].Text, "Akış: deterministik");
+            }
+            Check(seen.Count >= 12, "Akış: en az 12 farklı çekim yeri (" + seen.Count + ")");
+            Check(shops > 0 && shops < total / 3, "Akış: arada dükkân hesapları");
+            Check(comments > total / 2, "Akış: çoğu gönderinin yorumu var");
+
+            // Uyum: dalgıç saat denizde daha çok, kutusuz kutu açılışında daha az beğenilir.
+            var diver = Catalog.Models.FirstOrDefault(m => Trends.Matches(m, WatchCategory.Dalgic) && !Trends.Matches(m, WatchCategory.Dijital) &&
+                                                           !Trends.Matches(m, WatchCategory.DeriKayis) && !Trends.Matches(m, WatchCategory.AltinKasa));
+            Check(diver != null, "Uyum: katalogda dalgıç saat var");
+            var item = new WatchItem { modelId = diver.Id, condition = (int)WatchCondition.Iyi };
+            Check(PostScenes.Fit(PostScene.Dalis, diver) == 2 && PostScenes.Fit(PostScene.KutuAcilisi, diver) == 0 &&
+                  PostScenes.Fit(PostScene.KutuAcilisi, diver, 0, true) == 2, "Uyum değerleri");
+            int sea = SocialMedia.PostGain(Rng.For(1, 1, 1), item, 0, PostScene.Dalis);
+            int wrist = SocialMedia.PostGain(Rng.For(1, 1, 1), item, 0, PostScene.Bilek);
+            int box = SocialMedia.PostGain(Rng.For(1, 1, 1), item, 0, PostScene.KutuAcilisi);
+            Check(sea > wrist && wrist > box, "Uyum: yakışan yer daha çok takipçi getirir (" + sea + "/" + wrist + "/" + box + ")");
+
+            // Tezgâhta "restorasyon" gönderisi: kusur cezası yok.
+            var dirty = new WatchItem { modelId = diver.Id, condition = (int)WatchCondition.Iyi, defects = 1 };
+            int bench = SocialMedia.PostGain(Rng.For(1, 1, 1), dirty, 0, PostScene.Tezgah);
+            Check(bench > SocialMedia.PostGain(Rng.For(1, 1, 1), dirty, 0, PostScene.Bilek), "Tezgâh: kusurlu saat tezgâhta daha çok beğenilir");
+            Check(bench >= wrist, "Tezgâh: kusur cezası yok");
+
+            // Oyuncu bugünkü yerlerden birini seçer.
+            var g = ShopGame.NewGame(12);
+            while (g.State.inventory.Count < 4) g.State.inventory.Add(new WatchItem { id = 900 + g.State.inventory.Count, modelId = diver.Id });
+            int dayWithTray = 1;
+            while (!PostScenes.Daily(g.State.seed, dayWithTray, SaatOyunu.Core.Calendar.WeatherOn(g.State.seed, dayWithTray), 4).Contains(PostScene.Tepsi))
+                dayWithTray++;
+            g.State.day = dayWithTray;
+            var options = g.TodayPostScenes;
+            Check(options.Contains(PostScene.Tepsi), "Paylaşım: tepsili gün");
+            var w = g.State.inventory[0];
+            for (int s = 0; s < PostScenes.Count; s++)
+                if (!options.Contains((PostScene)s)) Check(!g.PostWatch(w.id, s).Ok, "Paylaşım: bugün olmayan yerde çekilmez");
+            Check(!g.PostWatch(w.id, 99).Ok && g.State.posts.Count == 0, "Paylaşım: geçersiz yer");
+            Check(options.Contains(g.BestSceneFor(w)), "Paylaşım: en iyi yer bugünkülerden");
+            Check(g.PostWatch(w.id, (int)PostScene.Tepsi).Ok, "Paylaşım: tepside");
+            var post = g.State.posts[0];
+            Check(post.scene == (int)PostScene.Tepsi && post.caption.Contains(PostScenes.Tag(PostScene.Tepsi)), "Paylaşım: yeri ve etiketi kaydedilir");
+            var extras = post.extras.Split(',');
+            Check(extras.Length == 3 && extras.All(id => Catalog.Get(id) != null), "Paylaşım: tepside yanındaki 3 saat");
+            Check(!g.PostWatch(g.State.inventory[1].id, (int)PostScene.Bilek).Ok, "Paylaşım: günde bir kez");
+            var reloaded = Reload(g);
+            Check(reloaded.State.posts[0].scene == (int)PostScene.Tepsi && reloaded.State.posts[0].extras == post.extras, "Paylaşım: yer kayıtta kalır");
+            post.scene = 77;
+            Check(Reload(g).State.posts[0].scene == (int)PostScene.Vitrin, "Paylaşım: bozuk yer vitrine döner");
+
+            // Yorumlar deterministik
+            SocialMedia.OwnComment(3, 7, out var a1, out var t1);
+            SocialMedia.OwnComment(3, 7, out var a2, out var t2);
+            Check(a1 == a2 && t1 == t2 && !string.IsNullOrEmpty(t1), "Gönderi yorumu deterministik");
+        }
+
         /// <summary>Pazar akşamı kiraya kasa yetmezse önce vadeli hesap kullanılır; o da yetmezse iflas ve oyun biter.</summary>
         private static void TestBankruptcy()
         {
@@ -2184,6 +2287,77 @@ namespace SaatOyunu.Tests
                 }
             }
         }
+
+        /// <summary>Canlı mezat: rakipler kendi aralarında artırır, son saniyeci girer, sınırlar aşılmaz.</summary>
+        private static void TestLiveAuction()
+        {
+            int sessions = 0, rose = 0, snipes = 0, jumps = 0, chats = 0, quits = 0;
+            for (int seed = 1; seed <= 60; seed++)
+            {
+                var g = ShopGame.NewGame(seed);
+                g.DebugAddMoney(100_000_000);
+                g.State.inventory.Clear();
+                for (int i = 0; i < g.State.auctionLots.Count; i++)
+                {
+                    var lot = g.State.auctionLots[i];
+                    if (lot.Done || !g.StartAuction(i).Ok) continue;
+                    var a = g.Auction;
+                    sessions++;
+                    Check(a.Rivals.Count >= Auctions.MinRivals && a.Rivals.Count <= Auctions.MaxRivals, "Rakip sayısı");
+                    Check(a.Rivals.Select(r => r.Name).Distinct().Count() == a.Rivals.Count, "Rakip adları farklı");
+                    bool playerJoins = seed % 2 == 0;
+                    int guard = 0;
+                    while (guard++ < 300)
+                    {
+                        if (playerJoins && !a.PlayerLeads && a.NextBid <= lot.MarketValue * 1.2)
+                        {
+                            var bid = g.AuctionBid();
+                            if (!bid.Ok) playerJoins = false; // vitrin doldu (kutu için boş yer gerekir)
+                            continue;
+                        }
+                        if (g.AuctionRivalTurn()) continue;
+                        if (!g.AuctionSnipe()) break;
+                    }
+                    Check(guard < 300, "Mezat biter");
+                    if (a.Price > lot.startPrice) rose++;
+                    for (int k = 1; k < a.Bids.Count; k++)
+                    {
+                        Check(a.Bids[k].Amount > a.Bids[k - 1].Amount, "Teklifler artar");
+                        Check(a.Bids[k].Name != a.Bids[k - 1].Name, "Kimse kendi teklifini geçmez");
+                        if (!a.Bids[k].Player) Check(a.Bids[k].Amount <= RivalLimit(a, a.Bids[k].Name), "Rakip kendi sınırını aşmaz");
+                    }
+                    snipes += a.Bids.Count(b => b.Snipe);
+                    jumps += a.Bids.Count(b => b.Jump > 1);
+                    chats += a.Chat.Count;
+                    quits += a.Rivals.Count(r => r.Out);
+                    foreach (var r in a.Rivals)
+                        Check(a.Bids.Count(b => b.Snipe && b.Name == r.Name) <= Auctions.MaxSnipes, "En çok iki son saniye");
+                    if (a.PlayerLeads) Check(a.Price <= RivalTop(a) + a.Step, "Oyuncu en çok en güçlü rakibin sınırı + bir adım öder");
+                    g.AuctionClose();
+                    g.AuctionDismiss();
+                }
+            }
+            Check(rose >= sessions * 0.8, "Oyuncu girmese de fiyat çoğu mezatta yükselir (" + rose + "/" + sessions + ")");
+            Check(snipes > 0 && jumps > 0 && chats > 0 && quits > 0, "Son saniye, atlama, sohbet ve çekilme görülür");
+
+            // Aynı tohum aynı mezat
+            string Run()
+            {
+                var g = ShopGame.NewGame(5);
+                g.StartAuction(0);
+                while (g.AuctionRivalTurn() || g.AuctionSnipe()) { }
+                return string.Join(",", g.Auction.Bids.Select(b => b.Name + ":" + b.Amount));
+            }
+            Check(Run() == Run(), "Mezat tekrarlanabilir");
+        }
+
+        private static long RivalLimit(AuctionSession a, string name)
+        {
+            var f = typeof(AuctionRival).GetField("Max", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            return (long)f.GetValue(a.Rivals.First(r => r.Name == name));
+        }
+
+        private static long RivalTop(AuctionSession a) => a.Rivals.Max(r => RivalLimit(a, r.Name));
 
         private static void TestAuctions()
         {

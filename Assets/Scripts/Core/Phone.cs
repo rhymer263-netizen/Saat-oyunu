@@ -12,6 +12,12 @@ namespace SaatOyunu.Core
         public int Likes;
         public int Look;       // profil resmi için tohum
         public bool Female;
+        public PostScene Scene;          // fotoğrafın çekildiği yer
+        public List<string> Extras = new List<string>(); // tepsideki öteki saatler
+        public string CommentAuthor;     // altındaki ilk yorum
+        public string Comment;
+        public int DaysAgo;              // 0 bugün, 1 dün
+        public bool Shop;                // başka bir saatçi dükkânının hesabı
     }
 
     /// <summary>
@@ -32,7 +38,11 @@ namespace SaatOyunu.Core
         {
             "saat_avcisi", "kronograf.tr", "bilekteki_zaman", "vintage_ist", "tik.tak.kadikoy", "koleksiyoner34",
             "zamanin_ustasi", "otomatik_kurmalı", "kadran_sever", "bosphorus_watches", "eski_saatler", "dalgic_saat",
+            "gezgin_bilek", "dagci_murat", "kas_dalis", "pazar_kahvesi", "selin.saat", "mekanik_kalp",
         };
+
+        /// <summary>Başka saatçi dükkânlarının hesapları (akışta onların vitrin gönderileri de çıkar).</summary>
+        public static readonly string[] ShopAccounts = { "karakoy_saatcisi", "nisantasi_zaman", "carsi_saat_evi", "moda_saat_atolyesi" };
 
         private static readonly string[] Captions =
         {
@@ -44,31 +54,22 @@ namespace SaatOyunu.Core
             "Koleksiyonuna eksik olan bu olabilir: {0}",
         };
 
-        private static readonly string[] FeedTexts =
-        {
-            "Bugün bileğimde {0}. Sizce nasıl?",
-            "Kapalıçarşı'da {0} buldum, pazarlıkla aldım!",
-            "Dedemden kalan {0}. Tamirciye götürdüm, tıkır tıkır çalışıyor.",
-            "{0} mi alayım, biraz daha mı bekleyeyim? Fikir?",
-            "Mezattan {0} kaptım! Rakip son saniyede pes etti.",
-            "Koleksiyona yeni katılım: {0}",
-            "Saati temizletince bambaşka oldu. Pasta-polisaj şart!",
-            "Saatçi dükkânlarını gezmek gibisi yok. Bugün üç dükkân dolaştım.",
-            "Pil değil, otomatik! {0} bileğimde kuruluyor.",
-            "Biri {0} satıyorsa yazsın, alıcıyım.",
-        };
-
         /// <summary>Takipçilerin dükkâna kazandırdığı günlük müşteri.</summary>
         public static int CustomersFrom(int followers) => Math.Min(MaxCustomers, Math.Max(0, followers) / FollowersPerCustomer);
 
         /// <summary>Bir gönderinin getireceği takipçi (rng'ye göre).</summary>
-        public static int PostGain(Rng rng, WatchItem watch, int followers)
+        public static int PostGain(Rng rng, WatchItem watch, int followers) => PostGain(rng, watch, followers, PostScene.Vitrin);
+
+        /// <summary>Bir gönderinin getireceği takipçi: saatin sınıfı ve durumu, sahneye uyumu.</summary>
+        public static int PostGain(Rng rng, WatchItem watch, int followers, PostScene scene)
         {
             var model = watch.Model;
             double gain = TierGain[Math.Max(0, Math.Min(TierGain.Length - 1, (int)model.Tier))] * rng.NextRange(0.7, 1.4);
             if (watch.Condition == WatchCondition.Sifir) gain *= 1.3;
-            else if (watch.Condition == WatchCondition.Hasarli) gain *= 0.6;
-            if (watch.defects != 0) gain *= 0.5; // kirli, çizik saatin fotoğrafı pek beğenilmez
+            else if (watch.Condition == WatchCondition.Hasarli && scene != PostScene.Tezgah) gain *= 0.6;
+            // Kirli, çizik saatin fotoğrafı pek beğenilmez; tezgâhta "restorasyon" gönderisi olarak ise ilgi çeker.
+            if (watch.defects != 0 && scene != PostScene.Tezgah) gain *= 0.5;
+            gain *= PostScenes.FitFactor(PostScenes.Fit(scene, model, watch.defects, watch.box));
             gain += Math.Max(0, followers) * 0.015; // hesap büyüdükçe gönderiler daha çok kişiye ulaşır
             return Math.Max(1, (int)Math.Round(gain));
         }
@@ -80,24 +81,56 @@ namespace SaatOyunu.Core
 
         public static string Caption(Rng rng, WatchModel model) => string.Format(rng.Pick(Captions), model.FullName);
 
+        /// <summary>Oyuncunun o günkü gönderisinin altına gelen ilk yorum (beğeniler belli olunca görünür).</summary>
+        public static void OwnComment(int seed, int day, out string author, out string text)
+        {
+            var rng = Rng.For(seed, day, 9);
+            author = rng.Pick(Nicknames);
+            text = PostScenes.Comment(rng);
+        }
+
         /// <summary>Bugünün akışındaki başkalarının gönderileri (tohum + günden; her açılışta aynı).</summary>
-        public static List<FeedPost> Feed(int seed, int day, int count)
+        public static List<FeedPost> Feed(int seed, int day, int count) => Feed(seed, day, count, Weather.Gunesli, 0);
+
+        /// <summary>
+        /// Bir günün akışı: başkalarının gönderileri, her biri saate yakışan bir sahnede (dalgıç saat denizde, pilot saat
+        /// zirvede...), altında bir yorum. Aynı kişi aynı gün iki kez paylaşmaz.
+        /// </summary>
+        public static List<FeedPost> Feed(int seed, int day, int count, Weather weather, int daysAgo)
         {
             var rng = Rng.For(seed, day, 8);
             var posts = new List<FeedPost>();
+            var used = new HashSet<string>();
             for (int i = 0; i < count; i++)
             {
                 var tier = (WatchTier)rng.WeightedIndex(new[] { 30, 30, 22, 12, 6 });
                 var model = rng.Pick(Catalog.ModelsOfTier(tier));
-                posts.Add(new FeedPost
+                bool shop = rng.Chance(0.15);
+                string author = shop ? rng.Pick(ShopAccounts) : rng.Pick(Nicknames);
+                for (int k = 0; used.Contains(author) && k < 6; k++) author = rng.Pick(Nicknames);
+                used.Add(author);
+                var scene = shop ? (rng.Chance(0.6) ? PostScene.Vitrin : PostScene.Tepsi) : PostScenes.ForFeed(rng, model, weather == Weather.Yagmurlu);
+                var post = new FeedPost
                 {
-                    Author = rng.Pick(Nicknames),
-                    Text = string.Format(rng.Pick(FeedTexts), model.FullName),
+                    Author = author,
+                    Shop = shop,
+                    Scene = scene,
+                    Text = shop ? "Vitrine yeni geldi: " + model.FullName + ". Fiyat için DM.  #vitrin #saatgram" : PostScenes.FeedText(rng, scene, model),
                     ModelId = model.Id,
-                    Likes = rng.NextInt(8, 400) * (1 + (int)tier),
+                    Likes = rng.NextInt(8, 400) * (1 + (int)tier) * (rng.Chance(0.1) ? 8 : 1), // arada bir gönderi patlar
                     Look = rng.NextInt(0, int.MaxValue),
                     Female = rng.Chance(0.5),
-                });
+                    DaysAgo = daysAgo,
+                };
+                if (scene == PostScene.Tepsi)
+                    for (int k = 0; k < 3; k++) post.Extras.Add(rng.Pick(Catalog.ModelsOfTier((WatchTier)Math.Max(0, (int)tier - rng.NextInt(0, 2)))).Id);
+                if (rng.Chance(0.7))
+                {
+                    post.CommentAuthor = rng.Pick(Nicknames);
+                    if (post.CommentAuthor == author) post.CommentAuthor = rng.Pick(SocialMedia.ShopAccounts);
+                    post.Comment = PostScenes.Comment(rng);
+                }
+                posts.Add(post);
             }
             return posts;
         }
@@ -149,6 +182,34 @@ namespace SaatOyunu.Core
         public string Name;
         public long Amount;
         public bool Player;
+        public int Jump = 1;  // kaç adım birden artırdı (agresif rakip bazen 2-4 adım atlar)
+        public bool Snipe;    // son saniyede gelen teklif
+    }
+
+    /// <summary>Mezattaki rakibin tarzı.</summary>
+    public enum RivalStyle
+    {
+        Temkinli = 0,   // adım adım artırır, sınırına yaklaşınca tereddüt eder
+        Agresif = 1,    // bazen birkaç adım birden atlar
+        SonSaniye = 2,  // sessiz bekler, süre bitmek üzereyken girer
+    }
+
+    /// <summary>Bir mezata katılan rakip: gizli bir üst sınırı ve tarzı vardır.</summary>
+    public sealed class AuctionRival
+    {
+        public string Name;
+        public RivalStyle Style;
+        internal long Max;      // çıkabileceği en yüksek fiyat (gizli)
+        public bool Out;        // çekildi
+        internal int Snipes;    // son saniye hamlesi sayısı
+        internal bool Revealed; // son saniyeci bir kez girdiyse artık normal artırır
+    }
+
+    /// <summary>Mezatı izleyenlerin yorumu (canlı sohbet).</summary>
+    public sealed class AuctionChat
+    {
+        public string Name;
+        public string Text;
     }
 
     /// <summary>
@@ -165,6 +226,12 @@ namespace SaatOyunu.Core
         public readonly AuctionLot Lot;
         public readonly long Step;
         public readonly List<AuctionBid> Bids = new List<AuctionBid>();
+        /// <summary>Mezata katılan rakipler (en yüksek sınırlı olan ilk sırada).</summary>
+        public readonly List<AuctionRival> Rivals = new List<AuctionRival>();
+        /// <summary>İzleyicilerin yorumları (en yenisi sonda).</summary>
+        public readonly List<AuctionChat> Chat = new List<AuctionChat>();
+        /// <summary>Canlı yayını izleyen kişi sayısı.</summary>
+        public int Viewers { get; internal set; }
 
         public long Price { get; internal set; }
         /// <summary>Kazanılan kutunun içinden çıkanlar (kutu değilse null).</summary>
@@ -190,12 +257,20 @@ namespace SaatOyunu.Core
         /// <summary>Oyuncunun bir sonraki teklifi.</summary>
         public long NextBid => Bids.Count == 0 ? Lot.startPrice : Price + Step;
 
-        internal void Add(string name, long amount, bool player)
+        internal AuctionBid Add(string name, long amount, bool player)
         {
-            Bids.Add(new AuctionBid { Name = name, Amount = amount, Player = player });
+            var bid = new AuctionBid { Name = name, Amount = amount, Player = player };
+            Bids.Add(bid);
             Price = amount;
             Leader = name;
             PlayerLeads = player;
+            return bid;
+        }
+
+        internal void Say(string name, string text)
+        {
+            Chat.Add(new AuctionChat { Name = name, Text = text });
+            if (Chat.Count > 30) Chat.RemoveAt(0);
         }
     }
 
@@ -284,6 +359,80 @@ namespace SaatOyunu.Core
             };
             lot.startPrice = Money.RoundNice(lot.MarketValue * rng.NextRange(0.25, 0.4));
             return lot;
+        }
+
+        // ------------------------------------------------------------------
+        //  Canlı mezatın rakipleri ve izleyici sohbeti
+        // ------------------------------------------------------------------
+
+        public const int MinRivals = 3, MaxRivals = 5;
+        public const double HesitateRoom = 0.08;   // sınırına bu kadar kalınca rakip tereddüt eder
+        public const double HesitateQuit = 0.45;   // tereddüt edince çekilme ihtimali
+        public const int MaxSnipes = 2;
+
+        public static readonly string[] Watchers =
+        {
+            "merakli_izleyici", "saat_tutkunu", "kurmali_kafa", "dakik_ali", "zaman_yolcusu", "tiktak_ayse",
+            "antika_avcisi", "kadran_kurdu", "pazar_esnafi", "bilek_kontrol",
+        };
+
+        private static readonly string[] ChatGeneric =
+        {
+            "Kadranı çok temiz görünüyor.", "Bu model her zaman aranır.", "Kayışı orijinal mi acaba?",
+            "Geçen hafta benzeri daha pahalıya gitti.", "Ben sadece izliyorum.", "Heyecan dorukta!",
+            "Seri numarası okunuyor mu?", "Mekanizması orijinal mi?", "Bu fiyata kaçmaz!", "Yavaş yavaş ısınıyor ortam.",
+        };
+
+        private static readonly string[] ChatBox =
+        {
+            "Bu kutulardan bir kere efsane çıkmıştı!", "Ya boş çıkarsa?", "İçinde ne var acaba...",
+            "Kutuya bu kadar verilir mi?", "Ben kasaları hiç sevmem, kumar gibi.",
+        };
+
+        private static readonly string[] ChatJump = { "{0} bir hamlede {1} adım attı!", "Vay! {0} fiyatı fırlattı.", "{0} şakası yok, direkt atladı." };
+        private static readonly string[] ChatSnipe = { "Son saniye! Klasik {0} hareketi.", "{0} nereden çıktı?!", "Pusuda bekliyormuş {0}!" };
+        private static readonly string[] ChatQuit = { "{0} çekildi.", "{0} pes etti, bütçe bitti herhalde.", "{0} bu fiyata girmez." };
+        private static readonly string[] ChatPlayer = { "Dükkân sahibi de girdi, iş ciddileşti.", "Saatçi bırakmaz bunu.", "Esnaf geldi, fiyat uçar şimdi." };
+        private static readonly string[] ChatHigh = { "Bu fiyat piyasanın üstüne çıktı, delilik!", "Bu paraya sıfırı alınır bence.", "Kim bu kadar veriyor ya?" };
+
+        /// <summary>Mezata katılan rakipleri kurar: biri en yüksek sınıra (top) sahiptir, ötekiler daha aşağıda kalır.</summary>
+        internal static List<AuctionRival> MakeRivals(Rng rng, long top, long floor)
+        {
+            int count = rng.NextInt(MinRivals, MaxRivals + 1);
+            var rivals = new List<AuctionRival>();
+            var used = new HashSet<string>();
+            for (int i = 0; i < count; i++)
+            {
+                string name = rng.Pick(Nicknames);
+                for (int k = 0; used.Contains(name) && k < Nicknames.Length; k++)
+                    name = Nicknames[(Array.IndexOf(Nicknames, name) + 1) % Nicknames.Length];
+                used.Add(name);
+                var style = i == 0
+                    ? (rng.Chance(0.5) ? RivalStyle.Temkinli : RivalStyle.Agresif)
+                    : (RivalStyle)rng.WeightedIndex(new[] { 40, 35, 25 });
+                long max = i == 0 ? top : Math.Max(floor, Money.RoundNice(top * rng.NextRange(0.5, 0.96)));
+                rivals.Add(new AuctionRival { Name = name, Style = style, Max = max });
+            }
+            return rivals;
+        }
+
+        /// <summary>Bir olaydan sonra izleyicilerden biri yorum yapar (her zaman değil).</summary>
+        internal static void Comment(AuctionSession a, AuctionBid bid, string quitter = null)
+        {
+            var rng = a.Rng;
+            a.Viewers += rng.NextInt(0, 4);
+            string watcher = rng.Pick(Watchers);
+            if (quitter != null)
+            {
+                if (rng.Chance(0.7)) a.Say(watcher, string.Format(rng.Pick(ChatQuit), "@" + quitter));
+                return;
+            }
+            if (bid == null) return;
+            if (bid.Snipe) { a.Say(watcher, string.Format(rng.Pick(ChatSnipe), "@" + bid.Name)); return; }
+            if (bid.Jump > 1 && rng.Chance(0.8)) { a.Say(watcher, string.Format(rng.Pick(ChatJump), "@" + bid.Name, bid.Jump)); return; }
+            if (bid.Player && rng.Chance(0.45)) { a.Say(watcher, rng.Pick(ChatPlayer)); return; }
+            if (!a.Lot.IsBox && bid.Amount > a.Lot.MarketValue && rng.Chance(0.4)) { a.Say(watcher, rng.Pick(ChatHigh)); return; }
+            if (rng.Chance(0.3)) a.Say(watcher, rng.Pick(a.Lot.IsBox && rng.Chance(0.6) ? ChatBox : ChatGeneric));
         }
 
         internal static string RivalName(Rng rng, string avoid)
