@@ -184,6 +184,7 @@ namespace SaatOyunu.Tests
             TestSariSite();
             TestCloseAndMove();
             TestBranchStock();
+            TestCheats();
             TestChase();
             TestNormalize();
             TestFurniture();
@@ -1167,6 +1168,30 @@ namespace SaatOyunu.Tests
             // Kayıt / yükleme
             var copy = Snapshot(g);
             Check(copy.Contains("employees") && copy.Contains("weeklyRent"), "Kayda yazılır");
+        }
+
+        /// <summary>Hileler: para, itibar, saat, tamir, temizlik, aletler, kredi; kullanım sayılır.</summary>
+        private static void TestCheats()
+        {
+            var g = ShopGame.NewGame(55);
+            long m = g.State.money; int rep = g.State.reputation;
+            Check(g.CheatMoney(1_000_000).Ok && g.State.money == m + 1_000_000, "Hile: para");
+            Check(g.CheatReputation(100).Ok && g.State.reputation > rep, "Hile: itibar");
+            int n = g.State.inventory.Count;
+            Check(g.CheatWatch(WatchTier.Luks).Ok && g.State.inventory.Count == n + 1 &&
+                  g.State.inventory.Last().Model.Tier == WatchTier.Luks && g.State.inventory.Last().box, "Hile: lüks saat");
+            g.State.inventory[0].defects = (int)WatchDefect.Bozuk;
+            Check(g.CheatRepairAll().Ok && g.State.inventory.All(w => w.defects == 0), "Hile: tamir");
+            g.ActiveShop.dirt = 90;
+            Check(g.CheatClean().Ok && g.ActiveShop.dirt == 0, "Hile: temizlik");
+            Check(g.CheatTools().Ok && Repairs.Tools.All(t => g.State.tools.Contains(t.Id)), "Hile: aletler");
+            Check(!g.CheatPayDebt().Ok, "Borç yoksa silinecek kredi yok");
+            g.State.bankDebt = 5000; g.State.loanDay = g.State.day;
+            Check(g.CheatPayDebt().Ok && g.State.bankDebt == 0 && g.State.loanDay == 0, "Hile: kredi silinir");
+            Check(g.State.cheatsUsed == 7, "Hile sayısı kayda yazılır");
+            while (!g.InventoryFull) g.CheatWatch(WatchTier.Markasiz);
+            Check(!g.CheatWatch(WatchTier.Markasiz).Ok, "Vitrin doluysa hile saati gelmez");
+            Check(Reload(g).State.cheatsUsed == g.State.cheatsUsed, "Hile sayısı kayıttan döner");
         }
 
         /// <summary>Her dükkânın kendi vitrini: saatler dükkânla gezmez, kuryeyle gider gelir, şubede tezgâhtar alıp satar.</summary>

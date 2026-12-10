@@ -805,6 +805,13 @@ Her gün aynı sayıda müşteri gelmez. Müşteri sayısı ortalamanın ±%25'i
 | Derbi akşamı | Sokaklar boş |
 | Sokak festivali | Dükkâna akın var |
 
+### Hileler
+
+Ana menüde **Ayarlar**'ın altındaki **Hileler** bölümü her sürümde açıktır: +10 bin / +1 milyon / +100 milyon TL,
++100 / +1000 itibar, vitrine sıfır, kutulu ve belgeli ekonomik / premium / lüks saat (vitrin doluysa gelmez), bütün
+dükkânlardaki saatleri tamir et, her yeri temizle, bütün atölye aletleri, kredi borcunu sil. Kaç kez hile
+kullanıldığı kayda yazılır ve orada görünür. (`Core/ShopGame.Cheats.cs`)
+
 ### Semtler ve şubeler
 
 | Semt | Açılış bedeli | Gereken itibar | Müşteriler |

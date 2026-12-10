@@ -107,6 +107,8 @@ namespace SaatOyunu.Views
             UIKit.MakeInfoRow(game, "Kasa", Money.Format(s.money), s.money < 0 ? Theme.NegativeText : Cream, 30, Muted);
             OutlinePill(game, "Yeni oyun", DangerText, ConfirmNewGame);
 
+            BuildCheats(list);
+
             var about = UIKit.MakeLabel(list, GameInfo.Title + " · sürüm " + Application.version +
                                               "\nOyun her adımda kendiliğinden kaydedilir. Markalar ve modeller oyun içi isimlerdir.",
                 24, Muted, TextAnchor.MiddleCenter);
@@ -221,6 +223,47 @@ namespace SaatOyunu.Views
             var text = UIKit.MakeLabel(face.transform, label, 34, color, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Stretch(text.rectTransform);
             UIKit.AddButton(face, onClick);
+        }
+
+        // ------------------------------------------------------------------
+        //  Hileler (her sürümde)
+        // ------------------------------------------------------------------
+
+        private void BuildCheats(Transform list)
+        {
+            var g = Game;
+            Section(list, "Hileler");
+            var card = Card(list);
+            var note = UIKit.MakeLabel(card, "Takıldığın yerde biraz yardım. Oyunun tadı kaçmasın diye ölçülü kullan!" +
+                                             (g.State.cheatsUsed > 0 ? " (Bu oyunda " + g.State.cheatsUsed + " kez kullanıldı.)" : ""),
+                24, Muted);
+            note.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var r1 = UIKit.MakeRow(card, 12f, true);
+            CheatButton(r1, "+10 bin TL", "coin", () => g.CheatMoney(10_000));
+            CheatButton(r1, "+1 milyon", "coin", () => g.CheatMoney(1_000_000));
+            CheatButton(r1, "+100 itibar", "star", () => g.CheatReputation(100));
+            var r2 = UIKit.MakeRow(card, 12f, true);
+            CheatButton(r2, "Ekonomik saat", "watch", () => g.CheatWatch(WatchTier.Ekonomik));
+            CheatButton(r2, "Premium saat", "watch", () => g.CheatWatch(WatchTier.Premium));
+            CheatButton(r2, "Lüks saat", "crown", () => g.CheatWatch(WatchTier.Luks));
+            var r3 = UIKit.MakeRow(card, 12f, true);
+            CheatButton(r3, "Hepsini tamir et", "wrench", g.CheatRepairAll);
+            CheatButton(r3, "Her yeri temizle", "sparkle", g.CheatClean);
+            CheatButton(r3, "Bütün aletler", "hammer", g.CheatTools);
+            var r4 = UIKit.MakeRow(card, 12f, true);
+            CheatButton(r4, "Krediyi sil", "bank", g.CheatPayDebt);
+            CheatButton(r4, "+1000 itibar", "trophy", () => g.CheatReputation(1000));
+            CheatButton(r4, "+100 milyon", "coin", () => g.CheatMoney(100_000_000));
+        }
+
+        private void CheatButton(Transform row, string label, string icon, Func<ActionResult> action)
+        {
+            var button = UIKit.MakeButton(row, label, ButtonStyle.Blue, () =>
+            {
+                Ui.Report(action());
+                Ui.RefreshNow();
+            }, icon, 96f, Theme.FontSmall);
+            UIKit.EqualWidth(button);
         }
 
         // ------------------------------------------------------------------

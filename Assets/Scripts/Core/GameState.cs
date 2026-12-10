@@ -466,6 +466,9 @@ namespace SaatOyunu.Core
         public List<string> seizedWatches = new List<string>(); // hacizde alınan saatlerin adları
         public bool garnish;             // haciz borcu kapatmadı: borç bitene kadar her satıştan kesinti
 
+        // Hileler (Ayarlar > Hileler): kaç kez kullanıldı
+        public int cheatsUsed;
+
         // Telefon: canlı mezat
         public int auctionDay;           // auctionLots hangi günün
         public List<AuctionLot> auctionLots = new List<AuctionLot>();
