@@ -270,7 +270,7 @@ Toplam 89 model var (dalgıç, kronograf, pilot, GMT, ay fazı, tourbillon...). 
 kalabalıktır (12 markasız, 22 ekonomik, 24 orta segment) ve gerçekte en çok satan, en sevilen saatlerden esinlenir:
 efsane F-91 dijital, tuş takımlı hesap makineli Kasi, gümüş retro dijital, renkli plastik Svoç, Ay Görevi bioseramik
 krono, Sekio'nun 5 numaralı asker saati, Samuray'ı ve panda Hız Ölçer'i, Hamilten'in haki saha saati, Caz Ustası,
-film yıldızı Murf'u ve kalkan biçimli üçgen kasalı Ventura Elektrik'i, People'ın sarı kadranlı
+film yıldızı Murf'u ve sivri ucu kurma koluna bakan üçgen kasalı Ventura Elektrik'i, People'ın sarı kadranlı
 Güçlü'sü, Lorien'in güç rezervli Yıldız'ı. Markasızlar da çarşıda gördüğün saatler: çocuk saati, taraftar saati,
 askeri tarz saat, akıllı bileklik, krono görünümlü saat. **Her yeni oyunda başlangıç vitrinindeki 3 markasız saat
 farklıdır.**

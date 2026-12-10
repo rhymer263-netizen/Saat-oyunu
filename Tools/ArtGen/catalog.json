@@ -631,10 +631,10 @@
     "style": {
       "caseColor": "#B8BEC6",
       "dialColor": "#1A1A1A",
-      "strapColor": "#1C1B1A",
+      "strapColor": "#222222",
       "square": false,
       "digital": false,
-      "features": "ventura,leather,baton",
+      "features": "ventura,rubber,skelsword,redsec",
       "bezel": "",
       "bezel2": ""
     }

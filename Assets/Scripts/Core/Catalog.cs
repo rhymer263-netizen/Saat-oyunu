@@ -101,7 +101,7 @@ namespace SaatOyunu.Core
             Teal = 0x1F7A7A, Cream = 0xEFE6CF, DeepBlue = 0x15315E;
         private const uint Rubber = 0x222222, Leather = 0x6B3E1F, DarkLeather = 0x3B2A1E, Red = 0xB03A2E,
             Silicone = 0x2E86DE, Tan = 0x8C5A3C, NavyStrap = 0x1F2D4A, Olive = 0x5E6B3A;
-        private const uint BlackIP = 0x2C2C30, Teak = 0x2A4F7A, BlackLeather = 0x1C1B1A;
+        private const uint BlackIP = 0x2C2C30, Teak = 0x2A4F7A;
         private const uint BezelBlack = 0x161616, BezelBlue = 0x1F4E9C, BezelRed = 0xB3262E, BezelGreen = 0x1E6B3A;
         private const uint KidYellow = 0xF4B63F, KidPink = 0xE85D8A, Wood = 0x8B5A2B, FanYellow = 0xF5C400,
             Sunflower = 0xF2C230, PlasticRed = 0xD8433A, Bioceramic = 0x6E7378;
@@ -134,7 +134,7 @@ namespace SaatOyunu.Core
         public static readonly IReadOnlyList<WatchModel> Models = new List<WatchModel>
         {
             // Özellik kelimeleri çizimde saatin karakterini belirler (bkz. Tools/ArtGen/watch-art.js):
-            //  kasa: cushion, porthole, ventura (kalkan biçimli üçgen), ears, oversize, integrated · çerçeve: fluted, coinedge, bezelnums, bezel24, tachy,
+            //  kasa: cushion, porthole, ventura (sivri ucu saat 3e bakan üçgen), ears, oversize, integrated · çerçeve: fluted, coinedge, bezelnums, bezel24, tachy,
             //  scallop, dodeca, claws, grip, sliderule, thin · kadran: sunburst, stripes, teak, waves, checker, waffle, snow,
             //  guilloche, compass, rail, tachyflange, pointerdate · indeks: subdots, dots, arabic, field, alpinist, romans,
             //  bigidx, arrowidx, baton, double12, cream, goldidx · akrep: mercedes, sword, skelsword, dauphine, cathedral,
@@ -201,7 +201,7 @@ namespace SaatOyunu.Core
             M("t2_hamilten_caz", "Hamilten", "Caz Ustası", WatchTier.OrtaSegment, 10_800,
                 S(Steel, Silver, DarkLeather, "date,leather,sunburst,baton,dauphine")),
             M("t2_hamilten_ventura", "Hamilten", "Ventura Elektrik", WatchTier.OrtaSegment, 11_500,
-                S(Steel, Black, BlackLeather, "ventura,leather,baton")),
+                S(Steel, Black, Rubber, "ventura,rubber,skelsword,redsec")),
             M("t2_hamilten_murf", "Hamilten", "Murf Yıldızlararası", WatchTier.OrtaSegment, 12_000,
                 S(Steel, Black, Leather, "leather,arabic,cathedral,cream")),
             M("t2_sekio_samuray", "Sekio", "Samuray Dalgıç", WatchTier.OrtaSegment, 12_500,

@@ -621,10 +621,39 @@ namespace SaatOyunu.Core
                 bool top = side == 0;
                 float sz = top ? 1f : -1f;
                 float start = (top ? lugEnd : lugBottom);
-                if (start <= 0f) start = WatchFace.RadiusAt(face.CaseR, top ? 0f : 180f) * K * 0.9f;
+                if (start <= 0f)
+                    start = Math.Min(WatchFace.RadiusAt(face.CaseR, top ? 0f : 180f) * 0.9f, CaseCover(face.CaseR, s, top)) * K;
                 else start -= 0.05f;
                 Strap(face, s, sz, start, worn && !top ? 3 : 0, !top);
             }
+        }
+
+        /// <summary>
+        /// Kayış genişliği boyunca kasa hattının merkeze en yakın olduğu mesafe (SVG birimi): kenarı eğik kasada
+        /// (ör. üçgen Ventura) kayış kasanın altından başlasın, kenarla kayış arasında boşluk kalmasın.
+        /// </summary>
+        private static float CaseCover(float[] caseR, WatchFaceStrap s, bool top)
+        {
+            if (caseR == null || caseR.Length == 0) return float.MaxValue;
+            int n = caseR.Length;
+            float best = float.MaxValue;
+            for (int k = 0; k <= 8; k++)
+            {
+                float x = s.X0 + (s.X1 - s.X0) * k / 8f - WatchFace.CenterX, reach = 0f;
+                for (int i = 0; i < n; i++)
+                {
+                    // Kutupsal tablo: 0 = saat 12, saat yönünde; burada x sağa, y yukarı
+                    double a0 = 2 * Math.PI * i / n, a1 = 2 * Math.PI * (i + 1) / n;
+                    float r0 = caseR[i], r1 = caseR[(i + 1) % n];
+                    float x0 = r0 * (float)Math.Sin(a0), y0 = r0 * (float)Math.Cos(a0);
+                    float x1 = r1 * (float)Math.Sin(a1), y1 = r1 * (float)Math.Cos(a1);
+                    if ((x0 - x) * (x1 - x) > 0f || x0 == x1) continue;
+                    float y = y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+                    reach = Math.Max(reach, top ? y : -y);
+                }
+                if (reach > 0f) best = Math.Min(best, reach);
+            }
+            return best;
         }
 
         private void Strap(WatchFace face, WatchFaceStrap s, float sz, float startZ, int missing, bool holes)
