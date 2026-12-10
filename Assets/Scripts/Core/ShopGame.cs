@@ -1497,15 +1497,23 @@ namespace SaatOyunu.Core
             return ActionResult.Success(def.Name + " seviye " + (level + 1) + " oldu!");
         }
 
-        public long FurnitureCost(FurnitureDef def) => Furniture.Cost(def, ActiveDistrict);
+        public long FurnitureCost(FurnitureDef def) => Furniture.Cost(def);
 
-        /// <summary>Eşya mağazasından aktif dükkâna eşya al.</summary>
+        /// <summary>Aktif dükkânın semtindeki mobilyacının sattığı eşyalar (ucuzdan pahalıya).</summary>
+        public List<FurnitureDef> FurnitureForSale => Furniture.ForDistrict(ActiveShop.districtId);
+
+        /// <summary>Eşya mağazasından aktif dükkâna eşya al (her semtin mobilyacısı kendi eşyalarını satar).</summary>
         public ActionResult BuyFurniture(string id)
         {
             var def = Furniture.Get(id);
             if (def == null) return ActionResult.Fail("Böyle bir eşya yok.");
             var shop = ActiveShop;
             if (shop.HasFurniture(id)) return ActionResult.Fail(def.Name + " bu dükkânda zaten var.");
+            if (!Furniture.SoldIn(def, shop.districtId))
+            {
+                var home = Districts.Get(def.DistrictId);
+                return ActionResult.Fail(def.Name + " sadece " + (home != null ? home.Name : "başka bir semt") + " mobilyacısında satılıyor.");
+            }
 
             long cost = FurnitureCost(def);
             if (State.money < cost) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(cost) + ").");

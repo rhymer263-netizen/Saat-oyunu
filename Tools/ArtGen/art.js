@@ -944,22 +944,52 @@
   // ------------------------------------------------------------------
   //  Eşya mağazası: her eşya kendi tuvalinde (dükkândaki yerinin boyutunda) çizilir
   // ------------------------------------------------------------------
-  /** Eşyaların sahnedeki yeri: [x, y (sahnenin tepesinden, 1240'lık kısım), genişlik, yükseklik]. Unity de bunu kullanır. */
+  /**
+   * Eşyaların sahnedeki yeri: [x, y (sahnenin tepesinden, 1240'lık kısım), genişlik, yükseklik]. Unity de bunu kullanır
+   * (Views/Screens/ScreenView.cs). Her semtin kendi eşyaları var; aynı semttekiler birbirini kapatmayacak yerde durur.
+   * Yeni eşyaların çizimleri furniture-art.js'te.
+   */
   const FURNITURE_SLOTS = {
-    dis_vitrin: [0, -330, 230, 520],
-    tabela: [890, -650, 170, 330],
-    avize: [600, -700, 220, 300],
-    manzara: [250, -580, 300, 210],
-    sertifika: [250, -320, 220, 150],
-    hali: [490, -340, 320, 230],
-    portre: [830, -280, 210, 260],
-    gramofon: [200, 90, 190, 340],
-    ekspertiz: [395, 150, 240, 280],
-    semaver: [620, 130, 150, 300],
-    koltuk: [770, 150, 310, 280],
+    // Mahalle Arası
+    guguklu: [25, -330, 190, 420],
+    kanarya: [470, -700, 180, 340],
     bitki: [10, 180, 160, 250],
     kasa: [215, 270, 150, 160],
+    kedi: [400, 268, 210, 160],
+    semaver: [620, 130, 150, 300],
+    tavla: [770, 170, 300, 260],
+    // Kapalıçarşı
+    cini: [175, -610, 250, 300],
+    fener: [640, -720, 260, 340],
+    bakir_tabela: [900, -640, 170, 320],
+    hali: [490, -340, 320, 230],
+    sandik: [15, 250, 230, 180],
+    ekspertiz: [395, 150, 240, 280],
+    sedef_sehpa: [760, 200, 300, 230],
+    // Kadıköy
+    tuval: [240, -610, 320, 240],
+    vapur: [590, -560, 300, 190],
+    tabela: [890, -650, 170, 330],
+    sifreli_kasa: [850, -10, 180, 220],
+    boga: [0, 130, 195, 300],
+    gramofon: [200, 90, 190, 340],
+    espresso: [610, 140, 200, 290],
+    // Bağdat Caddesi
+    manzara: [250, -580, 300, 210],
+    sertifika: [250, -320, 220, 150],
+    dis_vitrin: [0, -330, 230, 520],
+    akvaryum: [545, -230, 240, 660],
+    parmak_kasa: [228, 262, 150, 168],
+    makaron: [360, 180, 180, 250],
+    koltuk: [770, 150, 310, 280],
+    // Nişantaşı
+    avize: [600, -700, 220, 300],
+    kurma_dolabi: [250, -610, 320, 250],
+    portre: [830, -280, 210, 260],
     buyuk_kasa: [845, -5, 180, 230],
+    bust: [25, -230, 190, 660],
+    piyano: [225, 90, 430, 340],
+    kordon: [650, 240, 200, 190],
   };
 
   const GOLD = '#D4AF37';
@@ -2101,7 +2131,7 @@
   }
 
   global.Art = {
-    customerParts, customerPart, watch, shopBackground, counter, counterGlass, furniture, FURNITURE_SLOTS, THEMES, venueMarker, venueBackground, venueCounter, VENUES, pillow, sign, note, briefcase,
+    customerParts, customerPart, watch, shopBackground, counter, counterGlass, furniture, FURNITURE_SLOTS, FURNITURE_ART, THEMES, venueMarker, venueBackground, venueCounter, VENUES, pillow, sign, note, briefcase,
     cabCrown, cabFrame, cabVelvet, cabSpot, cabShelf, cabBase, cabGlass,
     istanbulMap, pin, icon, iconBody, moodFace, knob, bubbleTail, dashed, softShadow, glow, zigzag,
     defectOverlay, appIcon, phoneWallpaper, APPS,

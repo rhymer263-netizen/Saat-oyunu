@@ -350,6 +350,7 @@ function listPngs(dirRel) {
   await page.addScriptTag({ path: path.join(__dirname, 'art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'minigame-art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'watch-art.js') });
+  await page.addScriptTag({ path: path.join(__dirname, 'furniture-art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'title-art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'saatgram-art.js') });
   // Gömülü yazı tipleri (fonts/*.woff2, ör. giriş ekranının başlığı): SVG resim olarak çizildiğinden yazı tipi

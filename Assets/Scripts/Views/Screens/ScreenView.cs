@@ -160,39 +160,102 @@ namespace SaatOyunu.Views
         /// <summary>
         /// Eşyaların dükkân içindeki yeri: x, y (sahnenin tepesinden), genişlik, yükseklik. Sahne, arka planın
         /// alttaki 1240 piksellik kısmıdır. Tools/ArtGen/art.js içindeki FURNITURE_SLOTS ile aynı olmalı.
+        /// Her semtin eşyaları kendi aralarında birbirini kapatmayacak yerlere oturur.
         /// </summary>
         private static readonly Dictionary<string, Rect> FurnitureSlots = new Dictionary<string, Rect>
         {
-            { "dis_vitrin", new Rect(0f, -330f, 230f, 520f) },
-            { "tabela", new Rect(890f, -650f, 170f, 330f) },
-            { "avize", new Rect(600f, -700f, 220f, 300f) },
-            { "manzara", new Rect(250f, -580f, 300f, 210f) },
-            { "sertifika", new Rect(250f, -320f, 220f, 150f) },
-            { "hali", new Rect(490f, -340f, 320f, 230f) },
-            { "portre", new Rect(830f, -280f, 210f, 260f) },
-            { "gramofon", new Rect(200f, 90f, 190f, 340f) },
-            { "ekspertiz", new Rect(395f, 150f, 240f, 280f) },
-            { "semaver", new Rect(620f, 130f, 150f, 300f) },
-            { "koltuk", new Rect(770f, 150f, 310f, 280f) },
+            // Mahalle Arası
+            { "guguklu", new Rect(25f, -330f, 190f, 420f) },
+            { "kanarya", new Rect(470f, -700f, 180f, 340f) },
             { "bitki", new Rect(10f, 180f, 160f, 250f) },
             { "kasa", new Rect(215f, 270f, 150f, 160f) },
+            { "kedi", new Rect(400f, 268f, 210f, 160f) },
+            { "semaver", new Rect(620f, 130f, 150f, 300f) },
+            { "tavla", new Rect(770f, 170f, 300f, 260f) },
+            // Kapalıçarşı
+            { "cini", new Rect(175f, -610f, 250f, 300f) },
+            { "fener", new Rect(640f, -720f, 260f, 340f) },
+            { "bakir_tabela", new Rect(900f, -640f, 170f, 320f) },
+            { "hali", new Rect(490f, -340f, 320f, 230f) },
+            { "sandik", new Rect(15f, 250f, 230f, 180f) },
+            { "ekspertiz", new Rect(395f, 150f, 240f, 280f) },
+            { "sedef_sehpa", new Rect(760f, 200f, 300f, 230f) },
+            // Kadıköy
+            { "tuval", new Rect(240f, -610f, 320f, 240f) },
+            { "vapur", new Rect(590f, -560f, 300f, 190f) },
+            { "tabela", new Rect(890f, -650f, 170f, 330f) },
+            { "sifreli_kasa", new Rect(850f, -10f, 180f, 220f) },
+            { "boga", new Rect(0f, 130f, 195f, 300f) },
+            { "gramofon", new Rect(200f, 90f, 190f, 340f) },
+            { "espresso", new Rect(610f, 140f, 200f, 290f) },
+            // Bağdat Caddesi
+            { "manzara", new Rect(250f, -580f, 300f, 210f) },
+            { "sertifika", new Rect(250f, -320f, 220f, 150f) },
+            { "dis_vitrin", new Rect(0f, -330f, 230f, 520f) },
+            { "akvaryum", new Rect(545f, -230f, 240f, 660f) },
+            { "parmak_kasa", new Rect(228f, 262f, 150f, 168f) },
+            { "makaron", new Rect(360f, 180f, 180f, 250f) },
+            { "koltuk", new Rect(770f, 150f, 310f, 280f) },
+            // Nişantaşı
+            { "avize", new Rect(600f, -700f, 220f, 300f) },
+            { "kurma_dolabi", new Rect(250f, -610f, 320f, 250f) },
+            { "portre", new Rect(830f, -280f, 210f, 260f) },
             { "buyuk_kasa", new Rect(845f, -5f, 180f, 230f) },
+            { "bust", new Rect(25f, -230f, 190f, 660f) },
+            { "piyano", new Rect(225f, 90f, 430f, 340f) },
+            { "kordon", new Rect(650f, 240f, 200f, 190f) },
         };
 
-        /// <summary>Duvara gömülü olanlar: önlerindeki eşyalardan (koltuk) önce çizilir.</summary>
-        private static readonly string[] InWall = { "buyuk_kasa" };
+        /// <summary>Duvara gömülü olanlar: önlerindeki eşyalardan önce çizilir.</summary>
+        private static readonly string[] InWall = { "buyuk_kasa", "sifreli_kasa" };
 
         private const float BackdropHeight = 2340f;
         private const float SceneTop = BackdropHeight - 1240f; // sahnenin arka plan resmindeki üst kenarı
 
-        private static void PlaceFurniture(Image bg, ShopState shop, string id)
+        private static void PlaceFurniture(Image bg, string id, Rect slot)
         {
-            Rect slot;
-            if (!shop.HasFurniture(id) || !FurnitureSlots.TryGetValue(id, out slot)) return;
             if (Art.Get("Furniture/" + id) == null) return;
             var item = UIKit.MakeArt(bg.transform, "Furniture/" + id, id);
             UIKit.Set(item.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(slot.x, -(SceneTop + slot.y)), slot.size);
+        }
+
+        /// <summary>İki eşyanın yeri belirgin biçimde çakışıyor mu (kenarlardaki küçük taşmalar sayılmaz)?</summary>
+        private static bool Crowds(Rect a, Rect b)
+        {
+            float w = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin);
+            float h = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
+            if (w <= 0f || h <= 0f) return false;
+            float smaller = Mathf.Min(a.width * a.height, b.width * b.height);
+            return w * h > smaller * 0.12f;
+        }
+
+        /// <summary>
+        /// Dükkândaki eşyaları sahneye diz: önce semtin kendi eşyaları (önce duvara gömülüler, sonra listedeki sıra),
+        /// sonra eski kayıtlardan kalan başka semt eşyaları (sadece semtin eşyalarıyla çakışmıyorsa).
+        /// </summary>
+        private static void PlaceAllFurniture(Image bg, ShopState shop)
+        {
+            var placed = new List<Rect>();
+            for (int pass = 0; pass < 2; pass++)
+            {
+                bool own = pass == 0;
+                foreach (var id in InWall) Place(bg, shop, id, own, placed);
+                foreach (var def in Furniture.All)
+                    if (System.Array.IndexOf(InWall, def.Id) < 0) Place(bg, shop, def.Id, own, placed);
+            }
+        }
+
+        private static void Place(Image bg, ShopState shop, string id, bool own, List<Rect> placed)
+        {
+            Rect slot;
+            if (!shop.HasFurniture(id) || !FurnitureSlots.TryGetValue(id, out slot)) return;
+            if (Furniture.SoldIn(Furniture.Get(id), shop.districtId) != own) return;
+            if (!own)
+                foreach (var r in placed)
+                    if (Crowds(r, slot)) return;
+            PlaceFurniture(bg, id, slot);
+            placed.Add(slot);
         }
 
         /// <summary>Eşyanın çizim boyutu (mağaza kartlarında oranı korumak için).</summary>
@@ -224,10 +287,8 @@ namespace SaatOyunu.Views
 
             if (shop != null && shop.furniture != null)
             {
-                // Sabit sırayla çiz (önce duvara gömülüler, sonra listedeki sıra) ki üst üste binmeler hep aynı olsun.
-                foreach (var id in InWall) PlaceFurniture(bg, shop, id);
-                foreach (var def in Furniture.All)
-                    if (System.Array.IndexOf(InWall, def.Id) < 0) PlaceFurniture(bg, shop, def.Id);
+                // Sabit sırayla çiz ki üst üste binmeler hep aynı olsun.
+                PlaceAllFurniture(bg, shop);
             }
 
             if (brightness < 1f)

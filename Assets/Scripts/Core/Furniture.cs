@@ -14,77 +14,159 @@ namespace SaatOyunu.Core
         Safe = 6,          // gece en değerli N saat kasada kilitli (hırsız alamaz)
     }
 
-    /// <summary>Eşya mağazasındaki bir mobilya / süs eşyası.</summary>
+    /// <summary>Eşya mağazasındaki bir mobilya / süs eşyası. Her eşya tek bir semtin mobilyacısında satılır.</summary>
     public sealed class FurnitureDef
     {
         public readonly string Id;
         public readonly string Name;
         public readonly string Description;
-        public readonly long BaseCost;
+        public readonly string DistrictId; // hangi semtin mobilyacısında satılır
+        public readonly long Price;
         public readonly FurnitureEffect Effect;
         public readonly double Value; // yüzdeler 0..1 arası (0.05 = %5), adetler tam sayı
 
-        public FurnitureDef(string id, string name, string description, long baseCost, FurnitureEffect effect, double value)
+        public FurnitureDef(string id, string districtId, string name, string description, long price, FurnitureEffect effect,
+            double value)
         {
             Id = id;
+            DistrictId = districtId;
             Name = name;
             Description = description;
-            BaseCost = baseCost;
+            Price = price;
             Effect = effect;
             Value = value;
         }
     }
 
     /// <summary>
-    /// Eşya mağazası: her dükkân kendi eşyalarını alır. Her eşya bir kez alınır ve o dükkânda kalıcı bir
-    /// etki verir. Aynı türden etkiler toplanır. Fiyatlar semte göre pahalanır (geliştirmelerle aynı çarpan).
+    /// Eşya mağazası: her dükkân kendi eşyalarını alır. Her semtin mobilyacısı o semte özgü yedi parça satar (her etki
+    /// türünden bir tane): mahallede semaver ve tavla, çarşıda çini ve sedef, Kadıköy'de sokak sanatı ve espresso,
+    /// Bağdat'ta akvaryum, Nişantaşı'nda kuyruklu piyano... Üst semtlerin eşyaları hem pahalı hem güçlüdür.
+    /// Her eşya bir kez alınır ve o dükkânda kalıcı bir etki verir; aynı türden etkiler toplanır.
+    /// Eski kayıtlarda başka semtin eşyası olan dükkânlar onu korur (etkisi sürer).
     /// </summary>
     public static class Furniture
     {
+        /// <summary>
+        /// Bütün eşyalar. Sıra sahnedeki çizim sırasıdır (her semtte önce duvar/tavan, sonra yerdekiler); mağaza listesi
+        /// fiyata göre sıralanır (<see cref="ForDistrict"/>).
+        /// </summary>
         public static readonly IReadOnlyList<FurnitureDef> All = new List<FurnitureDef>
         {
-            new FurnitureDef("bitki", "Saksı Bitkisi",
+            // --- Mahalle Arası: sıcak, samimi, mahalle kahvesi havası
+            new FurnitureDef("guguklu", "mahalle", "Guguklu Saat",
+                "Her saat başı kapısından kuş çıkıp öter. Saatçiye yakışır; alıcılar dükkâna ısınır, daha cömert olur.",
+                3_500, FurnitureEffect.SellPrice, 0.05),
+            new FurnitureDef("kanarya", "mahalle", "Kanarya Kafesi",
+                "Pirinç kafeste cıvıl cıvıl öten bir kanarya. Kibar hanımefendiler sesine gelir.",
+                4_500, FurnitureEffect.RichCustomers, 0.08),
+            new FurnitureDef("bitki", "mahalle", "Saksı Bitkisi",
                 "Yeşil bir köşe dükkânı ferahlatır. Müşteriler seni daha çok anlatır.",
-                400, FurnitureEffect.Reputation, 0.10),
-            new FurnitureDef("semaver", "Çay Semaveri",
-                "Gelene bir çay ikram edersin; satıcılar yumuşar, saatini daha ucuza bırakır.",
-                800, FurnitureEffect.BuyDiscount, 0.04),
-            new FurnitureDef("manzara", "Manzara Tablosu",
-                "Duvarda yağlı boya bir Boğaz manzarası. Alıcılar daha yüksek fiyata razı olur.",
-                1_200, FurnitureEffect.SellPrice, 0.04),
-            new FurnitureDef("koltuk", "Deri Koltuk",
-                "Rahat eden müşteri acele etmez: pazarlıkta bir tur daha sabreder.",
-                1_500, FurnitureEffect.Patience, 1),
-            new FurnitureDef("dis_vitrin", "Dış Vitrin",
-                "Kapının yanına camlı bir vitrin. Yoldan geçenler durup içeri girer.",
-                2_500, FurnitureEffect.Customers, 2),
-            new FurnitureDef("hali", "El Dokuma Halı",
-                "Zemine serilen el dokuması halı; varlıklı müşterilerin gözü dükkâna takılır.",
-                3_000, FurnitureEffect.RichCustomers, 0.08),
-            new FurnitureDef("gramofon", "Gramofon",
-                "Arkada hafif bir plak çalar. Müşteri dinlenir, pazarlıkta bir tur daha bekler.",
-                3_500, FurnitureEffect.Patience, 1),
-            new FurnitureDef("ekspertiz", "Ekspertiz Masası",
-                "Büyüteç, terazi ve alet çantası. Saati inceleyen ustayı gören satıcı fazla direnmez.",
-                4_000, FurnitureEffect.BuyDiscount, 0.06),
-            new FurnitureDef("sertifika", "Sertifika Duvarı",
-                "Çerçeveli ustalık belgeleri güven verir; her anlaşma adını daha çok duyurur.",
-                5_000, FurnitureEffect.Reputation, 0.20),
-            new FurnitureDef("tabela", "Işıklı Tabela",
-                "Akşamları da parlayan neon tabela. Uzaktan bile görünürsün.",
-                6_000, FurnitureEffect.Customers, 2),
-            new FurnitureDef("portre", "Klasik Portre",
-                "Yaldızlı çerçevede eski bir usta portresi. Dükkânın havası değişir, fiyatlar yükselir.",
-                9_000, FurnitureEffect.SellPrice, 0.08),
-            new FurnitureDef("kasa", "Çelik Kasa",
+                500, FurnitureEffect.Reputation, 0.15),
+            new FurnitureDef("kasa", "mahalle", "Çelik Kasa",
                 "Gece kapanışta en değerli 2 saatin kasaya kilitlenir. Hırsız girse de onları alamaz.",
-                2_000, FurnitureEffect.Safe, 2),
-            new FurnitureDef("buyuk_kasa", "Kombinasyonlu Büyük Kasa",
-                "Duvara gömülü dev kasa: en değerli 6 saat gece güvende.",
-                12_000, FurnitureEffect.Safe, 6),
-            new FurnitureDef("avize", "Kristal Avize",
+                2_500, FurnitureEffect.Safe, 2),
+            new FurnitureDef("kedi", "mahalle", "Tekir'in Sepeti",
+                "Mahallenin tekiri artık senin dükkânında uyuyor. Onu sevmeye gelen çocukların anneleri saatlere de bakıyor.",
+                2_000, FurnitureEffect.Customers, 2),
+            new FurnitureDef("semaver", "mahalle", "Çay Semaveri",
+                "Gelene bir çay ikram edersin; satıcılar yumuşar, saatini daha ucuza bırakır.",
+                900, FurnitureEffect.BuyDiscount, 0.05),
+            new FurnitureDef("tavla", "mahalle", "Tavla Köşesi",
+                "Hasır tabureler, açık tavla, demli çay. Bir el atan müşteri acele etmez: pazarlıkta bir tur daha sabreder.",
+                1_500, FurnitureEffect.Patience, 1),
+
+            // --- Kapalıçarşı: çini, bakır, sedef; tarihi çarşı işi
+            new FurnitureDef("cini", "carsi", "İznik Çini Pano",
+                "Lale desenli el yapımı çiniler. Çarşının ustaları bile durup bakar; adın daha çok duyulur.",
+                6_000, FurnitureEffect.Reputation, 0.20),
+            new FurnitureDef("fener", "carsi", "Mozaik Fenerler",
+                "Tavandan sarkan renkli cam fenerler. Işığı kadranlara vurunca saatler daha değerli görünür.",
+                7_500, FurnitureEffect.SellPrice, 0.07),
+            new FurnitureDef("bakir_tabela", "carsi", "Bakır Asma Tabela",
+                "Ferforje kolda sallanan cep saati biçiminde bakır tabela. Çarşının kalabalığında uzaktan seçilirsin.",
+                6_500, FurnitureEffect.Customers, 3),
+            new FurnitureDef("hali", "carsi", "El Dokuma Kilim",
+                "Duvara asılı el dokuması kilim; varlıklı müşterilerin gözü dükkâna takılır.",
+                9_000, FurnitureEffect.RichCustomers, 0.12),
+            new FurnitureDef("sandik", "carsi", "Demir Kuşaklı Sandık",
+                "Perçinli demir bantlı, asma kilitli eski usul sandık. Gece en değerli 3 saatin içinde güvende.",
+                5_500, FurnitureEffect.Safe, 3),
+            new FurnitureDef("ekspertiz", "carsi", "Ekspertiz Masası",
+                "Büyüteç, terazi ve alet çantası. Saati inceleyen ustayı gören satıcı fazla direnmez.",
+                5_000, FurnitureEffect.BuyDiscount, 0.07),
+            new FurnitureDef("sedef_sehpa", "carsi", "Sedef Kakmalı Sehpa",
+                "Üstünde bakır tepside Türk kahvesi ve lokum. Kahvesini yudumlayan müşteri pazarlıkta bir tur daha bekler.",
+                3_500, FurnitureEffect.Patience, 1),
+
+            // --- Kadıköy: bohem, sokak sanatı, vapur, kahve
+            new FurnitureDef("sifreli_kasa", "kadikoy", "Şifreli Duvar Kasası",
+                "Duvara gömülü, tuş takımlı çelik kasa. Gece en değerli 4 saatin içinde güvende.",
+                12_000, FurnitureEffect.Safe, 4),
+            new FurnitureDef("tuval", "kadikoy", "Sokak Sanatı Tuvali",
+                "Moda'nın sokak sanatçısından eriyen saatli, gözlüklü martılı bir tuval. Fotoğrafı Saatgram'da dolaşır, adın yayılır.",
+                15_000, FurnitureEffect.Reputation, 0.25),
+            new FurnitureDef("vapur", "kadikoy", "Vapur Maketi",
+                "Cam kutuda, ince işçilikle yapılmış klasik bir İstanbul vapuru. Alıcılar dükkânın havasına kapılıp cömertleşir.",
+                18_000, FurnitureEffect.SellPrice, 0.09),
+            new FurnitureDef("tabela", "kadikoy", "Işıklı Tabela",
+                "Akşamları da parlayan neon tabela. Kalabalık sokakta uzaktan bile görünürsün.",
+                14_000, FurnitureEffect.Customers, 3),
+            new FurnitureDef("boga", "kadikoy", "Bronz Boğa",
+                "Kadıköy'ün meşhur boğasının küçük bronz kopyası. İş insanları uğur sayar, dükkâna girip saatlere bakar.",
+                22_000, FurnitureEffect.RichCustomers, 0.16),
+            new FurnitureDef("gramofon", "kadikoy", "Gramofon",
+                "Arkada eski bir plak çalar. Müşteri dinlenir, pazarlıkta iki tur daha bekler.",
+                10_000, FurnitureEffect.Patience, 2),
+            new FurnitureDef("espresso", "kadikoy", "Espresso Makinesi",
+                "Krom gövdeli, basınç göstergeli makine. Satıcıya köpüklü bir kahve yaparsın; saatini daha ucuza bırakır.",
+                12_000, FurnitureEffect.BuyDiscount, 0.08),
+
+            // --- Bağdat Caddesi: modern şıklık
+            new FurnitureDef("manzara", "bagdat", "Manzara Tablosu",
+                "Duvarda yağlı boya bir Boğaz manzarası. Alıcılar daha yüksek fiyata razı olur.",
+                40_000, FurnitureEffect.SellPrice, 0.11),
+            new FurnitureDef("sertifika", "bagdat", "Sertifika Duvarı",
+                "Çerçeveli ustalık belgeleri güven verir; her anlaşma adını daha çok duyurur.",
+                30_000, FurnitureEffect.Reputation, 0.30),
+            new FurnitureDef("dis_vitrin", "bagdat", "Dış Vitrin",
+                "Kapının yanına camlı bir vitrin. Caddede yürüyenler durup içeri girer.",
+                35_000, FurnitureEffect.Customers, 4),
+            new FurnitureDef("akvaryum", "bagdat", "Akvaryum",
+                "Mercanlı, renkli balıklı ışıklı bir akvaryum. Zengin müşteriler balıkları seyrederken saatlere de göz atar.",
+                50_000, FurnitureEffect.RichCustomers, 0.20),
+            new FurnitureDef("parmak_kasa", "bagdat", "Parmak İzli Kasa",
+                "Sadece senin parmak izinle açılan modern kasa. Gece en değerli 6 saatin içinde güvende.",
+                28_000, FurnitureEffect.Safe, 6),
+            new FurnitureDef("makaron", "bagdat", "Makaron İkramlığı",
+                "Cam fanusta rengârenk makaronlar, yanında çikolata. Tatlı dil yılanı deliğinden çıkarır; satıcılar indirim yapar.",
+                25_000, FurnitureEffect.BuyDiscount, 0.10),
+            new FurnitureDef("koltuk", "bagdat", "Deri Koltuk",
+                "Rahat eden müşteri acele etmez: pazarlıkta iki tur daha sabreder.",
+                22_000, FurnitureEffect.Patience, 2),
+
+            // --- Nişantaşı: lüks butik
+            new FurnitureDef("buyuk_kasa", "nisantasi", "Kombinasyonlu Büyük Kasa",
+                "Duvara gömülü dev kasa: en değerli 8 saat gece güvende.",
+                50_000, FurnitureEffect.Safe, 8),
+            new FurnitureDef("avize", "nisantasi", "Kristal Avize",
                 "Tavandan sarkan kristal avize. Zengin müşteriler bu ışıltıya dayanamaz.",
-                15_000, FurnitureEffect.RichCustomers, 0.15),
+                100_000, FurnitureEffect.RichCustomers, 0.25),
+            new FurnitureDef("kurma_dolabi", "nisantasi", "Saat Kurma Dolabı",
+                "Siyah lake, camlı dolapta dönen yastıklar. Satıcı saatinin burada bekleyeceğini görünce gönül rahatlığıyla ucuza bırakır.",
+                55_000, FurnitureEffect.BuyDiscount, 0.12),
+            new FurnitureDef("portre", "nisantasi", "Klasik Portre",
+                "Yaldızlı çerçevede eski bir usta portresi. Dükkânın havası değişir, fiyatlar yükselir.",
+                80_000, FurnitureEffect.SellPrice, 0.13),
+            new FurnitureDef("bust", "nisantasi", "Usta Büstü",
+                "Göz lupalı, sakallı bir saat ustasının mermer büstü. Gelen herkes ustalığına saygı duyar; adın dilden dile dolaşır.",
+                60_000, FurnitureEffect.Reputation, 0.35),
+            new FurnitureDef("piyano", "nisantasi", "Kuyruklu Piyano",
+                "Kapağı açık, cilalı siyah bir kuyruklu piyano. Yumuşak notalar eşliğinde müşteri pazarlıkta iki tur daha bekler.",
+                70_000, FurnitureEffect.Patience, 2),
+            new FurnitureDef("kordon", "nisantasi", "Kırmızı Halı ve Kordon",
+                "Kapıda kırmızı halı, pirinç direkler, kadife kordon. Geçen herkes kendini ünlü gibi hisseder, içeri girer.",
+                45_000, FurnitureEffect.Customers, 4),
         };
 
         public static FurnitureDef Get(string id)
@@ -94,11 +176,30 @@ namespace SaatOyunu.Core
             return null;
         }
 
-        /// <summary>Eşyanın bu semtteki fiyatı.</summary>
-        public static long Cost(FurnitureDef def, District district)
+        /// <summary>Bir semtin mobilyacısının sattığı eşyalar, ucuzdan pahalıya.</summary>
+        public static List<FurnitureDef> ForDistrict(string districtId)
         {
-            double multiplier = district != null ? district.UpgradeCostMultiplier : 1.0;
-            return Money.RoundNice(def.BaseCost * multiplier);
+            var list = new List<FurnitureDef>();
+            foreach (var f in All)
+                if (f.DistrictId == districtId) list.Add(f);
+            list.Sort((a, b) => a.Price.CompareTo(b.Price));
+            return list;
+        }
+
+        /// <summary>Bu eşya bu dükkânın semtinde mi satılıyor?</summary>
+        public static bool SoldIn(FurnitureDef def, string districtId) => def != null && def.DistrictId == districtId;
+
+        /// <summary>Eşyanın fiyatı (her eşya kendi semtinde satılır; fiyatı sabittir).</summary>
+        public static long Cost(FurnitureDef def) => def != null ? def.Price : 0;
+
+        /// <summary>Dükkânda, kendi semtinin eşyalarından kaç tane var.</summary>
+        public static int OwnedInDistrict(ShopState shop)
+        {
+            if (shop == null || shop.furniture == null) return 0;
+            int n = 0;
+            foreach (string id in shop.furniture)
+                if (SoldIn(Get(id), shop.districtId)) n++;
+            return n;
         }
 
         /// <summary>Bir dükkânın sahip olduğu eşyalardaki belli bir etkinin toplamı.</summary>

@@ -1249,52 +1249,74 @@ namespace SaatOyunu.Tests
         private static void TestFurniture()
         {
             var g = ShopGame.NewGame(21);
-            var manzara = Furniture.Get("manzara");
-            Check(manzara != null && manzara.Effect == FurnitureEffect.SellPrice, "Tablo satış fiyatını artırır");
+            var guguklu = Furniture.Get("guguklu");
+            Check(guguklu != null && guguklu.Effect == FurnitureEffect.SellPrice, "Guguklu saat satış fiyatını artırır");
             Check(Furniture.All.Select(f => f.Id).Distinct().Count() == Furniture.All.Count, "Eşya kimlikleri benzersiz");
             Check(!g.BuyFurniture("yok").Ok, "Olmayan eşya alınamaz");
 
+            // Her semtin kendine özel yedi eşyası var: her etki türünden bir tane, başka semtle ortak eşya yok
+            long prevAvg = 0;
+            foreach (var d in Districts.All)
+            {
+                var list = Furniture.ForDistrict(d.Id);
+                Check(list.Count == 7, d.Name + " mobilyacısında 7 eşya olmalı (" + list.Count + ")");
+                foreach (FurnitureEffect e in System.Enum.GetValues(typeof(FurnitureEffect)))
+                    Check(list.Count(f => f.Effect == e) == 1, d.Name + ": her etkiden bir eşya (" + e + ")");
+                for (int i = 1; i < list.Count; i++) Check(list[i - 1].Price <= list[i].Price, "Liste ucuzdan pahalıya");
+                long avg = (long)list.Average(f => f.Price);
+                Check(avg > prevAvg, d.Name + " eşyaları bir önceki semtinkilerden pahalı olmalı");
+                prevAvg = avg;
+            }
+            Check(Furniture.All.All(f => Districts.Get(f.DistrictId) != null), "Her eşyanın semti var");
+            foreach (FurnitureEffect e in System.Enum.GetValues(typeof(FurnitureEffect)))
+            {
+                double low = Furniture.ForDistrict("mahalle").First(f => f.Effect == e).Value;
+                double high = Furniture.ForDistrict("nisantasi").First(f => f.Effect == e).Value;
+                Check(high > low, "Üst semtin eşyası daha güçlü (" + e + ")");
+            }
+
             g.DebugAddMoney(1_000_000);
+            Check(g.FurnitureForSale.All(f => f.DistrictId == "mahalle"), "Mahalle mobilyacısı mahalle eşyası satar");
+            Check(!g.BuyFurniture("piyano").Ok, "Nişantaşı eşyası mahallede alınamaz");
             int expected = g.ExpectedCustomers;
             long money = g.State.money;
-            long cost = g.FurnitureCost(Furniture.Get("dis_vitrin"));
-            Check(g.BuyFurniture("dis_vitrin").Ok, "Dış vitrin alınmalı");
+            long cost = g.FurnitureCost(Furniture.Get("kedi"));
+            Check(g.BuyFurniture("kedi").Ok, "Kedi sepeti alınmalı");
             Check(g.State.money == money - cost && g.State.today.invested == cost, "Eşya bedeli düşülmeli");
-            Check(g.ExpectedCustomers == expected + 2, "Dış vitrin müşteri getirmeli");
-            Check(!g.BuyFurniture("dis_vitrin").Ok, "Aynı eşya iki kez alınmaz");
+            Check(g.ExpectedCustomers == expected + 2, "Kedi müşteri getirmeli");
+            Check(!g.BuyFurniture("kedi").Ok, "Aynı eşya iki kez alınmaz");
+            Check(Furniture.OwnedInDistrict(g.ActiveShop) == 1, "Semt eşyası sayılmalı");
 
             long branchBefore = g.BranchIncomeOf(g.ActiveShop);
-            g.BuyFurniture("manzara");
+            g.BuyFurniture("guguklu");
             Check(g.BranchIncomeOf(g.ActiveShop) >= branchBefore, "Eşya şube gelirini düşürmemeli");
 
-            // Pahalı semtte eşya daha pahalı
-            var carsi = new ShopState { districtId = "carsi" };
-            Check(Furniture.Cost(manzara, carsi.District) > Furniture.Cost(manzara, Districts.Get("mahalle")), "Semt çarpanı");
+            // Eski kayıttan kalan başka semt eşyası etkisini korur
+            var legacy = new ShopState { districtId = "mahalle", furniture = new List<string> { "kasa", "buyuk_kasa" } };
+            legacy.Normalize();
+            Check(Furniture.Total(legacy, FurnitureEffect.Safe) == 10 && Furniture.OwnedInDistrict(legacy) == 1,
+                "Başka semtin eşyası korunur ama semt sayısına girmez");
 
-            // Tablolar alıcıları cömertleştirir: aynı tohumla tablosuz/tablolu alıcı tavanı karşılaştır
+            // Guguklu saat alıcıları cömertleştirir: aynı tohumla eşyasız/eşyalı alıcı tavanı karşılaştır
             long plain = 0, decorated = 0;
             for (int seed = 1; seed <= 40; seed++)
             {
                 plain += SumBuyerCeilings(seed, false);
                 decorated += SumBuyerCeilings(seed, true);
             }
-            Check(decorated > plain, $"Tablolar satış fiyatını artırmalı ({decorated} > {plain})");
+            Check(decorated > plain, $"Guguklu saat satış fiyatını artırmalı ({decorated} > {plain})");
 
             // Normalize: bilinmeyen ve tekrar eden eşyalar silinir
-            var shop = new ShopState { districtId = "mahalle", furniture = new List<string> { "manzara", "manzara", "yok", null } };
+            var shop = new ShopState { districtId = "mahalle", furniture = new List<string> { "guguklu", "guguklu", "yok", null } };
             shop.Normalize();
-            Check(shop.furniture.Count == 1 && shop.furniture[0] == "manzara", "Eşya listesi düzeltilmeli");
+            Check(shop.furniture.Count == 1 && shop.furniture[0] == "guguklu", "Eşya listesi düzeltilmeli");
         }
 
         private static long SumBuyerCeilings(int seed, bool paintings)
         {
             var g = ShopGame.NewGame(seed);
             g.DebugAddMoney(100_000);
-            if (paintings)
-            {
-                g.BuyFurniture("manzara");
-                g.BuyFurniture("portre");
-            }
+            if (paintings) g.BuyFurniture("guguklu");
             g.StartDay();
             long sum = 0;
             int guard = 0;
@@ -2733,8 +2755,8 @@ namespace SaatOyunu.Tests
                 if (g.UpgradeCost(t) <= g.State.money * share) g.BuyUpgrade(t);
             }
 
-            // 2b) Eşya mağazası: ucuzdan pahalıya, paranın küçük bir kısmıyla
-            foreach (var f in Furniture.All)
+            // 2b) Eşya mağazası (semtin mobilyacısı): ucuzdan pahalıya, paranın küçük bir kısmıyla
+            foreach (var f in g.FurnitureForSale)
             {
                 if (g.ActiveShop.HasFurniture(f.Id)) continue;
                 if (g.FurnitureCost(f) <= g.State.money * 0.2) g.BuyFurniture(f.Id);

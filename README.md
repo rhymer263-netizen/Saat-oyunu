@@ -541,9 +541,10 @@ Hırsıza karşı üç silahın var: dikkat (yankesicinin hareketleri), kasa ve 
 - **Gece soygunu** (8. günden sonra): vitrinindeki saatler ne kadar değerliyse, semt ne kadar tehlikeliyse ve
   güvenlik seviyen ne kadar düşükse o kadar olası. Hırsız genelde en pahalı 1-2 saati götürür. Sabah haberlerde ve
   gün sonu fişinde ne çalındığı yazar.
-- **Kasa** (Mobilyacı): **Çelik Kasa** en değerli 2 saati, **Kombinasyonlu Büyük Kasa** 6 saati her gece kilitler
-  (ikisi birlikte 8). Kasadaki saat çalınamaz. Kasalar dükkânda görünür: çelik kasa gramofonun önünde, büyük kasa
-  koltuğun arkasında duvara gömülü.
+- **Kasa** (Mobilyacı): her semtin mobilyacısı kendi kasasını satar ve her gece en değerli saatleri kilitler:
+  mahallede **Çelik Kasa** (2 saat), çarşıda **Demir Kuşaklı Sandık** (3), Kadıköy'de duvara gömülü **Şifreli Duvar
+  Kasası** (4), Bağdat'ta **Parmak İzli Kasa** (6), Nişantaşı'nda **Kombinasyonlu Büyük Kasa** (8). Kasadaki saat
+  çalınamaz. Kasalar dükkânda görünür.
 - **Sigorta** (Zaman Bank → Saat sigortası): saatlerini **tek tek seçip** sigortalarsın. Prim, saatin piyasa
   değerinin **%10**'u, **bir kere** ödenir (en az 10 TL; her gün kesilmez). Sigortalı saat çalınırsa (gece hırsızı ya da
   yankesici) değerinin **%70**'i ödenir; sigortasız saate ödeme yok. Saat satılınca sigortası da biter. Eski kayıtta
@@ -706,7 +707,7 @@ Altta üç sekme var: **Dükkân**, **Harita** ve **Telefon**.
 | **Vitrin dolabı** | Dükkânda tezgâhın camına (ya da sağ üstteki **Vitrin** çipine) dokun | Saatlerin etiket fiyatları: bir saate dokun, − / + ile ayarla; **Etiketler** ile hepsini birden ayarla. Boş rafa dokunmak toptancıya, kilitli rafa dokunmak mobilyacıya götürür |
 | **Harita** | Harita sekmesi | İstanbul haritası: semt raptiyesine dokun, dükkân aç ya da o gün hangi dükkânında çalışacağını seç. Mekân tabelasına dokun, oraya git |
 | **Toptancı** (haritada) | Kamyon tabelası | Üç sekme: **SAATLER** (her sabah yenilenen sıfır saat teklifleri, pazarlıksız), **BAYİ** (yetkili bayi kataloğu), **ATÖLYE** (aletler ve bakım malzemesi) |
-| **Mobilyacı** (haritada) | Koltuk tabelası | Vitrin dolabını büyüt (daha çok saat), dükkâna eşya al (tablo, dış vitrin, koltuk, kasa...) ve dükkânın görünüşünü değiştir |
+| **Mobilyacı** (haritada) | Koltuk tabelası | Vitrin dolabını büyüt (daha çok saat), dükkâna o semte özel eşya al (mahallede semaver ve tavla, çarşıda çini, Nişantaşı'nda piyano...) ve dükkânın görünüşünü değiştir |
 | **Reklam Ajansı** (haritada) | Megafon tabelası | Kalıcı reklam (her gün +müşteri) ve sabahları bugüne özel kampanya |
 | **Güvenlik** (haritada) | Kalkan tabelası | Kasa, alarm, kamera: Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir |
 | **Saat Fuarı** (haritada, ayda bir hafta sonu) | Çadır tabelası | Stant stant gezip fuar fiyatına saat ve indirimli malzeme al |
@@ -736,27 +737,55 @@ Sabah, dükkânı açmadan önce reklam ajansından günde bir kampanya yapabili
 | Radyo Reklamı | 2.500 TL | Bugün +7 müşteri |
 | Fenomen Tanıtımı | 6.000 TL | Bugün +11 müşteri |
 
-### Mobilyacının eşyaları (her dükkan için ayrı)
+### Mobilyacının eşyaları (her semtin kendi eşyaları)
 
-Eski "Dekorasyon" geliştirmesinin yerini aldı. Her eşya bir kez alınır, dükkânın içinde görünür ve kalıcı bir etki
-verir. Pahalı semtlerde eşyalar da pahalıdır (geliştirmelerle aynı çarpan). Eşyalar şube gelirini de biraz artırır.
+Eski "Dekorasyon" geliştirmesinin yerini aldı. Her semtin mobilyacısı **o semte özgü yedi eşya** satar (her etki
+türünden bir tane): ilk dükkâna aldığın eşyalarla Nişantaşı'na alacakların bambaşkadır. Üst semtlerin eşyaları hem
+daha pahalı hem daha güçlüdür. Her eşya bir kez alınır, dükkânın içinde kendi yerinde görünür ve kalıcı bir etki
+verir; eşyalar şube gelirini de biraz artırır. Eski kayıtlarda başka semtin eşyası olan dükkân onu korur (etkisi
+sürer; mobilyacıda "Başka semtten gelenler" altında görünür).
 
-| Eşya | Fiyat (Mahalle) | Etkisi |
-|---|---|---|
-| Saksı Bitkisi | 400 TL | Anlaşmalarda %10 ihtimalle +1 itibar |
-| Çay Semaveri | 800 TL | Satıcılar %4 daha ucuza verir |
-| Manzara Tablosu | 1.200 TL | Alıcılar %4 daha cömert (daha pahalıya satarsın) |
-| Deri Koltuk | 1.500 TL | Pazarlıkta müşteri +1 tur sabreder |
-| Dış Vitrin | 2.500 TL | Günde +2 müşteri |
-| El Dokuma Halı | 3.000 TL | Zengin müşteri gelme şansı +%8 |
-| Gramofon | 3.500 TL | Pazarlıkta +1 tur sabır |
-| Ekspertiz Masası | 4.000 TL | Satıcılar %6 daha ucuza verir |
-| Sertifika Duvarı | 5.000 TL | Anlaşmalarda %20 ihtimalle +1 itibar |
-| Işıklı Tabela | 6.000 TL | Günde +2 müşteri |
-| Klasik Portre | 9.000 TL | Alıcılar %8 daha cömert |
-| Çelik Kasa | 2.000 TL | Gece en değerli 2 saat kasada: hırsız alamaz |
-| Kombinasyonlu Büyük Kasa | 12.000 TL | Gece en değerli 6 saat kasada |
-| Kristal Avize | 15.000 TL | Zengin müşteri gelme şansı +%15 |
+Etkiler: **satış** (alıcılar daha cömert), **alış** (satıcılar daha ucuza verir), **müşteri** (günde +N),
+**sabır** (pazarlıkta +N tur), **zengin müşteri** şansı, **itibar** (anlaşmalarda fazladan +1 itibar ihtimali),
+**kasa** (gece en değerli N saat kilitli).
+
+| Semt | Eşya | Fiyat | Etkisi |
+|---|---|---|---|
+| **Mahalle Arası** | Saksı Bitkisi | 500 TL | İtibar %15 |
+| | Çay Semaveri | 900 TL | Satıcılar %5 daha ucuza verir |
+| | Tavla Köşesi (hasır tabureler, açık tavla, çay) | 1.500 TL | +1 tur sabır |
+| | Tekir'in Sepeti (dükkânın uyuyan kedisi) | 2.000 TL | Günde +2 müşteri |
+| | Çelik Kasa | 2.500 TL | Gece 2 saat kasada |
+| | Guguklu Saat (kapısından kuş çıkar) | 3.500 TL | Alıcılar %5 daha cömert |
+| | Kanarya Kafesi | 4.500 TL | Zengin müşteri +%8 |
+| **Kapalıçarşı** | Sedef Kakmalı Sehpa (Türk kahvesi ve lokum) | 3.500 TL | +1 tur sabır |
+| | Ekspertiz Masası | 5.000 TL | Satıcılar %7 daha ucuza verir |
+| | Demir Kuşaklı Sandık | 5.500 TL | Gece 3 saat kasada |
+| | İznik Çini Pano | 6.000 TL | İtibar %20 |
+| | Bakır Asma Tabela (cep saati biçiminde) | 6.500 TL | Günde +3 müşteri |
+| | Mozaik Fenerler | 7.500 TL | Alıcılar %7 daha cömert |
+| | El Dokuma Kilim | 9.000 TL | Zengin müşteri +%12 |
+| **Kadıköy** | Gramofon | 10.000 TL | +2 tur sabır |
+| | Espresso Makinesi | 12.000 TL | Satıcılar %8 daha ucuza verir |
+| | Şifreli Duvar Kasası | 12.000 TL | Gece 4 saat kasada |
+| | Işıklı Tabela | 14.000 TL | Günde +3 müşteri |
+| | Sokak Sanatı Tuvali (eriyen saat, gözlüklü martı) | 15.000 TL | İtibar %25 |
+| | Vapur Maketi | 18.000 TL | Alıcılar %9 daha cömert |
+| | Bronz Boğa | 22.000 TL | Zengin müşteri +%16 |
+| **Bağdat Caddesi** | Deri Koltuk | 22.000 TL | +2 tur sabır |
+| | Makaron İkramlığı | 25.000 TL | Satıcılar %10 daha ucuza verir |
+| | Parmak İzli Kasa | 28.000 TL | Gece 6 saat kasada |
+| | Sertifika Duvarı | 30.000 TL | İtibar %30 |
+| | Dış Vitrin | 35.000 TL | Günde +4 müşteri |
+| | Manzara Tablosu | 40.000 TL | Alıcılar %11 daha cömert |
+| | Akvaryum | 50.000 TL | Zengin müşteri +%20 |
+| **Nişantaşı** | Kırmızı Halı ve Kordon | 45.000 TL | Günde +4 müşteri |
+| | Kombinasyonlu Büyük Kasa | 50.000 TL | Gece 8 saat kasada |
+| | Saat Kurma Dolabı | 55.000 TL | Satıcılar %12 daha ucuza verir |
+| | Usta Büstü (göz lupalı mermer büst) | 60.000 TL | İtibar %35 |
+| | Kuyruklu Piyano | 70.000 TL | +2 tur sabır |
+| | Klasik Portre | 80.000 TL | Alıcılar %13 daha cömert |
+| | Kristal Avize | 100.000 TL | Zengin müşteri +%25 |
 
 Eski kayıtlar otomatik taşınır: Dekorasyon'a harcadığın para kasana geri eklenir.
 
@@ -990,7 +1019,7 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Saat modelleri, marka adları, fiyatlar | `Core/Catalog.cs` |
 | Semtler, kira, açılış bedeli, müşteri profili | `Core/Districts.cs` |
 | Geliştirme fiyatları ve etkileri | `Core/Upgrades.cs` |
-| Eşya mağazası: eşyalar, fiyatları, etkileri | `Core/Furniture.cs` (dükkândaki yerleri: `Views/Screens/ScreenView.cs` ve `Tools/ArtGen/art.js`) |
+| Eşya mağazası: semtlere özel eşyalar, fiyatları, etkileri | `Core/Furniture.cs` (dükkândaki yerleri: `Views/Screens/ScreenView.cs` ve `Tools/ArtGen/art.js`; yeni eşyaların çizimleri `Tools/ArtGen/furniture-art.js`) |
 | Haftanın günleri ve günlük olaylar | `Core/DayEvents.cs` |
 | Takvim, hava olasılıkları, özel günler, fuar/bit pazarı/yarışma günleri | `Core/Calendar.cs` |
 | Hırsızlık olasılıkları, sigorta primi, yankesici, polis | `Core/Security.cs` |
@@ -1031,7 +1060,7 @@ Ekonomide değişiklik yaptıktan sonra simülasyonu çalıştırıp (bkz. Testl
 
 ### Çizimleri yeniden üretmek
 
-Çizimler elle değil koddan çizilir: `Tools/ArtGen/art.js` her şeyi SVG olarak tanımlar (saatler `watch-art.js`, mini oyunlar `minigame-art.js`, menüdeki başlık ve fiyat etiketleri `title-art.js`, Saatgram fotoğraf sahneleri `saatgram-art.js`), `build.js` bunları
+Çizimler elle değil koddan çizilir: `Tools/ArtGen/art.js` her şeyi SVG olarak tanımlar (saatler `watch-art.js`, semtlere özel mobilyalar `furniture-art.js`, mini oyunlar `minigame-art.js`, menüdeki başlık ve fiyat etiketleri `title-art.js`, Saatgram fotoğraf sahneleri `saatgram-art.js`), `build.js` bunları
 tarayıcı motoruyla (Playwright/Chromium) PNG'ye çevirip `Assets/Resources/Art` klasörüne sprite ayarlı `.meta`
 dosyalarıyla birlikte yazar. **Oyunu oynamak için gerekmez**; sadece bir çizimi değiştirdiğinde ya da kataloğa yeni
 saat eklediğinde çalıştırılır. [Node.js 18+](https://nodejs.org) gerekir.

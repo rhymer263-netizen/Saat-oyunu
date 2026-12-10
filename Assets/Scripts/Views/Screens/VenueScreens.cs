@@ -20,11 +20,26 @@ namespace SaatOyunu.Views
         protected override string Greeting()
         {
             var shop = Game.ActiveShop;
-            if (shop.furniture.Count >= Furniture.All.Count && Game.IsMaxed(UpgradeType.Vitrin))
+            int forSale = Game.FurnitureForSale.Count;
+            if (forSale > 0 && Furniture.OwnedInDistrict(shop) >= forSale && Game.IsMaxed(UpgradeType.Vitrin))
                 return "Dükkânında eksik bir şey kalmadı, maşallah! Saray gibi oldu.";
-            if (shop.furniture.Count == 0)
-                return "Dükkânını güzelleştirelim! Vitrin dolabı da, tablo da, koltuk da bende.";
-            return "Yine hoş geldin! Yeni parçalarım var, dükkânına çok yakışır.";
+            if (Furniture.OwnedInDistrict(shop) == 0)
+                return DistrictPitch(shop.districtId);
+            return "Yine hoş geldin! Bu semte özel parçalarım var, dükkânına çok yakışır.";
+        }
+
+        /// <summary>Her semtin mobilyacısı kendi tarzını över (eşyalar semte özel).</summary>
+        private static string DistrictPitch(string districtId)
+        {
+            switch (districtId)
+            {
+                case "mahalle": return "Mahalle dükkânına sıcacık parçalarım var: semaver, tavla, guguklu saat... Tekir'in sepeti bile!";
+                case "carsi": return "Çarşıya yakışır işler getirdim: İznik çinisi, mozaik fenerler, sedef kakmalı sehpa...";
+                case "kadikoy": return "Kadıköy'e bohem bir hava lazım: sokak sanatı, vapur maketi, espresso... Bir de bronz boğa!";
+                case "bagdat": return "Caddeye şıklık lazım: akvaryum, makaron ikramlığı, parmak izli kasa... Hepsi son moda.";
+                case "nisantasi": return "Nişantaşı'na ancak en iyisi yakışır: kuyruklu piyano, mermer büst, kırmızı halı...";
+                default: return "Dükkânını güzelleştirelim! Bu semte özel parçalarım var.";
+            }
         }
 
         protected override void BuildList(RectTransform list)
@@ -37,9 +52,26 @@ namespace SaatOyunu.Views
             LooksCard(list, LookPart.Glass, "Tezgâh camı");
             LooksCard(list, LookPart.Sign, "Tabela");
 
-            Section(list, "Dükkân eşyaları");
+            var shop = Game.ActiveShop;
+            Section(list, shop.District.Name + " eşyaları");
             Bonuses(list);
-            foreach (var def in Furniture.All) Item(list, def);
+            var note = UIKit.MakeLabel(list, "Her semtin mobilyacısı kendi tarzında eşya satar; yeni semtte dükkân açınca yeni parçalar çıkar.",
+                24, Theme.TextMuted);
+            note.horizontalOverflow = HorizontalWrapMode.Wrap;
+            foreach (var def in Game.FurnitureForSale) Item(list, def);
+
+            // Eski kayıtlardan kalan, başka semtin eşyaları (etkisi sürer)
+            bool header = false;
+            foreach (var def in Furniture.All)
+            {
+                if (!shop.HasFurniture(def.Id) || Furniture.SoldIn(def, shop.districtId)) continue;
+                if (!header)
+                {
+                    Section(list, "Başka semtten gelenler");
+                    header = true;
+                }
+                Item(list, def);
+            }
         }
 
         /// <summary>Duvar / cam / tabela seçenekleri: renk örneği, fiyat; şık seçenekler zengin müşteri çeker.</summary>
@@ -97,7 +129,7 @@ namespace SaatOyunu.Views
             if (shop.furniture.Count == 0) return;
 
             var card = UIKit.MakeCard(list, null, 28, 10);
-            UIKit.MakeBold(card, "DÜKKÂNINDAKİ ETKİLER  ·  " + shop.furniture.Count + "/" + Furniture.All.Count + " EŞYA",
+            UIKit.MakeBold(card, "DÜKKÂNINDAKİ ETKİLER  ·  " + Furniture.OwnedInDistrict(shop) + "/" + Game.FurnitureForSale.Count + " EŞYA",
                 24, Theme.TextDim);
             foreach (FurnitureEffect effect in System.Enum.GetValues(typeof(FurnitureEffect)))
             {
