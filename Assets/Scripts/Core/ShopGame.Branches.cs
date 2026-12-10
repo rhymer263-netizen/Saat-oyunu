@@ -135,6 +135,29 @@ namespace SaatOyunu.Core
         }
 
         // =====================================================================
+        //  Hurda
+        // =====================================================================
+
+        /// <summary>Hurdacının saat için verdiği para: gerçek değerinin %10'u (taklitte taklit değeri üstünden).</summary>
+        public const double ScrapShare = 0.1;
+
+        public long ScrapValue(WatchItem w) => w == null || w.Model == null ? 0 : Money.RoundNice(w.TrueValue * ScrapShare);
+
+        /// <summary>Tezgâhtaki saati hurdaya yollar: saat gider, hurdacı üç kuruş verir.</summary>
+        public ActionResult ScrapWatch(int watchId)
+        {
+            if (_current != null && _current.IsOpen) return ActionResult.Fail("Müşteri varken hurdacı çağıramazsın.");
+            var w = FindWatch(watchId);
+            if (w == null) return ActionResult.Fail("Bu saat tezgâhta değil.");
+            long pay = ScrapValue(w);
+            State.inventory.Remove(w);
+            State.money += pay;
+            State.today.other += pay;
+            NotifyChanged();
+            return ActionResult.Success(w.Model.FullName + " hurdaya gitti. Hurdacı " + Money.Format(pay) + " verdi.");
+        }
+
+        // =====================================================================
         //  Şube tahmini
         // =====================================================================
 

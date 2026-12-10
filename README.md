@@ -805,6 +805,12 @@ Her gün aynı sayıda müşteri gelmez. Müşteri sayısı ortalamanın ±%25'i
 | Derbi akşamı | Sokaklar boş |
 | Sokak festivali | Dükkâna akın var |
 
+### Hurda
+
+Vitrinde bir saate dokununca açılan sayfada kırmızı **HURDA** düğmesi var. Basınca "Emin misin hocam?" diye sorar;
+**Evet, yolla** dersen saat gider, hurdacı gerçek değerinin %10'unu verir (taklitte taklit değerinin). Bozuk ya da sahte
+çıkan saatten kurtulmak için. Müşteri varken olmaz. (`ShopGame.ScrapWatch`)
+
 ### Hileler
 
 Ana menüde **Ayarlar**'ın altındaki **Hileler** bölümü her sürümde açıktır: +10 bin / +1 milyon / +100 milyon TL,

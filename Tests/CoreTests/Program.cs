@@ -1192,6 +1192,11 @@ namespace SaatOyunu.Tests
             while (!g.InventoryFull) g.CheatWatch(WatchTier.Markasiz);
             Check(!g.CheatWatch(WatchTier.Markasiz).Ok, "Vitrin doluysa hile saati gelmez");
             Check(Reload(g).State.cheatsUsed == g.State.cheatsUsed, "Hile sayısı kayıttan döner");
+            // Hurda: saat gider, değerinin %10'u gelir
+            var sw = g.State.inventory[0];
+            long pay = g.ScrapValue(sw), before = g.State.money;
+            Check(pay > 0 && g.ScrapWatch(sw.id).Ok && !g.State.inventory.Contains(sw) && g.State.money == before + pay, "Hurdaya yolla");
+            Check(!g.ScrapWatch(sw.id).Ok, "Aynı saat iki kez hurdaya gitmez");
         }
 
         /// <summary>Her dükkânın kendi vitrini: saatler dükkânla gezmez, kuryeyle gider gelir, şubede tezgâhtar alıp satar.</summary>

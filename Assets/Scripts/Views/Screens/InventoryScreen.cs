@@ -434,7 +434,9 @@ namespace SaatOyunu.Views
             else if (watch.verified) condText += "  ·  <color=#7CE09D>orijinal</color>";
             var cond = UIKit.MakeBold(sheet, condText, 28, Theme.TextMuted);
             cond.supportRichText = true;
-            UIKit.PlaceTL(cond.rectTransform, 530f, 170f, 400f, 40f);
+            UIKit.PlaceTL(cond.rectTransform, 530f, 170f, 330f, 40f);
+            var scrap = UIKit.MakeButton(sheet, "HURDA", ButtonStyle.Red, () => AskScrap(watch.id), "x", 60f, 24);
+            UIKit.PlaceTL((RectTransform)scrap.transform, 868f, 160f, 176f, 60f);
 
             var buy = UIKit.MakeTile(sheet, "truck", Theme.TextSoft, Money.Format(watch.purchasePrice), "alış fiyatın", 96f, 36);
             UIKit.PlaceTL(buy, 36f, 256f, 322f, 96f);
@@ -466,6 +468,24 @@ namespace SaatOyunu.Views
                 Ui.RefreshNow();
             }, "check", 120f, 40);
             UIKit.PlaceTL((RectTransform)done.transform, 826f, 366f + dy, 218f, 120f);
+        }
+
+        /// <summary>Saati hurdaya yollamadan önce "emin misin" diye sorar.</summary>
+        private void AskScrap(int watchId)
+        {
+            var g = Game;
+            var w = g.FindWatch(watchId);
+            if (w == null) return;
+            Modal.Confirm(Ui.OverlayLayer, "Hurdaya yolla",
+                "Emin misin hocam? " + w.Model.FullName + " (değeri " + Money.Format(w.MarketValue) + ") hurdaya gidecek, geri dönüşü yok. " +
+                "Hurdacı sadece " + Money.Format(g.ScrapValue(w)) + " verir.",
+                "Evet, yolla", ButtonStyle.Red, () =>
+                {
+                    var r = g.ScrapWatch(watchId);
+                    Ui.Report(r);
+                    if (r.Ok) _selectedId = -1;
+                    Ui.RefreshNow();
+                }, "warning");
         }
 
         /// <summary>Kutu ve garanti belgesi durumu, kayıp kutuyu bulma ve koleksiyona asma.</summary>
