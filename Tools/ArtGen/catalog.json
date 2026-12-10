@@ -80,6 +80,150 @@
     }
   },
   {
+    "id": "t0_cocuk",
+    "brand": "",
+    "name": "Çocuk Saati",
+    "tier": 0,
+    "style": {
+      "caseColor": "#F4B63F",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#E85D8A",
+      "square": false,
+      "digital": false,
+      "features": "rubber,arabic,pencil",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t0_taraftar",
+    "brand": "",
+    "name": "Taraftar Saati",
+    "tier": 0,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#F5C400",
+      "strapColor": "#1F2D4A",
+      "square": false,
+      "digital": false,
+      "features": "rubber,bigidx,sword",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t0_askeri",
+    "brand": "",
+    "name": "Askeri Tarz Saat",
+    "tier": 0,
+    "style": {
+      "caseColor": "#3A3F44",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#5E6B3A",
+      "square": false,
+      "digital": false,
+      "features": "field,nato,arabic,sword",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t0_bileklik",
+    "brand": "",
+    "name": "Akıllı Bileklik",
+    "tier": 0,
+    "style": {
+      "caseColor": "#2B2B2B",
+      "dialColor": "#9DB39A",
+      "strapColor": "#222222",
+      "square": true,
+      "digital": true,
+      "features": "band",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t0_kadin",
+    "brand": "",
+    "name": "Gül Altın Kadın Saati",
+    "tier": 0,
+    "style": {
+      "caseColor": "#C9897A",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#C9897A",
+      "square": false,
+      "digital": false,
+      "features": "thin,bracelet,baton",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t0_krono",
+    "brand": "",
+    "name": "Krono Görünümlü Saat",
+    "tier": 0,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#6B3E1F",
+      "square": false,
+      "digital": false,
+      "features": "chrono,leather,tachy,baton",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t0_ahsap",
+    "brand": "",
+    "name": "Ahşap Kasa Saat",
+    "tier": 0,
+    "style": {
+      "caseColor": "#8B5A2B",
+      "dialColor": "#EFE6CF",
+      "strapColor": "#8C5A3C",
+      "square": false,
+      "digital": false,
+      "features": "leather,thin,baton",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_kasi_f91",
+    "brand": "Kasi",
+    "name": "F-91 Klasik",
+    "tier": 1,
+    "style": {
+      "caseColor": "#2B2B2B",
+      "dialColor": "#9DB39A",
+      "strapColor": "#222222",
+      "square": true,
+      "digital": true,
+      "features": "f91",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_kasi_minimal",
+    "brand": "Kasi",
+    "name": "Minimal Analog",
+    "tier": 1,
+    "style": {
+      "caseColor": "#2B2B2B",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#222222",
+      "square": false,
+      "digital": false,
+      "features": "rubber,baton,pencil",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
     "id": "t1_kasi_retro",
     "brand": "Kasi",
     "name": "Retro Altın",
@@ -91,6 +235,166 @@
       "square": true,
       "digital": true,
       "features": "vintage,bracelet",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_kasi_gumus",
+    "brand": "Kasi",
+    "name": "Gümüş Retro",
+    "tier": 1,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#9DB39A",
+      "strapColor": "#B8BEC6",
+      "square": true,
+      "digital": true,
+      "features": "vintage,bracelet",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_kasi_dunya",
+    "brand": "Kasi",
+    "name": "Dünya Saati",
+    "tier": 1,
+    "style": {
+      "caseColor": "#3A3F44",
+      "dialColor": "#9DB39A",
+      "strapColor": "#222222",
+      "square": true,
+      "digital": true,
+      "features": "worldtime",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_timeks_demiradam",
+    "brand": "Timeks",
+    "name": "Demir Adam",
+    "tier": 1,
+    "style": {
+      "caseColor": "#2B2B2B",
+      "dialColor": "#9DB39A",
+      "strapColor": "#222222",
+      "square": true,
+      "digital": true,
+      "features": "ironman",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_svoc_gent",
+    "brand": "Svoç",
+    "name": "Gent Kırmızı",
+    "tier": 1,
+    "style": {
+      "caseColor": "#D8433A",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#D8433A",
+      "square": false,
+      "digital": false,
+      "features": "rubber,baton",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_velington_klasik",
+    "brand": "Velington",
+    "name": "Klasik Lacivert",
+    "tier": 1,
+    "style": {
+      "caseColor": "#C9897A",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#1F2D4A",
+      "square": false,
+      "digital": false,
+      "features": "thin,baton,nato",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_skagin_hasir",
+    "brand": "Skagin",
+    "name": "İnce Hasır",
+    "tier": 1,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#D8D8D8",
+      "strapColor": "#A0A6AD",
+      "square": false,
+      "digital": false,
+      "features": "thin,baton,mesh",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_fosil_minimal",
+    "brand": "Fosil",
+    "name": "Minimal Deri",
+    "tier": 1,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1F4E8C",
+      "strapColor": "#3B2A1E",
+      "square": false,
+      "digital": false,
+      "features": "leather,date,baton,thin,sunburst",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_sekio_asker",
+    "brand": "Sekio",
+    "name": "Beşli Asker",
+    "tier": 1,
+    "style": {
+      "caseColor": "#2C2C30",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#5E6B3A",
+      "square": false,
+      "digital": false,
+      "features": "field,daydate,nato,arabic,sword",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_fosil_grent",
+    "brand": "Fosil",
+    "name": "Grent Krono",
+    "tier": 1,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#EFE6CF",
+      "strapColor": "#8C5A3C",
+      "square": false,
+      "digital": false,
+      "features": "chrono,leather,romans,dauphine",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t1_maykil_pist",
+    "brand": "Maykıl Kors",
+    "name": "Pist Altın",
+    "tier": 1,
+    "style": {
+      "caseColor": "#D4AF37",
+      "dialColor": "#E8D7A9",
+      "strapColor": "#D4AF37",
+      "square": false,
+      "digital": false,
+      "features": "date,bracelet,oversize,baton,sunburst",
       "bezel": "",
       "bezel2": ""
     }
@@ -332,6 +636,166 @@
       "digital": false,
       "features": "chrono,grip,oversize,goldidx,baton",
       "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t2_svoc_aygorevi",
+    "brand": "Svoç",
+    "name": "Ay Görevi Krono",
+    "tier": 2,
+    "style": {
+      "caseColor": "#6E7378",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#2B2B2B",
+      "square": false,
+      "digital": false,
+      "features": "chrono,rubber,tachy,baton",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t2_people_guclu",
+    "brand": "People",
+    "name": "Güçlü Renkli",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#F2C230",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "date,cyclops,bracelet,integrated,sunburst,baton",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t2_sekio_007",
+    "brand": "Sekio",
+    "name": "007 Dalgıç",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "diver,daydate,jubilee,bezelnums,dots,sword,crown4",
+      "bezel": "#161616",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t2_hamilten_haki",
+    "brand": "Hamilten",
+    "name": "Haki Saha Kurmalı",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#5E6B3A",
+      "square": false,
+      "digital": false,
+      "features": "field,nato,arabic,sword",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t2_bulava_aypilot",
+    "brand": "Bulava",
+    "name": "Ay Pilotu Krono",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#6B3E1F",
+      "square": false,
+      "digital": false,
+      "features": "chrono,leather,tachy,baton",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t2_lorien_yildiz",
+    "brand": "Lorien",
+    "name": "Yıldız Güç Rezervi",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#E8D7A9",
+      "strapColor": "#6B3E1F",
+      "square": false,
+      "digital": false,
+      "features": "leather,date,powerres,dauphine,sunburst",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t2_hamilten_caz",
+    "brand": "Hamilten",
+    "name": "Caz Ustası",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#D8D8D8",
+      "strapColor": "#3B2A1E",
+      "square": false,
+      "digital": false,
+      "features": "date,leather,sunburst,baton,dauphine",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t2_hamilten_murf",
+    "brand": "Hamilten",
+    "name": "Murf Yıldızlararası",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#6B3E1F",
+      "square": false,
+      "digital": false,
+      "features": "leather,arabic,cathedral,cream",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t2_sekio_samuray",
+    "brand": "Sekio",
+    "name": "Samuray Dalgıç",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1F4E8C",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "diver,date,bracelet,bezelnums,waffle,arrowidx,sword",
+      "bezel": "#1F4E9C",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t2_sekio_hizolcer",
+    "brand": "Sekio",
+    "name": "Hız Ölçer Panda",
+    "tier": 2,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#F5F5F0",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "chrono,bracelet,tachy,panda,baton",
+      "bezel": "#161616",
       "bezel2": ""
     }
   },

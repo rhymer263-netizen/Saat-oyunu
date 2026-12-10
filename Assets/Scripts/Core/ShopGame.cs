@@ -1600,13 +1600,19 @@ namespace SaatOyunu.Core
 
         // =====================================================================
 
+        private const int StartingWatches = 3;
+
+        /// <summary>Başlangıç vitrini: her oyunda farklı 3 markasız saat (tohuma göre).</summary>
         private void GiveStartingStock()
         {
             var rng = Rng.For(State.seed, 0, SaltStartingStock);
-            string[] startIds = { "t0_klasik", "t0_dijital", "t0_silikon" };
-            foreach (string id in startIds)
+            var pool = new List<WatchModel>(Catalog.ModelsOfTier(WatchTier.Markasiz));
+            for (int n = 0; n < StartingWatches && pool.Count > 0; n++)
             {
-                var model = Catalog.Get(id);
+                int k = rng.NextInt(0, pool.Count);
+                var model = pool[k];
+                pool.RemoveAt(k);
+                string id = model.Id;
                 var condition = rng.Chance(0.5) ? WatchCondition.Iyi : WatchCondition.CokIyi;
                 long value = Catalog.MarketValue(model, condition);
                 State.inventory.Add(new WatchItem

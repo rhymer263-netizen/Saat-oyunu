@@ -74,7 +74,7 @@
       bracelet: has('bracelet') || has('jubilee') || has('president') || has('halfmoon'),
       leather: has('leather'),
       rubber: ['#222222', '#2E86DE'].includes(strap.toUpperCase()) || has('rubber') || m.id === 't0_silikon',
-      mesh: m.id === 't0_hasir',
+      mesh: m.id === 't0_hasir' || has('mesh'),
       gold: lum(caseC) > 0.45 && rgb(caseC)[0] > rgb(caseC)[2] + 40,
       luxury: m.tier >= 4,
     };
@@ -643,6 +643,28 @@
       case 'People':
         brand = 'PEOPLE'; spacing = nums ? 2 : f.dots ? 1.5 : 3; if (f.dots) size = 17;
         break;
+      case 'Hamilten':
+        size = nums ? 15 : 17; spacing = 3;
+        break;
+      case 'Bulava':
+        font = SERIF; size = nums ? 15 : 17; spacing = 2.5;
+        break;
+      case 'Fosil':
+        font = SERIF; size = nums ? 16 : 19; spacing = 1;
+        break;
+      case 'Svoç':
+        size = 20; spacing = 0.5; style = 'font-style="italic"';
+        b += `<circle cx="236" cy="${top - 7}" r="5" fill="${RED}"/>`;
+        break;
+      case 'Velington':
+        font = SERIF; size = 13; spacing = 3.5; weight = 'normal';
+        break;
+      case 'Skagin':
+        size = 15; spacing = 5; weight = 'normal';
+        break;
+      case 'Maykıl Kors':
+        size = 14; spacing = 3; weight = 'normal';
+        break;
     }
     const brandFill = m.brand === 'Tagg' ? (dark(dial) ? '#F1F1EC' : '#1E1E1E') : col;
     INFO.brand = { x: 200, y: top, size, serif: font === SERIF, italic: !!style, bold: weight === 'bold', color: brandFill, text: brand };
@@ -879,6 +901,60 @@
       b += `<text x="200" y="352" ${FONT} font-size="8" letter-spacing="2" fill="#BDBDBD" text-anchor="middle">SUYA DAYANIKLI</text>`;
       return b;
     }
+    if (f.f91) {
+      // Reçine kasa, metal ön plaka, küçük ekran; plakada renkli yazılar
+      INFO.strap = { kind: 'rubber', x0: 150, x1: 250, y0: 0, y1: 112 };
+      const casePath = 'M112 150 L288 150 L302 178 L302 382 L288 410 L112 410 L98 382 L98 178 Z';
+      INFO.case = [casePath];
+      INFO.bezel = [PATH.rect(116, 168, 168, 224, 10)]; INFO.bezelH = 0.01;
+      INFO.dial = [PATH.rect(136, 230, 128, 88, 4)];
+      if (!face) {
+        b += `<path d="M146 0 L254 0 L250 170 L150 170 Z" fill="url(#strapG)"/><path d="M150 390 L250 390 L254 560 L146 560 Z" fill="url(#strapG)"/>`;
+        for (let i = 0; i < 4; i++) b += `<ellipse cx="200" cy="${450 + i * 28}" rx="6" ry="7" fill="${shade(strap, -0.55)}"/>`;
+        for (let y = 12; y < 160; y += 20) b += `<rect x="154" y="${y}" width="92" height="5" rx="2.5" fill="${shade(strap, 0.18)}" opacity="0.35"/>`;
+        b += `<rect x="144" y="486" width="112" height="16" rx="3" fill="${shade(strap, 0.12)}"/>`;
+      }
+      for (const [x, y] of [[86, 206], [86, 330], [302, 206]]) b += button(x, y, 12, 26, `<rect x="${x}" y="${y}" width="12" height="26" rx="3" fill="url(#metalH)"/>`);
+      b += `<path d="${casePath}" fill="#1B1B1B"/><path d="${casePath}" fill="none" stroke="#3C3C3C" stroke-width="3"/>`;
+      b += `<rect x="116" y="168" width="168" height="224" rx="10" fill="#2C2F33"/>`;
+      b += `<rect x="116" y="168" width="168" height="60" rx="10" fill="#FFFFFF" opacity="0.05"/>`;
+      b += brandAt(150, 196, 15, '#FFFFFF', true, `<text x="150" y="196" ${FONT} font-size="15" font-weight="bold" letter-spacing="1" fill="#FFFFFF" text-anchor="middle">KASI</text>`);
+      b += `<text x="134" y="214" ${FONT} font-size="7.5" fill="#C9CED6">IŞIK</text>`;
+      b += `<text x="266" y="192" ${FONT} font-size="7" fill="#E0B13A" text-anchor="end">ALARM</text><text x="266" y="203" ${FONT} font-size="7" fill="#7FB0E0" text-anchor="end">KRONOGRAF</text>`;
+      b += `<rect x="128" y="222" width="144" height="104" rx="6" fill="#121212"/>`;
+      b += `<rect x="136" y="230" width="128" height="88" rx="4" fill="${m.style.dialColor}"/>`;
+      b += `<text x="200" y="300" font-family="DejaVu Sans Mono, monospace" font-size="40" font-weight="bold" fill="#1E2A1E" opacity="0.08" text-anchor="middle">88:88</text>`;
+      b += lcd(200, 300, 40, `<text x="200" y="300" font-family="DejaVu Sans Mono, monospace" font-size="40" font-weight="bold" fill="#1E2A1E" text-anchor="middle">10:10</text>`);
+      b += `<text x="160" y="252" ${FONT} font-size="12" font-weight="bold" fill="#1E2A1E" text-anchor="middle">PZT</text><text x="244" y="252" ${FONT} font-size="12" font-weight="bold" fill="#1E2A1E" text-anchor="middle">17</text>`;
+      b += `<rect x="128" y="334" width="144" height="4" fill="#3A78C9"/>`;
+      b += `<text x="200" y="356" ${FONT} font-size="7.5" letter-spacing="1.5" fill="#C9CED6" text-anchor="middle">SUYA DAYANIKLI</text>`;
+      b += `<text x="134" y="378" ${FONT} font-size="7.5" fill="#C9CED6">MOD</text><text x="266" y="378" ${FONT} font-size="12" font-weight="bold" fill="#E0B13A" text-anchor="end">F-91</text>`;
+      return b;
+    }
+    if (f.band) {
+      // Akıllı bileklik: dar silikon kayış, hap biçimli gövde, siyah ekran (saat, nabız, adım)
+      INFO.strap = { kind: 'rubber', x0: 166, x1: 234, y0: 0, y1: 110 };
+      INFO.case = [PATH.rect(148, 158, 104, 244, 52)];
+      INFO.bezel = [PATH.rect(160, 182, 80, 196, 40)]; INFO.bezelH = 0.005;
+      INFO.dial = [PATH.rect(160, 182, 80, 196, 40)];
+      if (!face) {
+        b += `<rect x="166" y="0" width="68" height="190" fill="url(#strapG)"/><rect x="166" y="370" width="68" height="190" fill="url(#strapG)"/>`;
+        for (let i = 0; i < 4; i++) b += `<ellipse cx="200" cy="${440 + i * 26}" rx="5" ry="6" fill="${shade(strap, -0.55)}"/>`;
+        b += `<rect x="162" y="500" width="76" height="14" rx="4" fill="${shade(strap, 0.15)}"/>`;
+      }
+      b += `<rect x="148" y="158" width="104" height="244" rx="52" fill="#141414"/>`;
+      b += `<rect x="148" y="158" width="104" height="244" rx="52" fill="none" stroke="#3A3A3A" stroke-width="3"/>`;
+      b += `<rect x="160" y="182" width="80" height="196" rx="40" fill="#050608"/>`;
+      b += `<path d="M168 214 Q200 186 232 214" fill="none" stroke="#FFFFFF" stroke-width="5" opacity="0.06"/>`;
+      b += `<text x="200" y="226" ${FONT} font-size="11" fill="#9AA3AD" text-anchor="middle">PZT 17</text>`;
+      INFO.lcd = { x: 200, y: 264, size: 24, color: '#F2F7FF', bold: true };
+      if (!face) b += `<text x="200" y="264" font-family="DejaVu Sans Mono, monospace" font-size="24" font-weight="bold" fill="#F2F7FF" text-anchor="middle">10:10</text>`;
+      b += `<path d="M180 296 q-6 -8 0 -12 q4 -3 6 2 q2 -5 6 -2 q6 4 0 12 l-6 6 Z" fill="#E5484D"/><text x="214" y="300" ${FONT} font-size="13" font-weight="bold" fill="#F2F7FF" text-anchor="middle">72</text>`;
+      b += `<text x="200" y="330" ${FONT} font-size="13" font-weight="bold" fill="#35D0C0" text-anchor="middle">8.432</text><text x="200" y="342" ${FONT} font-size="8" fill="#9AA3AD" text-anchor="middle">adım</text>`;
+      b += `<rect x="174" y="352" width="52" height="5" rx="2.5" fill="#2A2F36"/><rect x="174" y="352" width="38" height="5" rx="2.5" fill="#35D0C0"/>`;
+      b += `<circle cx="200" cy="390" r="4" fill="#2E2E2E"/>`;
+      return b;
+    }
     if (f.gshock) {
       const acc = shade(strap, 0.1);
       INFO.strap = { kind: 'rubber', x0: 144, x1: 256, y0: 10, y1: 120 };
@@ -928,6 +1004,17 @@
     b += `<text x="200" y="314" font-family="DejaVu Sans Mono, monospace" font-size="52" font-weight="bold" fill="#1E2A1E" opacity="0.08" text-anchor="middle">88:88</text>`;
     b += lcd(200, 314, 52, `<text x="200" y="314" font-family="DejaVu Sans Mono, monospace" font-size="52" font-weight="bold" fill="#1E2A1E" text-anchor="middle">10:10</text>`);
     b += `<text x="200" y="244" ${FONT} font-size="17" font-weight="bold" fill="#1E2A1E" text-anchor="middle" opacity="0.85">PZT 17</text>`;
+    // Model yazısı (ekranın üstünde): dünya saati haritası ya da spor saatinin adı
+    if (f.worldtime) {
+      const map = seeded(7);
+      for (let x = 140; x <= 260; x += 6) for (let y = 186; y <= 202; y += 5)
+        if (map() < 0.45) b += `<circle cx="${x}" cy="${y}" r="1.4" fill="#E0B13A" opacity="0.7"/>`;
+      b += `<text x="200" y="355" ${FONT} font-size="8" letter-spacing="1.5" fill="#E0B13A" text-anchor="middle">DÜNYA SAATİ</text>`;
+    }
+    if (f.ironman) {
+      b += `<text x="200" y="202" ${FONT} font-size="14" font-weight="bold" font-style="italic" letter-spacing="1" fill="#D2302A" text-anchor="middle">DEMİR ADAM</text>`;
+      b += `<text x="200" y="355" ${FONT} font-size="7.5" letter-spacing="1.5" fill="#BDBDBD" text-anchor="middle">100 TUR · ARA ZAMAN</text>`;
+    }
     b += m.brand
       ? brandAt(200, 372, 15, '#BDBDBD', true, `<text x="200" y="372" ${FONT} font-size="15" font-weight="bold" letter-spacing="2" fill="#BDBDBD" text-anchor="middle">${m.brand.toLocaleUpperCase('tr-TR')}</text>`)
       : `<text x="200" y="372" ${FONT} font-size="13" letter-spacing="2" fill="#8A8A8A" text-anchor="middle">DIGITAL</text>`;

@@ -260,13 +260,21 @@ Beş sınıf vardır: **Markasız → Ekonomik → Orta Segment → Premium → 
 
 | Sınıf | Markalar (fiyat aralığı, sıfır) |
 |---|---|
-| Markasız | Dijital, klasik, silikon, hasır, altın görünümlü (200 – 600 TL) |
-| Ekonomik | Kasi, People, Sekio, Lorien, Timeks, Dizel (900 – 3.800 TL) |
-| Orta Segment | People, Sekio, Kissot, Versene, Mango (6.200 – 19.000 TL) |
+| Markasız | Dijital, klasik, silikon, hasır, altın görünümlü, çocuk, taraftar, askeri tarz, akıllı bileklik, gül altın kadın, krono görünümlü, ahşap kasa (150 – 650 TL) |
+| Ekonomik | Kasi, People, Sekio, Lorien, Timeks, Dizel, Svoç, Fosil, Velington, Skagin, Maykıl Kors (750 – 3.800 TL) |
+| Orta Segment | People, Sekio, Kissot, Versene, Mango, Hamilten, Bulava, Lorien, Svoç (6.200 – 19.000 TL) |
 | Premium | Tagg, Shortines, Sekio, Psi, Cartir (36.000 – 120.000 TL) |
 | Lüks | Roler, Cartir, Ad, Petek (380.000 – 9.500.000 TL) |
 
-Her markanın 3-5 modeli var (dalgıç, kronograf, pilot, GMT, ay fazı, tourbillon...); toplam 67 model.
+Toplam 96 model var (dalgıç, kronograf, pilot, GMT, ay fazı, tourbillon...). Başlangıçta sık görülen ilk üç sınıf
+kalabalıktır (12 markasız, 28 ekonomik, 25 orta segment) ve gerçekte en çok satan, en sevilen saatlerden esinlenir:
+efsane F-91 dijital, gümüş retro dijital, dünya saati, Demir Adam koşu saati, renkli plastik Svoç, Ay Görevi
+bioseramik krono, Velington'un NATO kayışlı ince saati, Skagin'in hasır kordonu, Fosil'in Romen rakamlı kronosu,
+Maykıl Kors'un iri altın saati, Sekio'nun 5 numaralı asker saati, 007 dalgıcı, Samuray'ı ve panda Hız Ölçer'i,
+Hamilten'in haki saha saati, Caz Ustası ve film yıldızı Murf'u, Bulava'nın Ay Pilotu, People'ın sarı kadranlı
+Güçlü'sü, Lorien'in güç rezervli Yıldız'ı. Markasızlar da çarşıda gördüğün saatler: çocuk saati, taraftar saati,
+askeri tarz saat, akıllı bileklik, krono görünümlü saat. **Her yeni oyunda başlangıç vitrinindeki 3 markasız saat
+farklıdır.**
 Her model esinlendiği saatin tanınan çizgilerini taşır: tırtıllı bezel ve büyüteçli tarih, Pepsi GMT bezeli, kulaklı lomboz
 kasa, Panda krono kadranı, waffle desenli entegre bilezik, mavi Breguet rakamları, kaplumbağa kasa, 4 saat dilimli dev
 Dizel, Timeks'in 24 saatlik saha kadranı ve NATO kayışı gibi. Görünüş `Catalog.cs`'teki her modelin özellik listesinden
@@ -503,7 +511,7 @@ asılır. Vitrin dolabının üstündeki **Koleksiyon n/4** çipi duvarı açar 
   set %10 artırır). Gün sonu fişinde "koleksiyon ziyaretçileri" satırında yazar.
 - **Prestij**: saatin sınıfı (markasız 1 ... lüks 8), kutu (+1), belge (+1), kusursuz sıfır olması (+1) ve her
   tamamlanan set (+5). Prestij **zengin müşteri** gelme şansını artırır (en fazla +%12).
-- **Setler**: bir markanın bütün modelleri (ör. "Sekio Ailesi"), bir kategoriden 3 farklı model (dalgıç, kronograf,
+- **Setler**: bir markanın bütün modelleri (ör. "Sekio Ailesi"; 6'dan çok modeli olan markada herhangi 6 farklı model), bir kategoriden 3 farklı model (dalgıç, kronograf,
   altın...) ya da **Sınıf Merdiveni** (her sınıftan bir saat). Bir set ilk kez tamamlanınca setteki saatlerin
   değerinin %5'i kadar ödül ve itibar gelir (her set bir kez öder). Setlerin ilerlemesi duvarın altında yazar.
 - **Taklit koyma!** Sahte olduğu bilinen saat duvara konmaz; ama bilmeden koyduğun taklidi gelen meraklılardan biri
@@ -864,7 +872,8 @@ saklanır). Parçaları Unity açmadan dinlemek için
 
 ### Markalar hakkında
 
-Oyundaki markalar (Kasi, Sekio, People, Lorien, Timeks, Dizel, Psi, Tagg, Shortines, Mango, Kissot, Versene, Cartir, Ad, Roler, Petek) gerçek
+Oyundaki markalar (Kasi, Sekio, People, Lorien, Timeks, Dizel, Svoç, Fosil, Velington, Skagin, Maykıl Kors, Hamilten, Bulava, Psi, Tagg,
+Shortines, Mango, Kissot, Versene, Cartir, Ad, Roler, Petek) gerçek
 markalara gönderme yapan **oyun içi isimlerdir**; modeller de sevilen saatlerden esinlenip yeniden adlandırıldı.
 Oyunu bir mağazada yayınlamayı düşünürsen gerçek markalara bu kadar yakın isimler hukuki sorun çıkarabilir;
 yayından önce gözden geçir. Bütün isimler ve fiyatlar `Assets/Scripts/Core/Catalog.cs` içinde, istediğin gibi

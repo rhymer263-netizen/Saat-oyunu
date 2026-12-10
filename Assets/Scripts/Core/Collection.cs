@@ -37,7 +37,7 @@ namespace SaatOyunu.Core
             {
                 switch (Kind)
                 {
-                    case CollectionSetKind.Brand: return Collection.BrandModels(Brand).Count;
+                    case CollectionSetKind.Brand: return Math.Min(Collection.BrandSetMax, Collection.BrandModels(Brand).Count);
                     case CollectionSetKind.Category: return Collection.CategoryNeeded;
                     default: return Catalog.TierCount;
                 }
@@ -51,7 +51,8 @@ namespace SaatOyunu.Core
                 switch (Kind)
                 {
                     case CollectionSetKind.Brand:
-                        return (Brand.Length == 0 ? "Markasız saatlerin" : Brand + " markasının") + " bütün modelleri (" + Needed + ").";
+                        return (Brand.Length == 0 ? "Markasız saatlerin" : Brand + " markasının") +
+                               (Collection.BrandModels(Brand).Count > Needed ? " " + Needed + " farklı modeli." : " bütün modelleri (" + Needed + ").");
                     case CollectionSetKind.Category:
                         return Collection.CategoryNeeded + " farklı " + Trends.Adjective(Category) + " saat.";
                     default:
@@ -66,7 +67,7 @@ namespace SaatOyunu.Core
     ///  - Koleksiyondaki saat satılmaz, vitrinde yer kaplamaz, gece hırsızı ona dokunamaz (evdeki kasada durur).
     ///  - Her gün ziyaretçiler gelir: koleksiyonun değerinin binde biri kadar bilet geliri (tamam setlerle artar).
     ///  - Prestij (sınıf, tam takım ve sıfır saatler, tamamlanan setler) zengin müşteri getirir.
-    ///  - Setler: bir markanın bütün modelleri, bir kategoriden üç model, her sınıftan bir saat. İlk tamamlanışta
+    ///  - Setler: bir markanın bütün modelleri (en çok 6 farklı model), bir kategoriden üç model, her sınıftan bir saat. İlk tamamlanışta
     ///    ödül (setteki saatlerin değerinin %5'i ve itibar).
     ///  - Taklidi koleksiyona koyarsan gelen meraklılardan biri anlayabilir: itibar kaybı.
     ///  - Yer sayısı itibarla artar. Saat istenince vitrine geri alınır.
@@ -81,6 +82,7 @@ namespace SaatOyunu.Core
         public const int SetPrestige = 5;
         public const double SetRewardRate = 0.05;
         public const int CategoryNeeded = 3;
+        public const int BrandSetMax = 6;     // marka setinde en çok bu kadar model istenir (fazlası varsa herhangi 6'sı)
         public const double FakeSpotChance = 0.08;
         public const int FakeReputation = 3;
         /// <summary>Prestij başına zengin müşteri şansı (üst sınır RichMax).</summary>

@@ -103,6 +103,8 @@ namespace SaatOyunu.Core
             Silicone = 0x2E86DE, Tan = 0x8C5A3C, NavyStrap = 0x1F2D4A, Olive = 0x5E6B3A;
         private const uint BlackIP = 0x2C2C30, Teak = 0x2A4F7A;
         private const uint BezelBlack = 0x161616, BezelBlue = 0x1F4E9C, BezelRed = 0xB3262E, BezelGreen = 0x1E6B3A;
+        private const uint KidYellow = 0xF4B63F, KidPink = 0xE85D8A, Wood = 0x8B5A2B, FanYellow = 0xF5C400,
+            Sunflower = 0xF2C230, PlasticRed = 0xD8433A, Bioceramic = 0x6E7378;
 
         private static readonly string[] TierNames = { "Markasız", "Ekonomik", "Orta Segment", "Premium", "Lüks" };
         private static readonly uint[] TierColors = { 0x9AA4B2, 0x4CAF7A, 0x4A90E2, 0x9C6ADE, 0xE8B830 };
@@ -146,9 +148,29 @@ namespace SaatOyunu.Core
             M("t0_silikon", "", "Renkli Silikon Saat", WatchTier.Markasiz, 200, S(Silicone, White, Silicone, "dots")),
             M("t0_hasir", "", "Hasır Kordon Saat", WatchTier.Markasiz, 450, S(Mesh, Black, Mesh, "thin,baton")),
             M("t0_altin", "", "Altın Görünümlü Saat", WatchTier.Markasiz, 600, S(Gold, Champagne, Gold, "romans")),
+            M("t0_cocuk", "", "Çocuk Saati", WatchTier.Markasiz, 150, S(KidYellow, White, KidPink, "rubber,arabic,pencil")),
+            M("t0_taraftar", "", "Taraftar Saati", WatchTier.Markasiz, 300, S(Steel, FanYellow, NavyStrap, "rubber,bigidx,sword")),
+            M("t0_askeri", "", "Askeri Tarz Saat", WatchTier.Markasiz, 400, S(Gunmetal, Black, Olive, "field,nato,arabic,sword")),
+            M("t0_bileklik", "", "Akıllı Bileklik", WatchTier.Markasiz, 450, Digital(BlackPlastic, Rubber, "band")),
+            M("t0_kadin", "", "Gül Altın Kadın Saati", WatchTier.Markasiz, 500, S(RoseGold, White, RoseGold, "thin,bracelet,baton")),
+            M("t0_krono", "", "Krono Görünümlü Saat", WatchTier.Markasiz, 550, S(Steel, Black, Leather, "chrono,leather,tachy,baton")),
+            M("t0_ahsap", "", "Ahşap Kasa Saat", WatchTier.Markasiz, 650, S(Wood, Cream, Tan, "leather,thin,baton")),
 
             // ---------------- Ekonomik ----------------
+            M("t1_kasi_f91", "Kasi", "F-91 Klasik", WatchTier.Ekonomik, 750, Digital(BlackPlastic, Rubber, "f91")),
+            M("t1_kasi_minimal", "Kasi", "Minimal Analog", WatchTier.Ekonomik, 800, S(BlackPlastic, Black, Rubber, "rubber,baton,pencil")),
             M("t1_kasi_retro", "Kasi", "Retro Altın", WatchTier.Ekonomik, 900, Digital(Gold, Gold, "vintage,bracelet")),
+            M("t1_kasi_gumus", "Kasi", "Gümüş Retro", WatchTier.Ekonomik, 950, Digital(Steel, Steel, "vintage,bracelet")),
+            M("t1_kasi_dunya", "Kasi", "Dünya Saati", WatchTier.Ekonomik, 1_300, Digital(Gunmetal, Rubber, "worldtime")),
+            M("t1_timeks_demiradam", "Timeks", "Demir Adam", WatchTier.Ekonomik, 1_200, Digital(BlackPlastic, Rubber, "ironman")),
+            M("t1_svoc_gent", "Svoç", "Gent Kırmızı", WatchTier.Ekonomik, 1_300, S(PlasticRed, White, PlasticRed, "rubber,baton")),
+            M("t1_velington_klasik", "Velington", "Klasik Lacivert", WatchTier.Ekonomik, 1_900, S(RoseGold, White, NavyStrap, "thin,baton,nato")),
+            M("t1_skagin_hasir", "Skagin", "İnce Hasır", WatchTier.Ekonomik, 2_000, S(Steel, Silver, Mesh, "thin,baton,mesh")),
+            M("t1_fosil_minimal", "Fosil", "Minimal Deri", WatchTier.Ekonomik, 2_100, S(Steel, Blue, DarkLeather, "leather,date,baton,thin,sunburst")),
+            M("t1_sekio_asker", "Sekio", "Beşli Asker", WatchTier.Ekonomik, 2_300, S(BlackIP, Black, Olive, "field,daydate,nato,arabic,sword")),
+            M("t1_fosil_grent", "Fosil", "Grent Krono", WatchTier.Ekonomik, 2_600, S(Steel, Cream, Tan, "chrono,leather,romans,dauphine")),
+            M("t1_maykil_pist", "Maykıl Kors", "Pist Altın", WatchTier.Ekonomik, 3_200,
+                S(Gold, Champagne, Gold, "date,bracelet,oversize,baton,sunburst")),
             M("t1_kasi_gdarbe", "Kasi", "G-Darbe", WatchTier.Ekonomik, 1_100, Digital(BlackPlastic, Red, "gshock")),
             M("t1_kasi_dalgic", "Kasi", "Dalgıç", WatchTier.Ekonomik, 1_500,
                 S(Steel, Black, Rubber, "diver,date,bezelnums,bigidx,arrow", BezelBlack)),
@@ -175,6 +197,26 @@ namespace SaatOyunu.Core
                 S(Gold, Black, Rubber, "chrono,grip,oversize,goldidx,baton")),
 
             // ---------------- Orta Segment ----------------
+            M("t2_svoc_aygorevi", "Svoç", "Ay Görevi Krono", WatchTier.OrtaSegment, 6_500,
+                S(Bioceramic, Black, BlackPlastic, "chrono,rubber,tachy,baton")),
+            M("t2_people_guclu", "People", "Güçlü Renkli", WatchTier.OrtaSegment, 6_800,
+                S(Steel, Sunflower, Steel, "date,cyclops,bracelet,integrated,sunburst,baton")),
+            M("t2_sekio_007", "Sekio", "007 Dalgıç", WatchTier.OrtaSegment, 8_200,
+                S(Steel, Black, Steel, "diver,daydate,jubilee,bezelnums,dots,sword,crown4", BezelBlack)),
+            M("t2_hamilten_haki", "Hamilten", "Haki Saha Kurmalı", WatchTier.OrtaSegment, 8_800,
+                S(Steel, Black, Olive, "field,nato,arabic,sword")),
+            M("t2_bulava_aypilot", "Bulava", "Ay Pilotu Krono", WatchTier.OrtaSegment, 9_800,
+                S(Steel, Black, Leather, "chrono,leather,tachy,baton")),
+            M("t2_lorien_yildiz", "Lorien", "Yıldız Güç Rezervi", WatchTier.OrtaSegment, 10_000,
+                S(Steel, Champagne, Leather, "leather,date,powerres,dauphine,sunburst")),
+            M("t2_hamilten_caz", "Hamilten", "Caz Ustası", WatchTier.OrtaSegment, 10_800,
+                S(Steel, Silver, DarkLeather, "date,leather,sunburst,baton,dauphine")),
+            M("t2_hamilten_murf", "Hamilten", "Murf Yıldızlararası", WatchTier.OrtaSegment, 12_000,
+                S(Steel, Black, Leather, "leather,arabic,cathedral,cream")),
+            M("t2_sekio_samuray", "Sekio", "Samuray Dalgıç", WatchTier.OrtaSegment, 12_500,
+                S(Steel, Blue, Steel, "diver,date,bracelet,bezelnums,waffle,arrowidx,sword", BezelBlue)),
+            M("t2_sekio_hizolcer", "Sekio", "Hız Ölçer Panda", WatchTier.OrtaSegment, 14_000,
+                S(Steel, White, Steel, "chrono,bracelet,tachy,panda,baton", BezelBlack)),
             M("t2_people_promaster", "People", "Pro Dalgıç", WatchTier.OrtaSegment, 6_200,
                 S(Steel, Black, Rubber, "diver,date,bezelnums,dots,sword,crown4", BezelBlack)),
             M("t2_sekio_kaplumbaga", "Sekio", "Kaplumbağa Dalgıç", WatchTier.OrtaSegment, 7_500,

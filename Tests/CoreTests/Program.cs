@@ -289,6 +289,14 @@ namespace SaatOyunu.Tests
         {
             for (int t = 0; t < Catalog.TierCount; t++)
                 Check(Catalog.ModelsOfTier((WatchTier)t).Count >= 3, "Her sınıfta en az 3 model olmalı: " + t);
+            // Başlangıçta sık görülen sınıflar kalabalık olsun (tekrar etmesin)
+            Check(Catalog.ModelsOfTier(WatchTier.Markasiz).Count >= 10 && Catalog.ModelsOfTier(WatchTier.Ekonomik).Count >= 20 &&
+                  Catalog.ModelsOfTier(WatchTier.OrtaSegment).Count >= 20, "İlk üç sınıfta bol çeşit");
+            foreach (var m in Catalog.Models)
+                Check(m.BasePrice > 0 && !string.IsNullOrEmpty(m.Name) && m.Id.StartsWith("t" + (int)m.Tier + "_"), "Model kimliği sınıfıyla başlar: " + m.Id);
+            // Marka setleri tamamlanabilir: en çok 6 model istenir, duvar 12 yer
+            foreach (var set in Collection.Sets)
+                Check(set.Needed >= 2 && set.Needed <= Collection.MaxSlots, "Set tamamlanabilir: " + set.Id);
             Check(Catalog.Get("yok_boyle_saat") == null, "Bilinmeyen model null dönmeli");
             for (int t = 1; t < Catalog.TierCount; t++)
                 Check(Catalog.TypicalPrice((WatchTier)t) > Catalog.TypicalPrice((WatchTier)(t - 1)),
@@ -309,6 +317,11 @@ namespace SaatOyunu.Tests
             Check(g.State.money == ShopGame.StartingMoney, "Başlangıç parası");
             Check(g.State.inventory.Count == 3, "Başlangıçta 3 saat");
             Check(g.State.inventory.All(w => w.Model.Tier == WatchTier.Markasiz), "Başlangıç saatleri markasız");
+            Check(g.State.inventory.Select(w => w.modelId).Distinct().Count() == 3, "Başlangıç saatleri farklı modeller");
+            var starts = new HashSet<string>();
+            for (int seed = 1; seed <= 40; seed++)
+                foreach (var w in ShopGame.NewGame(seed).State.inventory) starts.Add(w.modelId);
+            Check(starts.Count >= 8, "Başlangıç vitrini oyundan oyuna değişir (" + starts.Count + " farklı model)");
             Check(g.State.supplierOffers.Count == ShopGame.SupplierOfferCount, "Toptancı teklif sayısı");
             Check(g.State.supplierOffers.All(o => (int)o.Model.Tier <= 1), "Mahallede toptancı en fazla Ekonomik getirir");
             Check(g.State.shops.Count == 1 && g.ActiveDistrict.Id == Districts.StartId, "Mahalle dükkanı");
