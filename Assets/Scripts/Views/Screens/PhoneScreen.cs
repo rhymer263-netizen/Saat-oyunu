@@ -161,7 +161,8 @@ namespace SaatOyunu.Views
 
             var screen = UIKit.MakePanel(body.transform, ScreenDark, 78f, "Screen");
             UIKit.Stretch(screen.rectTransform, Bezel, Bezel, Bezel, Bezel);
-            screen.gameObject.AddComponent<RectMask2D>();
+            // Yuvarlak köşeli maske: duvar kâğıdı ve uygulamalar ekranın köşelerinden taşmasın
+            screen.gameObject.AddComponent<Mask>().showMaskGraphic = true;
             var s = screen.rectTransform;
 
             if (_app == App.Home) BuildHome(host, s);
@@ -475,7 +476,8 @@ namespace SaatOyunu.Views
             Stat(stats, Digits(g.State.followers), "takipçi");
             Stat(stats, "+" + g.SocialCustomers, "müşteri/gün");
             UIKit.MakeBold(profile, "@" + Handle(), 32, Theme.Text);
-            UIKit.MakeLabel(profile, "Saat alır, satar, tamir ederiz. " + g.ActiveDistrict.Name + " dükkânımıza bekleriz!", 26,
+            UIKit.MakeLabel(profile, (string.IsNullOrEmpty(g.ActiveShop.name) ? "" : g.ActiveShop.name + ": ") +
+                "Saat alır, satar, tamir ederiz. " + g.ActiveDistrict.Name + " dükkânımıza bekleriz!", 26,
                 Theme.TextMuted);
 
             if (g.SocialCustomers < SocialMedia.MaxCustomers)

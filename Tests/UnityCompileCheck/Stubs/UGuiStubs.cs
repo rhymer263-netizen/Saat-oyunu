@@ -155,6 +155,29 @@ namespace UnityEngine.UI
         public ButtonClickedEvent onClick { get; set; } = new ButtonClickedEvent();
     }
 
+    public class InputField : Selectable
+    {
+        public enum ContentType { Standard, Autocorrected, IntegerNumber, DecimalNumber, Alphanumeric, Name, EmailAddress, Password, Pin, Custom }
+        public enum LineType { SingleLine, MultiLineSubmit, MultiLineNewline }
+        public class SubmitEvent : UnityEvent<string> { }
+        public class OnChangeEvent : UnityEvent<string> { }
+
+        public string text { get; set; }
+        public Text textComponent { get; set; }
+        public Graphic placeholder { get; set; }
+        public int characterLimit { get; set; }
+        public LineType lineType { get; set; }
+        public ContentType contentType { get; set; }
+        public int caretWidth { get; set; }
+        public Color caretColor { get; set; }
+        public bool customCaretColor { get; set; }
+        public Color selectionColor { get; set; }
+        public bool shouldHideMobileInput { get; set; }
+        public SubmitEvent onEndEdit { get; set; }
+        public OnChangeEvent onValueChanged { get; set; }
+        public void ActivateInputField() { }
+    }
+
     public class Slider : Selectable
     {
         public enum Direction { LeftToRight, RightToLeft, BottomToTop, TopToBottom }

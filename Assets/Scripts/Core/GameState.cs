@@ -64,6 +64,7 @@ namespace SaatOyunu.Core
         public int wall;            // görünüş: duvar rengi (Looks.Walls indeksi)
         public int glass;           // görünüş: vitrin camı (Looks.Glasses)
         public int sign;            // görünüş: tabela (Looks.Signs)
+        public string name;         // dükkânın adı (tabelada yazar; boşsa "SAATÇİ")
 
         // Sarı Site: kira / mülk
         public bool owned;          // dükkân senin malın (kira yok, tahliye yok)
@@ -140,6 +141,7 @@ namespace SaatOyunu.Core
             wall = Looks.Clamp(wall, Looks.Walls.Count);
             glass = Looks.Clamp(glass, Looks.Glasses.Count);
             sign = Looks.Clamp(sign, Looks.Signs.Count);
+            name = ShopNames.Clean(name);
             if (furniture == null) furniture = new List<string>();
             if (stock == null) stock = new List<WatchItem>();
             GameState.NormalizeWatches(stock);

@@ -341,8 +341,13 @@ namespace SaatOyunu.Views
                 var rim = UIKit.MakeOutline(sign.transform, look.Quality == 1 ? Theme.Hex(0xE6C27A) : Theme.Hex(0xC9A24A), 18f);
                 rim.raycastTarget = false;
             }
-            var label = UIKit.MakeBold(sign.transform, "SAATÇİ", 52, text, TextAnchor.MiddleCenter);
-            UIKit.Stretch(label.rectTransform);
+            var label = UIKit.MakeBold(sign.transform, UIKit.UpperTr(ShopNames.Title(shop)), 52, text, TextAnchor.MiddleCenter);
+            UIKit.Stretch(label.rectTransform, 18f, 18f, 6f, 6f);
+            // Uzun adlar tabelaya sığsın
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 22;
+            label.resizeTextMaxSize = 52;
             label.raycastTarget = false;
             if (look.Quality >= 2) UIKit.AddShadow(label, new Color(0f, 0f, 0f, 0.6f), 3f);
         }

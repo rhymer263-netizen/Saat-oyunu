@@ -110,9 +110,11 @@ namespace SaatOyunu.Views
                 var row = UIKit.MakeRow(card, 14f);
                 UIKit.MakeIcon(row, "shop", 60f, active ? Theme.GoldLight : Theme.TextSoft);
                 var col = UIKit.MakeColumn(row, 0f, 1f);
-                UIKit.MakeBold(col, shop.District.Name + (active ? "  (bugün buradasın)" : ""), 32, Theme.Text);
+                UIKit.MakeBold(col, ShopNames.Label(shop) + (active ? "  (bugün buradasın)" : ""), 32, Theme.Text);
                 UIKit.MakeLabel(col, shop.owned ? "Tapusu sende: kira yok" : "Ev sahibi: " + shop.landlord, 24,
                     shop.owned ? Theme.PositiveText : Theme.TextMuted);
+                var rename = UIKit.MakeButton(row, "AD", ButtonStyle.Dark, () => FurnitureStoreScreen.AskShopName(Ui, index), "tag", 72f, 24);
+                UIKit.SetLayout(rename.gameObject, 140f, 72f, 0f, -1f);
 
                 if (!shop.owned)
                 {
@@ -284,7 +286,7 @@ namespace SaatOyunu.Views
             var row = UIKit.MakeRow(card, 16f);
             var face = UIKit.MakePanel(row, Theme.Hex(0x3A3445), 22f, "Face");
             UIKit.FixedSize(face.gameObject, 120f, 140f);
-            face.gameObject.AddComponent<RectMask2D>();
+            face.gameObject.AddComponent<Mask>().showMaskGraphic = true; // yuvarlak köşeli kırp
             var cust = new Customer { Name = e.name, Female = e.female, Look = e.look, Tier = e.IsTeller ? WatchTier.OrtaSegment : WatchTier.Markasiz };
             var avatar = CustomerAvatar.Create(face.transform, cust, 120f, Expression.Happy);
             var art = (RectTransform)avatar.transform;

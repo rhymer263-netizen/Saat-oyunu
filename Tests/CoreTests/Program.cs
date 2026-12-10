@@ -1197,6 +1197,14 @@ namespace SaatOyunu.Tests
             long pay = g.ScrapValue(sw), before = g.State.money;
             Check(pay > 0 && g.ScrapWatch(sw.id).Ok && !g.State.inventory.Contains(sw) && g.State.money == before + pay, "Hurdaya yolla");
             Check(!g.ScrapWatch(sw.id).Ok, "Aynı saat iki kez hurdaya gitmez");
+
+            // Dükkân adı
+            Check(g.RenameShop(g.State.activeShop, "  Zaman   <b>Ustası</b>\n ").Ok && g.ActiveShop.name == "Zaman bUstası/b", "Dükkân adı temizlenir");
+            Check(ShopNames.Clean("123456789012345678901234567890").Length == ShopNames.MaxLength, "Dükkân adı kısaltılır");
+            Check(Reload(g).ActiveShop.name == g.ActiveShop.name, "Dükkân adı kayıttan döner");
+            Check(g.RenameShop(g.State.activeShop, "   ").Ok && g.ActiveShop.name == null && ShopNames.Title(g.ActiveShop) == ShopNames.Default,
+                "Boş ad tabelayı SAATÇİ yapar");
+            Check(!g.RenameShop(99, "x").Ok, "Olmayan dükkâna ad verilmez");
         }
 
         /// <summary>Her dükkânın kendi vitrini: saatler dükkânla gezmez, kuryeyle gider gelir, şubede tezgâhtar alıp satar.</summary>

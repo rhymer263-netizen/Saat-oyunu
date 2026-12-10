@@ -18,7 +18,8 @@ namespace SaatOyunu.Views
         private const float SheetHeight = 610f;
         private const float PinWidth = 140f;
         private const float PinHeight = 176f;
-        private const float PinTip = 10f;      // raptiyenin ucu, resmin altından bu kadar yukarıda
+        private const float PinTip = 10f;
+        private const float PinHeadCenter = 100f; // raptiyenin yuvarlak başının merkezi, ucun bu kadar üstünde      // raptiyenin ucu, resmin altından bu kadar yukarıda
 
         /// <summary>Raptiyelerin haritadaki uç noktaları (haritanın sol üstünden).</summary>
         private static readonly Dictionary<string, Vector2> Positions = new Dictionary<string, Vector2>
@@ -157,11 +158,13 @@ namespace SaatOyunu.Views
             }
             if (selected)
             {
-                var center = new Vector2(p.x, p.y - 118f * s);
+                // Halka raptiyenin yuvarlak başını ortalar (başın merkezi ucun ~100 px üstünde)
+                var center = new Vector2(p.x, p.y - PinHeadCenter * s);
                 var halo = UIKit.MakeImage(map, Sprites.Ring, new Color(1f, 1f, 1f, 0.25f), "Halo");
-                At(halo.rectTransform, center, new Vector2(178f, 178f) * s, new Vector2(0.5f, 0.5f));
+                At(halo.rectTransform, center, new Vector2(164f, 164f) * s, new Vector2(0.5f, 0.5f));
+                Pulse.Attach(halo, 0.08f, 1.2f);
                 var ring = UIKit.MakeImage(map, Sprites.Ring, new Color(1f, 1f, 1f, 0.9f), "Selected");
-                At(ring.rectTransform, center, new Vector2(156f, 156f) * s, new Vector2(0.5f, 0.5f));
+                At(ring.rectTransform, center, new Vector2(144f, 144f) * s, new Vector2(0.5f, 0.5f));
             }
 
             var pin = UIKit.MakeArt(map, "Map/pin_" + kind, "Pin");

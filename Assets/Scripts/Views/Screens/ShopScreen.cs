@@ -1616,7 +1616,7 @@ namespace SaatOyunu.Views
 
             var title = UIKit.MakeLabel(paper, "GÜN " + r.day + "  ·  GÜN SONU", 42, Theme.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.SetLayout(title.gameObject, minHeight: 56f);
-            UIKit.MakeLabel(paper, g.ActiveDistrict.Name + " dükkânı", Theme.FontSmall, Theme.InkMuted, TextAnchor.MiddleCenter);
+            UIKit.MakeLabel(paper, string.IsNullOrEmpty(g.ActiveShop.name) ? g.ActiveDistrict.Name + " dükkânı" : ShopNames.Label(g.ActiveShop), Theme.FontSmall, Theme.InkMuted, TextAnchor.MiddleCenter);
             UIKit.MakeDivider(paper, new Color(0f, 0f, 0f, 0.18f), 3f);
 
             Row(paper, "Gelen müşteri", r.customers.ToString(), 0);

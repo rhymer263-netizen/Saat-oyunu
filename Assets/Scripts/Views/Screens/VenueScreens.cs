@@ -51,6 +51,7 @@ namespace SaatOyunu.Views
             LooksCard(list, LookPart.Wall, "Duvar rengi");
             LooksCard(list, LookPart.Glass, "Tezgâh camı");
             LooksCard(list, LookPart.Sign, "Tabela");
+            NameCard(list);
 
             var shop = Game.ActiveShop;
             Section(list, shop.District.Name + " eşyaları");
@@ -72,6 +73,46 @@ namespace SaatOyunu.Views
                 }
                 Item(list, def);
             }
+        }
+
+        /// <summary>Dükkânın adı: tabelada ne yazacağı. Ücretsiz.</summary>
+        private void NameCard(RectTransform list)
+        {
+            var g = Game;
+            var shop = g.ActiveShop;
+            var card = UIKit.MakeCard(list, null, 26, 12);
+            var head = UIKit.MakeRow(card, 14f);
+            UIKit.MakeIcon(head, "tag", 50f, Theme.GoldLight);
+            var col = UIKit.MakeColumn(head, 0f, 1f);
+            UIKit.MakeBold(col, "Dükkânın adı", 34, Theme.TextWarm);
+            UIKit.MakeLabel(col, "Tabelada yazar: " + ShopNames.Title(shop), 26,
+                string.IsNullOrEmpty(shop.name) ? Theme.TextMuted : Theme.GoldLight);
+            var b = UIKit.MakeButton(head, "AD VER", ButtonStyle.Gold, () => AskShopName(Ui, g.State.activeShop), "tag", 84f, 28);
+            UIKit.SetLayout(b.gameObject, 230f, 84f, 0f, -1f);
+        }
+
+        /// <summary>Dükkân adı penceresi (başka ekranlardan da açılır).</summary>
+        public static void AskShopName(GameUI ui, int shopIndex)
+        {
+            var g = ui.Game;
+            if (shopIndex < 0 || shopIndex >= g.State.shops.Count) return;
+            var shop = g.State.shops[shopIndex];
+            var modal = Modal.Open(ui.OverlayLayer, shop.District.Name + " dükkânının adı", "tag");
+            var hint = UIKit.MakeLabel(modal.Body, "Tabelaya ne yazalım? En çok " + ShopNames.MaxLength + " harf. Boş bırakırsan \"" +
+                ShopNames.Default + "\" yazar.", 30, Theme.TextSoft);
+            hint.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var input = UIKit.MakeInput(modal.Body, shop.name, "Örn: Zaman Ustası", ShopNames.MaxLength);
+            var row = UIKit.MakeRow(modal.Body, 20f, true);
+            var cancel = UIKit.MakeButton(row, "Vazgeç", ButtonStyle.Dark, modal.Close, null, 110f, 34);
+            UIKit.EqualWidth(cancel);
+            var ok = UIKit.MakeButton(row, "Tabelaya yaz", ButtonStyle.Gold, () =>
+            {
+                var r = g.RenameShop(shopIndex, input.text);
+                modal.Close();
+                if (r.Ok) ui.Report(r);
+                ui.RefreshNow();
+            }, "check", 110f, 34);
+            UIKit.EqualWidth(ok);
         }
 
         /// <summary>Duvar / cam / tabela seçenekleri: renk örneği, fiyat; şık seçenekler zengin müşteri çeker.</summary>

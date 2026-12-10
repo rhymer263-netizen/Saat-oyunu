@@ -135,6 +135,24 @@ namespace SaatOyunu.Core
         }
 
         // =====================================================================
+        //  Dükkân adı
+        // =====================================================================
+
+        /// <summary>Dükkâna ad verir (tabelada yazar). Boş ad verilirse eski "SAATÇİ" tabelasına döner.</summary>
+        public ActionResult RenameShop(int shopIndex, string name)
+        {
+            if (shopIndex < 0 || shopIndex >= State.shops.Count) return ActionResult.Fail("Böyle bir dükkân yok.");
+            var shop = State.shops[shopIndex];
+            string clean = ShopNames.Clean(name);
+            if (clean == shop.name) return ActionResult.Fail("Tabelada zaten bu yazıyor.");
+            shop.name = clean;
+            NotifyChanged();
+            return ActionResult.Success(clean == null
+                ? shop.District.Name + " dükkânının tabelası yine \"" + ShopNames.Default + "\" oldu."
+                : "Tabelacı geldi: " + shop.District.Name + " dükkânının yeni adı \"" + clean + "\".");
+        }
+
+        // =====================================================================
         //  Hurda
         // =====================================================================
 

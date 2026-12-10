@@ -805,6 +805,12 @@ Her gün aynı sayıda müşteri gelmez. Müşteri sayısı ortalamanın ±%25'i
 | Derbi akşamı | Sokaklar boş |
 | Sokak festivali | Dükkâna akın var |
 
+### Dükkân adı
+
+Mobilyacıda **Dükkânın adı** kartından (ya da telefonda Sarı Site > dükkânlarım > **AD**) dükkânına ad verirsin. Ad en çok
+20 harf olur ve tabelada büyük harfle yazar. Boş bırakırsan tabela yine "SAATÇİ" olur. Ücretsizdir.
+(`ShopGame.RenameShop`, `ShopNames`)
+
 ### Hurda
 
 Vitrinde bir saate dokununca açılan sayfada kırmızı **HURDA** düğmesi var. Basınca "Emin misin hocam?" diye sorar;

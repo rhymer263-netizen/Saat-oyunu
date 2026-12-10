@@ -215,6 +215,34 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>Kalın, tek satır ve taşabilen yazı (çipler, rakamlar).</summary>
+        /// <summary>Yazı kutusu (dokununca telefonun klavyesi açılır). placeholder: boşken soluk yazı.</summary>
+        public static InputField MakeInput(Transform parent, string value, string placeholder, int maxLength, float height = 110f)
+        {
+            var bg = MakePanel(parent, Theme.Well, 24f, "Input");
+            bg.raycastTarget = true;
+            SetLayout(bg.gameObject, -1f, height, 1f, -1f);
+            MakeOutline(bg.transform, Theme.Gold, 24f);
+            var holder = MakeLabel(bg.transform, placeholder, 38, Theme.TextMuted, TextAnchor.MiddleLeft, FontStyle.Italic);
+            Stretch(holder.rectTransform, 30f, 30f, 8f, 8f);
+            var text = MakeLabel(bg.transform, "", 40, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
+            text.supportRichText = false;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            Stretch(text.rectTransform, 30f, 30f, 8f, 8f);
+            var input = bg.gameObject.AddComponent<InputField>();
+            input.targetGraphic = bg;
+            input.textComponent = text;
+            input.placeholder = holder;
+            input.characterLimit = maxLength;
+            input.lineType = InputField.LineType.SingleLine;
+            input.contentType = InputField.ContentType.Standard;
+            input.caretWidth = 4;
+            input.customCaretColor = true;
+            input.caretColor = Theme.Gold;
+            input.selectionColor = Theme.WithAlpha(Theme.Gold, 0.35f);
+            input.text = value ?? "";
+            return input;
+        }
+
         public static Text MakeBold(Transform parent, string text, int size, Color color, TextAnchor align = TextAnchor.MiddleLeft)
         {
             var t = MakeLabel(parent, text, size, color, align, FontStyle.Bold);
