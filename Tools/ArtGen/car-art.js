@@ -368,10 +368,8 @@
         path(d('M170 318 L700 330 L700 338 L170 326 Z'), '#fff', ' opacity="0.07" filter="url(#b2)"') +
         path(d('M560 226 L714 258 L712 264 L560 232 Z'), '#CFE0FF', ' opacity="0.35" filter="url(#b1)"') +
         // galeri tavan lambalarının keskin yansımaları (fotoğraftaki gibi)
-        [['M168 214 Q230 206 300 217', 1.3], ['M334 223 Q400 213 470 226 L522 234', 1.3], ['M186 247 Q240 244 302 253', 0.9],
-         ['M344 262 Q400 258 470 268', 0.9], ['M560 262 Q600 258 646 272', 1.0], ['M596 236 Q640 240 684 252', 1.1],
-         ['M110 296 Q160 284 232 300', 1.0], ['M420 300 L520 306', 0.7], ['M56 250 Q90 238 130 244', 0.8], ['M650 294 Q690 296 716 312', 0.8]]
-          .map(([q, w]) => stroke(d(q), '#fff', w, ' stroke-opacity="0.75" stroke-linecap="round" filter="url(#b1)"') +
+        [['M168 214 Q230 206 300 217', 1.3], ['M334 223 Q400 213 470 226 L522 234', 1.3], ['M596 236 Q640 240 684 252', 1.1]]
+          .map(([q, w]) => stroke(d(q), '#fff', w, ' stroke-opacity="0.35" stroke-linecap="round" filter="url(#b1)"') +
             stroke(d(q), '#BFD2FF', w * 4, ' stroke-opacity="0.12" stroke-linecap="round" filter="url(#b2)"')).join(''),
       lower:
         chromeLine(d('M210 363 L540 377'), 1.4) +
