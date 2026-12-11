@@ -845,7 +845,7 @@ görünür (`AchievementDef.Progress` / `ProgressText`); hedefe en yakın kilitl
 - **Takvim**: bugünün kartı, son haberler, 6 günlük hava tahmini, ay sayfası (ileri-geri 2 ay) ve önümüzdeki
   4 haftanın olayları.
 - **Rozetler**: başarımlar ve ödülleri (yukarıda).
-- **Sarı Site** (sarı ilan sitesi): dükkân kiralama/satın alma, ev sahibi ve eleman ilanları (aşağıda).
+- **Sarı Site** (sarı ilan sitesi): dükkân kiralama/satın alma, ev sahibi, eleman ilanları ve **Vasıta** (araba) ilanları (aşağıda).
 
 Telefondan çıkarsan süren mezat o anki en yüksek teklifle biter. Akşam (gün bitince) banka ve mezat kapalıdır.
 
@@ -1071,6 +1071,30 @@ Dükkânlar artık **Sarı Site**'den (telefon uygulaması ya da haritada semte 
 
 Ayarlar `Core/Property.cs`'te (şube işletme ayarları `Core/ShopGame.Branches.cs`'te), eylemler `Core/ShopGame.Staff.cs` ve `Core/ShopGame.Branches.cs`'te.
 
+### Vasıta: araba al, prestij kazan
+
+Oyunun ilerisinde kasada biriken parayı harcayacak bir yer: Sarı Site'nin **Vasıta** sekmesinde sekiz araba satılık,
+her birinden bir tane alabilirsin.
+
+| Araba | Fiyat | Prestij | İlk alışta itibar |
+|---|---:|---:|---:|
+| Tofuş Şahin 1.6 (1994) | 380.000 TL | 2 | +4 |
+| Folksvagen Pasat | 2.200.000 TL | 4 | +8 |
+| BMV M5 | 9.500.000 TL | 8 | +16 |
+| Mersedes G 63 Cip | 28.000.000 TL | 14 | +28 |
+| Porşe 911 Turbo S | 45.000.000 TL | 20 | +40 |
+| Bentli Kontinental GT | 90.000.000 TL | 30 | +60 |
+| Rols-Roys Hayalet | 180.000.000 TL | 45 | +90 |
+| Bugati Şiron Süper Spor | 1.000.000.000 TL | 100 | +200 |
+
+- **Prestij**: garajdaki arabaların prestiji toplanır. Her prestij puanı, bütün dükkânlarına bir üst sınıftan müşteri gelme
+  şansını %0,07 artırır (en çok %15; koleksiyonun prestijinden ayrı, onunla toplanır). Sekiz arabanın hepsi 223 prestij eder.
+- **İtibar**: bir arabayı ilk kez alınca prestijinin 2 katı itibar kazanırsın. Satıp yeniden alınca itibar tekrar gelmez.
+- **Satmak**: kartındaki **SAT** düğmesi alış fiyatının %75'ini geri verir; arabanın prestiji gider.
+- Alış günlük raporda "yatırım", satış "diğer" satırına yazılır.
+
+Ayarlar `Core/Cars.cs`'te, eylemler `Core/ShopGame.Cars.cs`'te, çizimler `Tools/ArtGen/car-art.js`'te (`Art/Cars/`).
+
 ### İtibar
 
 - Adil fiyata (piyasa değerinin en az %70'i) saat aldıkça ve saat sattıkça artar.
@@ -1221,7 +1245,7 @@ Assets/Resources/Materials/, Assets/Shaders/  3D saatin malzemeleri ve yazı gö
 Tools/ArtGen/          Çizim üretici: çizimler SVG olarak kodda tanımlı, PNG'ye çevrilip yukarıdaki klasöre yazılır
                        (preview3d/: 3D saatleri Unity olmadan görmek için önizleme)
 Tests/
-  CoreTests/         Oyun kuralları testleri (yeni sistemler: EventTests.cs, TradeTests.cs, CraftTests.cs, UltraTests.cs, FeatureTests.cs:
+  CoreTests/         Oyun kuralları testleri (yeni sistemler: EventTests.cs, TradeTests.cs, CraftTests.cs, UltraTests.cs, CarTests.cs, FeatureTests.cs:
                      kutu/belge, bayi, koleksiyon, müzik) + ekonomi simülasyonu
   UnityCompileCheck/ Unity olmadan tüm kodun derlendiğini kontrol eden araç
 ```

@@ -1925,6 +1925,11 @@
         return `<circle cx="64" cy="64" r="50" fill="none" stroke="${c}" stroke-width="12"/><path d="M64 34 L64 66 L86 78" stroke="${c}" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
       case 'home':
         return `<path d="M64 14 L118 60 L102 60 L102 114 L74 114 L74 82 L54 82 L54 114 L26 114 L26 60 L10 60 Z" fill="${c}"/>`;
+      case 'car': // yandan araba: gövde, kabin, iki teker
+        return `<path d="M8 86 L8 66 Q8 58 18 56 L34 54 L48 32 Q52 26 60 26 L86 26 Q94 26 98 32 L110 54 Q120 56 120 66 L120 86 Z" fill="${c}"/>` +
+          `<path d="M44 52 L54 36 L70 36 L70 52 Z M78 36 L90 36 L98 52 L78 52 Z" fill="${DARK}" opacity="0.55"/>` +
+          `<circle cx="34" cy="90" r="16" fill="${c}" stroke="${DARK}" stroke-width="6" stroke-opacity="0.5"/><circle cx="94" cy="90" r="16" fill="${c}" stroke="${DARK}" stroke-width="6" stroke-opacity="0.5"/>` +
+          `<circle cx="34" cy="90" r="5" fill="${DARK}" opacity="0.5"/><circle cx="94" cy="90" r="5" fill="${DARK}" opacity="0.5"/>`;
       case 'cloud':
         return '<path d="M34 98 Q8 98 8 74 Q8 50 34 50 Q40 22 68 22 Q94 22 100 48 Q122 50 122 74 Q122 98 96 98 Z" fill="' + c + '"/>';
       case 'rain':
@@ -2169,7 +2174,7 @@
     'flag', 'tag', 'plus', 'minus', 'shield', 'sun', 'moon', 'megaphone', 'sparkle', 'key', 'box', 'arrowup', 'arrowdown',
     'warning', 'info', 'watch', 'sofa', 'arrowleft', 'swap',
     'phone', 'heart', 'bank', 'gavel', 'wrench', 'camera', 'clock', 'home',
-    'cloud', 'rain', 'snow', 'gift', 'trophy', 'mask', 'crown', 'tent', 'doc', 'museum', 'music', 'gear', 'play'];
+    'cloud', 'rain', 'snow', 'gift', 'trophy', 'mask', 'crown', 'tent', 'doc', 'museum', 'music', 'gear', 'play', 'car'];
 
   function jobs(catalog) {
     const J = [];

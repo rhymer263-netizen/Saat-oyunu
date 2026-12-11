@@ -5,10 +5,10 @@ using UnityEngine.UI;
 
 namespace SaatOyunu.Views
 {
-    // Telefon: Sarı Site — sahibinden dükkân ilanları, dükkânlarım (kira, ev sahibi) ve eleman ilanları.
+    // Telefon: Sarı Site — sahibinden dükkân ilanları, dükkânlarım (kira, ev sahibi), eleman ilanları ve vasıta (araba).
     public sealed partial class PhoneScreen
     {
-        private enum SiteTab { Shops = 0, Listings = 1, Staff = 2 }
+        private enum SiteTab { Shops = 0, Listings = 1, Staff = 2, Cars = 3 }
 
         private SiteTab _siteTab;
 
@@ -61,6 +61,7 @@ namespace SaatOyunu.Views
             SiteTabButton(tabs, SiteTab.Shops, "Dükkânlarım", "shop");
             SiteTabButton(tabs, SiteTab.Listings, "Emlak", "key");
             SiteTabButton(tabs, SiteTab.Staff, "Eleman", "people");
+            SiteTabButton(tabs, SiteTab.Cars, "Vasıta", "car");
 
             var listArea = UIKit.MakeRect("ListArea", area);
             UIKit.Stretch(listArea, 0f, 0f, 110f, 0f);
@@ -69,6 +70,7 @@ namespace SaatOyunu.Views
             {
                 case SiteTab.Shops: BuildMyShops(list); break;
                 case SiteTab.Listings: BuildListings(list); break;
+                case SiteTab.Cars: BuildCars(list); break;
                 default: BuildStaff(list); break;
             }
         }
@@ -329,6 +331,59 @@ namespace SaatOyunu.Views
                 UIKit.MakeButton(card, "İşten çıkar", ButtonStyle.Dark, () =>
                     Modal.Confirm(Ui.OverlayLayer, e.name + " işten çıkarılsın mı?", "Maaşı kesilir; şube tezgâhtarsız kalırsa kapanır.", "Çıkar",
                         ButtonStyle.Red, Act(() => g.Fire(id))), "x", 72f, 24);
+            }
+        }
+
+        // ------------------------------------------------------------------
+        //  Vasıta (araba)
+
+        private void BuildCars(RectTransform list)
+        {
+            var g = Game;
+            var head = YellowCard(list);
+            UIKit.MakeBold(head, "vasıta", 40, SiteInk);
+            UIKit.MakeLabel(head, "Kapının önündeki araba konuşur: garajındaki her araba prestij katar, prestij dükkânlarına zengin müşteri çeker. " +
+                                  "Bir arabayı ilk kez alınca itibar da kazanırsın. Satarsan parasının %" + (int)(Cars.ResaleRate * 100) +
+                                  "'ini geri alırsın.", 22, SiteInk).horizontalOverflow = HorizontalWrapMode.Wrap;
+            UIKit.MakeInfoRow(head, "Garaj", g.State.cars.Count + "/" + Cars.All.Count + " araba", SiteInk, 24);
+            UIKit.MakeInfoRow(head, "Garajın prestiji", g.CarPrestige.ToString(), SiteInk, 26);
+            UIKit.MakeInfoRow(head, "Zengin müşteri şansı", "+%" + (g.CarRichChance * 100).ToString("0.#"), SiteInk, 24);
+
+            foreach (var car in Cars.All)
+            {
+                bool owned = g.OwnsCar(car.Id);
+                var card = Card(list, 24, 10f);
+                UIKit.MakeTag(card, owned ? "GARAJINDA" : "SAHİBİNDEN", owned ? Theme.GoldLight : SiteYellow, SiteInk, 22, 40f,
+                    owned ? "check" : "car");
+
+                var photo = UIKit.MakePanel(card, Theme.Hex(0xE9E5D8), 18f, "Photo");
+                UIKit.SetLayout(photo.gameObject, -1f, 300f, -1f, 300f, 1f, 0f);
+                var img = UIKit.MakeArt(photo.transform, "Cars/" + car.Id, "Car");
+                img.preserveAspect = true;
+                UIKit.Stretch(img.rectTransform, 12f, 12f, 6f, 6f);
+
+                UIKit.MakeBold(card, car.Name, 32, Theme.Text).horizontalOverflow = HorizontalWrapMode.Wrap;
+                UIKit.MakeLabel(card, car.Detail, 22, Theme.TextMuted).horizontalOverflow = HorizontalWrapMode.Wrap;
+                UIKit.MakeInfoRow(card, "Fiyat", Money.Format(car.Price), Theme.GoldLight, 28);
+                UIKit.MakeInfoRow(card, "Prestij", "+" + car.Prestige, null, 24);
+                int rep = g.CarReputationOnBuy(car);
+                if (!owned && rep > 0)
+                    UIKit.MakeInfoRow(card, "İlk alışta itibar", "+" + rep, Theme.PositiveText, 24);
+
+                string id = car.Id;
+                if (owned)
+                {
+                    UIKit.MakeButton(card, "Sat", ButtonStyle.Red, () =>
+                        Modal.Confirm(Ui.OverlayLayer, car.Name + " satılsın mı?",
+                            Money.Format(car.ResalePrice) + " alırsın. Prestiji gider; tekrar alırsan itibar gelmez.", "Sat",
+                            ButtonStyle.Red, Act(() => g.SellCar(id))), "x", 84f, 26, "+" + Money.Format(car.ResalePrice));
+                }
+                else
+                {
+                    var buy = UIKit.MakeButton(card, "Satın al", ButtonStyle.Gold, Act(() => g.BuyCar(id)), "car", 84f, 26,
+                        Money.Format(car.Price));
+                    UIKit.SetInteractable(buy, g.State.money >= car.Price);
+                }
             }
         }
 

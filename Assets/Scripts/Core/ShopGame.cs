@@ -831,7 +831,8 @@ namespace SaatOyunu.Core
             var dayEvent = TodayEvent;
             int tier = rng.WeightedIndex(district.TierWeights);
             double richChance = Furniture.Total(shop, FurnitureEffect.RichCustomers) + dayEvent.RichChance + Looks.RichBonus(shop)
-                                + Collection.RichChance(CollectionPrestige); // koleksiyonunun ünü zenginleri çeker
+                                + Collection.RichChance(CollectionPrestige)  // koleksiyonunun ünü zenginleri çeker
+                                + CarRichChance;                              // kapının önündeki araba da
             if (tier < district.MaxTier && rng.Chance(richChance))
                 tier++;
             tier = Math.Min(tier, MaxTradeTier);

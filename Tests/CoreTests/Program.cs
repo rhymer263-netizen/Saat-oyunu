@@ -261,6 +261,7 @@ namespace SaatOyunu.Tests
             TestCraftRules();
             TestCraftFameAndNormalize();
             TestUltraLuxury();
+            TestCars();
         }
 
         private static void TestMoney()
@@ -2850,6 +2851,7 @@ namespace SaatOyunu.Tests
 
             if (!Skip.Contains("fullset")) FullSetAndDealer(g);
             if (!Skip.Contains("museum")) Museum(g);
+            if (!Skip.Contains("cars")) Garage(g);
 
             // Görünüş: sıradaki seçenek paranın %5'inden ucuzsa
             if (!Skip.Contains("looks"))
@@ -2862,7 +2864,14 @@ namespace SaatOyunu.Tests
             }
         }
 
-        public int SpareBoxes, DealerOrders, Collected;
+        public int SpareBoxes, DealerOrders, Collected, CarsBought;
+
+        /// <summary>Vasıta: kasada fiyatının 20 katı birikince sıradaki arabayı al.</summary>
+        private void Garage(ShopGame g)
+        {
+            var car = Cars.All.FirstOrDefault(c => !g.OwnsCar(c.Id));
+            if (car != null && car.Price * 20 <= g.State.money && g.BuyCar(car.Id).Ok) CarsBought++;
+        }
 
         /// <summary>Kutu ve bayi: temiz saate kayıp kutuyu al, bayiden gelenleri teslim al, parası boldan sipariş ver.</summary>
         private void FullSetAndDealer(ShopGame g)
@@ -3335,7 +3344,7 @@ namespace SaatOyunu.Tests
             double fxMin = 9, fxMax = 0;
             long storyDeals = 0, pitchesWon = 0, browsers = 0;
             long wraps = 0, turnIns = 0, raids = 0, fairBuys = 0, fleaBuys = 0, regulars = 0, badges = 0, rareTools = 0, other = 0;
-            long spareBoxes = 0, dealerOrders = 0, collected = 0, fullSetsSold = 0, museumSets = 0, museumIncome = 0, unlocked = 0;
+            long spareBoxes = 0, carsBought = 0, dealerOrders = 0, collected = 0, fullSetsSold = 0, museumSets = 0, museumIncome = 0, unlocked = 0;
 
             for (int seed = 1; seed <= seeds; seed++)
             {
@@ -3359,7 +3368,7 @@ namespace SaatOyunu.Tests
                         turnIns += st.policeTurnIns; fairBuys += bot.FairBuys; fleaBuys += bot.FleaBuys; regulars += st.regularsServed; trades += st.trades;
                         storyDeals += st.storyDeals; pitchesWon += st.pitchesWon; browsers += bot.Browsers;
                         badges += g.State.achievements.Count; rareTools += g.State.rareTools.Count;
-                        spareBoxes += bot.SpareBoxes; dealerOrders += st.dealerOrders; collected += st.collected; fullSetsSold += st.fullSetsSold;
+                        spareBoxes += bot.SpareBoxes; carsBought += bot.CarsBought; dealerOrders += st.dealerOrders; collected += st.collected; fullSetsSold += st.fullSetsSold;
                         museumSets += g.State.collectionSets.Count; unlocked += g.State.soldModels.Count;
                         crafted += g.State.craftSites.Sum(x => x.made); craftSold += g.State.craftSold; craftFame += g.State.craftFame;
                         craftSites += g.State.craftSites.Count(x => x.open); dismantled += bot.Dismantled; craftSpent += bot.CraftSpent; craftOrders += bot.CraftOrders;
@@ -3438,7 +3447,7 @@ namespace SaatOyunu.Tests
             Console.WriteLine($"  Diğer gider (prim, ücret, ceza) oyun başına: {Money.Format((long)(other / s))}");
             Console.WriteLine($"  Kutu/bayi/koleksiyon (oyun başına): kayıp kutu {spareBoxes / s:0.0}, tam takım satış {fullSetsSold / s:0.0}, " +
                               $"bayide açık model {unlocked / s:0.0}, bayi siparişi {dealerOrders / s:0.0}, koleksiyona konan {collected / s:0.0}, " +
-                              $"tamamlanan set {museumSets / s:0.0}, bilet geliri {Money.Format((long)(museumIncome / s))}");
+                              $"tamamlanan set {museumSets / s:0.0}, bilet geliri {Money.Format((long)(museumIncome / s))}, alınan araba {carsBought / s:0.0}");
             Console.WriteLine($"  Müşteriler (oyun başına): hikâyeli anlaşma {storyDeals / s:0.0}, kararsız müşteri {browsers / s:0.0}, ikna edilen {pitchesWon / s:0.0}");
             Console.WriteLine($"  Servis (oyun başına): alınan iş {svcTaken / s:0.0}, teslim {svcDone / s:0.0}, ertelenen {svcPostponed / s:0.0}, " +
                               $"geri verilen {svcReturned / s:0.0}, gelir {Money.Format((long)(svcIncome / s))}, yeni saat önerisi {svcOffers / s:0.0}, " +

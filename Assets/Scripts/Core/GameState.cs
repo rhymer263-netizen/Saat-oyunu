@@ -405,7 +405,7 @@ namespace SaatOyunu.Core
     [Serializable]
     public class GameState
     {
-        public const int CurrentVersion = 15;
+        public const int CurrentVersion = 16;
 
         public int saveVersion = CurrentVersion;
         public int seed;
@@ -499,6 +499,10 @@ namespace SaatOyunu.Core
         public List<DealerOrder> dealerOrders = new List<DealerOrder>();
         public int nextDealerOrderId = 1;
         public List<string> dealerLoyalty = new List<string>();  // teslim alınan her sipariş için marka (markada en fazla Dealer.MaxLoyalty)
+
+        // Sarı Site "Vasıta": garajdaki arabalar (CarDef.Id) ve ilk alışta itibarı alınmış arabalar
+        public List<string> cars = new List<string>();
+        public List<string> carHistory = new List<string>();
 
         // Koleksiyon (müze duvarı)
         public List<WatchItem> collection = new List<WatchItem>();
@@ -718,6 +722,14 @@ namespace SaatOyunu.Core
             if (customersToday < 0) customersToday = 0;
             if (customerIndex < 0) customerIndex = 0;
 
+            if (cars == null) cars = new List<string>();
+            if (carHistory == null) carHistory = new List<string>();
+            var carSeen = new HashSet<string>();
+            cars.RemoveAll(id => Cars.Get(id) == null || !carSeen.Add(id));
+            var carHistSeen = new HashSet<string>();
+            carHistory.RemoveAll(id => Cars.Get(id) == null || !carHistSeen.Add(id));
+            foreach (var id in cars) if (carHistSeen.Add(id)) carHistory.Add(id);
+
             if (soldModels == null) soldModels = new List<string>();
             for (int i = 0; i < soldModels.Count; i++) soldModels[i] = Catalog.UpgradeId(soldModels[i]);
             soldModels.RemoveAll(id => Catalog.Get(id) == null);
@@ -806,6 +818,11 @@ namespace SaatOyunu.Core
                 news.Add(new NewsItem { day = day, title = "ULTRA LÜKS SAATLER", icon = "crown", bad = false,
                     body = "Lüksün de üstünde yeni bir sınıf: safir kasalar, rulet kadranlar, motorlu tourbillonlar... Milyonluk bu saatler " +
                            "sadece Nişantaşı'na gelir ve dükkânda en üst güvenlik (Sv.3) ister." });
+
+            if (saveVersion < 16 && day > 1)
+                news.Add(new NewsItem { day = day, title = "SARI SİTE'DE VASITA", icon = "car", bad = false,
+                    body = "Kasada biriken parayı nereye harcayacağını bilmiyor musun? Sarı Site'nin yeni Vasıta sekmesinde Tofuş'tan " +
+                           "Bugati'ye sekiz araba satılık. Garajındaki her araba prestij katar: zengin müşteri gelir, ilk alışta itibar kazanırsın." });
 
             int maxId = 0;
             foreach (var w in inventory) maxId = Math.Max(maxId, w.id);
