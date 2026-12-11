@@ -9,7 +9,8 @@ namespace SaatOyunu.Tests
         /// <summary>Lüks olmayan, parçası satılan dört farklı bağışçı (kasa, bezel, kadran, ibre, kayış için).</summary>
         private static string[] SampleParts()
         {
-            var buyable = WatchParts.Donors.Select(Catalog.Get).Where(Crafting.CanBuy).OrderBy(m => m.BasePrice).ToList();
+            var buyable = WatchParts.Donors.Select(Catalog.Get)
+                .Where(m => Crafting.CanBuy(m) && Dealer.Sells(m) && m.Tier <= WatchTier.OrtaSegment).OrderBy(m => m.BasePrice).ToList();
             return new[] { buyable[0].Id, buyable[1].Id, buyable[2].Id, buyable[3].Id, buyable[0].Id };
         }
 
@@ -21,6 +22,7 @@ namespace SaatOyunu.Tests
             g.State.reputation = 50_000;
             Check(g.OpenNewShop(Crafting.AtolyeDistrict).Ok, "Bağdat'ta dükkân açılmalı");
             Check(g.OpenNewShop(Crafting.FabrikaDistrict).Ok, "Nişantaşı'nda dükkân açılmalı");
+            g.State.soldModels.AddRange(WatchParts.Donors);   // bayi kataloğunda hepsi açık
             return g;
         }
 
@@ -235,6 +237,61 @@ namespace SaatOyunu.Tests
                 Check(g.Dismantle(lw.id).Ok && g.Quote(CraftSite.Atolye, parts, 1).Ok, "Sökülen lüks bezel kullanılır");
                 var made = g.PreviewModel(CraftSite.Atolye, parts);
                 Check(made != null && made.BasePrice > g.PreviewModel(CraftSite.Atolye, SampleParts()).BasePrice, "Lüks parça değeri artırır");
+            }
+        }
+
+        /// <summary>Parça yalnızca bayi kataloğunda açık saatten alınır; mor (Premium) ve üstü saat yalnızca fabrikada yapılır.</summary>
+        private static void TestCraftRules()
+        {
+            var g = CraftGame(82);
+            g.State.soldModels.Clear();
+            g.OpenSite(CraftSite.Atolye);
+            g.OpenSite(CraftSite.Fabrika);
+            var parts = SampleParts();
+            var donor = Catalog.Get(parts[0]);
+            Check(!g.CanBuyPart(donor) && g.PartBuyProblem(donor).Contains("bayi"), "Bayide kapalı saatin parçası alınmaz");
+            var q = g.Quote(CraftSite.Atolye, parts, 1);
+            Check(!q.Ok && q.Problem.Contains("bayi"), "Kapalı parçayla iş verilmez: " + q.Problem);
+            foreach (var id in parts.Distinct()) g.State.soldModels.Add(id);
+            Check(g.CanBuyPart(donor) && g.Quote(CraftSite.Atolye, parts, 1).Ok, "Bir kez satılan saatin parçası alınır");
+
+            var plain = WatchParts.Donors.Select(Catalog.Get).FirstOrDefault(m => !m.IsBranded && Crafting.CanBuy(m));
+            if (plain != null)
+            {
+                g.State.soldModels.Add(plain.Id);
+                Check(!g.CanBuyPart(plain) && g.PartBuyProblem(plain).Contains("markasız"), "Markasız saatin parçası bayide yok");
+            }
+            var lux = WatchParts.Donors.Select(Catalog.Get).FirstOrDefault(m => m.Tier == WatchTier.Luks);
+            if (lux != null)
+            {
+                g.State.soldModels.Add(lux.Id);
+                Check(!g.CanBuyPart(lux), "Lüks parça açık olsa da satılmaz");
+            }
+
+            // Kapalı saatin parçası sökerek çıkar
+            var closed = WatchParts.Donors.Select(Catalog.Get).First(m => Crafting.CanBuy(m) && Dealer.Sells(m) && !g.HasSold(m.Id) && m.Tier <= WatchTier.OrtaSegment);
+            g.State.inventory.Clear();
+            var w = AddModelWatch(g, closed, WatchCondition.Sifir);
+            Check(g.Dismantle(w.id).Ok, "Kapalı saat söküldü");
+            var mixed = (string[])parts.Clone();
+            mixed[(int)PartKind.Kadran] = closed.Id;
+            Check(g.Quote(CraftSite.Atolye, mixed, 1).Ok && !g.Quote(CraftSite.Fabrika, mixed, 2).Ok, "Kutudaki parça kadar yapılır");
+
+            // Mor (Premium) saat: atölyede değil, fabrikada
+            Check(Crafting.CanMakeAt(CraftSite.Atolye, WatchTier.OrtaSegment) && !Crafting.CanMakeAt(CraftSite.Atolye, WatchTier.Premium)
+                  && !Crafting.CanMakeAt(CraftSite.Atolye, WatchTier.Luks) && Crafting.CanMakeAt(CraftSite.Fabrika, WatchTier.Premium)
+                  && Crafting.CanMakeAt(CraftSite.Fabrika, WatchTier.Luks), "Sınıf kuralı");
+            var premium = WatchParts.Donors.Select(Catalog.Get).Where(m => m.Tier == WatchTier.Premium && Dealer.Sells(m)).ToList();
+            Check(premium.Count > 0, "Premium bağışçı var");
+            if (premium.Count > 0)
+            {
+                var pp = Enumerable.Range(0, Crafting.PartCount).Select(i => premium[i % premium.Count].Id).ToArray();
+                foreach (var id in pp) g.State.soldModels.Add(id);
+                Check(g.PreviewModel(CraftSite.Fabrika, pp).Tier == WatchTier.Premium, "Premium parçalardan mor saat");
+                var qa = g.Quote(CraftSite.Atolye, pp, 1);
+                Check(!qa.Ok && qa.Problem.Contains("fabrika"), "Mor saat atölyede yapılmaz: " + qa.Problem);
+                Check(!g.OrderCraft(CraftSite.Atolye, pp, 1).Ok, "Atölyeye mor saat işi verilmez");
+                Check(g.OrderCraft(CraftSite.Fabrika, pp, 1).Ok, "Fabrikada mor saat yapılır");
             }
         }
 

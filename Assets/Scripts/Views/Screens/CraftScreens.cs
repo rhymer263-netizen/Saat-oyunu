@@ -115,7 +115,8 @@ namespace SaatOyunu.Views
             if (Site == CraftSite.Atolye)
             {
                 UIKit.MakeLabel(card, "• Vitrindeki saatleri sök: kasası, bezeli, kadranı, akrep-yelkovanı ve kayışı parça kutusuna girer.", 28, Theme.TextSoft);
-                UIKit.MakeLabel(card, "• Parçaları istediğin gibi birleştir, kadrana kendi logonu bas. Eksik parçayı sipariş et (lüks parça satılmaz).", 28, Theme.TextSoft);
+                UIKit.MakeLabel(card, "• Parçaları istediğin gibi birleştir, kadrana kendi logonu bas. Eksik parçayı sipariş et: sadece bayi kataloğunda açık saatlerin parçası satılır.", 28, Theme.TextSoft);
+                UIKit.MakeLabel(card, "• Mor (Premium) ve üstü sınıf saatler atölyede yapılamaz; onlar fabrikada yapılır.", 28, Theme.TextSoft);
                 UIKit.MakeLabel(card, "• Usta her gece 1 saat yapar. Kendi saatlerin satıldıkça markan tanınır, değeri artar.", 28, Theme.TextSoft);
             }
             else
@@ -123,6 +124,7 @@ namespace SaatOyunu.Views
                 UIKit.MakeLabel(card, "• Bant hattı her gece " + Crafting.FabrikaBasePerDay + " saat yapar; bant geliştirmesiyle " +
                                       Crafting.Capacity(CraftSite.Fabrika, 3) + "'a çıkar.", 28, Theme.TextSoft);
                 UIKit.MakeLabel(card, "• Tasarımını ver, kaç tane istediğini söyle. Hazır saatleri vitrine ya da şubelere dağıt.", 28, Theme.TextSoft);
+                UIKit.MakeLabel(card, "• Mor (Premium) ve altın (Lüks) sınıf saatler yalnızca fabrikada yapılır.", 28, Theme.TextSoft);
                 UIKit.MakeLabel(card, "• Toplu parça alımı atölyenin siparişlerini de ucuzlatır.", 28, Theme.TextSoft);
             }
         }
@@ -278,7 +280,7 @@ namespace SaatOyunu.Views
             {
                 UIKit.MakeLabel(card, Site == CraftSite.Atolye
                     ? "Kutu boş. Aşağıdan vitrindeki bir saati sök ya da tasarlarken eksik parçayı sipariş et."
-                    : "Kutu boş. Tasarlarken eksik parçalar sipariş edilir; lüks parçalar atölyede saat sökülerek çıkar.", 28, Theme.TextMuted);
+                    : "Kutu boş. Tasarlarken eksik parçalar bayiden sipariş edilir; bayide olmayan parçalar atölyede saat sökülerek çıkar.", 28, Theme.TextMuted);
                 return;
             }
             for (int k = 0; k < Crafting.PartCount; k++)
@@ -366,7 +368,10 @@ namespace SaatOyunu.Views
             for (int k = 0; k < Crafting.PartCount; k++)
             {
                 var have = g.State.parts.Find(p => p.kind == k);
-                draft[k] = have != null ? have.modelId : WatchParts.Donors.Count > 0 ? WatchParts.Donors[0] : null;
+                string open = null;
+                foreach (var id in WatchParts.Donors)
+                    if (g.CanBuyPart(Catalog.Get(id))) { open = id; break; }
+                draft[k] = have != null ? have.modelId : open ?? (WatchParts.Donors.Count > 0 ? WatchParts.Donors[0] : null);
             }
             return draft;
         }
@@ -476,7 +481,10 @@ namespace SaatOyunu.Views
             if (donor == null) return "";
             var g = Game;
             int have = g.PartsInStock(kind, donor.Id);
-            string price = Crafting.CanBuy(donor) ? "sipariş " + Money.Format(g.PartPrice(donor, kind)) : "satılmaz (lüks)";
+            string price = g.CanBuyPart(donor) ? "sipariş " + Money.Format(g.PartPrice(donor, kind))
+                : donor.Tier >= WatchTier.Luks ? "satılmaz (lüks)"
+                : !Dealer.Sells(donor) ? "satılmaz (markasız)"
+                : "bayide kapalı";
             return have > 0 ? "Kutuda " + have + " tane · " + price : price;
         }
 
@@ -494,8 +502,13 @@ namespace SaatOyunu.Views
             foreach (var id in WatchParts.Donors)
             {
                 var m = Catalog.Get(id);
-                if (m != null && (g.PartsInStock(kind, id) > 0 || Crafting.CanBuy(m))) donors.Add(m);
+                if (m != null && (g.PartsInStock(kind, id) > 0 || g.CanBuyPart(m))) donors.Add(m);
             }
+            UIKit.MakeLabel(list, "Sadece bayi kataloğunda açık saatlerin parçası sipariş edilir (bir saati bir kez satınca açılır). " +
+                                  "Diğer parçalar atölyede saat sökerek çıkar." +
+                                  (Site == CraftSite.Atolye ? " Mor (Premium) ve üstü sınıf saat atölyede yapılamaz." : ""), 24, Theme.TextMuted);
+            if (donors.Count == 0)
+                UIKit.MakeLabel(list, "Henüz seçilebilecek parça yok: bayi kataloğunda açık saat yok ve kutu boş.", 28, Theme.TextSoft);
             donors.Sort((a, b) =>
             {
                 int sa = g.PartsInStock(kind, a.Id) > 0 ? 0 : 1, sb = g.PartsInStock(kind, b.Id) > 0 ? 0 : 1;

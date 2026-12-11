@@ -209,6 +209,12 @@ namespace SaatOyunu.Core
         /// <summary>Lüks saatlerin parçası satılmaz: ancak sökerek çıkar.</summary>
         public static bool CanBuy(WatchModel donor) => donor != null && CanDonate(donor) && donor.Tier < WatchTier.Luks;
 
+        /// <summary>Bu sınıf ve üstündeki (mor: Premium, altın: Lüks) saatler yalnızca fabrikada yapılır.</summary>
+        public const WatchTier FabrikaOnlyTier = WatchTier.Premium;
+
+        /// <summary>Bu sınıfta bir saat bu yerde yapılabilir mi?</summary>
+        public static bool CanMakeAt(CraftSite site, WatchTier tier) => site == CraftSite.Fabrika || tier < FabrikaOnlyTier;
+
         /// <summary>Bir parçanın sipariş fiyatı (sıfır saatin fiyatındaki payının %45-60'ı).</summary>
         public static long BuyPrice(WatchModel donor, PartKind kind, int bulkLevel)
         {

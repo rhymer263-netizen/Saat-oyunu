@@ -128,6 +128,19 @@ namespace SaatOyunu.Core
 
         public long PartPrice(WatchModel donor, PartKind kind) => Crafting.BuyPrice(donor, kind, BulkLevel);
 
+        /// <summary>Parçası sipariş edilebilir mi: bayi kataloğunda açık (bir tanesini satmışsın) ve lüks değil.</summary>
+        public bool CanBuyPart(WatchModel donor) => Crafting.CanBuy(donor) && Dealer.Sells(donor) && HasSold(donor.Id);
+
+        /// <summary>Parça neden sipariş edilemiyor (edilebiliyorsa null).</summary>
+        public string PartBuyProblem(WatchModel donor)
+        {
+            if (donor == null) return "Parça bulunamadı.";
+            if (CanBuyPart(donor)) return null;
+            if (donor.Tier >= WatchTier.Luks) return "lüks parça satılmaz, ancak saat sökerek çıkar";
+            if (!Dealer.Sells(donor)) return "markasız saatin parçası satılmaz, ancak saat sökerek çıkar";
+            return "bayi kataloğunda açık değil (önce bir tanesini sat)";
+        }
+
         public int LogoLevel => SiteOpen(CraftSite.Atolye) ? Site(CraftSite.Atolye).Level(Crafting.UpLogo) : 0;
 
         /// <summary>Bugün bu yerde yapılan saatin değeri (parçaların sıfır fiyatının yüzdesi).</summary>
@@ -297,6 +310,12 @@ namespace SaatOyunu.Core
             var s = Site(site);
             if (!s.open) { q.Problem = Crafting.SiteName(site) + " kurulu değil."; return q; }
             if (!Crafting.ValidParts(parts)) { q.Problem = "Her parça için bir saat seç."; return q; }
+            var made = PreviewModel(site, parts);
+            if (made != null && !Crafting.CanMakeAt(site, made.Tier))
+            {
+                q.Problem = Catalog.TierName(made.Tier) + " sınıfı saat atölyede yapılamaz: fabrikada yapılır (Nişantaşı).";
+                return q;
+            }
             if (count <= 0) { q.Problem = "En az bir saat."; return q; }
             if (count > MaxOrderCount(site))
             {
@@ -317,10 +336,11 @@ namespace SaatOyunu.Core
                 }
                 if (q.ToBuy[i] > 0)
                 {
-                    if (!Crafting.CanBuy(donor))
+                    if (!CanBuyPart(donor))
                     {
-                        q.Problem = donor.FullName + " " + Crafting.PartName(kind).ToLowerInvariant() + " satılmıyor: lüks parça ancak saat sökerek çıkar" +
-                                    (q.FromStock[i] > 0 ? " (kutuda " + q.FromStock[i] + " tane var)." : ".");
+                        if (q.Problem == null)
+                            q.Problem = donor.FullName + " " + Crafting.PartName(kind).ToLowerInvariant() + " sipariş edilemez: " + PartBuyProblem(donor) +
+                                        (q.FromStock[i] > 0 ? ". Kutuda sadece " + q.FromStock[i] + " tane var." : ".");
                         continue;
                     }
                     q.PartsCost += PartPrice(donor, kind) * q.ToBuy[i];

@@ -258,6 +258,7 @@ namespace SaatOyunu.Tests
             TestCraftModels();
             TestCraftSites();
             TestCraftDismantle();
+            TestCraftRules();
             TestCraftFameAndNormalize();
         }
 
@@ -3201,15 +3202,18 @@ namespace SaatOyunu.Tests
             if (junk != null && g.Dismantle(junk.id).Ok) Dismantled++;
 
             // Tasarım: elindeki parçalardan, eksikleri en pahalı orta sınıf bağışçıdan
-            var best = WatchParts.Donors.Select(Catalog.Get).Where(m => Crafting.CanBuy(m) && m.Tier <= WatchTier.OrtaSegment)
-                .OrderByDescending(m => m.BasePrice).Take(3).ToList();
             foreach (CraftSite site in Enum.GetValues(typeof(CraftSite)))
             {
                 if (!g.SiteOpen(site) || g.Site(site).Queued > g.SiteCapacity(site)) continue;
+                // Atölye mor (Premium) saat yapamaz: orta sınıfa kadar; fabrika premium parçaları da kullanır.
+                var top = site == CraftSite.Fabrika ? WatchTier.Premium : WatchTier.OrtaSegment;
+                var best = WatchParts.Donors.Select(Catalog.Get).Where(m => g.CanBuyPart(m) && m.Tier <= top)
+                    .OrderByDescending(m => m.BasePrice).Take(3).ToList();
+                if (best.Count == 0) continue;
                 var parts = new string[Crafting.PartCount];
                 for (int i = 0; i < parts.Length; i++)
                 {
-                    var stock = g.State.parts.Where(p => p.kind == i && Crafting.CanDonate(Catalog.Get(p.modelId)))
+                    var stock = g.State.parts.Where(p => p.kind == i && Crafting.CanDonate(Catalog.Get(p.modelId)) && Catalog.Get(p.modelId).Tier <= top)
                         .OrderByDescending(p => Catalog.Get(p.modelId).BasePrice).FirstOrDefault();
                     parts[i] = stock != null ? stock.modelId : best[(i + g.State.day) % best.Count].Id;
                 }

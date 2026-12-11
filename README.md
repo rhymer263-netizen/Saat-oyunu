@@ -611,9 +611,12 @@ akrep-yelkovanı... Kadrana **kendi logon** basılır.
 - **Fabrika (Nişantaşı)**: Nişantaşı'nda dükkânın olunca **FABRİKA** tabelası çıkar. Kurulum 2.500.000 TL. Bant hattı
   günde **3 saat** yapar (bant geliştirmesiyle 5, 7, 9). Sıraya 60 saate kadar iş verilir.
 - **Parçalar**: her saat 5 parçadan oluşur: **kasa, bezel, kadran, akrep-yelkovan, kayış**. Parçayı ya parça kutundan
-  (sökülen saatlerden) kullanırsın ya da sipariş edersin: parça fiyatı, o saatin sıfır fiyatındaki payının
-  (%30 kasa, %15 bezel, %25 kadran, %10 ibre, %20 kayış) %45-60'ı kadardır. **Lüks saatlerin parçası satılmaz**:
-  ancak bir lüks saati sökerek çıkar.
+  (sökülen saatlerden) kullanırsın ya da sipariş edersin. **Sadece bayi kataloğunda açık saatlerin** (o modelden
+  bir tanesini satmışsın) parçası sipariş edilir; parça fiyatı, o saatin sıfır fiyatındaki payının
+  (%30 kasa, %15 bezel, %25 kadran, %10 ibre, %20 kayış) %45-60'ı kadardır. Bayide kapalı saatlerin, markasız
+  saatlerin ve **lüks saatlerin parçası satılmaz**: ancak o saati atölyede sökerek çıkar.
+- **Mor (Premium) saatler fabrikaya özel**: yapılacak saatin sınıfı (parçaların sınıflarının ortalaması) Premium ya da
+  Lüks çıkıyorsa atölyede yapılamaz, sadece fabrikada yapılır.
 - **Söküm**: atölyede vitrindeki bir saati **SÖK** dersen parçaları kutuya girer, saatin alış fiyatı parçalara
   paylaşılır. Yıpranmış ve hasarlı saatte parça kırılabilir (çizikte kasa/bezel, bozukta ibre; eski kayış hep kopar).
   **Söküm aletleri** geliştirmesi kırılmayı azaltır. Taklit saat sökerken anlaşılır, saat geri konur.
