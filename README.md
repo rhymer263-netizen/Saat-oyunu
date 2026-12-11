@@ -1073,25 +1073,19 @@ Ayarlar `Core/Property.cs`'te (şube işletme ayarları `Core/ShopGame.Branches.
 
 ### Vasıta: araba al, prestij kazan
 
-Oyunun ilerisinde kasada biriken parayı harcayacak bir yer: Sarı Site'nin **Vasıta** sekmesinde on bir araba satılık,
+Oyunun ilerisinde kasada biriken parayı harcayacak bir yer: Sarı Site'nin **Vasıta** sekmesinde beş araba satılık,
 her birinden bir tane alabilirsin.
 
 | Araba | Fiyat | Prestij | İlk alışta itibar |
 |---|---:|---:|---:|
 | Tofuş Şahin 1.6 (2001) | 380.000 TL | 2 | +4 |
 | Renol Klio 1.0 TCe (2024) | 1.350.000 TL | 3 | +6 |
-| Folksvagen Pasat | 2.200.000 TL | 4 | +8 |
+| Folksvagen Pasat (2019) | 2.200.000 TL | 4 | +8 |
 | BMV 520i M Sport (2024) | 4.400.000 TL | 6 | +12 |
 | Porşe Kayen Dizel (2016) | 5.250.000 TL | 7 | +14 |
-| BMV M5 | 9.500.000 TL | 8 | +16 |
-| Mersedes G 63 Cip | 28.000.000 TL | 14 | +28 |
-| Porşe 911 Turbo S | 45.000.000 TL | 20 | +40 |
-| Bentli Kontinental GT | 90.000.000 TL | 30 | +60 |
-| Rols-Roys Hayalet | 180.000.000 TL | 45 | +90 |
-| Bugati Şiron Süper Spor | 1.000.000.000 TL | 100 | +200 |
 
 - **Prestij**: garajdaki arabaların prestiji toplanır. Her prestij puanı, bütün dükkânlarına bir üst sınıftan müşteri gelme
-  şansını %0,07 artırır (en çok %15; koleksiyonun prestijinden ayrı, onunla toplanır). On bir arabanın hepsi 239 prestij eder.
+  şansını %0,07 artırır (en çok %15; koleksiyonun prestijinden ayrı, onunla toplanır). Beş arabanın hepsi 22 prestij eder.
 - **İtibar**: bir arabayı ilk kez alınca prestijinin 2 katı itibar kazanırsın. Satıp yeniden alınca itibar tekrar gelmez.
 - **Satmak**: kartındaki **SAT** düğmesi alış fiyatının %75'ini geri verir; arabanın prestiji gider.
 - Alış günlük raporda "yatırım", satış "diğer" satırına yazılır.
