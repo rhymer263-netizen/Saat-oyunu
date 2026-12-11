@@ -30,7 +30,7 @@ namespace SaatOyunu.Core
     public static class Fakes
     {
         /// <summary>Satıcının sahte saat getirme olasılığı (saat sınıfına göre; markasız ve ekonomik saatte hiç).</summary>
-        private static readonly double[] ChanceByTier = { 0, 0, 0.17, 0.21, 0.25 };
+        private static readonly double[] ChanceByTier = { 0, 0, 0.17, 0.21, 0.25, 0.25 };
 
         /// <summary>Bir taklidin gerçek değeri: modelin sıfır fiyatının bu oranı.</summary>
         public const double FakeValueRate = 0.04;

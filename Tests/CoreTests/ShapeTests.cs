@@ -78,7 +78,10 @@ namespace SaatOyunu.Tests
                 else Check(l.Position.Y >= s.DialY && l.Position.Y < s.CrystalY + 0.06f, id + ": " + l.Kind + " yazısı yüksekliği " + l.Position.Y);
             }
             bool digital = m.Style.Digital;
-            Check(digital == s.Pivots.All(p => p.Name != WatchShape.HourPivot), id + ": akrep");
+            // Ortada akrep: dijitalde ve saati küçük bir yan kadranda gösteren saatte (ör. Opera) yok
+            var face = WatchFaces.Get(m.Id);
+            bool centralHands = !digital && (face == null || face.Hands);
+            Check(centralHands == s.Pivots.Any(p => p.Name == WatchShape.HourPivot), id + ": akrep");
             Check(!digital || s.Labels.Any(l => l.Kind == ShapeLabelKind.Lcd), id + ": dijital ekran yazısı");
         }
 

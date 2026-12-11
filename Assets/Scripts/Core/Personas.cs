@@ -203,7 +203,8 @@ namespace SaatOyunu.Core
             for (int i = 0; i < All.Count; i++)
             {
                 var info = All[i];
-                if (tier < info.MinTier || tier > info.MaxTier) continue;
+                int t = Math.Min(tier, (int)WatchTier.Luks); // ultra lüks müşteriler lüks müşterilerin tiplerinden
+                if (t < info.MinTier || t > info.MaxTier) continue;
                 if (info.Gender == 1 && !female) continue;
                 if (info.Gender == 2 && female) continue;
                 weights[i] = (int)Math.Round(info.Weight * DistrictFactor(info.Id, districtId));

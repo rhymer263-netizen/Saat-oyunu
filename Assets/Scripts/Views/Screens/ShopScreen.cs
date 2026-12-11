@@ -29,7 +29,7 @@ namespace SaatOyunu.Views
             "Mobilyacıdaki tablolar alıcıları cömertleştirir, dış vitrin ve tabela müşteri getirir.",
             "Hafta sonları çarşı kalabalık olur. Sabah panelinde günün olayına göz at!",
             "Müşteri az mı? Sabah haritadaki reklam ajansından o güne kampanya yaptırabilirsin.",
-            "Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir. Güvenlik şirketi haritada.",
+            "Premium, Lüks ve Ultra Lüks saat müşterileri ancak güvenlikli dükkâna gelir. Güvenlik şirketi haritada.",
             "Başka semtte dükkân açınca eski dükkânın şube olur: kendi vitrini vardır, tezgâhtar tutarsan alıp satar, tamir eder.",
             "Her dükkânın kendi saatleri var. Saati başka dükkâna taşımak için vitrindeki KURYE'yi kullan.",
             "Aradığını bulamayan alıcının bütçesine bak: vitrinine ne koyman gerektiğini söyler.",

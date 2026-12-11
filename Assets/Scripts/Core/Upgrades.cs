@@ -7,7 +7,7 @@ namespace SaatOyunu.Core
     {
         Vitrin = 0,     // kaç saat sergileyebildiğin (stok kapasitesi)
         Reklam = 1,     // günlük ekstra müşteri
-        Guvenlik = 2,   // Premium ve Lüks saatler için şart
+        Guvenlik = 2,   // Premium, Lüks ve Ultra Lüks saatler için şart
         // Eski "Dekorasyon" geliştirmesinin yerini eşya mağazası aldı (bkz. Furniture.cs).
     }
 
@@ -44,8 +44,8 @@ namespace SaatOyunu.Core
                 "Afiş, sosyal medya hesabı, yol tabelası... Her seviye her gün +1 müşteri getirir.",
                 new long[] { 800, 2_500, 6_000, 15_000, 40_000 }),
             new UpgradeDef(UpgradeType.Guvenlik, "Güvenlik",
-                "Kasa, alarm, kamera. Premium (Sv.1) ve Lüks (Sv.2) saat müşterileri ancak güvenli dükkana gelir.",
-                new long[] { 30_000, 200_000 }),
+                "Kasa, alarm, kamera. Premium (Sv.1), Lüks (Sv.2) ve Ultra Lüks (Sv.3, sadece Nişantaşı'nda) saat müşterileri ancak güvenli dükkana gelir.",
+                new long[] { 30_000, 200_000, 1_500_000 }),
         };
 
         /// <summary>Eski kayıtlarda (sürüm 1) Dekorasyon'un bedelleri; kayıt taşınırken parası iade edilir.</summary>

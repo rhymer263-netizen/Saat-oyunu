@@ -1683,10 +1683,10 @@ namespace SaatOyunu.Core
             }
         }
 
-        /// <summary>0 (markasız) ... 1 (lüks): müşterinin piyasa bilgisi; pazarlık marjını daraltır.</summary>
+        /// <summary>0 (markasız) ... 1 (lüks ve ultra lüks): müşterinin piyasa bilgisi; pazarlık marjını daraltır.</summary>
         private static double MarketKnowledge(WatchTier tier)
         {
-            return (double)tier / (Catalog.TierCount - 1);
+            return Math.Min(1.0, (double)tier / (int)WatchTier.Luks);
         }
 
         private static double Lerp(double a, double b, double t)

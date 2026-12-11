@@ -260,6 +260,7 @@ namespace SaatOyunu.Tests
             TestCraftDismantle();
             TestCraftRules();
             TestCraftFameAndNormalize();
+            TestUltraLuxury();
         }
 
         private static void TestMoney()
@@ -1703,7 +1704,10 @@ namespace SaatOyunu.Tests
             g.State.reputation = 5000;
             Check(g.OpenNewShop("nisantasi").Ok, "Nişantaşı açıldı");
             Check(g.SwitchActiveShop(g.State.shops.Count - 1).Ok, "Nişantaşı'na geç");
-            Check(g.MaxTradeTier == (int)WatchTier.Luks && !g.SecurityLimitsCustomers, "Nişantaşı'nda lüks müşteri gelir");
+            Check(g.MaxTradeTier == (int)WatchTier.Luks && g.SecurityLimitsCustomers, "Nişantaşı'nda lüks müşteri gelir, ultra lüks için Sv.3 gerekir");
+            g.DebugAddMoney(20_000_000);
+            Check(g.BuyUpgrade(UpgradeType.Guvenlik).Ok, "Sv.3 güvenlik");
+            Check(g.MaxTradeTier == (int)WatchTier.UltraLuks && !g.SecurityLimitsCustomers, "Sv.3 ile ultra lüks müşteri gelir");
             var old = new ShopState { districtId = "bagdat", openedDay = 1 };
             old.Normalize();
             Check(old.Level(UpgradeType.Guvenlik) == 1, "Eski Bağdat dükkânına güvenlik");

@@ -47,6 +47,7 @@ namespace SaatOyunu.Core
         public const double CancelFee = 0.1;
         /// <summary>Lüks saatlerde bekleme listesi (sadakatsiz, gün).</summary>
         public const int LuxuryWaitDays = 5;
+        public const int UltraWaitDays = 10;   // ultra lüks: atölyede sipariş üzerine yapılır
 
         /// <summary>Bayisi olan saat mi (markalı)?</summary>
         public static bool Sells(WatchModel model) => model != null && model.IsBranded;
@@ -68,11 +69,12 @@ namespace SaatOyunu.Core
             {
                 case WatchTier.Premium: return 2;
                 case WatchTier.Luks: return Math.Max(2, LuxuryWaitDays - Math.Max(0, Math.Min(MaxLoyalty, loyalty)));
+                case WatchTier.UltraLuks: return Math.Max(4, UltraWaitDays - Math.Max(0, Math.Min(MaxLoyalty, loyalty)));
                 default: return 1;
             }
         }
 
-        public static bool OnWaitlist(WatchModel model) => model.Tier == WatchTier.Luks;
+        public static bool OnWaitlist(WatchModel model) => model.Tier >= WatchTier.Luks;
 
         public static long CancelRefund(DealerOrder o) => o.price - Money.RoundNice(o.price * CancelFee);
 

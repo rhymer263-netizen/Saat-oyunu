@@ -20,7 +20,7 @@ namespace SaatOyunu.Core
         public readonly int RequiredReputation;   // açmak için gereken itibar
         public readonly long DailyRent;           // her gün ödenen kira
         public readonly int BaseCustomers;        // günlük temel müşteri sayısı
-        public readonly int[] TierWeights;        // müşterilerin saat sınıfı dağılımı (Markasız..Lüks)
+        public readonly int[] TierWeights;        // müşterilerin saat sınıfı dağılımı (Markasız..Ultra Lüks)
         public readonly double BudgetMultiplier;  // alıcıların cüzdan kalınlığı
         public readonly long BranchIncome;        // sen başka dükkandayken bu şubenin günlük kazancı
         public readonly double UpgradeCostMultiplier;
@@ -84,31 +84,31 @@ namespace SaatOyunu.Core
             new District("mahalle", "Mahalle Arası",
                 "Küçük, samimi bir dükkan. Ucuz saatler, sıcak müşteriler.",
                 openCost: 0, requiredReputation: 0, dailyRent: 100, baseCustomers: 7,
-                tierWeights: new[] { 60, 40, 0, 0, 0 }, budgetMultiplier: 1.0,
+                tierWeights: new[] { 60, 40, 0, 0, 0, 0 }, budgetMultiplier: 1.0,
                 branchIncome: 400, upgradeCostMultiplier: 1.0, address: AddressStyle.Samimi),
 
             new District("carsi", "Kapalıçarşı",
                 "Tarihi çarşıda kalabalık bir tezgâh. Markalı saatler burada döner.",
                 openCost: 6_000, requiredReputation: 25, dailyRent: 400, baseCustomers: 7,
-                tierWeights: new[] { 25, 50, 25, 0, 0 }, budgetMultiplier: 1.05,
+                tierWeights: new[] { 25, 50, 25, 0, 0, 0 }, budgetMultiplier: 1.05,
                 branchIncome: 1_500, upgradeCostMultiplier: 1.5, address: AddressStyle.Duz),
 
             new District("kadikoy", "Kadıköy",
                 "Hareketli bir çarşı. Orta segment saat meraklılarının uğrak yeri.",
                 openCost: 75_000, requiredReputation: 120, dailyRent: 1_500, baseCustomers: 8,
-                tierWeights: new[] { 5, 30, 45, 17, 3 }, budgetMultiplier: 1.1,
+                tierWeights: new[] { 5, 30, 45, 17, 3, 0 }, budgetMultiplier: 1.1,
                 branchIncome: 5_000, upgradeCostMultiplier: 2.5, address: AddressStyle.Kibar),
 
             new District("bagdat", "Bağdat Caddesi",
                 "Şık vitrinler, premium markalar ve seçici müşteriler.",
                 openCost: 750_000, requiredReputation: 400, dailyRent: 6_000, baseCustomers: 8,
-                tierWeights: new[] { 0, 5, 30, 45, 20 }, budgetMultiplier: 1.2,
+                tierWeights: new[] { 0, 5, 30, 45, 20, 0 }, budgetMultiplier: 1.2,
                 branchIncome: 20_000, upgradeCostMultiplier: 4.0, address: AddressStyle.Kibar),
 
             new District("nisantasi", "Nişantaşı",
                 "Lüks butikler sokağı. Koleksiyonerler ve seçkin müşteriler burada.",
                 openCost: 5_000_000, requiredReputation: 900, dailyRent: 20_000, baseCustomers: 8,
-                tierWeights: new[] { 0, 0, 15, 40, 45 }, budgetMultiplier: 1.3,
+                tierWeights: new[] { 0, 0, 15, 40, 40, 5 }, budgetMultiplier: 1.3,
                 branchIncome: 70_000, upgradeCostMultiplier: 6.0, address: AddressStyle.Kibar),
         };
 

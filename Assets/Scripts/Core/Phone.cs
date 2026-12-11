@@ -32,7 +32,7 @@ namespace SaatOyunu.Core
         public const int MaxStoredPosts = 12;
 
         // Sınıfa göre bir gönderinin ortalama getirdiği takipçi
-        private static readonly int[] TierGain = { 12, 22, 40, 75, 140 };
+        private static readonly int[] TierGain = { 12, 22, 40, 75, 140, 260 };
 
         public static readonly string[] Nicknames =
         {
@@ -103,7 +103,7 @@ namespace SaatOyunu.Core
             var used = new HashSet<string>();
             for (int i = 0; i < count; i++)
             {
-                var tier = (WatchTier)rng.WeightedIndex(new[] { 30, 30, 22, 12, 6 });
+                var tier = (WatchTier)rng.WeightedIndex(new[] { 30, 30, 22, 12, 6, 2 });
                 var model = rng.Pick(Catalog.ModelsOfTier(tier));
                 bool shop = rng.Chance(0.15);
                 string author = shop ? rng.Pick(ShopAccounts) : rng.Pick(Nicknames);
@@ -349,7 +349,8 @@ namespace SaatOyunu.Core
 
         private static AuctionLot BoxLot(Rng rng, int[] tierWeights, int excludeKind)
         {
-            int tier = Catalog.ClampTier(rng.WeightedIndex(tierWeights));
+            // Gizemli kutular en fazla lüks saat içerir (ultra lüks tek tek satılır).
+            int tier = Math.Min((int)WatchTier.Luks, Catalog.ClampTier(rng.WeightedIndex(tierWeights)));
             var lot = new AuctionLot
             {
                 box = MysteryBoxes.RollKind(rng, tier, excludeKind),

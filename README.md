@@ -286,7 +286,7 @@ satmaya değil, **kendi saatini bakıma** getirir: "Saatim durdu usta. Babamın 
 
 ### Saatler
 
-Beş sınıf vardır: **Markasız → Ekonomik → Orta Segment → Premium → Lüks**. En ucuzlar dışında hepsi markalıdır:
+Altı sınıf vardır: **Markasız → Ekonomik → Orta Segment → Premium → Lüks → Ultra Lüks**. En ucuzlar dışında hepsi markalıdır:
 
 | Sınıf | Markalar (fiyat aralığı, sıfır) |
 |---|---|
@@ -295,8 +295,9 @@ Beş sınıf vardır: **Markasız → Ekonomik → Orta Segment → Premium → 
 | Orta Segment | People, Sekio, Kissot, Versene, Mango, Hamilten, Lorien, Svoç (6.200 – 19.000 TL) |
 | Premium | Tagg, Shortines, Sekio, Psi, Cartir (36.000 – 120.000 TL) |
 | Lüks | Roler, Cartir, Ad, Petek (380.000 – 9.500.000 TL) |
+| Ultra Lüks | Yakup&Ko, Hublo, Sekio, Tagg, Roler, Lui Viton, Purnel, Yeger (14.000.000 – 60.000.000 TL) |
 
-Toplam 89 model var (dalgıç, kronograf, pilot, GMT, ay fazı, tourbillon...). Başlangıçta sık görülen ilk üç sınıf
+Toplam 99 model var (dalgıç, kronograf, pilot, GMT, ay fazı, tourbillon...). Başlangıçta sık görülen ilk üç sınıf
 kalabalıktır (12 markasız, 22 ekonomik, 24 orta segment) ve gerçekte en çok satan, en sevilen saatlerden esinlenir:
 efsane F-91 dijital, tuş takımlı hesap makineli Kasi, gümüş retro dijital, renkli plastik Svoç, Ay Görevi bioseramik
 krono, Sekio'nun 5 numaralı asker saati, Samuray'ı ve panda Hız Ölçer'i, Hamilten'in haki saha saati, Caz Ustası,
@@ -309,6 +310,31 @@ kasa, Panda krono kadranı, waffle desenli entegre bilezik, mavi Breguet rakamla
 Dizel, Timeks'in 24 saatlik saha kadranı ve NATO kayışı gibi. Görünüş `Catalog.cs`'teki her modelin özellik listesinden
 (`"diver,date,bezelnums,dots,sword"` gibi) çizilir; Versene, Cartir ve Ad saatleri kendi eski çizimlerini korur.
 Toptancı ve Canlı Mezat, o gün çalıştığın dükkânın semtine uygun saatler getirir: Nişantaşı'nda markasız saat çıkmaz.
+
+### Ultra Lüks saatler
+
+Lüksün de üstünde, milyonluk tek parça saatlerden oluşan en pahalı sınıf (sınıf rengi kırmızı-pembe). 10 model var,
+her biri gerçek bir hiper lüks saatin tanınan çizgileriyle çizildi:
+
+| Model | Fiyat (sıfır) | Görünüşü |
+|---|---|---|
+| Yakup&Ko **Kumarhane Rulet** | 14.000.000 TL | Gül altın kasa, kadranın çevresinde numaralı rulet çarkı ve topu, ortada uçurtma indeksler, kırmızı ibreler, solda ruleti çeviren kol |
+| Hublo **Büyük Patlama Mor Safir** | 15.000.000 TL | Mor safir (şeffaf) kasa ve entegre bilezik, H vidalı çerçeve, iskelet mekanizma, tourbillon |
+| Sekio **Büyük Kodo Tourbillon** | 16.000.000 TL | Platin kasa, iskelet kadran, sabit güç mekanizmalı tourbillon, krem devekuşu derisi kayış |
+| Tagg **Karera Plazma** | 18.000.000 TL | Siyah kasa, baget pırlanta çerçeve ve kulplar, çok kristalli elmas kadran, krono, tourbillon, pırlantalı kurma kolu |
+| Roler **Kozmograf Gökkuşağı** | 20.000.000 TL | Gökkuşağı renkli baget taşlı çerçeve ve indeksler, pırlantalı kulplar, meteor taşı alt kadranlar |
+| Yakup&Ko **Süper Motor V16** | 22.000.000 TL | Süper araba gövdesi gibi karbon kasa, kadranda şeffaf silindirli motor, altta üç egzoz, mavi kayış |
+| Lui Viton **Tambur Safir Tourbillon** | 25.000.000 TL | Şeffaf safir kasa, altın köprülü iskelet, vidalı çerçeve, beyaz kayış |
+| Yakup&Ko **Baba Opera** | 30.000.000 TL | Gül altın, güneş ışınlı küçük saat kadranı, piyano, iki müzik silindiri ve tarak, film plakası |
+| Purnel **Kaçış Kırmızı Safir** | 40.000.000 TL | Kırmızı safir kasa, iskelet kadran, iki küresel kırmızı tourbillon |
+| Yeger **Ters Yüz Hibris** | 60.000.000 TL | Dikdörtgen ters yüz kasa (oluklu), gün-ay pencereleri, tarih, tourbillon, mavi ibreler |
+
+- **Sadece Nişantaşı'nda** satılır ve ancak dükkânda **3. seviye güvenlik** varsa (1.500.000 TL'lik seviye) ultra lüks
+  müşteri gelir. Nişantaşı dükkânı 2. seviye güvenlikle açılır; 3. seviyeyi Güvenlik şirketinden alırsın.
+- **Bayi kataloğunda** "ULTRA LÜKS" sayfası var. Bekleme listesi **10 gün** (her sadakat puanı bir gün kısaltır, en az 4).
+- Mezat, fuar, bit pazarı, gizemli kutu ve toptancıdan ultra lüks çıkmaz; parçası da satılmaz, atölyede sökülmez.
+- Koleksiyonda prestiji **14** (lüks 8). Sınıf Merdiveni seti yine markasızdan lükse 5 sınıf ister.
+- Hileler sayfasında **Ultra lüks** düğmesi vitrine bir ultra lüks saat koyar.
 Saatin değeri modeline ve durumuna bağlıdır (Hasarlı, Yıpranmış, İyi, Çok İyi, Sıfır).
 Pahalı saatlerde müşteriler piyasayı daha iyi bilir, bu yüzden kâr marjı yüzde olarak daralır
 ama tutar olarak büyür.
@@ -318,11 +344,11 @@ ama tutar olarak büyür.
 Markalı saatlerde **orijinal kutu** ve **garanti belgesi** saatin değerini artırır. İkisi birden varsa saat
 **tam takım**dır ve üstüne bir de takım bonusu gelir:
 
-| | Ekonomik | Orta Segment | Premium | Lüks |
-|---|---|---|---|---|
-| Kutu | +%5 | +%6 | +%7 | +%8 |
-| Belge | +%5 | +%7 | +%9 | +%11 |
-| Tam takım (kutu + belge + %3) | +%13 | +%16 | +%19 | +%22 |
+| | Ekonomik | Orta Segment | Premium | Lüks | Ultra Lüks |
+|---|---|---|---|---|---|
+| Kutu | +%5 | +%6 | +%7 | +%8 | +%9 |
+| Belge | +%5 | +%7 | +%9 | +%11 | +%13 |
+| Tam takım (kutu + belge + %3) | +%13 | +%16 | +%19 | +%22 | +%25 |
 
 - Satıcının getirdiği saat iyi durumdaysa çoğunlukla kutusuyla gelir, belge daha nadirdir; hasarlı saat genelde
   çıplaktır. Satıcı bunu söyler ("Kutusu da garanti belgesi de yanımda, tam takım."). **Çalıntı mal hiç belgeli gelmez**;
@@ -550,7 +576,7 @@ Haritadaki **Toptancı**'nın **BAYİ** sekmesi, markaların yetkili bayisinin *
   düşüktür**: bayi fiyatı, saatin sıfır tam takım değerinin %93'üdür. Yani bayi malından asıl kâr, etiketi biraz
   yukarıda tutup pazarlıkta kazanmaktan gelir. Listede her modelin fiyatı, değeri ve kâr payı yazar.
 - Para siparişte peşin ödenir. Ekonomik ve orta segment saatler **ertesi sabah**, premium saatler **2 gün sonra**
-  gelir. **Lüks saatler bekleme listesindedir** (5 gün).
+  gelir. **Lüks saatler bekleme listesindedir** (5 gün; ultra lüks 10 gün).
 - **Sadakat**: bir markadan her teslim aldığın siparişte o markanın fiyatı %1 düşer ve lüks bekleme süresi bir gün
   kısalır (en fazla 4 kez: %89 fiyat, 2 gün bekleme). Listede "sadakat 2/4" gibi görünür.
 - Aynı anda en fazla 3 açık siparişin olabilir. Yoldaki siparişi **İPTAL ET** ile bozabilirsin (%10 kesinti).
@@ -568,7 +594,7 @@ asılır. Vitrin dolabının üstündeki **Koleksiyon n/4** çipi duvarı açar 
 - Koleksiyondaki saat **satılmaz, vitrinde yer kaplamaz ve gece hırsızı ona dokunamaz**.
 - **Bilet geliri**: her akşam ziyaretçiler koleksiyonun toplam değerinin binde biri kadar bırakır (tamamlanan her
   set %10 artırır). Gün sonu fişinde "koleksiyon ziyaretçileri" satırında yazar.
-- **Prestij**: saatin sınıfı (markasız 1 ... lüks 8), kutu (+1), belge (+1), kusursuz sıfır olması (+1) ve her
+- **Prestij**: saatin sınıfı (markasız 1 ... lüks 8, ultra lüks 14), kutu (+1), belge (+1), kusursuz sıfır olması (+1) ve her
   tamamlanan set (+5). Prestij **zengin müşteri** gelme şansını artırır (en fazla +%12).
 - **Setler**: bir markanın bütün modelleri (ör. "Sekio Ailesi"; 6'dan çok modeli olan markada herhangi 6 farklı model), bir kategoriden 3 farklı model (dalgıç, kronograf,
   altın...) ya da **Sınıf Merdiveni** (her sınıftan bir saat). Bir set ilk kez tamamlanınca setteki saatlerin
@@ -834,7 +860,7 @@ Altta üç sekme var: **Dükkân**, **Harita** ve **Telefon**.
 | **Toptancı** (haritada) | Kamyon tabelası | Üç sekme: **SAATLER** (her sabah yenilenen sıfır saat teklifleri, pazarlıksız), **BAYİ** (yetkili bayi kataloğu), **ATÖLYE** (aletler ve bakım malzemesi) |
 | **Mobilyacı** (haritada) | Koltuk tabelası | Vitrin dolabını büyüt (daha çok saat), dükkâna o semte özel eşya al (mahallede semaver ve tavla, çarşıda çini, Nişantaşı'nda piyano...) ve dükkânın görünüşünü değiştir |
 | **Reklam Ajansı** (haritada) | Megafon tabelası | Kalıcı reklam (her gün +müşteri) ve sabahları bugüne özel kampanya |
-| **Güvenlik** (haritada) | Kalkan tabelası | Kasa, alarm, kamera: Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir |
+| **Güvenlik** (haritada) | Kalkan tabelası | Kasa, alarm, kamera: Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir (Ultra Lüks: 3. seviye) |
 | **Saat Fuarı** (haritada, ayda bir hafta sonu) | Çadır tabelası | Stant stant gezip fuar fiyatına saat ve indirimli malzeme al |
 | **Bit Pazarı** (haritada, ayın 7'si ve 28'i) | Büyüteç tabelası | Hurdaların arasında değerli saat ara |
 | **Atölye** (haritada, Bağdat'ta dükkânın varsa) | İngiliz anahtarı tabelası | Saat sök, parçalardan kendi saatini yap (günde 1), logo, geliştirmeler |
@@ -851,7 +877,7 @@ Mekânlarda aldığın her şey o gün çalıştığın dükkâna gider. Pahalı
 |---|---|---|
 | **Vitrin Dolabı** | Mobilyacı | Daha fazla saat sergileyebilirsin (başta 6, her seviye +1, en fazla 16) |
 | **Kalıcı Reklam** | Reklam Ajansı | Her gün daha fazla müşteri gelir |
-| **Güvenlik** | Güvenlik şirketi | Premium ve Lüks saat müşterileri ancak güvenlikli dükkana gelir |
+| **Güvenlik** | Güvenlik şirketi | Premium ve Lüks saat müşterileri ancak güvenlikli dükkana gelir; Ultra Lüks için 3. seviye (sadece Nişantaşı) |
 
 ### Reklam kampanyaları (sadece o gün)
 
@@ -947,7 +973,7 @@ Vitrinde bir saate dokununca açılan sayfada kırmızı **HURDA** düğmesi var
 ### Hileler
 
 Ana menüde **Ayarlar**'ın altındaki **Hileler** bölümü her sürümde açıktır: +10 bin / +1 milyon / +100 milyon TL,
-+100 / +1000 itibar, vitrine sıfır, kutulu ve belgeli ekonomik / premium / lüks saat (vitrin doluysa gelmez), bütün
++100 / +1000 itibar, vitrine sıfır, kutulu ve belgeli ekonomik / premium / lüks / ultra lüks saat (vitrin doluysa gelmez), bütün
 dükkânlardaki saatleri tamir et, her yeri temizle, bütün atölye aletleri, kredi borcunu sil. Kaç kez hile
 kullanıldığı kayda yazılır ve orada görünür. (`Core/ShopGame.Cheats.cs`)
 
@@ -959,7 +985,7 @@ kullanıldığı kayda yazılır ve orada görünür. (`Core/ShopGame.Cheats.cs`
 | Kapalıçarşı | 6.000 TL | 25 | Ekonomik ağırlıklı; markasız ve orta segment de var |
 | Kadıköy | 75.000 TL | 120 | Orta segment, biraz premium |
 | Bağdat Caddesi | 750.000 TL | 400 | Premium ağırlıklı, lüks başlıyor |
-| Nişantaşı | 5.000.000 TL | 900 | Premium ve lüks |
+| Nişantaşı | 5.000.000 TL | 900 | Premium ve lüks; 3. seviye güvenlikle ultra lüks |
 
 Bağdat Caddesi ve Nişantaşı dükkânları **hazır güvenlikle** açılır (Bağdat 1, Nişantaşı 2. seviye): bu semtlerin
 zengin müşterileri ilk günden gelir, orta segmentte takılı kalmazsın.
@@ -1194,7 +1220,7 @@ Assets/Resources/Materials/, Assets/Shaders/  3D saatin malzemeleri ve yazı gö
 Tools/ArtGen/          Çizim üretici: çizimler SVG olarak kodda tanımlı, PNG'ye çevrilip yukarıdaki klasöre yazılır
                        (preview3d/: 3D saatleri Unity olmadan görmek için önizleme)
 Tests/
-  CoreTests/         Oyun kuralları testleri (yeni sistemler: EventTests.cs, TradeTests.cs, CraftTests.cs, FeatureTests.cs:
+  CoreTests/         Oyun kuralları testleri (yeni sistemler: EventTests.cs, TradeTests.cs, CraftTests.cs, UltraTests.cs, FeatureTests.cs:
                      kutu/belge, bayi, koleksiyon, müzik) + ekonomi simülasyonu
   UnityCompileCheck/ Unity olmadan tüm kodun derlendiğini kontrol eden araç
 ```

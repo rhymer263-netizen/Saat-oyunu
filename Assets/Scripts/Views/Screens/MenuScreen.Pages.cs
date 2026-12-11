@@ -246,6 +246,7 @@ namespace SaatOyunu.Views
             CheatButton(r2, "Ekonomik saat", "watch", () => g.CheatWatch(WatchTier.Ekonomik));
             CheatButton(r2, "Premium saat", "watch", () => g.CheatWatch(WatchTier.Premium));
             CheatButton(r2, "Lüks saat", "crown", () => g.CheatWatch(WatchTier.Luks));
+            CheatButton(r2, "Ultra lüks", "crown", () => g.CheatWatch(WatchTier.UltraLuks));
             var r3 = UIKit.MakeRow(card, 12f, true);
             CheatButton(r3, "Hepsini tamir et", "wrench", g.CheatRepairAll);
             CheatButton(r3, "Her yeri temizle", "sparkle", g.CheatClean);

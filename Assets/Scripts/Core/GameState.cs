@@ -405,7 +405,7 @@ namespace SaatOyunu.Core
     [Serializable]
     public class GameState
     {
-        public const int CurrentVersion = 14;
+        public const int CurrentVersion = 15;
 
         public int saveVersion = CurrentVersion;
         public int seed;
@@ -802,6 +802,10 @@ namespace SaatOyunu.Core
                 news.Add(new NewsItem { day = day, title = "YENİLİKLER", icon = "wrench", bad = false,
                     body = "Kendi saatini yap! Bağdat Caddesi'nde dükkânın varsa haritadan Atölye'yi kur: başka saatlerin kasasını, " +
                            "bezelini, kadranını, akrep-yelkovanını ve kayışını birleştir, kendi logonu bas. Nişantaşı'nda Fabrika açılıyor." });
+            if (saveVersion < 15 && day > 1)
+                news.Add(new NewsItem { day = day, title = "ULTRA LÜKS SAATLER", icon = "crown", bad = false,
+                    body = "Lüksün de üstünde yeni bir sınıf: safir kasalar, rulet kadranlar, motorlu tourbillonlar... Milyonluk bu saatler " +
+                           "sadece Nişantaşı'na gelir ve dükkânda en üst güvenlik (Sv.3) ister." });
 
             int maxId = 0;
             foreach (var w in inventory) maxId = Math.Max(maxId, w.id);

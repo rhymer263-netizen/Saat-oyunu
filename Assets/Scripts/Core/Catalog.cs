@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace SaatOyunu.Core
 {
-    /// <summary>Saat sınıfları: markasızdan lükse doğru ilerleme.</summary>
+    /// <summary>Saat sınıfları: markasızdan lükse (ve en üstte ultra lükse) doğru ilerleme.</summary>
     public enum WatchTier
     {
         Markasiz = 0,
@@ -11,6 +11,7 @@ namespace SaatOyunu.Core
         OrtaSegment = 2,
         Premium = 3,
         Luks = 4,
+        UltraLuks = 5,  // milyonluk tek parça saatler: safir kasa, tourbillon, rulet, motor, opera...
     }
 
     /// <summary>Saatin durumu, piyasa değerini çarpan olarak etkiler.</summary>
@@ -91,7 +92,7 @@ namespace SaatOyunu.Core
     /// </summary>
     public static class Catalog
     {
-        public const int TierCount = 5;
+        public const int TierCount = 6;
 
         // Sık kullanılan renkler
         private const uint Steel = 0xB8BEC6, Gold = 0xD4AF37, RoseGold = 0xC9897A, Titanium = 0x8C9196,
@@ -102,12 +103,15 @@ namespace SaatOyunu.Core
         private const uint Rubber = 0x222222, Leather = 0x6B3E1F, DarkLeather = 0x3B2A1E, Red = 0xB03A2E,
             Silicone = 0x2E86DE, Tan = 0x8C5A3C, NavyStrap = 0x1F2D4A, Olive = 0x5E6B3A;
         private const uint BlackIP = 0x2C2C30, Teak = 0x2A4F7A;
+        // Ultra lüks: safir (şeffaf) kasalar ve özel renkler
+        private const uint Sapphire = 0xDCE6EE, RedSapphire = 0xC8102E, PurpleSapphire = 0x9B4FD0, CarbonBlack = 0x232528,
+            CreamStrap = 0xE4D6B8, WhiteStrap = 0xF2F2F0, RoyalBlue = 0x1E5BD8, Skeleton = 0x4A4E55, Alligator = 0x1C2A4A;
         private const uint BezelBlack = 0x161616, BezelBlue = 0x1F4E9C, BezelRed = 0xB3262E, BezelGreen = 0x1E6B3A;
         private const uint KidYellow = 0xF4B63F, KidPink = 0xE85D8A, Wood = 0x8B5A2B, FanYellow = 0xF5C400,
             Sunflower = 0xF2C230, PlasticRed = 0xD8433A, Bioceramic = 0x6E7378;
 
-        private static readonly string[] TierNames = { "Markasız", "Ekonomik", "Orta Segment", "Premium", "Lüks" };
-        private static readonly uint[] TierColors = { 0x9AA4B2, 0x4CAF7A, 0x4A90E2, 0x9C6ADE, 0xE8B830 };
+        private static readonly string[] TierNames = { "Markasız", "Ekonomik", "Orta Segment", "Premium", "Lüks", "Ultra Lüks" };
+        private static readonly uint[] TierColors = { 0x9AA4B2, 0x4CAF7A, 0x4A90E2, 0x9C6ADE, 0xE8B830, 0xF0466E };
 
         private static readonly string[] ConditionNames = { "Hasarlı", "Yıpranmış", "İyi", "Çok İyi", "Sıfır" };
         private static readonly double[] ConditionMultipliers = { 0.35, 0.6, 0.8, 0.92, 1.0 };
@@ -299,6 +303,29 @@ namespace SaatOyunu.Core
                 S(Platinum, Blue, NavyStrap, "moon,leather,daymonth,dauphine,thin,sunburst")),
             M("t4_petek_tourbillon", "Petek", "Büyük Komplikasyon", WatchTier.Luks, 9_500_000,
                 S(RoseGold, Salmon, Leather, "tourbillon,moon,leather,guilloche,breguet,romans,thin")),
+
+            // ---------------- Ultra Lüks ----------------
+            // Tek parça "sanat eseri" saatler: sadece Nişantaşı'nda, en üst güvenlikle (Sv.3) satılır.
+            M("t5_yakup_kumarhane", "Yakup&Ko", "Kumarhane Rulet", WatchTier.UltraLuks, 14_000_000,
+                S(RoseGold, Black, Black, "roulette,kite,redhands,leftlever,leather,thin")),
+            M("t5_hublo_morsafir", "Hublo", "Büyük Patlama Mor Safir", WatchTier.UltraLuks, 15_000_000,
+                S(PurpleSapphire, Skeleton, PurpleSapphire, "sapphire,skeleton,tourbillon,hscrews,integrated,bracelet,colorhands")),
+            M("t5_sekio_kodo", "Sekio", "Büyük Kodo Tourbillon", WatchTier.UltraLuks, 16_000_000,
+                S(Platinum, Skeleton, CreamStrap, "skeleton,tourbillon,constantforce,leather,spotted,dauphine")),
+            M("t5_tagg_plazma", "Tagg", "Karera Plazma", WatchTier.UltraLuks, 18_000_000,
+                S(CarbonBlack, 0x5A5C62, CarbonBlack, "chrono,chrono2,tourbillon,baguettebezel,gemcase,sparkle,gemidx,bracelet,gemcrown,baton")),
+            M("t5_roler_gokkusagi", "Roler", "Kozmograf Gökkuşağı", WatchTier.UltraLuks, 20_000_000,
+                S(Steel, Black, Steel, "chrono,bracelet,rainbow,gemlugs,rainbowidx,meteorite,screwpush,baton")),
+            M("t5_yakup_supermotor", "Yakup&Ko", "Süper Motor V16", WatchTier.UltraLuks, 22_000_000,
+                S(CarbonBlack, Skeleton, RoyalBlue, "hypercar,engine,skeleton,tourbillon,rubber", 0, 0, CaseShape.Square)),
+            M("t5_luiviton_tambur", "Lui Viton", "Tambur Safir Tourbillon", WatchTier.UltraLuks, 25_000_000,
+                S(Sapphire, Skeleton, WhiteStrap, "sapphire,skeleton,tourbillon,goldbridges,bezelscrews,leather,dauphine")),
+            M("t5_yakup_opera", "Yakup&Ko", "Baba Opera", WatchTier.UltraLuks, 30_000_000,
+                S(RoseGold, Skeleton, Alligator, "opera,skeleton,tourbillon,leather,goldbridges")),
+            M("t5_purnel_kacis", "Purnel", "Kaçış Kırmızı Safir", WatchTier.UltraLuks, 40_000_000,
+                S(RedSapphire, Skeleton, WhiteStrap, "sapphire,skeleton,doubletourbillon,rubber,colorhands,oversize")),
+            M("t5_yeger_tersyuz", "Yeger", "Ters Yüz Hibris", WatchTier.UltraLuks, 60_000_000,
+                S(Steel, Silver, Alligator, "reverso,skeleton,tourbillon,daymonth,bluehands,leather,guilloche,dauphine", 0, 0, CaseShape.Square)),
         };
 
         /// <summary>Eski sürümlerdeki modellerin yeni karşılıkları (kayıttaki saatler kaybolmasın).</summary>

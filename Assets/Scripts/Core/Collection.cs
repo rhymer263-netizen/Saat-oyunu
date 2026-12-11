@@ -39,7 +39,7 @@ namespace SaatOyunu.Core
                 {
                     case CollectionSetKind.Brand: return Math.Min(Collection.BrandSetMax, Collection.BrandModels(Brand).Count);
                     case CollectionSetKind.Category: return Collection.CategoryNeeded;
-                    default: return Catalog.TierCount;
+                    default: return Collection.LadderTiers;
                 }
             }
         }
@@ -82,6 +82,8 @@ namespace SaatOyunu.Core
         public const int SetPrestige = 5;
         public const double SetRewardRate = 0.05;
         public const int CategoryNeeded = 3;
+        /// <summary>Sınıf Merdiveni: markasızdan lükse beş sınıf (ultra lüks da bir basamak sayılır).</summary>
+        public const int LadderTiers = 5;
         public const int BrandSetMax = 6;     // marka setinde en çok bu kadar model istenir (fazlası varsa herhangi 6'sı)
         public const double FakeSpotChance = 0.08;
         public const int FakeReputation = 3;
@@ -89,7 +91,7 @@ namespace SaatOyunu.Core
         public const double RichPerPrestige = 0.004;
         public const double RichMax = 0.12;
 
-        private static readonly int[] TierPrestige = { 1, 2, 3, 5, 8 };
+        private static readonly int[] TierPrestige = { 1, 2, 3, 5, 8, 14 };
 
         public static int Capacity(int reputation) => Math.Min(MaxSlots, BaseSlots + Math.Max(0, reputation) / ReputationPerSlot);
 

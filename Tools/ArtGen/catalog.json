@@ -1422,5 +1422,165 @@
       "bezel": "",
       "bezel2": ""
     }
+  },
+  {
+    "id": "t5_yakup_kumarhane",
+    "brand": "Yakup&Ko",
+    "name": "Kumarhane Rulet",
+    "tier": 5,
+    "style": {
+      "caseColor": "#C9897A",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#1A1A1A",
+      "square": false,
+      "digital": false,
+      "features": "roulette,kite,redhands,leftlever,leather,thin",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t5_hublo_morsafir",
+    "brand": "Hublo",
+    "name": "Büyük Patlama Mor Safir",
+    "tier": 5,
+    "style": {
+      "caseColor": "#9B4FD0",
+      "dialColor": "#4A4E55",
+      "strapColor": "#9B4FD0",
+      "square": false,
+      "digital": false,
+      "features": "sapphire,skeleton,tourbillon,hscrews,integrated,bracelet,colorhands",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t5_sekio_kodo",
+    "brand": "Sekio",
+    "name": "Büyük Kodo Tourbillon",
+    "tier": 5,
+    "style": {
+      "caseColor": "#E5E4E2",
+      "dialColor": "#4A4E55",
+      "strapColor": "#E4D6B8",
+      "square": false,
+      "digital": false,
+      "features": "skeleton,tourbillon,constantforce,leather,spotted,dauphine",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t5_tagg_plazma",
+    "brand": "Tagg",
+    "name": "Karera Plazma",
+    "tier": 5,
+    "style": {
+      "caseColor": "#232528",
+      "dialColor": "#5A5C62",
+      "strapColor": "#232528",
+      "square": false,
+      "digital": false,
+      "features": "chrono,chrono2,tourbillon,baguettebezel,gemcase,sparkle,gemidx,bracelet,gemcrown,baton",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t5_roler_gokkusagi",
+    "brand": "Roler",
+    "name": "Kozmograf Gökkuşağı",
+    "tier": 5,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#1A1A1A",
+      "strapColor": "#B8BEC6",
+      "square": false,
+      "digital": false,
+      "features": "chrono,bracelet,rainbow,gemlugs,rainbowidx,meteorite,screwpush,baton",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t5_yakup_supermotor",
+    "brand": "Yakup&Ko",
+    "name": "Süper Motor V16",
+    "tier": 5,
+    "style": {
+      "caseColor": "#232528",
+      "dialColor": "#4A4E55",
+      "strapColor": "#1E5BD8",
+      "square": true,
+      "digital": false,
+      "features": "hypercar,engine,skeleton,tourbillon,rubber",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t5_luiviton_tambur",
+    "brand": "Lui Viton",
+    "name": "Tambur Safir Tourbillon",
+    "tier": 5,
+    "style": {
+      "caseColor": "#DCE6EE",
+      "dialColor": "#4A4E55",
+      "strapColor": "#F2F2F0",
+      "square": false,
+      "digital": false,
+      "features": "sapphire,skeleton,tourbillon,goldbridges,bezelscrews,leather,dauphine",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t5_yakup_opera",
+    "brand": "Yakup&Ko",
+    "name": "Baba Opera",
+    "tier": 5,
+    "style": {
+      "caseColor": "#C9897A",
+      "dialColor": "#4A4E55",
+      "strapColor": "#1C2A4A",
+      "square": false,
+      "digital": false,
+      "features": "opera,skeleton,tourbillon,leather,goldbridges",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t5_purnel_kacis",
+    "brand": "Purnel",
+    "name": "Kaçış Kırmızı Safir",
+    "tier": 5,
+    "style": {
+      "caseColor": "#C8102E",
+      "dialColor": "#4A4E55",
+      "strapColor": "#F2F2F0",
+      "square": false,
+      "digital": false,
+      "features": "sapphire,skeleton,doubletourbillon,rubber,colorhands,oversize",
+      "bezel": "",
+      "bezel2": ""
+    }
+  },
+  {
+    "id": "t5_yeger_tersyuz",
+    "brand": "Yeger",
+    "name": "Ters Yüz Hibris",
+    "tier": 5,
+    "style": {
+      "caseColor": "#B8BEC6",
+      "dialColor": "#D8D8D8",
+      "strapColor": "#1C2A4A",
+      "square": true,
+      "digital": false,
+      "features": "reverso,skeleton,tourbillon,daymonth,bluehands,leather,guilloche,dauphine",
+      "bezel": "",
+      "bezel2": ""
+    }
   }
 ]
