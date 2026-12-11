@@ -331,6 +331,83 @@
     });
   };
 
+  /**
+   * Fotoğraftan ölçülmüş yolları cm'ye çevirir. Geniş açılı fotoğraflarda uçlar kısa görünür: aks arası birebir,
+   * teker merkezlerinin dışında kalan çıkıntılar `stretch` kadar uzatılır (gerçek boy ve çıkıntılara göre).
+   */
+  function photoMap(o) {
+    const S = (o.fw - o.rw) / o.wb, rear = (o.rw - o.x0) / S * o.stretch;
+    const X = x => x < o.rw ? rear - (o.rw - x) / S * o.stretch
+      : x <= o.fw ? rear + (x - o.rw) / S : rear + o.wb + (x - o.fw) / S * o.stretch;
+    const Y = y => (y - o.gy) / S;
+    const d = str => str.replace(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g, (m, x, y) => f(X(parseFloat(x))) + ' ' + f(Y(parseFloat(y))));
+    return { X, Y, d, S };
+  }
+
+  // Renol Klio (2024, makyajlı 5. kasa): 4,05 m hatchback, parlak mavi, gizli arka kapı kolu, kapı altında krom şerit,
+  // 17" beş çift kollu jant. Ölçüler bir galeri ilanının yan fotoğrafından: aks mesafesi 521 px = 258,3 cm.
+  CARS.renol_klio = () => {
+    const m = photoMap({ rw: 115, fw: 636, wb: 258.3, x0: 10, stretch: 1.2, gy: 432 }), d = m.d;
+    return draw({
+      L: m.X(774), top: m.Y(148), color: '#1838B8', shoulder: m.Y(246), sill: m.Y(382),
+      rim: 'twin5', rimColor: '#D3D6DA', trim: 'black', gap: 3.6,
+      wheels: [{ x: m.X(115), r: 32, rr: 22.4 }, { x: m.X(636), r: 32, rr: 22.4 }],
+      body: d('M24 376 L12 344 L11 310 Q13 290 22 270 L34 242 L50 222 L72 204 L84 180 L88 170 Q96 165 112 162 L150 154 Q200 149 260 148 ' +
+        'L340 148 Q382 149 412 157 Q470 174 562 222 L640 238 Q692 247 714 257 Q728 266 732 282 L746 302 Q768 316 773 332 L772 362 ' +
+        'Q770 386 758 393 L190 393 L44 379 Z'),
+      glass: [
+        d('M131 192 Q150 172 172 166 L292 160 L294 229 L152 201 Z'),
+        d('M322 160 L410 162 Q436 166 458 178 L530 236 L322 231 Z')],
+      paint2:
+        // derin, parlak metalik mavi: koyu kat ve üstte gök yansıması
+        path('M-20 -200 L500 -200 L500 10 L-20 10 Z', '#050C33', ' opacity="0.24"') +
+        path(d('M60 200 Q300 170 560 224 L560 232 Q300 186 60 214 Z'), '#8FB0FF', ' opacity="0.18" filter="url(#b2)"') +
+        // kapı yüzeyindeki yatay ışık bantları (galeri tavan lambaları) ve arka çamurluktaki kıvrım
+        path(d('M150 214 L560 246 L560 252 L150 222 Z'), '#fff', ' opacity="0.13" filter="url(#b2)"') +
+        path(d('M60 262 Q170 250 290 262 L290 268 Q170 258 64 270 Z'), '#fff', ' opacity="0.12" filter="url(#b2)"') +
+        path(d('M170 318 L700 330 L700 338 L170 326 Z'), '#fff', ' opacity="0.07" filter="url(#b2)"') +
+        path(d('M560 226 L714 258 L712 264 L560 232 Z'), '#CFE0FF', ' opacity="0.35" filter="url(#b1)"') +
+        // galeri tavan lambalarının keskin yansımaları (fotoğraftaki gibi)
+        [['M168 214 Q230 206 300 217', 1.3], ['M334 223 Q400 213 470 226 L522 234', 1.3], ['M186 247 Q240 244 302 253', 0.9],
+         ['M344 262 Q400 258 470 268', 0.9], ['M560 262 Q600 258 646 272', 1.0], ['M596 236 Q640 240 684 252', 1.1],
+         ['M110 296 Q160 284 232 300', 1.0], ['M420 300 L520 306', 0.7], ['M56 250 Q90 238 130 244', 0.8], ['M650 294 Q690 296 716 312', 0.8]]
+          .map(([q, w]) => stroke(d(q), '#fff', w, ' stroke-opacity="0.75" stroke-linecap="round" filter="url(#b1)"') +
+            stroke(d(q), '#BFD2FF', w * 4, ' stroke-opacity="0.12" stroke-linecap="round" filter="url(#b2)"')).join(''),
+      lower:
+        chromeLine(d('M210 363 L540 377'), 1.4) +
+        path(d('M150 385 L720 393 L720 396 L150 396 Z'), 'url(#trimBlack)'),
+      seams: [
+        d('M128 202 Q140 240 154 280 Q164 322 160 380'),
+        d('M320 160 L320 384'),
+        d('M540 240 Q546 290 540 382'),
+        d('M562 224 Q640 244 714 260'),
+        d('M686 300 Q720 330 742 380')],
+      details:
+        // B direği ve kapı çerçevesi siyah
+        path(d('M294 160 L322 160 L322 231 L294 229 Z'), '#0C0D0F') +
+        // gizli arka kapı kolu (cam köşesinde)
+        path(d('M136 196 L156 194 L158 206 L140 207 Z'), '#0E0F11', ' stroke="#333" stroke-width="0.2"') +
+        // köpek balığı anten
+        path(d('M150 155 Q158 146 176 147 L180 153 Z'), '#0E0F11') +
+        // stop ve far
+        tail(d('M20 236 L74 229 Q78 236 70 242 L28 254 Q20 248 20 236 Z')) +
+        stroke(d('M26 240 L68 233'), '#FFD0C0', 0.8, ' stroke-opacity="0.9" filter="url(#b1)"') +
+        path(d('M686 266 Q720 270 744 284 L764 300 L760 307 Q726 297 690 281 Z'), '#0B0D12', ' stroke="#000" stroke-width="0.3"') +
+        head(d('M700 274 Q726 280 748 293 L756 300 Q728 291 704 279 Z')) +
+        drl(d('M694 270 Q724 276 762 302')) +
+        [322, 330, 338, 346, 354, 362].map(y => drl(d(`M${744 + (y - 322) * 0.15} ${y} L${758 + (y - 322) * 0.1} ${y + 1}`))).join('') +
+        // tamponların altı siyah, arka difüzör
+        blackPart(d('M12 342 L48 352 L46 379 L24 377 Z')) +
+        blackPart(d('M700 386 L768 372 Q768 386 758 393 L700 393 Z')) +
+        // ayna (siyah kapak) ve kol
+        path(d('M500 252 L536 240 L534 260 Z'), '#0C0D0F') +
+        blackPart(d('M491 236 Q490 222 504 220 L524 222 Q534 226 532 240 L528 252 Q510 256 494 250 Z')) +
+        stroke(d('M496 226 Q510 222 526 225'), '#fff', 0.5, ' stroke-opacity="0.35"') +
+        handle(m.X(345), m.Y(268), 15, false),
+      gleams: [d('M160 151 L380 151'), d('M66 240 Q300 236 556 246'), d('M566 226 L710 257')],
+    });
+  };
+
   // Folksvagen Pasat: 4,77 m aile sedanı, keskin omuz çizgisi, krom cam çerçevesi, 18" beş çift kollu jant
   CARS.folks_pasat = () => draw({
     L: 477, top: -147, color: '#A3AAB1', shoulder: -93, sill: -22, rim: 'five', rimColor: '#C8CCD2', caliper: '#3A3B3E', trim: 'chrome',

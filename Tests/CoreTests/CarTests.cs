@@ -8,8 +8,8 @@ namespace SaatOyunu.Tests
         /// <summary>Sarı Site "Vasıta": araba alıp satma, prestij, ilk alış itibarı, kayıt ve rapor.</summary>
         private static void TestCars()
         {
-            // Liste: 8 araba, ucuzdan pahalıya, prestij de artar; çizimi olan kimlikler tekil
-            Check(Cars.All.Count == 8, "Sekiz araba: " + Cars.All.Count);
+            // Liste: 9 araba, ucuzdan pahalıya, prestij de artar; çizimi olan kimlikler tekil
+            Check(Cars.All.Count == 9, "Dokuz araba: " + Cars.All.Count);
             Check(Cars.All.Select(c => c.Id).Distinct().Count() == Cars.All.Count, "Araba kimlikleri tekil");
             for (int i = 1; i < Cars.All.Count; i++)
                 Check(Cars.All[i].Price > Cars.All[i - 1].Price && Cars.All[i].Prestige > Cars.All[i - 1].Prestige,
