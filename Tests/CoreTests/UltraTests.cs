@@ -22,9 +22,9 @@ namespace SaatOyunu.Tests
                   && Districts.Get("nisantasi").MaxTier == (int)WatchTier.UltraLuks, "Ultra lüks sadece Nişantaşı'nda");
             Check(Upgrades.SecurityTierCap(3) == (int)WatchTier.UltraLuks && Upgrades.Get(UpgradeType.Guvenlik).MaxLevel == 3, "Sv.3 güvenlik");
 
-            // Bayi: bekleme listesi uzun
+            // Bayi ultra lüks satmaz
             var m0 = ultra[0];
-            Check(Dealer.OnWaitlist(m0) && Dealer.Days(m0, 0) > Dealer.Days(Catalog.ModelsOfTier(WatchTier.Luks)[0], 0), "Ultra lüks bayide uzun bekler");
+            Check(ultra.All(m => !Dealer.Sells(m)) && Dealer.Sells(Catalog.ModelsOfTier(WatchTier.Luks)[0]), "Ultra lüks bayide yok");
 
             // Koleksiyon prestiji ve merdiven
             var w = new WatchItem { id = 1, modelId = m0.Id, condition = (int)WatchCondition.Sifir };
@@ -38,7 +38,7 @@ namespace SaatOyunu.Tests
             g.State.reputation = 20_000;
             Check(g.OpenNewShop("nisantasi").Ok && g.SwitchActiveShop(g.State.shops.Count - 1).Ok, "Nişantaşı");
             Check(g.BuyUpgrade(UpgradeType.Guvenlik).Ok, "Sv.3");
-            int ultraCustomers = 0;
+            int ultraCustomers = 0, ultraSellers = 0;
             for (int day = 0; day < 20; day++)
             {
                 g.StartDay();
@@ -50,6 +50,7 @@ namespace SaatOyunu.Tests
                     if (n.IsOpen)
                     {
                         if (n.Customer.Tier == WatchTier.UltraLuks) ultraCustomers++;
+                        if (n.Customer.Kind == CustomerKind.Seller && n.Customer.Watch != null && n.Customer.Watch.Model.Tier == WatchTier.UltraLuks) ultraSellers++;
                         g.Reject();
                     }
                     else g.NextCustomer();
@@ -57,6 +58,11 @@ namespace SaatOyunu.Tests
                 g.AdvanceToNextDay();
             }
             Check(ultraCustomers > 0, "Nişantaşı'na ultra lüks müşteri gelir: " + ultraCustomers);
+            Check(ultraSellers > 0, "Ultra lüks saat satmaya gelen müşteri olur: " + ultraSellers);
+
+            // Bayi kataloğunda açılmaz, sipariş verilemez (bir tane satmış olsan da)
+            g.State.soldModels.Add(m0.Id);
+            Check(!g.DealerModels.Contains(m0) && !g.CanOrderFromDealer(m0).Ok, "Ultra lüks bayiden sipariş edilemez");
 
             // Hile tuşu ultra lüks saat verir
             g.State.inventory.Clear();

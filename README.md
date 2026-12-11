@@ -331,8 +331,9 @@ her biri gerçek bir hiper lüks saatin tanınan çizgileriyle çizildi:
 
 - **Sadece Nişantaşı'nda** satılır ve ancak dükkânda **3. seviye güvenlik** varsa (1.500.000 TL'lik seviye) ultra lüks
   müşteri gelir. Nişantaşı dükkânı 2. seviye güvenlikle açılır; 3. seviyeyi Güvenlik şirketinden alırsın.
-- **Bayi kataloğunda** "ULTRA LÜKS" sayfası var. Bekleme listesi **10 gün** (her sadakat puanı bir gün kısaltır, en az 4).
-- Mezat, fuar, bit pazarı, gizemli kutu ve toptancıdan ultra lüks çıkmaz; parçası da satılmaz, atölyede sökülmez.
+- **Bayide satılmaz**: ultra lüks saati ancak Nişantaşı'nda saatini satmaya gelen müşteriden alırsın (bir tane satsan
+  da bayi kataloğunda açılmaz). Mezat, fuar, bit pazarı, gizemli kutu ve toptancıdan da çıkmaz; parçası satılmaz,
+  atölyede sökülmez.
 - Koleksiyonda prestiji **14** (lüks 8). Sınıf Merdiveni seti yine markasızdan lükse 5 sınıf ister.
 - Hileler sayfasında **Ultra lüks** düğmesi vitrine bir ultra lüks saat koyar.
 Saatin değeri modeline ve durumuna bağlıdır (Hasarlı, Yıpranmış, İyi, Çok İyi, Sıfır).
@@ -576,7 +577,7 @@ Haritadaki **Toptancı**'nın **BAYİ** sekmesi, markaların yetkili bayisinin *
   düşüktür**: bayi fiyatı, saatin sıfır tam takım değerinin %93'üdür. Yani bayi malından asıl kâr, etiketi biraz
   yukarıda tutup pazarlıkta kazanmaktan gelir. Listede her modelin fiyatı, değeri ve kâr payı yazar.
 - Para siparişte peşin ödenir. Ekonomik ve orta segment saatler **ertesi sabah**, premium saatler **2 gün sonra**
-  gelir. **Lüks saatler bekleme listesindedir** (5 gün; ultra lüks 10 gün).
+  gelir. **Lüks saatler bekleme listesindedir** (5 gün). Ultra lüks saatlerin bayisi yoktur.
 - **Sadakat**: bir markadan her teslim aldığın siparişte o markanın fiyatı %1 düşer ve lüks bekleme süresi bir gün
   kısalır (en fazla 4 kez: %89 fiyat, 2 gün bekleme). Listede "sadakat 2/4" gibi görünür.
 - Aynı anda en fazla 3 açık siparişin olabilir. Yoldaki siparişi **İPTAL ET** ile bozabilirsin (%10 kesinti).

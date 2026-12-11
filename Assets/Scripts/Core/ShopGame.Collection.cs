@@ -101,7 +101,9 @@ namespace SaatOyunu.Core
         public ActionResult CanOrderFromDealer(WatchModel model)
         {
             if (model == null) return ActionResult.Fail("Böyle bir saat yok.");
-            if (!Dealer.Sells(model)) return ActionResult.Fail("Markasız saatin yetkili bayisi olmaz.");
+            if (!Dealer.Sells(model))
+                return ActionResult.Fail(model.IsBranded ? "Ultra lüks saat bayiden alınmaz: ancak Nişantaşı'nda müşteriden gelir."
+                    : "Markasız saatin yetkili bayisi olmaz.");
             if (!HasSold(model.Id)) return ActionResult.Fail("Bayi bu modeli ancak bir tanesini satmış dükkâna verir. Önce bir tane alıp sat.");
             if (OpenDealerOrders.Count >= Dealer.MaxOpenOrders)
                 return ActionResult.Fail("En fazla " + Dealer.MaxOpenOrders + " açık siparişin olabilir. Önce gelenleri teslim al.");

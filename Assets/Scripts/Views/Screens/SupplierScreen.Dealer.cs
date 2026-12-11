@@ -23,9 +23,9 @@ namespace SaatOyunu.Views
         private static int _catalogFilter = -1;
 
         private static readonly WatchTier[] CatalogTiers =
-            { WatchTier.Ekonomik, WatchTier.OrtaSegment, WatchTier.Premium, WatchTier.Luks, WatchTier.UltraLuks };
+            { WatchTier.Ekonomik, WatchTier.OrtaSegment, WatchTier.Premium, WatchTier.Luks };
 
-        private static readonly string[] CatalogTierLabels = { "EKONOMİK", "ORTA", "PREMİUM", "LÜKS", "ULTRA LÜKS" };
+        private static readonly string[] CatalogTierLabels = { "EKONOMİK", "ORTA", "PREMİUM", "LÜKS" };
 
         private string DealerGreeting()
         {
@@ -68,14 +68,9 @@ namespace SaatOyunu.Views
 
             // Süzgeç: açık modeller ya da bir sınıfın bütün sayfası
             Section(list, "Katalog");
-            // Altı düğme iki sıra: açık modeller + 5 sınıf
             var filters = UIKit.MakeRow(list, 10f, true);
             FilterButton(filters, -1, "AÇIK (" + g.DealerModels.Count + ")");
-            for (int i = 0; i < CatalogTiers.Length; i++)
-            {
-                if (i == 2) filters = UIKit.MakeRow(list, 10f, true);
-                FilterButton(filters, (int)CatalogTiers[i], CatalogTierLabels[i]);
-            }
+            for (int i = 0; i < CatalogTiers.Length; i++) FilterButton(filters, (int)CatalogTiers[i], CatalogTierLabels[i]);
 
             // Modelleri markaya göre sayfalara ayır (katalogdaki sırayla)
             var brands = new List<string>();
