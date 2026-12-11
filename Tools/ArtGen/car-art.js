@@ -542,6 +542,65 @@
     });
   };
 
+  // BMV Z4 (2025): 4,32 m iki kişilik üstü açık roadster, mor metalik, kumaş tavan katlı (koltuk başlıkları ve koruma
+  // çemberleri görünür), kısa arka ördek kuyruğu, kapı önünde solungaç, 19" siyah çift kollu jant, mavi kaliper.
+  // Ölçüler bir galeri ilanının yan fotoğrafından (1,3° eğik zemin düzeltildi): aks mesafesi 448 px = 247 cm.
+  CARS.bmv_z4 = () => {
+    const m = photoMap({ rw: 185, fw: 633, wb: 247, x0: 20, stretch: 1.2, gy: 396 }), d = m.d;
+    return draw({
+      L: m.X(741), top: m.Y(158), color: '#3E2052', shoulder: m.Y(250), sill: m.Y(358),
+      rim: 'twin5', rimColor: '#26282C', caliper: '#2A62D8', trim: 'black', gap: 3.2,
+      wheels: [{ x: m.X(185), r: 33.2, rr: 24.6 }, { x: m.X(633), r: 33.2, rr: 24.6 }],
+      behind:
+        // koltuk başlıkları ve arkalarındaki koruma çemberleri (kabinin içinden yükselir)
+        [228, 266].map(x => path(d(`M${x} 214 L${x + 2} 186 Q${x + 4} 178 ${x + 14} 178 L${x + 22} 180 Q${x + 28} 184 ${x + 27} 194 L${x + 24} 214 Z`), '#16171A', ' stroke="#000" stroke-width="0.3"') +
+          path(d(`M${x + 6} 186 Q${x + 14} 182 ${x + 22} 186 L${x + 21} 200 L${x + 7} 200 Z`), '#2A2C30')).join('') +
+        path(d('M296 216 L300 200 Q304 194 314 196 L322 222 Z'), '#1A1B1E') +                                    // direksiyon simidi üstü
+        path(d('M310 214 Q380 206 440 222 L440 236 L310 236 Z'), '#0E0F11'),                                       // kabin içi
+      body: d('M50 352 L30 345 L22 322 L20 300 L25 275 L36 248 L42 236 L47 214 Q48 209 60 208 L140 206 Q200 207 236 212 ' +
+        'L300 232 Q380 238 440 237 L505 227 Q560 228 600 233 Q650 240 690 258 Q722 272 734 292 L740 318 L738 345 Q732 360 712 362 ' +
+        'L580 362 L255 365 L120 356 Z'),
+      glass: [d('M362 166 L372 163 L505 226 L488 229 Z')],
+      paint2:
+        // derin mor metalik: üst yüzeyde stüdyo tavanının geniş beyaz yansıması, kapıda mor parlama, altta koyu
+        path('M-20 -200 L600 -200 L600 10 L-20 10 Z', '#0A0412', ' opacity="0.18"') +
+        path(d('M50 212 Q300 222 500 232 L690 258 L686 266 Q500 244 300 238 Q150 232 52 226 Z'), '#E8E0F4', ' opacity="0.55" filter="url(#b2)"') +
+        path(d('M100 240 Q300 236 520 262 L520 272 Q300 250 100 252 Z'), '#B892E0', ' opacity="0.28" filter="url(#b2)"') +
+        path(d('M290 270 Q400 262 500 276 L500 284 Q400 274 290 280 Z'), '#fff', ' opacity="0.18" filter="url(#b2)"') +
+        path(d('M560 236 Q640 246 690 262 L686 270 Q640 254 560 246 Z'), '#fff', ' opacity="0.3" filter="url(#b1)"'),
+      lower:
+        path(d('M255 352 L572 348 L572 362 L255 365 Z'), 'url(#trimBlack)') +
+        stroke(d('M262 330 Q420 322 560 318'), '#000', 0.6, ' stroke-opacity="0.3"'),
+      seams: [
+        d('M270 236 Q276 300 262 362'),
+        d('M505 230 Q512 290 500 350'),
+        d('M505 228 Q600 234 690 260'),
+        d('M48 214 L140 212')],
+      details:
+        // ön cam çerçevesi (siyah), ayna
+        blackPart(d('M356 160 L368 157 L512 226 L500 229 Z')) +
+        path(d('M424 218 L446 220 L440 230 Z'), '#141518') +
+        blackPart(d('M418 206 Q420 200 432 200 L446 204 Q450 210 446 218 L428 220 Q418 216 418 206 Z')) +
+        // depo kapağı, kapı kolu
+        stroke(d('M215 232 L248 232 L248 254 L215 254 Z'), '#000', 0.35, ' stroke-opacity="0.35"') +
+        handle(m.X(292), m.Y(258), 20, false) + chromeLine(d('M294 256 L326 255'), 0.5) +
+        // kapı önündeki solungaç (iki kanatlı, siyah) ve "M" rozeti
+        blackPart(d('M514 268 L536 266 L526 296 L506 312 L502 306 L518 290 Z')) +
+        stroke(d('M512 282 L530 280'), '#55585D', 0.7) +
+        // ince stop, arka difüzör ve egzoz
+        tail(d('M42 236 L110 234 Q116 238 112 244 L48 252 Q40 246 42 236 Z')) +
+        stroke(d('M48 240 L106 238'), '#FFB0A0', 0.8, ' stroke-opacity="0.9" filter="url(#b1)"') +
+        blackPart(d('M26 330 L120 340 L120 356 L50 352 L30 345 Z')) +
+        // far ve ön tampon
+        path(d('M684 262 Q716 270 742 288 L746 300 Q716 290 688 276 Z'), '#0B0D12', ' stroke="#000" stroke-width="0.3"') +
+        head(d('M694 268 Q718 276 738 290 L740 295 Q716 284 696 274 Z')) +
+        drl(d('M700 274 Q722 282 740 296')) +
+        blackPart(d('M716 320 L739 318 L738 344 L720 346 Q712 334 716 320 Z')) +
+        blackPart(d('M640 356 L736 348 Q732 360 712 362 L640 362 Z')),
+      gleams: [d('M60 209 L230 211'), d('M505 228 Q600 232 686 258'), d('M300 234 L440 236')],
+    });
+  };
+
   // Folksvagen Pasat: 4,77 m aile sedanı, keskin omuz çizgisi, krom cam çerçevesi, 18" beş çift kollu jant
   CARS.folks_pasat = () => draw({
     L: 477, top: -147, color: '#A3AAB1', shoulder: -93, sill: -22, rim: 'five', rimColor: '#C8CCD2', caliper: '#3A3B3E', trim: 'chrome',

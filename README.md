@@ -1073,7 +1073,7 @@ Ayarlar `Core/Property.cs`'te (şube işletme ayarları `Core/ShopGame.Branches.
 
 ### Vasıta: araba al, prestij kazan
 
-Oyunun ilerisinde kasada biriken parayı harcayacak bir yer: Sarı Site'nin **Vasıta** sekmesinde beş araba satılık,
+Oyunun ilerisinde kasada biriken parayı harcayacak bir yer: Sarı Site'nin **Vasıta** sekmesinde altı araba satılık,
 her birinden bir tane alabilirsin.
 
 | Araba | Fiyat | Prestij | İlk alışta itibar |
@@ -1083,16 +1083,18 @@ her birinden bir tane alabilirsin.
 | Folksvagen Pasat (2019) | 2.200.000 TL | 4 | +8 |
 | BMV 520i M Sport (2024) | 4.400.000 TL | 6 | +12 |
 | Porşe Kayen Dizel (2016) | 5.250.000 TL | 7 | +14 |
+| BMV Z4 sDrive20i (2025) | 6.400.000 TL | 8 | +16 |
 
 - **Prestij**: garajdaki arabaların prestiji toplanır. Her prestij puanı, bütün dükkânlarına bir üst sınıftan müşteri gelme
-  şansını %0,07 artırır (en çok %15; koleksiyonun prestijinden ayrı, onunla toplanır). Beş arabanın hepsi 22 prestij eder.
+  şansını %0,07 artırır (en çok %15; koleksiyonun prestijinden ayrı, onunla toplanır). Altı arabanın hepsi 30 prestij eder.
 - **İtibar**: bir arabayı ilk kez alınca prestijinin 2 katı itibar kazanırsın. Satıp yeniden alınca itibar tekrar gelmez.
 - **Satmak**: kartındaki **SAT** düğmesi alış fiyatının %75'ini geri verir; arabanın prestiji gider.
 - Alış günlük raporda "yatırım", satış "diğer" satırına yazılır.
 
 Ayarlar `Core/Cars.cs`'te, eylemler `Core/ShopGame.Cars.cs`'te, çizimler `Tools/ArtGen/car-art.js`'te (`Art/Cars/`).
-Şahin ve Klio gerçek ilan fotoğraflarından ölçülerek çizildi (`photoMap`: fotoğraf pikselini cm'ye çevirir, geniş açıda kısa
-görünen ön/arka çıkıntıları gerçek ölçüye uzatır). Fotoğraflar sadece ölçü için kullanıldı, oyuna girmez.
+Şahin, Klio, 520i, Kayen ve Z4 gerçek ilan fotoğraflarından ölçülerek çizildi (`photoMap`: fotoğraf pikselini cm'ye çevirir, geniş açıda kısa
+görünen ön/arka çıkıntıları gerçek ölçüye uzatır). Kayen'in fotoğrafı açılı çekildiği için tekerlek
+noktalarından perspektif düzeltildi (`rectMap`), Z4'ün fotoğrafındaki 1,3° eğim düzeltildi. Fotoğraflar sadece ölçü için kullanıldı, oyuna girmez.
 
 ### İtibar
 
