@@ -542,6 +542,66 @@
     });
   };
 
+  // Reync Rovır Sport (2023, 3. kasa): 4,95 m lüks SUV, antrasit metalik, yüzen tavan (bütün direkler siyah), gömme kapı
+  // kolları, çamurlukta yatay solungaç, 22" beş çift kollu iki renk jant. Ölçüler bir galeri ilanının hafif açılı yan
+  // fotoğrafından (tekerlerden 4 noktayla perspektif düzeltildi): aks mesafesi 299,7 cm, lastik çapı 78,6 cm.
+  CARS.reync_sport = () => {
+    const m = rectMap({ rear: 82, wb: 299.7, fr: 1.0, ff: 1.05, h0: 200, hs: 1 }), d = m.d;
+    return draw({
+      L: m.X(357), top: m.Y(173), color: '#4A4846', shoulder: m.Y(128), sill: m.Y(33),
+      rim: 'twin5', rimColor: '#C9CCD0', caliper: '#2A2C30', trim: 'black', gap: 4.4,
+      wheels: [{ x: m.X(0), r: 40.5, rr: 29.6 }, { x: m.X(299.7), r: 40.5, rr: 29.6 }],
+      body: d('M-62 40 L-76 47 L-80 60 L-80 82 L-82 100 Q-81 120 -77 130 L-72 138 Q-62 152 -50 160 Q-40 166 -26 168 L0 170 ' +
+        'L148 174 Q158 173 166 168 L228 126 L248 121 Q300 117 326 111 Q342 105 350 96 L355 86 L357 72 L356 45 Q354 34 346 32 ' +
+        'L250 33 L50 33 L-40 38 Z'),
+      glass: [
+        d('M-68 137 Q-58 152 -42 161 L-20 165 L28 167.5 L8 133 Z'),
+        d('M16 133 L37 168.5 L102 170.5 L104 131 Z'),
+        d('M112 130 L111 171 L148 171.5 Q157 170.5 164 166 L218 128 Z')],
+      paint2:
+        // antrasit metalik: üstte gökyüzü, kapılarda vitrinin sıcak yansıması, altta koyu
+        path(d('M-80 126 Q120 134 350 100 L352 106 Q120 140 -80 132 Z'), '#E8EAEE', ' opacity="0.45" filter="url(#b2)"') +
+        path(d('M-40 100 Q100 96 240 92 L240 104 Q100 108 -40 112 Z'), '#C8A888', ' opacity="0.22" filter="url(#b2)"') +
+        path(d('M-82 40 L356 34 L356 60 L-82 64 Z'), '#1A1918', ' opacity="0.35" filter="url(#b2)"') +
+        path(d('M228 122 Q290 116 340 104 L342 110 Q290 122 230 128 Z'), '#fff', ' opacity="0.35" filter="url(#b1)"'),
+      lower:
+        // kapı altında ince krom çıta ve siyah marşpiyel, arka tamponda gümüş koruma
+        path(d('M44 33 L258 33.5 L258 40 L44 39.5 Z'), 'url(#trimBlack)') +
+        chromeLine(d('M46 41 L256 41.5'), 0.9) +
+        chromeLine(d('M-80 66 Q-76 58 -68 54'), 1.2),
+      seams: [
+        d('M8 132 Q12 110 6 88'),
+        d('M108 130 L110 36'),
+        d('M228 125 Q233 80 226 36'),
+        d('M230 123 Q296 117 350 97'),
+        d('M-54 158 Q-76 142 -80 118')],
+      details:
+        // yüzen tavan: C ve B direği siyah parlak, tavanın altında ince siyah bant
+        blackPart(d('M8 133 L16 133 L37 168.5 L28 168 Z')) +
+        blackPart(d('M104 131 L112 130 L111 171 L102 170.5 Z')) +
+        blackPart(d('M-42 161 Q-30 166 -20 166.5 L148 172 L148 174 L0 170 L-26 168 Q-38 165 -44 162 Z')) +
+        // arka rüzgârlık, stop (ince yatay LED)
+        path(d('M-50 160 L-26 168 L-26 170 L-54 162 Z'), '#1A1B1E') +
+        tail(d('M-80 124 L-60 121 Q-56 123 -57 127 L-79 131 Q-81 128 -80 124 Z')) +
+        stroke(d('M-79 126 L-61 123.5'), '#FFB0A0', 0.7, ' stroke-opacity="0.85" filter="url(#b1)"') +
+        tail(d('M-81 70 L-77 70 L-77 73 L-81 73 Z')) +
+        // ince far, ön tampon köşe girişi, çamurluk solungacı
+        path(d('M326 104 Q340 104 352 97 L354 91 Q340 98 328 100 Z'), '#0B0D12', ' stroke="#555" stroke-width="0.3"') +
+        head(d('M332 102 Q342 101 351 96 L352 93 Q342 98 333 99.5 Z')) +
+        drl(d('M334 101 L350 95')) +
+        blackPart(d('M352 50 L357 50 L357 72 L353 71 Q351 60 352 50 Z')) +
+        blackPart(d('M332 33 L352 34 Q352 40 346 42 L332 41 Z')) +
+        blackPart(d('M236 98 L264 104 L267 101.5 L244 95.5 Z')) +
+        blackPart(d('M-80 48 L-62 41 L-40 39 L-40 43 L-62 45 L-79 52 Z')) +
+        // depo kapağı, siyah ayna, gömme kapı kolları
+        stroke(d('M-37 103 Q-38 118 -32 119 L-12 119 Q-9 118 -9 110 L-10 103 Q-11 100 -16 100 L-32 100 Q-37 100 -37 103 Z'), '#000', 0.35, ' stroke-opacity="0.35"') +
+        path(d('M184 126 L200 128 L200 132 L186 133 Z'), '#141518') +
+        blackPart(d('M178 128 Q177 140 186 142 L200 140 Q205 133 201 125 L192 122 Q180 122 178 128 Z')) +
+        handle(m.X(22), m.Y(115.5), 22, false) + handle(m.X(128), m.Y(111.5), 22, false),
+      gleams: [d('M-30 169 L148 173'), d('M-78 128 Q120 134 348 99'), d('M230 122 L340 104')],
+    });
+  };
+
   // BMV Z4 (2025): 4,32 m iki kişilik üstü açık roadster, mor metalik, kumaş tavan katlı (koltuk başlıkları ve koruma
   // çemberleri görünür), kısa arka ördek kuyruğu, kapı önünde solungaç, 19" siyah çift kollu jant, mavi kaliper.
   // Ölçüler bir galeri ilanının yan fotoğrafından (1,3° eğik zemin düzeltildi, çıkıntılar fotoğraftaki gibi uzatılmadan): aks mesafesi 448 px = 247 cm.

@@ -822,7 +822,7 @@ namespace SaatOyunu.Core
             if (saveVersion < 16 && day > 1)
                 news.Add(new NewsItem { day = day, title = "SARI SİTE'DE VASITA", icon = "car", bad = false,
                     body = "Kasada biriken parayı nereye harcayacağını bilmiyor musun? Sarı Site'nin yeni Vasıta sekmesinde Tofuş'tan " +
-                           "BMV Z4'e altı araba satılık. Garajındaki her araba prestij katar: zengin müşteri gelir, ilk alışta itibar kazanırsın." });
+                           "Reync Rovır'a yedi araba satılık. Garajındaki her araba prestij katar: zengin müşteri gelir, ilk alışta itibar kazanırsın." });
 
             int maxId = 0;
             foreach (var w in inventory) maxId = Math.Max(maxId, w.id);

@@ -47,6 +47,7 @@ namespace SaatOyunu.Core
             new CarDef("bmv_520i", "BMV 520i M Sport", "2024 · 24.000 km · galeriden, kırmızı deri, hatasız", 4_400_000, 6),
             new CarDef("porse_kayen", "Porşe Kayen Dizel", "2016 · 142.000 km · beyaz, bej deri, galeriden", 5_250_000, 7),
             new CarDef("bmv_z4", "BMV Z4 sDrive20i", "2025 · 6.000 km · mor, üstü açılır, galeriden", 6_400_000, 8),
+            new CarDef("reync_sport", "Reync Rovır Sport Dynamic SE", "2023 · 48.000 km · antrasit, açık gri deri, galeriden", 9_800_000, 10),
         };
 
         public static CarDef Get(string id)
