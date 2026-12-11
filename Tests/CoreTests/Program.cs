@@ -2337,6 +2337,19 @@ namespace SaatOyunu.Tests
         /// <summary>Saatgram gündemi: bir kategorinin fiyatı 1-2 gün fırlar; alıcılar ve mezat daha çok öder.</summary>
         private static void TestTrends()
         {
+            // Saat kartlarındaki kategori yazısı
+            int withCat = 0, maxCats = 0;
+            foreach (var m in Catalog.Models)
+            {
+                var cats = Trends.CategoriesOf(m);
+                if (cats.Count > 0) withCat++;
+                maxCats = Math.Max(maxCats, cats.Count);
+                foreach (var c in cats) Check(Trends.Matches(m, c) && Trends.CategoryText(m).Contains(Trends.Label(c)), "Kategori yazısı: " + m.Id);
+                Check(cats.Count == 0 ? Trends.CategoryText(m) == "" : Trends.CategoryText(m, 2).Split('·').Length == Math.Min(2, cats.Count),
+                    "Kategori sınırı: " + m.Id);
+            }
+            Check(withCat > Catalog.Models.Count / 2, "Saatlerin çoğunun kategorisi var (" + withCat + ")");
+            Console.WriteLine("  (kategori: " + withCat + "/" + Catalog.Models.Count + " saatte, en çok " + maxCats + ")");
             for (int c = 0; c < Trends.CategoryCount; c++)
                 Check(Catalog.Models.Count(m => Trends.Matches(m, (WatchCategory)c)) >= 2, "Kategoride saat var: " + (WatchCategory)c);
             Check(Trends.Matches(Catalog.Get("t1_kasi_dalgic"), WatchCategory.Dalgic) && Trends.Matches(Catalog.Get("t4_roler_gunluk"), WatchCategory.AltinKasa),

@@ -141,6 +141,7 @@ namespace SaatOyunu.Views
             TierTag(brandRow, model.Tier, 24, 44f);
             var name = UIKit.MakeLabel(info, model.Name, 46, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIKit.AddShadow(name);
+            CategoryRow(info, model, 22, 40f);
             var stars = UIKit.MakeRow(info, 10f);
             UIKit.MakeStars(stars, Stars(WatchCondition.Sifir), 5, 34f);
             UIKit.MakeBold(stars, Catalog.ConditionName(WatchCondition.Sifir) + (boxed ? "  ·  kutulu, belgesiz" : ""), 26, Theme.TextMuted);

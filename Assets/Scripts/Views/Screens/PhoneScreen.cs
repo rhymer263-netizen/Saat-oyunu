@@ -1466,6 +1466,7 @@ namespace SaatOyunu.Views
                     UIKit.MakeBold(brand, BrandText(model), 24, Theme.TierColor(model.Tier));
                     TierTag(brand, model.Tier, 22, 40f);
                     UIKit.MakeBold(col, model.Name, 34, Theme.Text);
+                    CategoryRow(col, model, 20, 36f);
                     var cond = UIKit.MakeRow(col, 10f);
                     UIKit.MakeStars(cond, Stars(lot.Condition), 5, 26f);
                     UIKit.MakeLabel(cond, Catalog.ConditionName(lot.Condition), 24, Theme.TextMuted);

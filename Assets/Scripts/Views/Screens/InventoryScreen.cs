@@ -485,6 +485,7 @@ namespace SaatOyunu.Views
             UIKit.PlaceTL(brandRow, 290f, 40f, 754f, 48f);
             UIKit.MakeBold(brandRow, BrandText(model), 28, Theme.TierColor(model.Tier));
             TierTag(brandRow, model.Tier);
+            CategoryTag(brandRow, model, 20, 40f, 2); // dar satır: en fazla iki kategori
             var name = UIKit.MakeBold(sheet, model.Name, 56, Theme.Text);
             UIKit.PlaceTL(name.rectTransform, 290f, 96f, 754f, 70f);
             UIKit.AddShadow(name);

@@ -158,6 +158,7 @@ namespace SaatOyunu.Views
             UIKit.FixedSize(icon.gameObject, 170f, 170f * WatchIcon.Aspect);
             var col = UIKit.MakeColumn(head, 6f);
             UIKit.MakeBold(col, Catalog.TierName(w.Model.Tier) + "  ·  " + Catalog.ConditionName(w.Condition), 30, Theme.TierColor(w.Model.Tier));
+            CategoryRow(col, w.Model, 22, 40f);
             if (FullSet.Applies(w.Model)) UIKit.MakeLabel(col, FullSet.Label(w.box, w.papers), 28, Theme.TextSoft);
             UIKit.MakeLabel(col, "Değeri " + Money.Format(w.MarketValue), 28, Theme.TextSoft);
             UIKit.MakeLabel(col, "Alış " + Money.Format(w.purchasePrice), 28, Theme.TextMuted);

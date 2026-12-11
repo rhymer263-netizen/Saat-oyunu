@@ -489,6 +489,26 @@ namespace SaatOyunu.Views
             return UIKit.MakeTag(parent, Catalog.TierName(tier), Theme.TierColor(tier), Theme.Text, fontSize, height);
         }
 
+        /// <summary>Saatin kategorileri tek çipte: "Kronograf · Çelik bilezik" (hiçbiri yoksa null).</summary>
+        protected static RectTransform CategoryTag(Transform parent, WatchModel model, int fontSize = 22, float height = 40f,
+            int max = int.MaxValue)
+        {
+            var cats = Trends.CategoriesOf(model);
+            if (cats.Count == 0) return null;
+            return UIKit.MakeTag(parent, Trends.CategoryText(model, max), new Color(1f, 1f, 1f, 0.12f), Theme.TextSoft, fontSize, height,
+                Trends.Icon(cats[0]));
+        }
+
+        /// <summary>Kategori çipini kendi satırında ekler (sütun düzenli kartlar için).</summary>
+        protected static void CategoryRow(Transform column, WatchModel model, int fontSize = 22, float height = 40f,
+            TextAnchor align = TextAnchor.MiddleLeft)
+        {
+            if (Trends.CategoriesOf(model).Count == 0) return;
+            var row = UIKit.MakeRow(column, 8f);
+            row.GetComponent<HorizontalLayoutGroup>().childAlignment = align;
+            CategoryTag(row, model, fontSize, height);
+        }
+
         /// <summary>Saatin durumu kaç yıldız: Hasarlı 1 ... Sıfır 5.</summary>
         protected static int Stars(WatchCondition condition)
         {

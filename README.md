@@ -493,6 +493,10 @@ pahalı, her sınıftaki saat için geçerlidir. Kategoriler: dalgıç, kronogra
 
 En fazla iki trend aynı anda sürer. (Ayarlar: `Core/Trends.cs`.)
 
+Her saatin kategorisi kartında yazar ("Kronograf · Çelik bilezik" gibi): vitrin dolabında, tezgâhtaki kâğıt kartta,
+toptancıda, bayi kataloğunda, mezatta, fuarda, bit pazarında ve koleksiyonda. Trendleri ve koleksiyoner siparişlerini
+takip etmek böylece kolaylaşır. (Vitrin dolabının dar satırında en fazla iki kategori görünür.)
+
 ### Döviz kuru
 
 İthal saatlerin fiyatı her gün kurla oynar. Üç döviz vardır:

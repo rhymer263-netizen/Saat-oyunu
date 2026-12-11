@@ -354,6 +354,12 @@ namespace SaatOyunu.Views
 
             UIKit.MakeLabel(card.transform, BrandText(model), 25, Theme.TierColor(model.Tier), TextAnchor.MiddleLeft, FontStyle.Bold);
             UIKit.MakeLabel(card.transform, model.Name, 34, Theme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            string cats = Trends.CategoryText(model);
+            if (cats.Length > 0)
+            {
+                var c = UIKit.MakeLabel(card.transform, cats, 22, Theme.InkMuted, TextAnchor.MiddleLeft, FontStyle.Italic);
+                c.horizontalOverflow = HorizontalWrapMode.Wrap;
+            }
             UIKit.MakeStars(card.transform, Stars(watch.Condition), 5, 30f);
             if (watch.defects != 0)
             {

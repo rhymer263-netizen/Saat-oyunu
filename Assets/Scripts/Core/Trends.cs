@@ -55,7 +55,33 @@ namespace SaatOyunu.Core
         private static readonly string[] Short =
             { "dalgıç", "kronograf", "pilot", "altın kasalı", "dijital", "deri kayışlı", "çelik bilezikli" };
 
+        private static readonly string[] Labels =
+            { "Dalgıç", "Kronograf", "Pilot", "Altın kasa", "Dijital", "Deri kayış", "Çelik bilezik" };
+
         public static string Name(WatchCategory c) => Names[(int)c];
+
+        /// <summary>Saat kartındaki kısa ad: "Dalgıç", "Kronograf", "Altın kasa"...</summary>
+        public static string Label(WatchCategory c) => Labels[(int)c];
+
+        /// <summary>Bu saatin girdiği bütün kategoriler (dalgıç, kronograf, pilot...).</summary>
+        public static List<WatchCategory> CategoriesOf(WatchModel model)
+        {
+            var list = new List<WatchCategory>();
+            if (model == null) return list;
+            for (int i = 0; i < Names.Length; i++)
+                if (Matches(model, (WatchCategory)i)) list.Add((WatchCategory)i);
+            return list;
+        }
+
+        /// <summary>Kategoriler tek satırda: "Kronograf · Çelik bilezik" (hiçbiri yoksa boş).</summary>
+        public static string CategoryText(WatchModel model, int max = int.MaxValue)
+        {
+            var list = CategoriesOf(model);
+            if (list.Count > max) list.RemoveRange(max, list.Count - max);
+            var parts = new string[list.Count];
+            for (int i = 0; i < list.Count; i++) parts[i] = Label(list[i]);
+            return string.Join(" · ", parts);
+        }
 
         /// <summary>Cümle içinde: "altın kasalı", "dalgıç"...</summary>
         public static string Adjective(WatchCategory c) => Short[(int)c];

@@ -132,6 +132,7 @@ namespace SaatOyunu.Views
             UIKit.MakeBold(brand, BrandText(model), 24, Theme.TierColor(model.Tier));
             TierTag(brand, model.Tier, 22, 40f);
             UIKit.MakeBold(col, model.Name, 36, Theme.Text);
+            CategoryRow(col, model, 20, 36f);
             var cond = UIKit.MakeRow(col, 10f);
             UIKit.MakeStars(cond, Stars((WatchCondition)offer.condition), 5, 28f);
             UIKit.MakeLabel(cond, Catalog.ConditionName((WatchCondition)offer.condition), 24, Theme.TextMuted);
@@ -306,6 +307,7 @@ namespace SaatOyunu.Views
                     var brand = UIKit.MakeRow(col, 10f);
                     UIKit.MakeBold(brand, BrandText(model), 24, Theme.TierColor(model.Tier));
                     TierTag(brand, model.Tier, 22, 40f);
+                    CategoryRow(col, model, 20, 36f);
                 }
                 var t = UIKit.MakeLabel(col, Markets.LookText(item), 26, item.fake ? Theme.NegativeText : Theme.Text, TextAnchor.MiddleLeft,
                     FontStyle.Bold);

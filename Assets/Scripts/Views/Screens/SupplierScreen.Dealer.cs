@@ -244,6 +244,7 @@ namespace SaatOyunu.Views
             brandRow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
             UIKit.MakeBold(brandRow, UIKit.UpperTr(m.Brand), 30, Theme.TierColor(m.Tier));
             TierTag(brandRow, m.Tier, 24, 44f);
+            CategoryRow(body, m, 22, 40f, TextAnchor.MiddleCenter);
 
             // Büyük fotoğraf
             var photo = UIKit.MakePanel(body, PhotoBack, 26f, "Photo");
