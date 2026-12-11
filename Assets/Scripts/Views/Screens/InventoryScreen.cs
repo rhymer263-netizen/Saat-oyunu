@@ -40,9 +40,6 @@ namespace SaatOyunu.Views
         private int _selectedRow = -1;
         private int _shownId = -1; // sayfası en son açılan saat (sayfa her yenilemede yeniden kaymasın)
 
-        /// <summary>Toptancıdan "BAKIMA DÖN" ile gelince bakım penceresi bu saat için yeniden açılır (0: yok).</summary>
-        public static int PendingRepair;
-
         public InventoryScreen(GameUI ui) : base(ui)
         {
         }
@@ -58,7 +55,8 @@ namespace SaatOyunu.Views
         public override void Build(ScreenHost host)
         {
             var g = Game;
-            if (PendingRepair != 0 && g.FindWatch(PendingRepair) != null) _selectedId = PendingRepair;
+            int pending = RepairWorkshop.PendingId(GameUI.Place.Cabinet);
+            if (pending != 0 && g.FindWatch(pending) != null) _selectedId = pending;
             ShopBackdrop(host.Root, Game.ActiveShop, 0.42f);
 
             var watches = new List<WatchItem>(g.State.inventory);
@@ -78,6 +76,8 @@ namespace SaatOyunu.Views
             var list = host.MakeScroll(host.MiniRowBottom + 20f, selected != null ? _sheetHeight + 24f : 48f, 24f, 40);
             PoliceCard(list);
             OrderCard(list);
+            ServiceCard(list);
+            HeirloomRepairCard(list);
             Cabinet(list, watches);
 
             if (g.StockCount > g.DisplayCapacity)
@@ -133,6 +133,72 @@ namespace SaatOyunu.Views
                 var b = UIKit.MakeButton(row, "KURYE", ButtonStyle.Blue, () => CourierModal.Open(Ui, index), "truck", 72f, 26);
                 UIKit.SetLayout(b.gameObject, minWidth: 220f, preferredWidth: 220f, minHeight: 72f, preferredHeight: 72f);
             }
+        }
+
+        private static readonly Color ServiceInk = Theme.Hex(0xB8D98A);
+
+        /// <summary>Servis rafı: müşterilerin bakıma bıraktığı saatler (teslim gününe göre), her birine BAKIM.</summary>
+        private void ServiceCard(RectTransform list)
+        {
+            var g = Game;
+            var shelf = g.ServiceShelf;
+            int elsewhere = g.ServiceJobsElsewhere;
+            if (shelf.Count == 0 && elsewhere == 0) return;
+            var card = UIKit.MakeCard(list, Theme.Hex(0x23301A), 26, 10);
+            var head = UIKit.MakeRow(card, 14f);
+            UIKit.MakeIcon(head, "wrench", 52f, ServiceInk);
+            var col = UIKit.MakeColumn(head, 0f, 1f);
+            UIKit.MakeBold(col, "SERVİS RAFI  ·  " + shelf.Count + "/" + g.ServiceCapacity, 30, ServiceInk);
+            var hint = UIKit.MakeLabel(col, "Müşterilerin bakıma bıraktığı saatler. Söz verdiğin gün almaya gelirler: hazır değilse söylenirler.",
+                22, Theme.TextMuted);
+            hint.horizontalOverflow = HorizontalWrapMode.Wrap;
+            foreach (var j in shelf)
+            {
+                var row = UIKit.MakeRow(card, 14f);
+                var icon = WatchIcon.Create(row, j.Model, 70f, j.watch.defects);
+                UIKit.FixedSize(icon.gameObject, 70f, 70f * WatchIcon.Aspect);
+                var c = UIKit.MakeColumn(row, 0f, 1f);
+                UIKit.MakeBold(c, j.name + "  ·  " + j.Model.FullName, 26, Theme.Text);
+                bool due = j.dueDay <= g.State.day;
+                string status = j.Ready ? "Hazır" : "Kalan: " + Repairs.Names(j.Remaining).ToLowerInvariant();
+                var line = UIKit.MakeLabel(c, status + "  ·  teslim " + Services.DueText(j.dueDay, g.State.day) + "  ·  " + Money.Format(j.fee), 22,
+                    j.Ready ? Theme.PositiveText : due ? Theme.NegativeText : Theme.Warning);
+                line.horizontalOverflow = HorizontalWrapMode.Wrap;
+                if (j.Ready)
+                {
+                    UIKit.MakeTag(row, "HAZIR", Theme.Positive, Theme.Text, 24, 48f, "check");
+                    continue;
+                }
+                int id = j.watch.id;
+                var b = UIKit.MakeButton(row, "BAKIM", ButtonStyle.Gold, () => RepairWorkshop.Open(Ui, id, GameUI.Place.Cabinet), "wrench", 72f, 28);
+                UIKit.SetLayout(b.gameObject, minWidth: 220f, preferredWidth: 220f, minHeight: 72f, preferredHeight: 72f);
+            }
+            if (elsewhere > 0)
+            {
+                var t = UIKit.MakeLabel(card, "Diğer dükkânlarında " + elsewhere + " servis işi var: teslim günü oradaki tezgâhtar verir " +
+                                              "(bitmemiş işi ustaya yaptırır). Tezgâhtar yoksa müşteri kapıyı kapalı bulur!", 22, Theme.TextDim);
+                t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            }
+        }
+
+        /// <summary>Dedenin saati eline geçti ama hâlâ bozuk: bakım kısayolu (saat vitrinde satılmaz, koleksiyona asılır).</summary>
+        private void HeirloomRepairCard(RectTransform list)
+        {
+            var g = Game;
+            var w = g.HeirloomWatch;
+            if (g.HeirloomStage != HeirloomStep.Repair || w == null || w.defects == 0) return;
+            var card = UIKit.MakeCard(list, Theme.Hex(0x3A2E1C), 26, 10);
+            var row = UIKit.MakeRow(card, 14f);
+            var icon = WatchIcon.Create(row, w.Model, 70f, w.defects);
+            UIKit.FixedSize(icon.gameObject, 70f, 70f * WatchIcon.Aspect);
+            var c = UIKit.MakeColumn(row, 0f, 1f);
+            UIKit.MakeBold(c, "DEDENİN SAATİ", 28, Theme.GoldLight);
+            var line = UIKit.MakeLabel(c, "Kalan: " + Repairs.Names(w.defects).ToLowerInvariant() + ". Onarınca müze duvarının başköşesine asılır.",
+                22, Theme.TextMuted);
+            line.horizontalOverflow = HorizontalWrapMode.Wrap;
+            int id = w.id;
+            var b = UIKit.MakeButton(row, "BAKIM", ButtonStyle.Gold, () => RepairWorkshop.Open(Ui, id, GameUI.Place.Cabinet), "wrench", 72f, 28);
+            UIKit.SetLayout(b.gameObject, minWidth: 220f, preferredWidth: 220f, minHeight: 72f, preferredHeight: 72f);
         }
 
         private void PoliceCard(RectTransform list)
@@ -206,12 +272,7 @@ namespace SaatOyunu.Views
 
         public override void AfterLayout(ScreenHost host)
         {
-            if (PendingRepair != 0)
-            {
-                int id = PendingRepair;
-                PendingRepair = 0;
-                OpenRepairs(id);
-            }
+            RepairWorkshop.ResumeOn(Ui, GameUI.Place.Cabinet);
             // Seçili saat sayfanın arkasında kalmasın: gerekirse listeyi kaydır.
             var scroll = host.Scroll;
             if (scroll == null || _selectedRow < 0) return;
@@ -441,11 +502,18 @@ namespace SaatOyunu.Views
             var buy = UIKit.MakeTile(sheet, "truck", Theme.TextSoft, Money.Format(watch.purchasePrice), "alış fiyatın", 96f, 36);
             UIKit.PlaceTL(buy, 36f, 256f, 322f, 96f);
             bool trending = g.IsTrending(watch);
+            bool fxNotable = !watch.KnownFake && g.FxNotable(watch.Model);
+            double fxPercent = g.FxPercent(watch.Model);
+            string fxText = UIKit.UpperTr(Fx.Label(watch.Model)) + " " + Fx.PercentText(fxPercent);
+            var fxColor = fxPercent > 0 ? Theme.FxUp : Theme.FxDown;
             var market = trending
-                ? UIKit.MakeTile(sheet, "arrowup", Theme.PositiveText, Money.Format(g.TrendValue(watch)),
-                    "TREND +%" + Mathf.RoundToInt((float)(g.TrendMultiplier(watch.Model) - 1) * 100f) + "!",
-                    96f, 36, Theme.PositiveText)
-                : UIKit.MakeTile(sheet, "search", Theme.TextSoft, Money.Format(watch.MarketValue), "piyasa değeri", 96f, 36);
+                ? UIKit.MakeTile(sheet, "arrowup", Theme.PositiveText, Money.Format(g.ValueToday(watch)),
+                    "TREND +%" + Mathf.RoundToInt((float)(g.TrendMultiplier(watch.Model) - 1) * 100f) + "!" +
+                    (fxNotable ? "  ·  " + fxText : ""), 96f, 36, Theme.PositiveText)
+                : fxNotable
+                    ? UIKit.MakeTile(sheet, fxPercent > 0 ? "arrowup" : "arrowdown", fxColor, Money.Format(g.ValueToday(watch)),
+                        "bugün  ·  kur " + fxText, 96f, 36, fxColor)
+                    : UIKit.MakeTile(sheet, "search", Theme.TextSoft, Money.Format(watch.MarketValue), "piyasa değeri", 96f, 36);
             UIKit.PlaceTL(market, 372f, 256f, 322f, 96f);
             ProfitBox(sheet, watch.listPrice - watch.purchasePrice);
 
@@ -567,131 +635,8 @@ namespace SaatOyunu.Views
             UIKit.SetLayout(button.gameObject, minWidth: 250f, preferredWidth: 250f, minHeight: 72f, preferredHeight: 72f);
         }
 
-        /// <summary>Bakım atölyesi: her kusur için ayrı işlem (temizlik, pasta-polisaj, kayış, tamir) ya da hepsi birden.</summary>
-        private void OpenRepairs(int watchId)
-        {
-            var g = Game;
-            var watch = g.FindWatch(watchId);
-            if (watch == null || watch.defects == 0) return;
-            var modal = Modal.Open(Ui.OverlayLayer, "Bakım Atölyesi", "wrench");
-
-            var head = UIKit.MakeRow(modal.Body, 20f);
-            var icon = WatchIcon.Create(head, watch.Model, 110f, watch.defects);
-            UIKit.FixedSize(icon.gameObject, 110f, 110f * WatchIcon.Aspect);
-            var col = UIKit.MakeColumn(head, 2f);
-            UIKit.MakeBold(col, watch.Model.FullName, 34, Theme.Text);
-            UIKit.MakeLabel(col, "Şu anki değeri " + Money.Format(watch.MarketValue) + ", bakımdan sonra " +
-                                  Money.Format(watch.RepairedValue) + ".", 26, Theme.TextMuted);
-
-            foreach (var r in Repairs.All)
-            {
-                if (!watch.HasDefect(r.Defect)) continue;
-                var defect = r.Defect;
-                long cost = ShopGame.RepairCost(watch, defect);
-                bool afford = g.State.money >= cost;
-                var card = UIKit.MakeCard(modal.Body, Theme.Shade, 20, 10);
-                var row = UIKit.MakeRow(card, 16f);
-                UIKit.MakeIcon(row, r.Icon, 54f, Theme.GoldLight);
-                var c = UIKit.MakeColumn(row, 0f);
-                UIKit.MakeBold(c, r.Name + "  ·  " + r.DefectName + "  ·  " + Money.Format(cost), 30, Theme.Text);
-                var d = UIKit.MakeLabel(c, r.Description, 22, Theme.TextMuted);
-                d.horizontalOverflow = HorizontalWrapMode.Wrap;
-
-                if (!g.CanDoRepair(defect))
-                {
-                    ToolOffer(card, modal, watchId, Repairs.ToolFor(defect));
-                    continue;
-                }
-
-                int stock = g.SuppliesFor(watch, defect);
-                int grade = Repairs.SupplyGrade(watch.Model);
-                var buttons = UIKit.MakeRow(card, 16f, true);
-                var self = stock > 0
-                    ? UIKit.MakeButton(buttons, "KENDİN YAP", ButtonStyle.Gold, () => StartMinigame(modal, watchId, defect),
-                        "hammer", 80f, 28, "malzeme: " + stock + " adet")
-                    : UIKit.MakeButton(buttons, "MALZEME YOK", ButtonStyle.Dark, () =>
-                        {
-                            modal.Close();
-                            SupplierScreen.OpenForRepair(Ui, defect, grade, watchId);
-                        }, "truck", 80f, 28,
-                        Repairs.SupplyGradeName(grade).ToLowerInvariant() + " " + Repairs.SupplyShortName(defect) + " · hemen al");
-                UIKit.EqualWidth(self);
-                var master = UIKit.MakeButton(buttons, "USTAYA VER", ButtonStyle.Dark, () => DoRepair(modal, watchId,
-                    () => g.Repair(watchId, defect)), "wrench", 80f, 28, "anında, bonussuz");
-                UIKit.EqualWidth(master);
-                UIKit.SetInteractable(master, afford);
-            }
-
-            if (Repairs.Names(g.RepairableMask(watch)).Contains(","))
-            {
-                long all = g.RepairableCost(watch);
-                var b = UIKit.MakeButton(modal.Body, "HEPSİNİ USTAYA VER  ·  " + Money.Format(all), ButtonStyle.Green,
-                    () => DoRepair(modal, watchId, () => g.RepairAll(watchId)), "sparkle", 96f, 32);
-                UIKit.SetInteractable(b, g.State.money >= all);
-            }
-            UIKit.MakeButton(modal.Body, "Kapat", ButtonStyle.Dark, modal.Close, "x", 96f, 34);
-        }
-
-        /// <summary>Aleti olmayan bakım: aleti satın alma kutusu (tecrübe yetmiyorsa kilitli, ilerlemesiyle).</summary>
-        private void ToolOffer(RectTransform card, Modal modal, int watchId, ToolDef tool)
-        {
-            var g = Game;
-            bool unlocked = g.ToolUnlocked(tool);
-            var box = UIKit.MakePanel(card, Theme.WithAlpha(unlocked ? Theme.Warning : Theme.Shade, unlocked ? 0.16f : 0.9f), 20f, "Tool");
-            var h = UIKit.HStack(box.gameObject, 14f, 0, TextAnchor.MiddleLeft);
-            h.padding = new RectOffset(18, 12, 12, 12);
-            h.childControlHeight = true;
-            h.childForceExpandHeight = false;
-            h.childForceExpandWidth = false;
-            UIKit.MakeIcon(box.transform, unlocked ? tool.Icon : "lock", 48f, unlocked ? Theme.Warning : Theme.TextDim);
-            string text = "<b>Alet gerekli: " + tool.Name + "</b>  ·  " + Money.Format(tool.Cost) + "\n" +
-                          (unlocked ? tool.Description : "Kilitli. Önce " + g.ToolNeedText(tool) + " yap.");
-            var t = UIKit.MakeLabel(box.transform, text, 24, Theme.TextSoft);
-            t.supportRichText = true;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UIKit.SetLayout(t.gameObject, flexibleWidth: 1f);
-            if (!unlocked)
-            {
-                SupplierScreen.NeedBars(g, card, tool);
-                return;
-            }
-            var buy = UIKit.MakeButton(box.transform, "ALETİ AL", ButtonStyle.Gold, () =>
-            {
-                modal.Close();
-                Ui.Report(g.BuyTool(tool.Id));
-                OpenRepairs(watchId);
-            }, null, 76f, 28);
-            UIKit.SetLayout(buy.gameObject, minWidth: 190f, preferredWidth: 190f, minHeight: 76f, preferredHeight: 76f);
-            UIKit.SetInteractable(buy, g.CanBuyTool(tool.Id).Ok);
-        }
-
-        private void DoRepair(Modal modal, int watchId, Func<ActionResult> action)
-        {
-            modal.Close();
-            var result = action();
-            Ui.Report(result);
-            var watch = Game.FindWatch(watchId);
-            if (result.Ok && watch != null && watch.defects != 0) OpenRepairs(watchId);
-        }
-
-        /// <summary>Bakımı kendin yap: mini oyun açılır, puanına göre saat değer kazanır (bozukta kötü iş tamiri tutturmaz).</summary>
-        private void StartMinigame(Modal modal, int watchId, WatchDefect defect)
-        {
-            var g = Game;
-            var check = g.CanRepair(watchId, defect, true);
-            if (!check.Ok)
-            {
-                Ui.Report(check);
-                return;
-            }
-            modal.Close();
-            var watch = g.FindWatch(watchId);
-            RepairMinigame.Open(Ui.OverlayLayer, watch, defect, score => g.Repair(watchId, defect, score), () =>
-            {
-                var w = Game.FindWatch(watchId);
-                if (w != null && w.defects != 0) OpenRepairs(watchId);
-            }, Contests.RepairHardness(g.State.rareTools), null, false);
-        }
+        /// <summary>Bakım atölyesi penceresi (vitrindeki saat).</summary>
+        private void OpenRepairs(int watchId) => RepairWorkshop.Open(Ui, watchId, GameUI.Place.Cabinet);
 
         private static void ProfitBox(RectTransform sheet, long profit)
         {

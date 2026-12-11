@@ -8,6 +8,7 @@ namespace SaatOyunu.Core
         Seller = 0, // kendi saatini satmaya gelir (sen alırsın)
         Buyer = 1,  // vitrinden saat almaya gelir (sen satarsın)
         Trader = 2, // kendi saatini vitrindeki bir saatle değiştirmek ister (takas)
+        Service = 3, // kendi saatini bakıma getirir ya da bakımdaki saatini almaya gelir (servis tezgâhı)
     }
 
     public enum DealState
@@ -144,10 +145,22 @@ namespace SaatOyunu.Core
         /// <summary>
         /// Satıcı ve takasçı müşteride: oyuncu onun saatini alıyor (takasta fiyat, onun saatine sayılan takas değeridir).
         /// </summary>
-        public bool PlayerBuys => Customer.Kind != CustomerKind.Buyer;
+        public bool PlayerBuys => Customer.Kind == CustomerKind.Seller || Customer.Kind == CustomerKind.Trader;
 
         /// <summary>Takas: müşteri kendi saatini vitrindeki bir saatle değiştirmek istiyor.</summary>
         public bool IsTrade => Customer.Kind == CustomerKind.Trader;
+
+        /// <summary>
+        /// Servis müşterisi: saatini bakıma bırakıyor (ücret pazarlığı alıcıdaki gibi: o az verir, sen fazla istersin)
+        /// ya da bakımdaki saatini almaya geldi (<see cref="IsPickup"/>).
+        /// </summary>
+        public bool IsService => Customer.Kind == CustomerKind.Service;
+
+        /// <summary>Servis ziyaretinin ayrıntıları (servis müşterisi değilse null).</summary>
+        public ServiceVisit Service { get; internal set; }
+
+        /// <summary>Bakıma bıraktığı saatini almaya geldi: pazarlık yok, teslim et ya da erteleme iste.</summary>
+        public bool IsPickup => Service != null && Service.Pickup;
 
         /// <summary>Takasta senin saatinin fiyatı (müşteri geldiğindeki etiketi); takas değilse 0.</summary>
         public long TradeLabel { get; internal set; }
@@ -208,7 +221,7 @@ namespace SaatOyunu.Core
         public IReadOnlyList<long> CounterOptions()
         {
             var options = new List<long>(3);
-            if (State != DealState.Negotiating || Browsing) return options;
+            if (State != DealState.Negotiating || Browsing || IsPickup) return options;
 
             if (PlayerBuys)
             {
@@ -243,7 +256,7 @@ namespace SaatOyunu.Core
         public IReadOnlyList<long> CounterPrices()
         {
             var prices = new List<long>();
-            if (State != DealState.Negotiating || Browsing || Offer <= 0) return prices;
+            if (State != DealState.Negotiating || Browsing || IsPickup || Offer <= 0) return prices;
 
             long step = Money.StepFor(Offer);
             long lo, hi;

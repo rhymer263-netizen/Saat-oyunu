@@ -295,18 +295,23 @@ namespace SaatOyunu.Views
             }
 
             int open = 0;
-            bool stolenLot = false;
+            bool stolenLot = false, heirloomLot = false;
             foreach (var lot in g.AuctionLots)
             {
                 if (!lot.Done) open++;
                 if (!lot.Done && lot.stolenId > 0) stolenLot = true;
+                if (!lot.Done && lot.heirloom) heirloomLot = true;
             }
-            string auction = stolenLot
-                ? "Çalınan saatin mezatta çıktı! Geri almak için teklif ver."
-                : open > 0
-                    ? "Bugün " + open + " saat açık artırmada. Kaçırma!"
-                    : "Bugünün mezatı bitti. Yarın yeni saatler gelecek.";
-            Notification(list, App.Auction, auction, stolenLot);
+            string auction = heirloomLot
+                ? "Dedenin saati bugün mezatta! Seri no " + Heirloom.Serial + ", kaçırma."
+                : g.HeirloomStage == HeirloomStep.Buyer
+                    ? "@" + g.HeirloomBuyer + " dedenin saatini " + Money.Format(g.HeirloomOffer) + "'ye geri vermeye razı."
+                    : stolenLot
+                        ? "Çalınan saatin mezatta çıktı! Geri almak için teklif ver."
+                        : open > 0
+                            ? "Bugün " + open + " saat açık artırmada. Kaçırma!"
+                            : "Bugünün mezatı bitti. Yarın yeni saatler gelecek.";
+            Notification(list, App.Auction, auction, stolenLot || heirloomLot);
 
             string bank = g.State.bankDebt > 0
                 ? "Kredi borcun " + Money.Format(g.State.bankDebt) + ". Her gün %1 faiz işler."
@@ -1151,6 +1156,8 @@ namespace SaatOyunu.Views
             if (closed)
                 UIKit.MakeWarning(summary, "Mesai bitti. Banka işlemleri yarın sabah.", Theme.TextSoft, "moon");
 
+            BuildFx(list);
+
             // Kredi
             Section(list, "Kredi");
             var loan = Card(list, 30, 14f);
@@ -1271,6 +1278,112 @@ namespace SaatOyunu.Views
         }
 
         // ------------------------------------------------------------------
+        //  Zaman Bank: döviz kuru
+        // ------------------------------------------------------------------
+
+        private static Color FxColor(double percent) =>
+            percent >= 0.05 ? Theme.FxUp : percent <= -0.05 ? Theme.FxDown : Theme.TextMuted;
+
+        /// <summary>Üç döviz: bugünkü kur, günlük değişim, son 30 günün grafiği; varsa yarının kulisi.</summary>
+        private void BuildFx(RectTransform list)
+        {
+            var g = Game;
+            Section(list, "Döviz kuru");
+
+            var rumor = g.FxRumorToday;
+            if (rumor != null)
+            {
+                var tip = UIKit.MakeCard(list, Theme.Hex(0x3A2E1C), 26, 10f, false);
+                UIKit.MakeOutline(tip, Theme.WithAlpha(Theme.Gold, 0.55f), Theme.CardRadius);
+                var head = UIKit.MakeRow(tip, 12f);
+                UIKit.MakeIcon(head, "chat", 44f, Theme.Gold);
+                UIKit.MakeBold(head, Fx.RumorTitle, 28, Theme.Gold);
+                UIKit.MakeLabel(tip, Fx.RumorText(rumor), 26, Theme.TextSoft).horizontalOverflow = HorizontalWrapMode.Wrap;
+            }
+
+            var card = Card(list, 30, 14f);
+            for (int i = 0; i < Fx.Count; i++)
+            {
+                var c = (Currency)i;
+                if (i > 0) UIKit.MakeDivider(card);
+                double change = g.FxChange(c);
+                double level = g.FxLevel(c);
+
+                var row = UIKit.MakeRow(card, 18f);
+                var col = UIKit.MakeColumn(row, 4f, 1f);
+                UIKit.MakeBold(col, UIKit.UpperTr(Fx.Names[i]), 22, Theme.TextMuted);
+                UIKit.MakeBold(col, Fx.Units[i] + " = " + Fx.TlText(c, g.FxRate(c)), 32, Theme.Text);
+                var today = UIKit.MakeRow(col, 6f);
+                if (Math.Abs(change) >= 0.05) UIKit.MakeIcon(today, change > 0 ? "arrowup" : "arrowdown", 26f, FxColor(change));
+                UIKit.MakeBold(today, "bugün " + Fx.PercentText(change), 24, FxColor(change));
+
+                var chart = UIKit.MakeColumn(row, 4f, 0f, TextAnchor.UpperRight);
+                Sparkline(chart, g.FxHistory(c), 250f, 104f, FxColor(level));
+                UIKit.MakeLabel(chart, "son " + Fx.HistoryDays + " gün", 20, Theme.TextDim, TextAnchor.MiddleRight);
+
+                // Saat fiyatlarına etkisi: kurun %80'i yansır.
+                double effect = Fx.PassThrough * level;
+                string what = Math.Abs(effect) < 0.5 ? "normal fiyatında"
+                    : effect > 0 ? Fx.PercentText(effect, false) + " pahalı" : Fx.PercentText(effect, false) + " ucuz";
+                UIKit.MakeLabel(card, Fx.Origins[i] + " saatleri " + what, 24,
+                    Math.Abs(effect) < 0.5 ? Theme.TextMuted : FxColor(effect), TextAnchor.MiddleLeft, FontStyle.Bold);
+            }
+
+            UIKit.MakeDivider(card);
+            double local = Fx.LocalShare * Math.Max(0.0, g.FxAverage - 1.0) * 100.0;
+            if (g.ImportsExpensive)
+                UIKit.MakeWarning(card, "İthal saatler pahalı: müşteriler yerli (markasız) saatlere yöneliyor, onların fiyatı da " +
+                                        Fx.PercentText(local) + " arttı.", Theme.FxUp, "info");
+            else if (g.ImportsCheap)
+                UIKit.MakeWarning(card, "İthal saatler ucuz: toptancıdan ve bayiden stok yapmak için iyi zaman.", Theme.FxDown, "info");
+            else
+                UIKit.MakeLabel(card, "Yerli (markasız) saatler kurdan etkilenmez; ithal pahalanınca onlara ilgi artar.", 24,
+                    Theme.TextMuted).horizontalOverflow = HorizontalWrapMode.Wrap;
+            UIKit.MakeLabel(card, "Toptancı, bayi, fuar ve satıcı fiyatları bugünkü kuru izler; kur fırlamadan önce stok yapan kazanır. " +
+                                  "Vitrindeki etiketler kendiliğinden değişmez: kur oynayınca Vitrin'deki Etiketler düğmesiyle güncelle.",
+                22, Theme.TextDim).horizontalOverflow = HorizontalWrapMode.Wrap;
+        }
+
+        /// <summary>Kurun son günleri çubuk grafik olarak; ince çizgi başlangıç kuru, en sağdaki çubuk bugün.</summary>
+        private static void Sparkline(Transform parent, List<double> values, float width, float height, Color color)
+        {
+            var box = UIKit.MakePanel(parent, Theme.Well, 14f, "Chart");
+            UIKit.FixedSize(box.gameObject, width, height);
+            if (values == null || values.Count == 0) return;
+
+            double lo = 1.0, hi = 1.0;
+            foreach (var v in values)
+            {
+                lo = Math.Min(lo, v);
+                hi = Math.Max(hi, v);
+            }
+            double span = Math.Max(0.04, hi - lo);
+            lo -= span * 0.2;
+            hi += span * 0.12;
+            span = hi - lo;
+
+            const float pad = 10f;
+            float innerW = width - pad * 2f, innerH = height - pad * 2f;
+            int slots = Math.Max(Fx.HistoryDays, values.Count);
+            float slot = innerW / slots;
+            float barW = Mathf.Max(2f, slot * 0.68f);
+            int first = slots - values.Count; // grafik sağa yaslı: oyunun ilk günlerinde sol taraf boş kalır
+
+            float baseY = pad + (float)((hi - 1.0) / span) * innerH;
+            var line = UIKit.MakePanel(box.transform, new Color(1f, 1f, 1f, 0.22f), 0f, "Base");
+            UIKit.PlaceTL(line.rectTransform, pad, baseY - 1f, innerW, 2f);
+
+            for (int i = 0; i < values.Count; i++)
+            {
+                float h = Mathf.Max(3f, (float)((values[i] - lo) / span) * innerH);
+                bool last = i == values.Count - 1;
+                var bar = UIKit.MakePanel(box.transform, last ? Theme.Gold : Theme.WithAlpha(color, 0.6f), 0f, "Bar");
+                float x = pad + (first + i) * slot + (slot - barW) * 0.5f;
+                UIKit.PlaceTL(bar.rectTransform, x, pad + innerH - h, barW, h);
+            }
+        }
+
+        // ------------------------------------------------------------------
         //  Canlı Mezat
         // ------------------------------------------------------------------
 
@@ -1323,6 +1436,7 @@ namespace SaatOyunu.Views
                 26, Theme.TextMuted);
             if (g.Phase == DayPhase.Evening)
                 UIKit.MakeWarning(list, "Bugünün mezatı kapandı. Yarın sabah yeni saatler gelecek.", Theme.TextSoft, "moon");
+            if (g.HeirloomStage == HeirloomStep.Buyer) HeirloomBuyerCard(list);
 
             for (int i = 0; i < g.AuctionLots.Count; i++)
             {
@@ -1359,6 +1473,13 @@ namespace SaatOyunu.Views
                 }
                 UIKit.MakeLabel(col, "Satıcı: @" + Auctions.Nicknames[Mathf.Clamp(lot.seller, 0, Auctions.Nicknames.Length - 1)], 22,
                     Theme.TextDim);
+                if (lot.heirloom)
+                {
+                    UIKit.MakeTag(col, "DEDENİN SAATİ!", Theme.Gold, Theme.OnGold, 22, 42f, "clock");
+                    var note = UIKit.MakeLabel(col, "Seri no " + Heirloom.Serial + ". Kazanırsan vitrine değil atölyene gelir. " +
+                                                    "Kaçırırsan alan kişi sana ancak pahalıya verir.", 22, Theme.GoldLight);
+                    note.horizontalOverflow = HorizontalWrapMode.Wrap;
+                }
                 if (lot.stolenId > 0)
                 {
                     UIKit.MakeTag(col, "SENDEN ÇALINAN SAAT!", Live, Theme.Text, 22, 42f, "mask");
@@ -1396,6 +1517,28 @@ namespace SaatOyunu.Views
                     UIKit.SetInteractable(b, g.Phase != DayPhase.Evening);
                 }
             }
+        }
+
+        /// <summary>Dedenin saatini mezatta kaçırdın: alan kişi saati daha pahalıya geri vermeye razı.</summary>
+        private void HeirloomBuyerCard(RectTransform list)
+        {
+            var g = Game;
+            var card = Card(list, 24, 14f);
+            UIKit.MakeOutline(card, Theme.WithAlpha(Theme.Gold, 0.6f), Theme.CardRadius);
+            var row = UIKit.MakeRow(card, 20f);
+            row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
+            WatchFrame(row, Heirloom.Model, Heirloom.Defects, 170f);
+            var col = UIKit.MakeColumn(row, 4f);
+            UIKit.MakeTag(col, "DEDENİN SAATİ", Theme.Gold, Theme.OnGold, 22, 42f, "clock");
+            UIKit.MakeBold(col, Heirloom.Model.Name, 32, Theme.Text);
+            UIKit.MakeLabel(col, "Mezatta @" + g.HeirloomBuyer + " aldı. Hikâyeyi duyunca yumuşadı: \"Dedenin hatırına sana veririm.\"",
+                22, Theme.TextSoft).horizontalOverflow = HorizontalWrapMode.Wrap;
+            long price = g.HeirloomOffer;
+            var b = UIKit.MakeButton(card, "GERİ SATIN AL  ·  " + Money.Format(price), ButtonStyle.Gold, Act(g.BuyHeirloomFromBuyer), "coin",
+                104f, 32);
+            UIKit.SetInteractable(b, g.State.money >= price && g.Phase != DayPhase.Evening);
+            if (g.State.money < price)
+                UIKit.MakeLabel(card, "Kasada " + Money.Format(price) + " olunca alabilirsin; teklif bekliyor.", 22, Theme.TextMuted);
         }
 
         private void JoinAuction(int index)
@@ -1522,6 +1665,7 @@ namespace SaatOyunu.Views
             var info = UIKit.MakeRow(list, 12f);
             var col = UIKit.MakeColumn(info, 2f);
             UIKit.MakeBold(col, lot.Title, 34, Theme.Text);
+            if (lot.heirloom) UIKit.MakeTag(col, "DEDENİN SAATİ  ·  " + Heirloom.Serial, Theme.Gold, Theme.OnGold, 22, 40f, "clock");
             if (lot.IsBox)
             {
                 MysteryBoxes.TypicalRange(lot.box, lot.boxTier, out long low, out long high);

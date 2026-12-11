@@ -39,6 +39,12 @@ namespace SaatOyunu.Core
         {
             var c = n.Customer;
             var talk = n.Talk ?? n.Rng;
+            if (n.IsService)
+            {
+                // Servis müşterisi bakım ücretini pazarlık eder: kendi cümleleri var.
+                var service = Services.Lines(kind);
+                if (service != null) return Voice.Format(_voice.Pick(talk, new[] { service }), price, WatchName(c, watch), "");
+            }
             var info = Personas.Get(c.Persona);
             var pools = new List<IReadOnlyList<string>>(4);
 
@@ -311,7 +317,7 @@ namespace SaatOyunu.Core
             var customer = n.Customer;
             b.Active = false;
             customer.Watch = watch;
-            customer.MarketValue = TrendValue(watch);
+            customer.MarketValue = ValueToday(watch); // trend ve kur dahil
             double trend = TrendMultiplier(watch.Model);
             if (trend > 1.0) customer.Budget = Money.RoundNice(customer.Budget * trend);
 

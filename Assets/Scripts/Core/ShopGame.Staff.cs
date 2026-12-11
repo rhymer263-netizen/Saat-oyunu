@@ -206,6 +206,8 @@ namespace SaatOyunu.Core
                 shop.stock = new List<WatchItem>();
             }
             if (moved > 0) staff += " Vitrindeki " + moved + " saat " + here.District.Name + " dükkânına taşındı.";
+            int jobs = MoveServiceJobs(shop.districtId, here.districtId);
+            if (jobs > 0) staff += " Servis rafındaki " + jobs + " müşteri saati de oraya taşındı; sahipleri oraya gelecek.";
             foreach (var e in State.employees)
             {
                 if (e.shop != shop.districtId) continue;

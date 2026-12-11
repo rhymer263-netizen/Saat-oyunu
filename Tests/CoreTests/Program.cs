@@ -93,6 +93,24 @@ namespace SaatOyunu.Tests
                 return 0;
             }
 
+            // Yalnızca adı verilen testler (simülasyonsuz): dotnet run -- test TestService TestFx
+            if (args.Length > 1 && args[0] == "test")
+            {
+                foreach (string name in args.Skip(1))
+                {
+                    var method = typeof(Program).GetMethod(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                    if (method == null || method.GetParameters().Length != 0)
+                    {
+                        Console.WriteLine("Böyle bir test yok: " + name);
+                        return 2;
+                    }
+                    method.Invoke(null, null);
+                }
+                Console.WriteLine($"Testler: {_passed} geçti, {Failures.Count} başarısız");
+                foreach (var f in Failures) Console.WriteLine("  HATA: " + f);
+                return Failures.Count == 0 ? 0 : 1;
+            }
+
             bool simOnly = args.Contains("sim");
             if (!simOnly)
             {
@@ -233,6 +251,9 @@ namespace SaatOyunu.Tests
             TestSpareBox();
             TestDealer();
             TestCollection();
+            TestService();
+            TestFx();
+            TestHeirloom();
             TestMusic();
         }
 
@@ -378,7 +399,7 @@ namespace SaatOyunu.Tests
                     var r = g.State.today;
                     Check(r.customers == g.State.customersToday, $"Tüm müşteriler işlenmeli (seed {seed})");
                     long expected = r.moneyStart + r.revenue - r.spent - r.invested - r.rent + r.branchIncome
-                                    - r.repairs + r.bank + r.other - r.wages + r.collection;
+                                    - r.repairs + r.bank + r.other - r.wages + r.collection + r.service;
                     Check(expected == g.State.money && r.moneyEnd == g.State.money,
                         $"Rapor kasayla tutmalı (seed {seed}, gün {g.State.day}): {expected} != {g.State.money}");
                     // Gece olanlar (sigorta ödemesi, polis cezası) sabah kasaya işler ve günün "diğer" kalemine yazılır.
@@ -2388,7 +2409,7 @@ namespace SaatOyunu.Tests
                     if (n.IsOpen && !n.PlayerBuys)
                     {
                         seen++;
-                        Check(n.Customer.MarketValue == b.TrendValue(n.Customer.Watch) && n.Customer.MarketValue > n.Customer.Watch.MarketValue,
+                        Check(n.Customer.MarketValue == b.ValueToday(n.Customer.Watch) && n.Customer.MarketValue > n.Customer.Watch.MarketValue,
                             "Alıcı trend değerini bilir");
                         b.Reject();
                     }
@@ -2488,7 +2509,7 @@ namespace SaatOyunu.Tests
                     if (g.Phase == DayPhase.Morning) g.StartDay();
                     int sellAt = rnd.Next(0, 6);
                     int step = 0;
-                    while (g.Phase == DayPhase.Open)
+                    while (g.Phase == DayPhase.Open && step < 1000)
                     {
                         if (step++ == sellAt && g.State.inventory.Count > 0)
                         {
@@ -2503,7 +2524,7 @@ namespace SaatOyunu.Tests
                         var n = g.Current;
                         if (n != null && n.IsOpen)
                         {
-                            if (!n.PlayerBuys && n.Customer.Watch != null)
+                            if (!n.PlayerBuys && !n.IsService && n.Customer.Watch != null)
                             {
                                 Check(!sold.Contains(n.Customer.Watch.id), "Mezatta satılan saat müşteriye gösterilmemeli");
                                 Check(g.FindWatch(n.Customer.Watch.id) == n.Customer.Watch, "Müşterinin baktığı saat vitrinde olmalı");
@@ -3001,10 +3022,33 @@ namespace SaatOyunu.Tests
             if (g.State.inventory.Count > 0)
                 g.PostWatch(g.State.inventory.OrderByDescending(w => w.MarketValue).First().id);
 
-            // 6) Canlı mezat: değerinin %70'ine kadar teklif ver
+            // 5b) Servis rafı ve dedenin saati
+            ServiceShelf(g);
+            HeirloomQuest(g);
+
+            // 6) Canlı mezat: değerinin %70'ine kadar teklif ver (dedenin saatine 1,6 katına kadar)
             for (int i = 0; i < g.State.auctionLots.Count; i++)
             {
                 var lot = g.State.auctionLots[i];
+                if (lot.heirloom && !lot.Done && !Skip.Contains("dede"))
+                {
+                    long limit = Math.Min((long)(lot.MarketValue * 1.6), (long)(g.State.money * 0.8));
+                    if (!g.StartAuction(i).Ok) continue;
+                    HeirloomBids++;
+                    int hg = 0;
+                    while (hg++ < 200)
+                    {
+                        var a = g.Auction;
+                        if (!a.PlayerLeads)
+                        {
+                            if (a.NextBid > limit || !g.AuctionBid().Ok) break;
+                        }
+                        else if (!g.AuctionRivalTurn()) break;
+                    }
+                    g.AuctionClose();
+                    g.AuctionDismiss();
+                    continue;
+                }
                 if (lot.Done || g.State.inventory.Count >= g.DisplayCapacity - 1) continue;
                 if (lot.MarketValue * 0.7 > g.State.money * 0.4) continue;
                 if (!g.StartAuction(i).Ok) continue;
@@ -3081,8 +3125,47 @@ namespace SaatOyunu.Tests
             g.ShowWatch(next.id);
         }
 
+        public int ServiceDelivered, ServicePostponed, ServiceReturned, ServiceOffers;
+
+        /// <summary>Servis müşterisi saatini almaya geldi: hazır değilse ustaya yaptır, olmazsa ertele ya da geri ver.</summary>
+        private void ServicePickup(ShopGame g, Negotiation n)
+        {
+            var v = n.Service;
+            if (!v.Delivered)
+            {
+                if (!v.Job.Ready) g.RepairAll(v.Job.watch.id);
+                if (g.CanDeliverService) { if (g.DeliverService().Ok) ServiceDelivered++; return; }
+                if (g.CanPostponeService) { if (g.PostponeService().Ok) ServicePostponed++; return; }
+                if (g.ReturnServiceUnfinished().Ok) ServiceReturned++;
+                return;
+            }
+            if (g.CanOfferNewWatch && _hand.NextDouble() < 0.7) { ServiceOffers++; g.OfferNewWatch(); return; }
+            g.SeeOffService();
+        }
+
+        /// <summary>Servis rafındaki saatlerin bakımını sabahtan ustaya yaptır (kendi aletin olan işler).</summary>
+        private static void ServiceShelf(ShopGame g)
+        {
+            foreach (var j in g.ServiceShelf)
+                if (!j.Ready && g.RepairableMask(j.watch) != 0 && g.RepairableCost(j.watch) <= g.State.money * 0.2) g.RepairAll(j.watch.id);
+        }
+
+        public int HeirloomAsked, HeirloomBids;
+
+        /// <summary>Dedenin saati: fırsat çıktıkça sor, mezatta değerinin 1,6 katına kadar artır, kaçarsa geri al, onar.</summary>
+        private void HeirloomQuest(ShopGame g)
+        {
+            if (Skip.Contains("dede")) return;
+            if (g.CanAskAtFlea && g.AskAtFlea().Ok) HeirloomAsked++;
+            if (g.CanAskAtFair && g.AskAtFair().Ok) HeirloomAsked++;
+            if (g.HeirloomStage == HeirloomStep.Buyer && g.State.money >= g.HeirloomOffer * 2) g.BuyHeirloomFromBuyer();
+            var h = g.HeirloomWatch;
+            if (h != null && h.defects != 0 && g.RepairableMask(h) != 0 && g.RepairableCost(h) <= g.State.money * 0.3) g.RepairAll(h.id);
+        }
+
         public void Negotiate(ShopGame g, Negotiation n)
         {
+            if (n.IsPickup) { ServicePickup(g, n); return; }
             if (n.Browsing) { Browse(g, n); return; }
             // Saati takıp denemek isteyen: iki şüpheli hareket varsa geri al
             if (n.TryOn)
@@ -3167,6 +3250,10 @@ namespace SaatOyunu.Tests
             long robberies = 0, stolenValue = 0, caught = 0, pickpocketed = 0, photos = 0, cups = 0, trophies = 0, gems = 0;
             long hires = 0, buyOuts = 0, calls = 0, evicted = 0, hikes = 0, dirtyDays = 0, wagesSum = 0, rentSum = 0, branchSum = 0, branchSold = 0, couriers = 0;
             long trades = 0;
+            long svcTaken = 0, svcDone = 0, svcIncome = 0, svcPostponed = 0, svcReturned = 0, svcUpsells = 0, svcOffers = 0;
+            long heirloomDone = 0, heirloomRepair = 0, heirloomBuyer = 0;
+            var heirloomDays = new List<int>();
+            double fxMin = 9, fxMax = 0;
             long storyDeals = 0, pitchesWon = 0, browsers = 0;
             long wraps = 0, turnIns = 0, raids = 0, fairBuys = 0, fleaBuys = 0, regulars = 0, badges = 0, rareTools = 0, other = 0;
             long spareBoxes = 0, dealerOrders = 0, collected = 0, fullSetsSold = 0, museumSets = 0, museumIncome = 0, unlocked = 0;
@@ -3195,6 +3282,16 @@ namespace SaatOyunu.Tests
                         badges += g.State.achievements.Count; rareTools += g.State.rareTools.Count;
                         spareBoxes += bot.SpareBoxes; dealerOrders += st.dealerOrders; collected += st.collected; fullSetsSold += st.fullSetsSold;
                         museumSets += g.State.collectionSets.Count; unlocked += g.State.soldModels.Count;
+                        svcTaken += st.servicesTaken; svcDone += st.servicesDone; svcIncome += st.serviceIncome; svcUpsells += st.serviceUpsells;
+                        svcPostponed += bot.ServicePostponed; svcReturned += bot.ServiceReturned; svcOffers += bot.ServiceOffers;
+                        if (g.HeirloomDone) { heirloomDone++; heirloomDays.Add(g.State.heirloomDay); }
+                        else if (g.HeirloomStage == HeirloomStep.Repair) heirloomRepair++;
+                        else if (g.HeirloomStage == HeirloomStep.Buyer) heirloomBuyer++;
+                    }
+                    foreach (Currency fc in Enum.GetValues(typeof(Currency)))
+                    {
+                        fxMin = Math.Min(fxMin, g.FxRate(fc));
+                        fxMax = Math.Max(fxMax, g.FxRate(fc));
                     }
                     museumIncome += g.State.lastReport.collection;
                     if (g.State.lastReport.other < 0) other += g.State.lastReport.other;
@@ -3262,6 +3359,13 @@ namespace SaatOyunu.Tests
                               $"bayide açık model {unlocked / s:0.0}, bayi siparişi {dealerOrders / s:0.0}, koleksiyona konan {collected / s:0.0}, " +
                               $"tamamlanan set {museumSets / s:0.0}, bilet geliri {Money.Format((long)(museumIncome / s))}");
             Console.WriteLine($"  Müşteriler (oyun başına): hikâyeli anlaşma {storyDeals / s:0.0}, kararsız müşteri {browsers / s:0.0}, ikna edilen {pitchesWon / s:0.0}");
+            Console.WriteLine($"  Servis (oyun başına): alınan iş {svcTaken / s:0.0}, teslim {svcDone / s:0.0}, ertelenen {svcPostponed / s:0.0}, " +
+                              $"geri verilen {svcReturned / s:0.0}, gelir {Money.Format((long)(svcIncome / s))}, yeni saat önerisi {svcOffers / s:0.0}, " +
+                              $"ikna olan {svcUpsells / s:0.0}");
+            Console.WriteLine($"  Dedenin saati: {heirloomDone}/{seeds} oyunda bitti" +
+                              (heirloomDays.Count > 0 ? $" (medyan gün {Median(heirloomDays)})" : "") +
+                              $", onarımda kalan {heirloomRepair}, alıcıda kalan {heirloomBuyer}");
+            Console.WriteLine($"  Kur aralığı (bütün oyunlar): {fxMin:0.00} - {fxMax:0.00}");
         }
 
         private static T Median<T>(List<T> values)

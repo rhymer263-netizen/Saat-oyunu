@@ -75,7 +75,8 @@ namespace SaatOyunu.Core
             return Math.Min(n, Dealer.MaxLoyalty);
         }
 
-        public long DealerPrice(WatchModel model) => Dealer.Price(model, DealerLoyalty(model.Brand));
+        public long DealerPrice(WatchModel model) =>
+            Money.RoundNice(Dealer.Price(model, DealerLoyalty(model.Brand)) * FxMultiplier(model)); // bayi de kuru izler
         public int DealerDays(WatchModel model) => Dealer.Days(model, DealerLoyalty(model.Brand));
 
         public List<DealerOrder> OpenDealerOrders => State.dealerOrders.FindAll(o => o.Open);
@@ -211,7 +212,7 @@ namespace SaatOyunu.Core
                 box = true,
                 papers = true,
             };
-            w.listPrice = Money.RoundNice(w.MarketValue * DefaultMarkup);
+            w.listPrice = DefaultListPrice(w);
             State.inventory.Add(w);
             o.status = (int)DealerOrderStatus.Delivered;
             o.doneDay = State.day;
@@ -238,7 +239,7 @@ namespace SaatOyunu.Core
         // =====================================================================
 
         public int CollectionCapacity => Collection.Capacity(State.reputation);
-        public int CollectionPrestige => Collection.TotalPrestige(State.collection);
+        public int CollectionPrestige => Collection.TotalPrestige(State.collection) + (HeirloomDone ? Heirloom.Prestige : 0);
         public long CollectionIncome => Collection.DailyIncome(State.collection);
         public bool CollectionFull => State.collection.Count >= CollectionCapacity;
 

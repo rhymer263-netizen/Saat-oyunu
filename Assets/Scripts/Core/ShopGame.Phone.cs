@@ -25,6 +25,7 @@ namespace SaatOyunu.Core
         private bool IsInNegotiation(WatchItem watch)
         {
             if (_current == null || !_current.IsOpen) return false;
+            if (_current.IsPickup) return false; // saatini almaya gelen bekler: işini önünde bitirebilirsin
             var c = _current.Customer;
             return (c.Watch != null && c.Watch.id == watch.id) || (c.Wants != null && c.Wants.id == watch.id);
         }
@@ -170,6 +171,11 @@ namespace SaatOyunu.Core
             int n = 0;
             foreach (var w in State.inventory)
                 if (w.HasDefect(defect) && Repairs.SupplyGrade(w.Model) == grade) n++;
+            // Servis rafındaki müşteri saatleri ve dedenin saati de atölyede bekliyor.
+            foreach (var j in ServiceShelf)
+                if (Repairs.Has(j.Remaining, defect) && Repairs.SupplyGrade(j.Model) == grade) n++;
+            var h = State.heirloom;
+            if (h != null && h.HasDefect(defect) && Repairs.SupplyGrade(h.Model) == grade) n++;
             return n;
         }
 
@@ -225,7 +231,7 @@ namespace SaatOyunu.Core
         {
             var hours = CheckBusinessHours();
             if (!hours.Ok) return hours;
-            var watch = FindWatch(watchId);
+            var watch = FindWorkbenchWatch(watchId);
             if (watch == null) return ActionResult.Fail("Saat bulunamadı.");
             var def = Repairs.Get(defect);
             if (def == null || !watch.HasDefect(defect)) return ActionResult.Fail("Bu saatin öyle bir derdi yok.");
@@ -254,7 +260,7 @@ namespace SaatOyunu.Core
             bool selfMade = score >= 0;
             var check = CanRepair(watchId, defect, selfMade);
             if (!check.Ok) return check;
-            var watch = FindWatch(watchId);
+            var watch = FindWorkbenchWatch(watchId);
             var def = Repairs.Get(defect);
             var grade = Repairs.Grade(defect, score);
             string message = score < 0 ? def.Name + " bitti!" : Repairs.GradeName(grade) + "!";
@@ -270,7 +276,7 @@ namespace SaatOyunu.Core
         /// <summary>Saatin aleti olan bütün kusurlarını ustaya verip bir seferde gider (bonussuz).</summary>
         public ActionResult RepairAll(int watchId)
         {
-            var watch = FindWatch(watchId);
+            var watch = FindWorkbenchWatch(watchId);
             if (watch == null) return ActionResult.Fail("Saat bulunamadı.");
             if (watch.defects == 0) return ActionResult.Fail("Saat zaten tertemiz.");
             int mask = RepairableMask(watch);
@@ -311,12 +317,22 @@ namespace SaatOyunu.Core
             int craftBefore = watch.craft;
             watch.craft = Math.Min(Repairs.MaxCraft, watch.craft + bonus);
             long after = watch.MarketValue;
-            if (before > 0 && after != before)
+            bool inStock = FindWatch(watch.id) == watch;
+            if (inStock && before > 0 && after != before)
                 watch.listPrice = Math.Max(PriceStep(watch), Money.RoundNice(watch.listPrice * (double)after / before));
 
+            var job = inStock ? null : ServiceJobOf(watch.id);
+            bool heirloom = !inStock && State.heirloom == watch;
+            if (heirloom) HeirloomRepaired();
             NotifyChanged();
             if (watch.craft > craftBefore) message += " Ustalık bonusu +%" + (watch.craft - craftBefore) + ".";
-            message += " Değeri " + Money.Format(before) + " → " + Money.Format(after);
+            if (job != null)
+                message += job.Ready ? " Müşterinin saati teslime hazır!" : " Kalan iş: " + Repairs.Names(job.Remaining).ToLowerInvariant() + ".";
+            else if (heirloom)
+                message += watch.defects == 0 ? " Dedenin saati yeniden çalışıyor!" : " Dedenin saatinde kalan: " +
+                                                                                       Repairs.Names(watch.defects).ToLowerInvariant() + ".";
+            else
+                message += " Değeri " + Money.Format(before) + " → " + Money.Format(after);
             foreach (var t in lockedBefore)
                 if (ToolUnlocked(t))
                 {
@@ -517,6 +533,7 @@ namespace SaatOyunu.Core
             var rng = Rng.For(State.seed, State.day, SaltAuctionLots);
             State.auctionLots = Auctions.Generate(rng, ActiveDistrict.TierWeights, MaxTradeTier);
             AddStolenLots(); // senden çalınan saat bugün satışa çıktıysa
+            AddHeirloomLot(); // dedenin saati bugün mezattaysa
             State.auctionDay = State.day;
             _auction = null;
         }
@@ -538,7 +555,14 @@ namespace SaatOyunu.Core
             var rng = Rng.For(State.seed, State.day, SaltAuctionLotBase + lotIndex);
             double lo = 0.65, hi = 1.1;
             if (lot.IsBox) MysteryBoxes.RivalRange(lot.box, out lo, out hi); // içini bilmeyen rakipler kutuya temkinli girer
-            long rivalMax = Money.RoundNice(lot.MarketValue * rng.NextRange(lo, hi));
+            if (lot.heirloom)
+            {
+                // Seri numaralı, hikâyeli vintage parça: koleksiyonerler değerinin üstüne çıkar.
+                lo = Heirloom.RivalMin;
+                hi = Heirloom.RivalMax;
+            }
+            double fx = lot.IsBox ? 1.0 : FxMultiplier(lot.Model); // rakipler de bugünkü kuru bilir
+            long rivalMax = Money.RoundNice(lot.MarketValue * fx * rng.NextRange(lo, hi));
             if (lot.stolenId > 0) rivalMax = Money.RoundNice(rivalMax * 0.85); // çalıntı olduğu sezilen saate az kişi girer
             var a = new AuctionSession(lotIndex, lot, rng, Math.Max(rivalMax, lot.startPrice));
             a.Rivals.AddRange(Auctions.MakeRivals(rng, a.RivalMax, lot.startPrice));
@@ -559,7 +583,7 @@ namespace SaatOyunu.Core
             if (a == null || a.Finished) return ActionResult.Fail("Süren bir mezat yok.");
             if (a.PlayerLeads) return ActionResult.Fail("En yüksek teklif zaten senin.");
             long bid = a.NextBid;
-            var check = a.Lot.IsBox ? CanBuyBox(bid) : CanBuyWatch(bid);
+            var check = CanBidOn(a.Lot, bid);
             if (!check.Ok) return check;
             Auctions.Comment(a, a.Add(Auctions.PlayerName, bid, true));
             NotifyChanged();
@@ -655,7 +679,7 @@ namespace SaatOyunu.Core
 
             if (a.PlayerLeads)
             {
-                var check = Phase == DayPhase.Evening ? CheckBusinessHours() : lot.IsBox ? CanBuyBox(a.Price) : CanBuyWatch(a.Price);
+                var check = Phase == DayPhase.Evening ? CheckBusinessHours() : CanBidOn(lot, a.Price);
                 if (!check.Ok)
                 {
                     lot.result = 2;
@@ -663,12 +687,14 @@ namespace SaatOyunu.Core
                     lot.finalPrice = a.Bids.Count >= 2 ? a.Bids[a.Bids.Count - 2].Amount : a.Price;
                     a.ResultText = "Ödeyemedin! Saat " + lot.winner + " kullanıcısına kaldı. " + check.Message;
                     AddReputation(-1);
+                    if (lot.heirloom) LoseHeirloomLot(lot);
                     NotifyChanged();
                     return ActionResult.Fail(a.ResultText);
                 }
 
                 long price = a.Price;
                 if (lot.IsBox) return OpenBox(a, lot, price);
+                if (lot.heirloom) return WinHeirloom(a, lot, price);
                 var model = lot.Model;
                 State.money -= price;
                 var stolen = FindStolen(lot.stolenId);
@@ -691,7 +717,7 @@ namespace SaatOyunu.Core
                         condition = lot.condition,
                         defects = lot.defects,
                         purchasePrice = price,
-                        listPrice = Money.RoundNice(lot.MarketValue * DefaultMarkup),
+                        listPrice = Money.RoundNice(lot.MarketValue * FxMultiplier(lot.Model) * DefaultMarkup),
                         acquiredDay = State.day,
                     });
                 }
@@ -715,12 +741,18 @@ namespace SaatOyunu.Core
             var lost = FindStolen(lot.stolenId);
             if (lost != null && lost.result == 0) lost.result = 2;
             a.ResultText = "Mezatı " + a.Leader + " " + Money.Format(a.Price) + " ile kazandı.";
+            if (lot.heirloom)
+            {
+                LoseHeirloomLot(lot);
+                a.ResultText += " Dedenin saati onda... Belki ikna edersin: teklifi Zaman Mezat'ta.";
+            }
             NotifyChanged();
             return ActionResult.Success(a.ResultText);
         }
 
         /// <summary>Mezat lotuna bu fiyatı verebilir mi? (Kutu için vitrinde bir boş yer yeter; çıkan saatler vitrini taşırabilir.)</summary>
-        public ActionResult CanBidOn(AuctionLot lot, long price) => lot != null && lot.IsBox ? CanBuyBox(price) : CanBuyWatch(price);
+        public ActionResult CanBidOn(AuctionLot lot, long price) =>
+            lot != null && lot.IsBox ? CanBuyBox(price) : lot != null && lot.heirloom ? CanAffordHeirloom(price) : CanBuyWatch(price);
 
         private ActionResult CanBuyBox(long price)
         {
@@ -766,7 +798,7 @@ namespace SaatOyunu.Core
                     condition = (int)w.Condition,
                     defects = w.Defects,
                     purchasePrice = (long)Math.Round((double)price * item.Value / total),
-                    listPrice = Money.RoundNice(Catalog.MarketValue(w.Model, w.Condition) * DefaultMarkup),
+                    listPrice = Money.RoundNice(Catalog.MarketValue(w.Model, w.Condition) * FxMultiplier(w.Model) * DefaultMarkup),
                     acquiredDay = State.day,
                 });
                 State.today.bought++;
@@ -842,11 +874,11 @@ namespace SaatOyunu.Core
             max = Money.RoundNice(watch.MarketValue * 1.35);
         }
 
-        /// <summary>Mezatta satış aralığı, bugünkü trend dahil.</summary>
+        /// <summary>Mezatta satış aralığı, bugünkü trend ve kur dahil.</summary>
         public void AuctionSaleRangeToday(WatchItem watch, out long min, out long max)
         {
             AuctionSaleRange(watch, out min, out max);
-            double t = watch.KnownFake ? 1.0 : TrendMultiplier(watch.Model);
+            double t = watch.KnownFake ? 1.0 : PriceFactor(watch.Model);
             min = Money.RoundNice(min * t);
             max = Money.RoundNice(max * t);
         }
@@ -869,7 +901,7 @@ namespace SaatOyunu.Core
 
             var rng = Rng.For(State.seed, State.day, SaltAuctionSell);
             long value = watch.TrueValue; // mezat ekspertizi taklidi her zaman yakalar
-            if (!watch.fake) value = Money.RoundNice(value * TrendMultiplier(watch.Model));
+            if (!watch.fake) value = Money.RoundNice(value * PriceFactor(watch.Model));
             long final = Math.Max(10, Money.RoundNice(value * rng.NextRange(0.75, 1.35)));
             long price = Math.Max(10, Money.RoundNice(value * rng.NextRange(0.3, 0.45)));
             if (price >= final) price = Math.Max(10, final / 2);

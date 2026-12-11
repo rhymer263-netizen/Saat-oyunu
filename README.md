@@ -177,6 +177,8 @@ Her gün üç bölümden oluşur:
 - **Alıcılar** vitrindeki bir saati almak ister ve etiket fiyatına göre teklif verir.
   Kabul edebilir, daha yüksek bir fiyat isteyebilir ya da satmayabilirsin.
 - **Takasçılar** (arada bir, 2. günden itibaren) kendi saatini getirip vitrindeki bir saatini ister; bkz. Takas.
+- **Servis müşterileri** (3. günden itibaren) kendi saatini bakıma getirir ya da bakımdaki saatini almaya gelir; bkz.
+  Servis tezgâhı.
 - **Pazarlık:** alttaki paneldeki kaydırma çubuğuyla (ya da **−** / **+** tuşlarıyla) fiyatını seçip
   **TEKLİF VER**'e basarsın. Çubuğun altında müşterinin teklifi, saatin piyasa değeri ve (satarken) etiket fiyatı
   işaretlidir; büyük rakamın altında alırken piyasa değerinin yüzde kaçını önerdiğin, satarken saati kaça aldığın
@@ -253,6 +255,34 @@ vardır. İstediği saat tezgâhın solunda (**SENİN SAATİN** etiketiyle), get
 - Takasta vitrin dolmaz (bir saat çıkar, bir saat girer). Satış ve alış ikisi de sayılır; adil takasta itibar biraz
   daha artar. Gün sonu raporunda takaslar ayrı bir satırda yazar. 10 takas yapınca **Takas Ustası** rozeti açılır.
 - Ayarlar: `Core/Trades.cs` (sıklık, saatlerin değer oranı, konuşmalar).
+
+### Servis tezgâhı
+
+3. günden itibaren gelen müşterilerin bir kısmı (~%11; yağmurlu ve sakin günlerde biraz daha çok) saat almaya ya da
+satmaya değil, **kendi saatini bakıma** getirir: "Saatim durdu usta. Babamın hatırası, tamir edebilir misiniz?"
+Üstünde yeşil **SERVİS İSTİYOR** etiketi vardır. Sakin günlerde küçük ama düzenli bir gelirdir.
+
+- **Ücret pazarlıkla belirlenir:** müşteri az verir, sen tarifene doğru istersin. Adil ücret, işi ustaya vermenin
+  ~1,6 katıdır; tarifen bunun 1,35 katı. Anlaşınca saat **servis rafına** konur ve müşteriye bir **teslim günü**
+  verilir (1-3 gün sonra; tamir isteyen saatte en az 2 gün). Ücret teslimde ödenir.
+- Müşterinin saati vitrine girmez, satılamaz. Vitrin dolabının üstündeki **SERVİS RAFI** kartında bekler (her saatin
+  teslim günü ve kalan işi yazar). **BAKIM** düğmesi atölye penceresini açar: her iş için **KENDİN YAP** (mini oyun,
+  malzeme harcar) ya da **USTAYA VER** (parası kasadan çıkar). İş bitince saatin yanında **HAZIR** yazar.
+- **Raf:** her dükkânda 4 saat; atölye aleti **Saatçi Tezgâhı** varsa 6. Raf doluyken servis müşterisi gelmez.
+- **Teslim günü** müşteri günün müşterileri arasında, kendi sırasında gelir (üstünde **SAATİNİ ALMAYA GELDİ** yazar;
+  sabah notu hazır olmayan saatleri hatırlatır). Saat hazırsa **TESLİM ET**: ücret kasaya girer, zamanında teslimde
+  **itibar +1**. Bakımı ustalıkla yaptıysan (ustalık bonusu 4 ve üstü) ücretin %10'u kadar **bahşiş** de bırakır.
+- Saat hazır değilse: **HEMEN YAP** (müşteri bekler, atölye açılır), **YARINA KALSIN** (müşteri söylenir, ücretten
+  %20 indirim ister, itibar -1; en çok iki kez) ya da **OLDUĞU GİBİ VER** (ücret yok, itibar -2).
+- Teslimden sonra vitrinde saat varsa bir kez **YENİSİNE BAKAR MISINIZ?** diyebilirsin. Müşteri razı olursa (~%30;
+  saati yıpranmışsa ya da tamir gördüyse daha çok) **kararsız alıcıya** döner ve vitrinden saat göstermeni bekler.
+  Değilse **UĞURLA**. (Bu sırada oyunu kapatıp açsan da aynı müşteri tezgâhta seni bekler.)
+- Sırası gelmeden dükkânı kapatırsan müşteri ertesi gün yine gelir ama söylenir (itibar -1). Başka dükkânda
+  çalıştığın gün o dükkânın tezgâhtarı saati teslim eder (iş bitmemişse ustaya yaptırır, ücret yine kasaya girer).
+  Orada tezgâhtar yoksa müşteri kapıyı kapalı bulur (itibar -1); üçüncüsünde saatini komşu esnaftan alıp gider ve
+  herkese anlatır (ücret yok, itibar -3).
+- Gün sonu fişinde "Servis: 2 iş alındı, 1 teslim" satırı ve servis geliri yazar. 10 servis teslim edince **Servis
+  Ustası** rozeti açılır. (Ayarlar: `Core/Services.cs`; kurallar `Core/ShopGame.Service.cs`.)
 
 ### Saatler
 
@@ -463,6 +493,32 @@ pahalı, her sınıftaki saat için geçerlidir. Kategoriler: dalgıç, kronogra
 
 En fazla iki trend aynı anda sürer. (Ayarlar: `Core/Trends.cs`.)
 
+### Döviz kuru
+
+İthal saatlerin fiyatı her gün kurla oynar. Üç döviz vardır:
+
+| Döviz | Hangi saatler |
+|---|---|
+| **Frank** (İsviçre Frangı) | İsviçre markaları (aşağıdakiler dışındaki bütün markalı saatler) |
+| **Yen** (Japon Yeni) | Kasi, Sekio, People, Lorien |
+| **Dolar** (Amerikan Doları) | Timeks, Dizel, Versene |
+
+- Kur her gün biraz dalgalanır ve yavaşça başlangıç seviyesine döner. 4. günden itibaren arada bir dövizlerden
+  birinde **%8-15'lik sert bir sıçrama ya da düşüş** olur (çoğu yukarı). Kur başlangıcın %80'i ile %140'ı arasında
+  kalır.
+- Kurdaki değişimin **%80'i saat fiyatına yansır** (frank %10 yükselince İsviçre saatleri %8 pahalanır). Toptancı,
+  bayi, fuar, mezattaki rakipler, satıcı müşteriler ve alıcılar bugünkü kuru bilir.
+- **Kulis:** sıçramadan bir gün önce Zaman Bank'ta ve haberlerde **KUR KULİSİ** düşer: "Piyasada yarın frangın %12
+  kadar fırlayacağı konuşuluyor." Kulis çoğunlukla (~%80) doğru çıkar. **Kur fırlamadan önce stok yapan kazanır**;
+  düşecekse almayı bir gün bekle.
+- İthal saatler pahalanınca **markasız (yerli) saatler öne çıkar**: alıcılar onlara yönelir ve fiyatları ortalama kur
+  artışının %35'i kadar yükselir. Kur ucuzken ithal saat almak avantajlıdır.
+- **Vitrindeki etiketler kendiliğinden değişmez:** kur oynayınca Vitrin'deki **Etiketler** düğmesiyle güncelle. Yeni
+  gelen saatin önerilen etiketi bugünkü kurla hesaplanır. Vitrinde saat kartında "bugün · kur FRANK +%8" gibi bir
+  kutucuk, toptancının tekliflerinde de kur satırı görünür (etki %2,5'ten büyükse).
+- **Zaman Bank**'taki **Döviz kuru** bölümünde her dövizin TL karşılığı, günlük değişimi, son 30 günün grafiği ve
+  saat fiyatlarına bugünkü etkisi yazar. (Ayarlar: `Core/Fx.cs`; kur yolu tohumdan hesaplanır, kayda girmez.)
+
 ### Koleksiyoner siparişleri
 
 Arada bir sabah (4. günden sonra, ~%12 olasılıkla) dükkâna bir **koleksiyoner** gelir: "Bana 3 gün içinde altın
@@ -517,6 +573,29 @@ asılır. Vitrin dolabının üstündeki **Koleksiyon n/4** çipi duvarı açar 
   fark edebilir (her akşam %8): itibar -3, saat duvardan inip vitrine döner. Çalıntı mal da duvarda saklanamaz: polis
   ilanı çıkınca koleksiyondaki saati de bulur. Bozuk saat sergilenmez.
 - İlk saati asınca **İlk Sergi**, 3 set tamamlayınca **Müzeci** rozeti açılır. (Ayarlar: `Core/Collection.cs`.)
+
+### Dedenin kayıp saati (hikâye)
+
+Dükkân, deden **Nihat Usta**'dan kalmadır. 4. gün sabahı arka odada onun defterini bulursun: ay fazlı Shortines'ini
+(seri no **NT-1962-0417**) 94 kışında zor günde satmış, "bir gün geri alacağım" diye yazmış. Görev adım adım ilerler;
+o an ne yapman gerektiği Koleksiyon ekranındaki **DEDENİN DEFTERİ** kartında yazar (bulduğun ipuçları da orada):
+
+1. **Rahmi Usta** (dedenin eski kalfası) 3 gün sonra uğrar: saati Sahaf Nuri almış, torunu Kerem bit pazarında.
+2. **Bit pazarı** açık olduğu gün Kerem'in tezgâhında **DEDENİN SAATİNİ SOR**: Nuri saati yıllar önce fuarda bir
+   koleksiyonere satmış.
+3. **Saat fuarında** koleksiyoner **Rüştü Bey**'in masasına git ve sor: saati bir mezatçıya vermiş, birkaç gün sonra
+   **Zaman Mezat**'a düşecek (günü haberlerde ve defterde yazar).
+4. O gün telefondaki **Canlı Mezat**'ta lotun üstünde **DEDENİN SAATİ!** yazar. Açılış değerinin %30'u, rakipler
+   bugünkü değerinin 1,1-1,4 katına kadar çıkar. Parayı önceden biriktir!
+5. Mezatı kaçırırsan ya da kaybedersen saati alan kişi telefonda ve defterde **GERİ SATIN AL** teklifiyle bekler
+   (değerinin 1,5 katı, ya da mezat fiyatının 1,25 katı; hangisi yüksekse). Süre sınırı yok.
+6. Saat bozuk, kirli ve çiziktir. Vitrin dolabındaki **DEDENİN SAATİ** kartından (**BAKIM**) ya da Koleksiyon'daki
+   defterden (**BAKIMA AL**) atölyeye al ve onar (kendin ya da ustaya).
+
+Onarılınca saat müze duvarının **başköşesine** asılır (satılmaz, vitrinde yer kaplamaz, çalınmaz; prestij +12),
+**itibar +20** gelir, **Dedenin Saati** rozeti açılır ve hikâyenin son sahnesi gösterilir. Oyun sürer; çerçeveye dokunup
+saate 3D bakabilir ya da **HİKÂYE** ile son sahneyi yeniden okuyabilirsin. (Ayarlar ve yazılar: `Core/Heirloom.cs`;
+kurallar `Core/ShopGame.Heirloom.cs`.)
 
 ### Takvim, hava ve özel günler
 
@@ -607,10 +686,10 @@ kendininkini seçer. Kaliteli seçenekler zengin müşterinin gözünü dükkân
 
 ### Başarımlar (rozet duvarı)
 
-Ana menüdeki **Başarımlar** penceresinde ve telefondaki **Rozetler** uygulamasında 28 başarım var: ilk satış, 500 saat, 250.000 TL'lik tek satış, sahteci ve hırsız
+Ana menüdeki **Başarımlar** penceresinde ve telefondaki **Rozetler** uygulamasında 30 başarım var: ilk satış, 500 saat, 250.000 TL'lik tek satış, sahteci ve hırsız
 yakalamak, polise çalıntı saat teslim etmek, bütün semtlerde dükkân, 1.000 takipçi, ünlüyle fotoğraf, ustanın
 sınavında 3 yıldız, yarışmada birincilik, 10 hediye paketi, bit pazarında hazine, 10 takas, 5 tam takım satış,
-5 bayi siparişi, koleksiyonda 3 set, 100. gün... Rozet açılınca bildirim
+5 bayi siparişi, koleksiyonda 3 set, 10 servis teslimi, dedenin saati, 100. gün... Rozet açılınca bildirim
 gelir; **ÖDÜLÜ AL** ile parası ve itibarı kasana eklenir. Kilitli rozetlerde ilerleme çubuğu ve "7 / 25" gibi sayaç
 görünür (`AchievementDef.Progress` / `ProgressText`); hedefe en yakın kilitli rozet listenin üstündedir.
 
@@ -653,6 +732,7 @@ görünür (`AchievementDef.Progress` / `ProgressText`); hedefe en yakın kilitl
   kesilir; satış ekranında ve gün sonu fişinde görünür. (Ayarlar: `Core/Phone.cs` → `Bank`; kurallar
   `Core/ShopGame.Loans.cs`; çanta çizimi `Shop/briefcase`.)
   **Saat sigortası** da buradan yapılır: saatlerin listelenir, her birinin yanında **SİGORTALA** düğmesi ve primi var.
+  **Döviz kuru** da buradadır: frank, yen ve dolar; günlük değişim, 30 günlük grafik, kulis (bkz. Döviz kuru).
 - **Canlı Mezat** (açık artırma):
   - *Saat al*: her gün 3 saat mezata çıkar (çoğu bakım ister). **Mezata katıl**'a bas: rakipler açılış fiyatını
     verir, sen **Teklif ver** ile artırırsın. Her teklifte süre yenilenir; süre bittiğinde en yüksek teklif kazanır.
@@ -859,7 +939,8 @@ o dükkânın saatleri bugünkü dükkânına taşınır. Eski bir kayıt açıl
   tamirini 3 yıldız ve üstü yapar).
 - Vitrin yarıdan çok boşalınca **toptancıdan** birkaç sıfır saat çeker.
 - Tek bir saate en fazla kasanın %25'ini ve **limitini** verir (şubenin tipik saatinin 1,75-2,75 katı, yıldızla
-  artar); limitin 1,5 katından pahalı saati sana sormadan satmaz. Daha büyük işler için seni **arar**.
+  artar); limitin 1,5 katından pahalı saati sana sormadan satmaz. Daha büyük işler için seni **arar**. O akşam
+  ödenecek kira ve maaşların parasına dokunmaz: kasada onlardan artan para yoksa mal almaz.
 - Düşük yıldızlı tezgâhtar arada **çam devirir**: taklidi orijinal diye alır, pahalı saati yok pahasına satar,
   vitrini açık unutur (sigortalıysa sigorta öder) ya da müşteriyle kavga eder (itibar -1). Sahte olduğu anlaşılan saati
   vitrinde tutmaz, taklitçiye verir.
@@ -1009,6 +1090,12 @@ Assets/Scripts/
     Dealer.cs        Yetkili bayi: fiyat, teslim süresi, sadakat, iptal kesintisi
     Collection.cs    Koleksiyon (müze duvarı): yerler, prestij, setler, bilet geliri
     ShopGame.Collection.cs Kutu bulma, bayi siparişleri ve koleksiyon eylemleri
+    Services.cs      Servis tezgâhı: ücret ve tarife, raf, teslim günü, bahşiş, yeni saat önerisi, konuşmalar
+    ShopGame.Service.cs Servis müşterisi (bırakma, alma, erteleme, teslim), şubelerde teslim, kapalı dükkân
+    Fx.cs            Döviz kuru: dövizler, markaların dövizi, günlük adım, kulis ve şoklar, yazılar
+    ShopGame.Fx.cs   Kur yolu (tohumdan hesaplanır), saat fiyatlarına etkisi, sabah kur haberleri
+    Heirloom.cs      Dedenin kayıp saati: adımlar, saatin kendisi, defter ve haber yazıları
+    ShopGame.Heirloom.cs Görevin akışı (Rahmi Usta, Kerem, Rüştü Bey, mezat, geri satın alma, onarım, son sahne)
     MusicSynth.cs    Müzik: üç parçanın notaları ve çalgı sentezi (Unity'siz, WAV olarak da dışa aktarılır)
     WatchShape.cs    3D saatin şekli (kasa, çerçeve, kadran, kulplar, kayış, cam, yazılar), Unity'siz kurulur
     WatchFaces.cs    3D ölçüler; WatchFaces.Generated.cs çizim üreticisinden gelir (elle değiştirme)
@@ -1039,6 +1126,8 @@ Assets/Scripts/
     ChaseMinigame.cs Kapkaç kovalamacası: üç şeritli koşu (zıpla, kay, şerit değiştir), görevli ya da sen koşarsın
     Music.cs         Arka plan müziği: parçaları arka planda üretir, geçiş yapar, aç/kapa ve seviye ayarı
     KeyInput.cs      Editörde mini oyunlar için klavye (ok tuşları, WASD, boşluk; eski ve yeni Input System) ve geri tuşu
+    RepairWorkshop.cs Atölye penceresi (servis saatleri ve dedenin saati: KENDİN YAP / USTAYA VER), dedenin saatinin
+                     ipucu kartları ve son sahnesi
     Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik, fuar ve
                      bit pazarı: MarketScreens.cs), telefon (Sarı Site: PhoneScreen.SariSite.cs);
                      MenuScreen.cs: ana menü (giriş ekranı: arkada dükkân, başlık, tezgâh, fiyat etiketi düğmeler),
@@ -1086,6 +1175,9 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Kutu ve belgenin değere etkisi, olma olasılıkları, kayıp kutu fiyatı | `Core/FullSet.cs` |
 | Bayi fiyat oranı, teslim süreleri, sadakat, açık sipariş sınırı, iptal kesintisi | `Core/Dealer.cs` |
 | Koleksiyon yerleri, bilet geliri, prestij, setler ve ödülleri, taklidin fark edilme olasılığı | `Core/Collection.cs` |
+| Servis tezgâhı: sıklık, ücret ve tarife, raf, teslim günü, gecikme cezaları, bahşiş, yeni saat önerisi, konuşmalar | `Core/Services.cs` |
+| Döviz kuru: dövizler ve markaları, dalgalanma, şok ve kulis olasılığı, fiyata yansıma, yerli saate etkisi | `Core/Fx.cs` |
+| Dedenin kayıp saati: adım günleri, mezat fiyatları, geri satın alma, ödüller, hikâye yazıları | `Core/Heirloom.cs` |
 | Müzik (makamlar, usuller, melodiler, çalgılar, seviyeler) | `Core/MusicSynth.cs` (ses seviyesi ve geçiş: `Views/Music.cs`) |
 | Alet kilitleri (kaç bakımdan sonra açılır) | `Core/Repairs.cs` (`Repairs.Tools`) |
 | Saat kusurları, bakım bedelleri, kusur olasılıkları, malzeme fiyatları | `Core/Repairs.cs` |
@@ -1152,12 +1244,17 @@ dotnet run --project Tests/CoreTests
 
 # Ayrıntılı ekonomi simülasyonu (otomatik oyuncu 40 oyun x 250 gün oynar)
 dotnet run --project Tests/CoreTests -- sim
+
+# Yalnızca adı verilen testler (simülasyonsuz, birkaç saniye)
+dotnet run --project Tests/CoreTests -c Release -- test TestService TestFx TestHeirloom
 ```
 
-Şu anki dengede otomatik oyuncu genellikle (medyan) Kapalıçarşı'yı ~14., Kadıköy'ü ~41., Bağdat Caddesi'ni ~68.,
-Nişantaşı'nı ~83. günde açıyor (kiralayarak). Simülasyon yeni sistemleri de oynar (soygun, yankesici, fuar, bit pazarı,
+Şu anki dengede otomatik oyuncu genellikle (medyan) Kapalıçarşı'yı ~16., Kadıköy'ü ~48., Bağdat Caddesi'ni ~81.,
+Nişantaşı'nı ~98. günde açıyor (kiralayarak). Simülasyon yeni sistemleri de oynar (soygun, yankesici, fuar, bit pazarı,
 sınav, yarışma, hediye paketi, rozetler, Sarı Site: eleman tutma, zam, aramalar, temizlik; takas, kayıp kutu, bayi
-siparişi, koleksiyon; hikâyeli ve kararsız müşteriler) ve sonunda her biri için oyun başına ortalamaları yazar.
+siparişi, koleksiyon; hikâyeli ve kararsız müşteriler; servis tezgâhı, döviz kuru, dedenin saati) ve sonunda her biri
+için oyun başına ortalamaları yazar. (Ör. servis tezgâhı: oyun başına ~470 iş; dedenin saati 40 oyunun 40'ında,
+medyan 45. günde bulunuyor.)
 
 Müzik parçalarını WAV olarak dışa aktarmak (ve ses seviyelerini görmek) için:
 

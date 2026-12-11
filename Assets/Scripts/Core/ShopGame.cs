@@ -252,6 +252,8 @@ namespace SaatOyunu.Core
                 State.examStars = -1;
             }
             State.phase = (int)DayPhase.Open;
+            State.serviceCounter.Clear();
+            PlanServicePickups(); // bakımdaki saatlerini almaya gelenler günün müşterilerine katılır
             PlanBranchCalls();
             BeginCurrentCustomer();
             NotifyChanged();
@@ -291,6 +293,7 @@ namespace SaatOyunu.Core
             AbandonChase();
 
             long branch = RunBranches();
+            ServiceEvening(); // başka dükkânlarda teslim günü gelen servis saatleri
             long rent = 0;
             if (Property.IsSunday(State.day))
                 foreach (var shop in State.shops)
@@ -354,6 +357,8 @@ namespace SaatOyunu.Core
             EnsureAuctionLots();
             RevealPosts();
             RollTrend();
+            FxMorning();
+            HeirloomMorning();
             UpdateOrders();
             NotifyChanged();
             return ActionResult.Success();
@@ -529,6 +534,7 @@ namespace SaatOyunu.Core
         {
             var n = _current;
             if (Phase != DayPhase.Open || n == null || !n.IsOpen) return ActionResult.Fail("Bekleyen bir teklif yok.");
+            if (n.IsPickup) return n.Service.Delivered ? SeeOffService() : DeliverService(); // saatini almaya gelen
             if (n.Browsing) return ActionResult.Fail("Önce müşteriye vitrinden bir saat göster.");
             if (n.TryOn)
             {
@@ -546,6 +552,7 @@ namespace SaatOyunu.Core
             var n = _current;
             if (Phase != DayPhase.Open || n == null || !n.IsOpen) return ActionResult.Fail("Bekleyen bir teklif yok.");
             if (price <= 0) return ActionResult.Fail("Geçersiz teklif.");
+            if (n.IsPickup) return ActionResult.Fail("Bu müşteri pazarlığa değil, saatini almaya geldi.");
             if (n.Browsing) return ActionResult.Fail("Önce müşteriye vitrinden bir saat göster.");
             if (n.TryOn)
             {
@@ -678,6 +685,14 @@ namespace SaatOyunu.Core
         {
             var n = _current;
             if (Phase != DayPhase.Open || n == null || !n.IsOpen) return ActionResult.Fail("Bekleyen bir teklif yok.");
+            if (n.IsPickup)
+            {
+                // Saatini almaya gelen müşteri geri çevrilemez: teslim edildiyse uğurlanır, saat hazırsa teslim edilir;
+                // değilse yarına kalır (müşteri artık beklemiyorsa saat olduğu gibi geri verilir).
+                if (n.Service.Delivered) return SeeOffService();
+                if (n.Service.Job.Ready) return DeliverService();
+                return CanPostponeService ? PostponeService() : ReturnServiceUnfinished();
+            }
             if (n.TryOn)
             {
                 var back = TakeBackWatch(); // önce saati geri al
@@ -688,7 +703,8 @@ namespace SaatOyunu.Core
             if (browsing) n.Browse.Active = false;
             n.State = DealState.Rejected;
             n.Line = n.IsTrade ? Trades.RejectedLine(n.Rng) : Say(n, n.PlayerBuys ? LineKind.SellerRejected : LineKind.BuyerRejected);
-            n.ResultText = n.IsTrade ? "Takas yapmadın." : n.PlayerBuys ? "Saati almadın." : browsing ? "Müşteriyi uğurladın." : "Saati satmadın.";
+            n.ResultText = n.IsTrade ? "Takas yapmadın." : n.IsService ? "Servis işini almadın, müşteri saatini başka yere götürdü."
+                : n.PlayerBuys ? "Saati almadın." : browsing ? "Müşteriyi uğurladın." : "Saati satmadın.";
             Resolve(n);
             NotifyChanged();
             return ActionResult.Success();
@@ -794,6 +810,13 @@ namespace SaatOyunu.Core
 
         private Negotiation CreateNegotiation(int index)
         {
+            // Saatini teslim almış, henüz tezgâhtan ayrılmamış müşteri (kayıttan dönüş)
+            var counter = CounterAt(index);
+            if (counter != null) return RestoreCounter(counter, index);
+            // Bakımdaki saatini almaya gelen müşteri (sabah sırası belirlendi)
+            var pickup = PickupAt(index);
+            if (pickup != null) return CreatePickup(pickup, index);
+
             // Müşteri; gün + sıra numarasından deterministik üretilir.
             var rng = Rng.For(State.seed, State.day, SaltCustomerBase + index);
             var district = ActiveDistrict;
@@ -826,6 +849,13 @@ namespace SaatOyunu.Core
             ApplyIdentity(customer, index); // ünlü müşteri ya da seni hatırlayan biri olabilir
             RollStory(customer); // arada bir müşteri bir hikâyeyle gelir
 
+            // Arada bir müşteri saatini bakıma getirir (servis tezgâhı).
+            if (customer.Celebrity == null && customer.Story == null && WantsService(index))
+            {
+                var service = CreateServiceDeal(customer, shop);
+                if (service != null) return service;
+            }
+
             // Arada bir takas isteyen gelir: kendi saatini getirir, vitrindeki bir saatini ister.
             if (customer.Celebrity == null && customer.Story == null && State.day >= Trades.FirstDay
                 && Rng.For(State.seed, State.day, SaltTradeBase + index).Chance(Trades.Chance))
@@ -856,6 +886,8 @@ namespace SaatOyunu.Core
             // Trend varsa satıcı da duymuştur: biraz daha pahalı ister (alıcılar kadar abartmaz).
             double trend = TrendMultiplier(model);
             if (trend > 1.0) value = Money.RoundNice(value * (1 + (trend - 1) * Trends.SellerShare));
+            // Kur: satıcı da bugünkü fiyatları bilir (ithal saat pahalandıysa o da pahalı ister).
+            value = Money.RoundNice(value * FxMultiplier(model));
 
             // Pahalı saat sahipleri saatlerinin değerini daha iyi bilir: daha az iner.
             double k = MarketKnowledge(customer.Tier);
@@ -946,7 +978,7 @@ namespace SaatOyunu.Core
             customer.Kind = CustomerKind.Trader;
             customer.Wants = wanted;
             // Senin saatin etiketinden gider; etiket piyasaya göre fazla yüksekse takasçı kendi fiyatını sayar.
-            long label = Math.Min(wanted.listPrice, Money.RoundNice(TrendValue(wanted) * rng.NextRange(Trades.LabelMin, Trades.LabelMax)));
+            long label = Math.Min(wanted.listPrice, Money.RoundNice(ValueToday(wanted) * rng.NextRange(Trades.LabelMin, Trades.LabelMax)));
             if (label <= 0) label = wanted.listPrice;
 
             if (wanted.fake)
@@ -1003,6 +1035,7 @@ namespace SaatOyunu.Core
             long value = FullSet.Value(own, condition, defects, ownBox, ownPapers);
             double trend = TrendMultiplier(own);
             if (trend > 1.0) value = Money.RoundNice(value * (1 + (trend - 1) * Trends.SellerShare));
+            value = Money.RoundNice(value * FxMultiplier(own));
 
             // Takasçı, senin saatini etiketinden aldığı için kendi saatine satıcılardan daha fazla sayılmasını bekler.
             double k = MarketKnowledge((WatchTier)Math.Max(tier, (int)own.Tier));
@@ -1129,6 +1162,7 @@ namespace SaatOyunu.Core
                 double score = (diff == 0 ? 3.0 : 1.0) + (item.listPrice <= budget ? 1.0 : 0.0) + rng.NextDouble()
                                + (trend > 1.0 ? 2.0 : 0.0) // herkes trenddeki saati soruyor
                                + (customer.Gift && special != null && special.Likes(item.Model) ? 1.5 : 0.0)
+                               + (!item.Model.IsBranded && ImportsExpensive ? Fx.LocalScore : 0.0) // ithal pahalı: yerliye yönelir
                                + (thief ? item.MarketValue / (double)Math.Max(1, customer.Budget) : 0.0) // hırsız pahalıya göz diker
                                + taste; // tipinin zevki ve hikâyesi
                 if (score > bestScore)
@@ -1167,7 +1201,7 @@ namespace SaatOyunu.Core
             }
 
             customer.Watch = best;
-            customer.MarketValue = TrendValue(best);
+            customer.MarketValue = ValueToday(best); // trend ve kur dahil
             double bestTrend = TrendMultiplier(best.Model);
             if (bestTrend > 1.0) customer.Budget = Money.RoundNice(customer.Budget * bestTrend);
 
@@ -1212,6 +1246,7 @@ namespace SaatOyunu.Core
         private ActionResult CloseDeal(Negotiation n, long price)
         {
             if (n.IsTrade) return CloseTrade(n, price);
+            if (n.IsService) return CloseService(n, price);
             var customer = n.Customer;
             var watch = customer.Watch;
             var model = watch.Model;
@@ -1223,7 +1258,7 @@ namespace SaatOyunu.Core
                 State.money -= price;
                 watch.id = State.nextWatchId++;
                 watch.purchasePrice = price;
-                watch.listPrice = Money.RoundNice(watch.MarketValue * DefaultMarkup); // trendsiz değer üstünden
+                watch.listPrice = DefaultListPrice(watch); // trendsiz değer üstünden (bugünkü kurla)
                 watch.acquiredDay = State.day;
                 if (watch.hot) watch.hotNoticeDay = State.day + n.Rng.NextInt(1, 4); // polis birkaç gün içinde ilan eder
                 State.inventory.Add(watch);
@@ -1325,7 +1360,7 @@ namespace SaatOyunu.Core
             // Onun saati: takas değerinden alındı ve vitrine kondu.
             theirs.id = State.nextWatchId++;
             theirs.purchasePrice = credit;
-            theirs.listPrice = Money.RoundNice(theirs.MarketValue * DefaultMarkup);
+            theirs.listPrice = DefaultListPrice(theirs);
             theirs.acquiredDay = State.day;
             State.inventory.Add(theirs);
             State.today.bought++;
@@ -1378,6 +1413,7 @@ namespace SaatOyunu.Core
         private void Resolve(Negotiation n)
         {
             State.customerIndex = n.Customer.Index + 1;
+            if (State.serviceCounter.Count > 0) State.serviceCounter.Clear(); // servis müşterisi de tezgâhtan ayrıldı
             if (n.Customer.Celebrity != null) State.lastCelebrityDay = State.day;
             State.today.customers++;
             State.stats.customersServed++;
@@ -1417,7 +1453,8 @@ namespace SaatOyunu.Core
         {
             if (State.inventory.Count == 0) return ActionResult.Fail("Vitrinde saat yok.");
             foreach (var watch in State.inventory)
-                watch.listPrice = Math.Max(PriceStep(watch), Money.RoundNice(watch.MarketValue * markup));
+                watch.listPrice = Math.Max(PriceStep(watch),
+                    Money.RoundNice(watch.MarketValue * (watch.KnownFake ? 1.0 : FxMultiplier(watch.Model)) * markup));
             NotifyChanged();
             return ActionResult.Success("Tüm etiketler güncellendi.");
         }
@@ -1447,7 +1484,7 @@ namespace SaatOyunu.Core
                 acquiredDay = State.day,
                 box = FullSet.Applies(model),
             };
-            w.listPrice = Money.RoundNice(w.MarketValue * DefaultMarkup);
+            w.listPrice = DefaultListPrice(w);
             State.inventory.Add(w);
             State.today.bought++;
             State.today.spent += offer.price;
@@ -1471,7 +1508,7 @@ namespace SaatOyunu.Core
             {
                 int tier = rng.WeightedIndex(weights);
                 var model = rng.Pick(Catalog.ModelsOfTier((WatchTier)tier));
-                long price = Money.RoundNice(model.BasePrice * rng.NextRange(0.8, 0.92));
+                long price = Money.RoundNice(model.BasePrice * FxMultiplier(model) * rng.NextRange(0.8, 0.92));
                 State.supplierOffers.Add(new SupplierOffer { modelId = model.Id, price = price });
             }
         }

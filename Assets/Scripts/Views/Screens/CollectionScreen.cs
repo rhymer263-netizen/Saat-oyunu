@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SaatOyunu.Core;
 using UnityEngine;
@@ -32,6 +33,12 @@ namespace SaatOyunu.Views
             BackToMenu = false;
         }
 
+        public override void AfterLayout(ScreenHost host)
+        {
+            RepairWorkshop.ResumeOn(Ui, GameUI.Place.Collection);
+            if (Game.HeirloomEndingPending) HeirloomEnding.Show(Ui);
+        }
+
         public override void Build(ScreenHost host)
         {
             var g = Game;
@@ -55,6 +62,9 @@ namespace SaatOyunu.Views
                 "duvardaki saatlerin değeri", 112f, 34));
             int rich = Mathf.RoundToInt((float)Collection.RichChance(prestige) * 100f);
             UIKit.EqualWidth(UIKit.MakeTile(row, "crown", Theme.GoldLight, "+%" + rich, "zengin müşteri şansı", 112f, 38));
+
+            if (g.HeirloomDone) HeirloomFrame(list);
+            else HeirloomCard(list);
 
             Wall(list);
 
@@ -166,6 +176,128 @@ namespace SaatOyunu.Views
             UIKit.EqualWidth(back);
             UIKit.MakeLabel(modal.Body, "Duvardan inen saat setleri bozabilir; ama bir kez alınan set ödülü geri alınmaz.", 24, Theme.TextMuted,
                 TextAnchor.MiddleCenter).horizontalOverflow = HorizontalWrapMode.Wrap;
+            UIKit.MakeButton(modal.Body, "Kapat", ButtonStyle.Dark, modal.Close, "x", 90f, 32);
+        }
+
+        // ------------------------------------------------------------------
+        //  Dedenin defteri (hikâye görevi) ve başköşe
+        // ------------------------------------------------------------------
+
+        private static readonly Color NextColor = Theme.Hex(0xA8551B);
+        private static readonly Color DoneColor = Theme.Hex(0x2E7D46);
+
+        /// <summary>Görev sürüyor: defterdeki ipuçları, sıradaki adım; onarım adımında BAKIMA AL.</summary>
+        private void HeirloomCard(RectTransform list)
+        {
+            var g = Game;
+            if (!g.HeirloomStarted) return;
+            var card = UIKit.MakeCard(list, Theme.Cream, 30, 12f, false);
+            UIKit.MakeOutline(card, Theme.CreamBorder, Theme.CardRadius);
+            var head = UIKit.MakeRow(card, 14f);
+            UIKit.MakeIcon(head, "doc", 56f, Theme.Ink);
+            var hc = UIKit.MakeColumn(head, 0f, 1f);
+            UIKit.MakeBold(hc, "DEDENİN DEFTERİ", 32, Theme.Ink);
+            UIKit.MakeLabel(hc, Heirloom.Grandfather + "'nın kayıp saati", 24, Theme.InkMuted);
+            UIKit.MakeDivider(card, Theme.WithAlpha(Theme.Ink, 0.18f));
+
+            foreach (string line in Heirloom.Journal(g.HeirloomStage))
+            {
+                var row = UIKit.MakeRow(card, 10f, false, TextAnchor.UpperLeft);
+                UIKit.MakeIcon(row, "check", 30f, DoneColor);
+                var t = UIKit.MakeLabel(row, line, 26, Theme.Ink);
+                t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                UIKit.SetLayout(t.gameObject, flexibleWidth: 1f);
+            }
+
+            var next = UIKit.MakeRow(card, 10f, false, TextAnchor.UpperLeft);
+            UIKit.MakeIcon(next, "flag", 30f, NextColor);
+            var nc = UIKit.MakeColumn(next, 2f, 1f);
+            UIKit.MakeBold(nc, UIKit.UpperTr(Heirloom.StepTitle(g.HeirloomStage)), 26, NextColor);
+            UIKit.MakeLabel(nc, g.HeirloomLead, 24, Theme.InkMuted).horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            var w = g.HeirloomWatch;
+            if (g.HeirloomStage == HeirloomStep.Repair && w != null)
+            {
+                var row = UIKit.MakeRow(card, 18f);
+                var icon = WatchIcon.Create(row, w.Model, 120f, w.defects);
+                UIKit.FixedSize(icon.gameObject, 120f, 120f * WatchIcon.Aspect);
+                var col = UIKit.MakeColumn(row, 4f, 1f);
+                UIKit.MakeBold(col, w.Model.FullName, 28, Theme.Ink);
+                UIKit.MakeLabel(col, "Seri no " + Heirloom.Serial, 22, Theme.InkMuted);
+                if (w.defects != 0)
+                    UIKit.MakeBold(col, Repairs.Names(w.defects), 22, Theme.Hex(0xB23A2E)).horizontalOverflow = HorizontalWrapMode.Wrap;
+                int id = w.id;
+                UIKit.MakeButton(card, "BAKIMA AL", ButtonStyle.Gold, () => RepairWorkshop.Open(Ui, id, GameUI.Place.Collection),
+                    "wrench", 110f, 36, "kendin yap ya da ustaya ver");
+            }
+            else if (g.HeirloomStage == HeirloomStep.Buyer)
+            {
+                long price = g.HeirloomOffer;
+                var buy = UIKit.MakeButton(card, "GERİ SATIN AL", ButtonStyle.Gold, Act(g.BuyHeirloomFromBuyer), "coin", 110f, 36,
+                    Money.Format(price) + "  ·  " + g.HeirloomBuyer);
+                UIKit.SetInteractable(buy, g.State.money >= price && g.Phase != DayPhase.Evening);
+                if (g.State.money < price)
+                    UIKit.MakeLabel(card, "Kasada " + Money.Format(price) + " olunca alabilirsin; teklif bekliyor.", 22, Theme.InkMuted);
+            }
+        }
+
+        /// <summary>Görev bitti: dedenin saati duvarın başköşesinde, kendi büyük çerçevesinde (satılık değil).</summary>
+        private void HeirloomFrame(RectTransform list)
+        {
+            var w = Game.HeirloomWatch;
+            if (w == null) return;
+            const float height = 520f;
+            var frame = UIKit.MakePanel(list, FrameColor, 22f, "HeirloomFrame");
+            UIKit.SetLayout(frame.gameObject, minHeight: height, preferredHeight: height);
+            UIKit.AddShadow(frame, new Color(0f, 0f, 0f, 0.5f), 8f);
+            frame.raycastTarget = true;
+            var mat = UIKit.MakePanel(frame.transform, MatColor, 16f, "Mat");
+            UIKit.Stretch(mat.rectTransform, 16f, 16f, 16f, 16f);
+
+            var tag = UIKit.MakeTag(mat.transform, "BAŞKÖŞE", FrameColor, Theme.OnGold, 22, 40f, "crown");
+            UIKit.IgnoreLayout(tag.gameObject);
+            UIKit.PlaceTop(tag, 0f, 16f, 210f, 40f);
+            var icon = WatchIcon.Create(mat.transform, w.Model, 200f, w.defects);
+            UIKit.PlaceTop(icon, 0f, 66f, 200f, 200f * WatchIcon.Aspect);
+            var title = UIKit.MakeBold(mat.transform, "DEDENİN SAATİ", 34, Theme.GoldLight, TextAnchor.MiddleCenter);
+            UIKit.PlaceBottom(title.rectTransform, 0f, 92f, 640f, 46f);
+            var engraving = UIKit.MakeLabel(mat.transform, "\"" + Heirloom.Engraving + "\"", 22, Theme.TextSoft, TextAnchor.MiddleCenter,
+                FontStyle.Italic);
+            UIKit.PlaceBottom(engraving.rectTransform, 0f, 52f, 680f, 36f);
+            var info = UIKit.MakeBold(mat.transform, "satılık değil  ·  prestij +" + Heirloom.Prestige, 22, Theme.TextMuted,
+                TextAnchor.MiddleCenter);
+            UIKit.PlaceBottom(info.rectTransform, 0f, 16f, 600f, 32f);
+            UIKit.AddButton(frame, OpenHeirloom);
+        }
+
+        /// <summary>Başköşedeki saate dokununca: 3D bak ya da hikâyeyi yeniden oku.</summary>
+        private void OpenHeirloom()
+        {
+            var g = Game;
+            var w = g.HeirloomWatch;
+            if (w == null) return;
+            var modal = Modal.Open(Ui.OverlayLayer, "Dedenin Saati", "museum");
+            var head = UIKit.MakeRow(modal.Body, 24f);
+            var icon = WatchIcon.Create(head, w.Model, 170f, w.defects);
+            UIKit.FixedSize(icon.gameObject, 170f, 170f * WatchIcon.Aspect);
+            var col = UIKit.MakeColumn(head, 6f);
+            UIKit.MakeBold(col, w.Model.FullName, 32, Theme.GoldLight);
+            UIKit.MakeLabel(col, "Seri no " + Heirloom.Serial, 26, Theme.TextSoft);
+            UIKit.MakeLabel(col, Heirloom.Grandfather + "'nın saati", 26, Theme.TextSoft);
+            UIKit.MakeBold(col, "Prestij +" + Heirloom.Prestige, 30, Theme.GoldLight);
+            UIKit.MakeLabel(modal.Body, "Kapağın içinde: \"" + Heirloom.Engraving + "\"", 26, Theme.TextMuted, TextAnchor.MiddleCenter,
+                FontStyle.Italic).horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            var buttons = UIKit.MakeRow(modal.Body, 16f, true);
+            var view = UIKit.MakeButton(buttons, "3D BAK", ButtonStyle.Dark, () => Watch3DViewer.Open(Ui.OverlayLayer, g.HeirloomWatch),
+                "watch", 96f, 30);
+            UIKit.EqualWidth(view);
+            var story = UIKit.MakeButton(buttons, "HİKÂYE", ButtonStyle.Gold, () =>
+            {
+                modal.Close();
+                HeirloomEnding.Show(Ui, true);
+            }, "doc", 96f, 30);
+            UIKit.EqualWidth(story);
             UIKit.MakeButton(modal.Body, "Kapat", ButtonStyle.Dark, modal.Close, "x", 90f, 32);
         }
 

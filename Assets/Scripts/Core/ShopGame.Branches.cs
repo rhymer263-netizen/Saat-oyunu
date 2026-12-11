@@ -265,7 +265,7 @@ namespace SaatOyunu.Core
                 {
                     // Vitrindeki en değerli saate alıcı çıktı.
                     var w = sellable;
-                    long value = TrendValue(w);
+                    long value = ValueToday(w);
                     call.kind = (int)CallKind.Sell;
                     call.watchId = w.id;
                     call.modelId = w.modelId;
@@ -275,7 +275,7 @@ namespace SaatOyunu.Core
                     call.papers = w.papers;
                     call.cost = w.purchasePrice;
                     call.fake = w.fake && !w.fakeKnown;
-                    call.trueValue = w.TrueValue;
+                    call.trueValue = w.fake ? w.TrueValue : Money.RoundNice(w.TrueValue * FxMultiplier(w.Model));
                     call.price = Money.RoundNice(value * rng.NextRange(0.85, 1.5));
                     call.estimate = Money.RoundNice(value * Math.Max(0.3, 1 + (rng.NextDouble() * 2 - 1) * noise * 1.7));
                 }
@@ -292,7 +292,7 @@ namespace SaatOyunu.Core
                         : (WatchCondition)rng.WeightedIndex(Catalog.SellerConditionWeights);
                     int defects = fake ? 0 : Repairs.Roll(rng, cond);
                     FullSet.Roll(rng, model, cond, fake, false, out bool box, out bool papers);
-                    long value = FullSet.Value(model, cond, defects, box, papers);
+                    long value = Money.RoundNice(FullSet.Value(model, cond, defects, box, papers) * FxMultiplier(model));
                     call.kind = (int)CallKind.Buy;
                     call.modelId = model.Id;
                     call.condition = (int)cond;
@@ -333,7 +333,7 @@ namespace SaatOyunu.Core
 
         private bool EmployeeWouldAccept(BranchCall c)
         {
-            if (c.Kind == CallKind.Buy) return !c.suspicious && c.price < c.estimate * 0.9 && c.price <= State.money;
+            if (c.Kind == CallKind.Buy) return !c.suspicious && c.price < c.estimate * 0.9 && c.price <= TellerCash;
             return c.price > c.estimate;
         }
 
@@ -369,7 +369,7 @@ namespace SaatOyunu.Core
                             box = c.box,
                             papers = c.papers,
                         };
-                        w.listPrice = Money.RoundNice(w.MarketValue * DefaultMarkup);
+                        w.listPrice = DefaultListPrice(w);
                         stock.Add(w);
                         c.watchId = w.id;
                         c.result = -c.price;
@@ -494,6 +494,12 @@ namespace SaatOyunu.Core
         }
 
         /// <summary>Bir şubenin günü: tezgâhtar gelenlere satar, saat getirenden alır, tamir eder.</summary>
+        /// <summary>
+        /// Elemanın mal almak için harcayabileceği para: bu akşamki kira ve maaşlar ayrılır (şube kira parasını harcayıp
+        /// dükkânı iflasa sürüklemesin).
+        /// </summary>
+        private long TellerCash => Math.Max(0, State.money - DueTonight);
+
         private long RunBranch(ShopState shop, int index, Employee t, ref int repLoss)
         {
             var d = shop.District;
@@ -531,8 +537,8 @@ namespace SaatOyunu.Core
                 for (int k = 0; k < Branches.RestockCount && stock.Count < capacity; k++)
                 {
                     var model = rng.Pick(Catalog.ModelsOfTier((WatchTier)BranchCustomerTier(shop, rng)));
-                    long price = Money.RoundNice(model.BasePrice * rng.NextRange(0.8, 0.92));
-                    if (price > limit || price > State.money * Branches.CashShare) continue;
+                    long price = Money.RoundNice(model.BasePrice * FxMultiplier(model) * rng.NextRange(0.8, 0.92));
+                    if (price > limit || price > TellerCash * Branches.CashShare) continue;
                     var w = new WatchItem
                     {
                         id = State.nextWatchId++,
@@ -542,7 +548,7 @@ namespace SaatOyunu.Core
                         acquiredDay = State.day,
                         box = FullSet.Applies(model),
                     };
-                    w.listPrice = Money.RoundNice(w.MarketValue * DefaultMarkup);
+                    w.listPrice = DefaultListPrice(w);
                     stock.Add(w);
                     State.money -= price;
                     cash -= price;
@@ -602,7 +608,7 @@ namespace SaatOyunu.Core
                         : (WatchCondition)rng.WeightedIndex(Catalog.SellerConditionWeights);
                     int defects = fake ? 0 : Repairs.Roll(rng, condition);
                     FullSet.Roll(rng, model, condition, fake, false, out bool box, out bool papers);
-                    long value = FullSet.Value(model, condition, defects, box, papers);
+                    long value = Money.RoundNice(FullSet.Value(model, condition, defects, box, papers) * FxMultiplier(model));
                     long floor = Money.RoundNice(value * (fake ? rng.NextRange(0.45, 0.62) : rng.NextRange(0.5, 0.85)) * (1 - buyDiscount));
                     long estimate = Money.RoundNice(value * Math.Max(0.3, 1 + (rng.NextDouble() * 2 - 1) * noise));
                     long target = Money.RoundNice(estimate * Branches.BuyTarget);
@@ -620,7 +626,7 @@ namespace SaatOyunu.Core
                         tooBig++;
                         continue;
                     }
-                    if (price > State.money * Branches.CashShare) continue;
+                    if (price > TellerCash * Branches.CashShare) continue;
                     var w = new WatchItem
                     {
                         id = State.nextWatchId++,
@@ -635,7 +641,7 @@ namespace SaatOyunu.Core
                         box = box,
                         papers = papers,
                     };
-                    w.listPrice = Money.RoundNice(w.RepairedValue * DefaultMarkup);
+                    w.listPrice = DefaultListPrice(w, w.RepairedValue);
                     stock.Add(w);
                     State.money -= price;
                     cash -= price;
@@ -655,9 +661,9 @@ namespace SaatOyunu.Core
                         if (w.Model == null || w.IsBroken || w.KnownFake || w.hotNoticeDay > 0) continue;
                         int diff = (int)w.Model.Tier - tier;
                         if (diff < -1 || diff > 1) continue;
-                        long value = TrendValue(w);
+                        long value = ValueToday(w);
                         long ceiling = Math.Min(budget, Money.RoundNice(value * willingness));
-                        long list = w.listPrice > 0 ? w.listPrice : Money.RoundNice(w.MarketValue * DefaultMarkup);
+                        long list = w.listPrice > 0 ? w.listPrice : DefaultListPrice(w);
                         long estimate = Money.RoundNice(value * Math.Max(0.3, 1 + (rng.NextDouble() * 2 - 1) * noise));
                         long sellFloor = Math.Min(list, Math.Max(1, Money.RoundNice(estimate * Branches.SellFloor(stars))));
                         if (ceiling < sellFloor || sellFloor > limit * Branches.SellLimit) continue;
@@ -708,7 +714,7 @@ namespace SaatOyunu.Core
                     {
                         var model = rng.Pick(models);
                         long price = Money.RoundNice(model.BasePrice * rng.NextRange(0.35, 0.6));
-                        if (price > State.money * Branches.CashShare) kind = 2;
+                        if (price > TellerCash * Branches.CashShare) kind = 2;
                         else
                         {
                             var w = new WatchItem
@@ -723,7 +729,7 @@ namespace SaatOyunu.Core
                                 fakeTells = Fakes.RollTells(rng),
                                 serial = Fakes.MakeSerial(model, rng),
                             };
-                            w.listPrice = Money.RoundNice(w.MarketValue * DefaultMarkup);
+                            w.listPrice = DefaultListPrice(w);
                             stock.Add(w);
                             State.money -= price;
                             cash -= price;
@@ -780,7 +786,7 @@ namespace SaatOyunu.Core
                     if (!w.HasDefect(r.Defect)) continue;
                     if (r.Defect == WatchDefect.Bozuk && !Branches.CanFixBroken(stars)) continue;
                     long cost = Repairs.Cost(r, w.Model);
-                    if (cost > State.money * Branches.CashShare) continue;
+                    if (cost > TellerCash * Branches.CashShare) continue;
                     w.defects &= ~(int)r.Defect;
                     State.money -= cost;
                     cash -= cost;
@@ -789,7 +795,7 @@ namespace SaatOyunu.Core
                     done.Add(r.Name.ToLowerInvariant());
                 }
                 if (done.Count == 0) continue;
-                w.listPrice = Math.Max(w.listPrice, Money.RoundNice(w.MarketValue * DefaultMarkup));
+                w.listPrice = Math.Max(w.listPrice, DefaultListPrice(w));
                 shop.branchRepaired++;
                 Log(log, "Onardı: " + w.Model.FullName + " (" + string.Join(", ", done) + ")");
             }

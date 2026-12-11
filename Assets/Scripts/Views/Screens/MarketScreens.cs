@@ -28,6 +28,17 @@ namespace SaatOyunu.Views
 
         private FairStand Stand => Markets.Stands[Mathf.Clamp(_stand, 0, Markets.Stands.Count - 1)];
 
+        /// <summary>Rüştü Bey'in standı (Koleksiyoner Masası): dedenin saati burada sorulur.</summary>
+        private static int CollectorStand
+        {
+            get
+            {
+                for (int i = 0; i < Markets.Stands.Count; i++)
+                    if (Markets.Stands[i].Vendor == Heirloom.FairName) return i;
+                return -1;
+            }
+        }
+
         protected override string VenueId => "fuar";
         protected override string Title => "Saat Fuarı";
         protected override string Icon => "tent";
@@ -39,6 +50,8 @@ namespace SaatOyunu.Views
         protected override string Greeting()
         {
             if (!Game.FairOpen) return "Fuar kapandı, stantlar toplanıyor. Gelecek ay yine bekleriz!";
+            if (_stand == CollectorStand && Game.HeirloomStage == HeirloomStep.Fair)
+                return "Hoş geldin evlat. Yüzün birine benziyor... Bir şey mi soracaktın?";
             return Stand.Greeting;
         }
 
@@ -74,6 +87,18 @@ namespace SaatOyunu.Views
                 g.InventoryFull ? Theme.Warning : Theme.Text);
             UIKit.MakeTile(tiles, "coin", null, Money.Format(g.State.money), "kasan", 112f, 38,
                 g.State.money < 0 ? Theme.NegativeText : Theme.Text);
+
+            if (g.HeirloomStage == HeirloomStep.Fair && CollectorStand >= 0)
+            {
+                if (_stand == CollectorStand)
+                    HeirloomClue.Card(Ui, list, Heirloom.FairName, Heirloom.FairRole, Heirloom.FairPrompt, g.CanAskAtFair, g.AskAtFair);
+                else
+                    UIKit.MakeButton(list, "Rüştü Bey'e dedenin saatini sor", ButtonStyle.Dark, () =>
+                    {
+                        _stand = CollectorStand;
+                        Ui.RefreshNow();
+                    }, "doc", 96f, 28, "Koleksiyoner Masası'na git");
+            }
 
             if (_stand == Markets.PartsStand)
             {
@@ -116,7 +141,7 @@ namespace SaatOyunu.Views
                 UIKit.MakeIcon(d, "wrench", 28f, Theme.Warning);
                 UIKit.MakeBold(d, Repairs.Names(offer.defects), 24, Theme.Warning);
             }
-            long value = offer.MarketValue;
+            long value = Money.RoundNice(offer.MarketValue * g.FxMultiplier(model)); // bugünkü kurla
             int pct = value > 0 ? Mathf.RoundToInt(100f * offer.price / value) : 100;
             UIKit.MakeLabel(col, "Piyasa değeri " + Money.Format(value) + "  ·  fuar fiyatı %" + pct, 24, Theme.TextSoft);
 
@@ -234,6 +259,8 @@ namespace SaatOyunu.Views
                 g.FleaLooksLeft > 0 ? Theme.Text : Theme.Warning);
             UIKit.MakeTile(tiles, "coin", null, Money.Format(g.State.money), "kasan", 112f, 38,
                 g.State.money < 0 ? Theme.NegativeText : Theme.Text);
+            if (g.HeirloomStage == HeirloomStep.Flea)
+                HeirloomClue.Card(Ui, list, Heirloom.FleaName, Heirloom.FleaRole, Heirloom.FleaPrompt, g.CanAskAtFlea, g.AskAtFlea);
             UIKit.MakeWarning(list, "Uzaktan bakınca saatler birbirine benzer. Yakından bakınca markası, hâli ve taklit olup olmadığı anlaşılır. " +
                                     "Pazarlık yok; ucuz görünen her şey kelepir değildir!", Theme.TextSoft, "info");
 

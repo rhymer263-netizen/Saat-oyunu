@@ -42,7 +42,7 @@ namespace SaatOyunu.Core
                 papers = FullSet.Applies(model),
                 verified = true,
             };
-            w.listPrice = Money.RoundNice(w.MarketValue * DefaultMarkup);
+            w.listPrice = DefaultListPrice(w);
             State.inventory.Add(w);
             return Cheat(model.FullName + " vitrine kondu (değeri " + Money.Format(w.MarketValue) + ").");
         }
@@ -56,7 +56,7 @@ namespace SaatOyunu.Core
                 {
                     if (w.defects == 0) continue;
                     w.defects = 0;
-                    w.listPrice = Math.Max(w.listPrice, Money.RoundNice(w.MarketValue * DefaultMarkup));
+                    w.listPrice = Math.Max(w.listPrice, DefaultListPrice(w));
                     n++;
                 }
             return Cheat(n + " saat tamir edildi.");

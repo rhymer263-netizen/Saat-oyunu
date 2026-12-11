@@ -203,7 +203,7 @@ namespace SaatOyunu.Tests
             Check(Dealer.OnWaitlist(lux) && !Dealer.OnWaitlist(prem), "Lüks saat bekleme listesinde");
 
             // Satılmamış model kilitli; gerçek bir satış modeli açar
-            var sale = FindCustomer(n => !n.PlayerBuys && n.Customer.Watch != null && n.Customer.Watch.Model.IsBranded, x =>
+            var sale = FindCustomer(n => !n.PlayerBuys && !n.IsService && n.Customer.Watch != null && n.Customer.Watch.Model.IsBranded, x =>
             {
                 if (x.State.inventory.Any(w => w.Model.IsBranded)) return;
                 var bw = AddModelWatch(x, BrandedModel(WatchTier.Ekonomik));
@@ -262,7 +262,9 @@ namespace SaatOyunu.Tests
                 Check(w.MarketValue > price && w.MarketValue < price * 1.12, $"Bayi malında kâr payı düşük ({w.MarketValue} / {price})");
             }
             Check(g.TodayNews.Any(n => n.title == "BAYİDEN SAAT GELDİ"), "Sabah haberi");
-            Check(g.State.stats.dealerOrders == 1 && g.DealerLoyalty(eko.Brand) == 1 && g.DealerPrice(eko) < price, "Sadakat arttı");
+            // (Bayi fiyatı kuru da izler: sadakat indirimini kurdan ayrı ölç.)
+            Check(g.State.stats.dealerOrders == 1 && g.DealerLoyalty(eko.Brand) == 1 && Dealer.Price(eko, 1) < price
+                  && g.DealerPrice(eko) == Money.RoundNice(Dealer.Price(eko, 1) * g.FxMultiplier(eko)), "Sadakat arttı");
 
             // Vitrin doluyken gelen sipariş bayide bekler
             while (!g.InventoryFull) AddWatch(g, WatchTier.Markasiz);

@@ -230,6 +230,9 @@ namespace SaatOyunu.Core
         public long rescued;        // kasa eksiye düşünce vadeli hesaptan kendiliğinden çekilen para
         public long garnished;      // haciz sonrası satışlardan bankanın kestiği (bank kalemine de yazılır)
         public long seized;         // hacizde alınan saatlerin borçtan düşülen değeri (bilgi; kasadan çıkmaz)
+        public long service;        // servis tezgâhı: teslim edilen saatlerin ücreti (bahşiş dahil)
+        public int serviceIn;       // bugün bakıma bırakılan saat
+        public int serviceOut;      // bugün teslim edilen saat
 
         public DayReport Clone()
         {
@@ -270,6 +273,7 @@ namespace SaatOyunu.Core
         public int boxTier;      // kutunun sınıfı (semtin en yüksek saat sınıfı)
         public int boxSeed;      // içeriği belirleyen tohum
         public int stolenId;     // senden çalınan saat geri satışa çıktıysa StolenWatch.id (0: değil)
+        public bool heirloom;    // dedenin kayıp saati
 
         public bool IsBox => box != MysteryBoxes.None;
         public WatchModel Model => IsBox ? null : Catalog.Get(modelId);
@@ -309,6 +313,10 @@ namespace SaatOyunu.Core
         public int collected;      // koleksiyona konan saatler
         public int pitchesWon;     // ikna edilen kararsız müşteriler
         public int storyDeals;     // hikâyeli müşterilerle yapılan anlaşmalar
+        public int servicesTaken;  // servis tezgâhında bakıma alınan saatler
+        public int servicesDone;   // zamanında ya da geç, ücreti alınıp teslim edilen saatler
+        public long serviceIncome; // servis ücretlerinin toplamı
+        public int serviceUpsells; // servisten sonra yeni saate bakmaya razı olan müşteriler
         /// <summary>Yapılan bakım sayıları (Repairs.KindIndex sırasıyla: temizlik, pasta-polisaj, kayış, tamir). Aletleri açar.</summary>
         public int[] repairsDone = new int[Repairs.SupplyKinds];
     }
@@ -395,7 +403,7 @@ namespace SaatOyunu.Core
     [Serializable]
     public class GameState
     {
-        public const int CurrentVersion = 12;
+        public const int CurrentVersion = 13;
 
         public int saveVersion = CurrentVersion;
         public int seed;
@@ -493,6 +501,20 @@ namespace SaatOyunu.Core
         // Koleksiyon (müze duvarı)
         public List<WatchItem> collection = new List<WatchItem>();
         public List<string> collectionSets = new List<string>();  // ödülü alınmış (bir kez tamamlanmış) setler
+
+        // Servis tezgâhı: müşterilerin bakıma bıraktığı saatler
+        public List<ServiceJob> serviceJobs = new List<ServiceJob>();
+        public int nextServiceId = 1;
+        // Saatini teslim alıp henüz tezgâhtan ayrılmamış müşteri (en fazla bir; yeni saate bakıyor olabilir)
+        public List<ServiceJob> serviceCounter = new List<ServiceJob>();
+
+        // Dedenin kayıp saati (hikâye görevi)
+        public int heirloomStep;          // HeirloomStep
+        public int heirloomDay;           // son adımın günü (mezat adımında: saatin mezata düşeceği gün)
+        public WatchItem heirloom;        // dedenin saati (eline geçince; vitrine girmez, satılmaz, çalınmaz)
+        public long heirloomOffer;        // mezatı kaçırınca saati alan kişinin istediği fiyat
+        public string heirloomBuyer;      // mezatı kazanan kullanıcı
+        public bool heirloomEndingSeen;   // son kartı gösterildi
 
         public DayReport today = new DayReport();
         public DayReport lastReport = new DayReport(); // day == 0 ise henüz yok
@@ -664,6 +686,48 @@ namespace SaatOyunu.Core
                 foreach (var w in inventory) w.insured = true;
             insured = false;
 
+            if (serviceJobs == null) serviceJobs = new List<ServiceJob>();
+            foreach (var j in serviceJobs)
+                if (j != null && j.watch != null) j.watch.modelId = Catalog.UpgradeId(j.watch.modelId);
+            serviceJobs.RemoveAll(j => j == null || j.watch == null || Catalog.Get(j.watch.modelId) == null || (j.work & Repairs.AllMask) == 0);
+            foreach (var j in serviceJobs)
+            {
+                j.work &= Repairs.AllMask;
+                j.watch.defects &= Repairs.AllMask;
+                if (string.IsNullOrEmpty(j.shop) || !shops.Exists(sh => sh.districtId == j.shop)) j.shop = shops[activeShop].districtId;
+                if (string.IsNullOrEmpty(j.name)) j.name = "Müşteri";
+                if (j.dueDay < j.dayIn) j.dueDay = j.dayIn;
+                if (j.delays < 0) j.delays = 0;
+                if (j.fee < 0) j.fee = 0;
+                if (j.id >= nextServiceId) nextServiceId = j.id + 1;
+            }
+            if (serviceCounter == null) serviceCounter = new List<ServiceJob>();
+            serviceCounter.RemoveAll(j => j == null || j.watch == null || Catalog.Get(Catalog.UpgradeId(j.watch.modelId)) == null
+                                          || j.pickupDay != day || j.pickupSlot < 0 || string.IsNullOrEmpty(j.shop));
+            if (phase != (int)DayPhase.Open || serviceCounter.Count > 1) serviceCounter.Clear();
+            foreach (var j in serviceCounter)
+            {
+                j.watch.modelId = Catalog.UpgradeId(j.watch.modelId);
+                if (j.paid < 0) j.paid = 0;
+                if (j.tip < 0 || j.tip > j.paid) j.tip = 0;
+            }
+
+            if (heirloom != null)
+            {
+                heirloom.modelId = Catalog.UpgradeId(heirloom.modelId);
+                if (Catalog.Get(heirloom.modelId) == null) heirloom = null;
+                else heirloom.defects &= Repairs.AllMask;
+            }
+            heirloomStep = Math.Max(0, Math.Min(heirloomStep, (int)HeirloomStep.Done));
+            if (heirloom != null && heirloomStep < (int)HeirloomStep.Repair) heirloomStep = (int)HeirloomStep.Repair;
+            if (heirloom == null && heirloomStep >= (int)HeirloomStep.Repair) heirloomStep = (int)HeirloomStep.Buyer;
+            if (heirloomOffer < 0) heirloomOffer = 0;
+
+            if (saveVersion < 13 && day > 1)
+                news.Add(new NewsItem { day = day, title = "YENİLİKLER", icon = "wrench", bad = false,
+                    body = "Servis tezgâhı açıldı: bazı müşteriler saatini bakıma getiriyor, ücretini teslimde ödüyor. Döviz kurları " +
+                           "artık ithal saatlerin fiyatını oynatıyor (Zaman Bank'ta). Bir de... dükkânın arka odasında eski bir defter var." });
+
             if (saveVersion < 12 && shops.Count > 1)
                 news.Add(new NewsItem { day = day, title = "ŞUBELERİN KENDİ VİTRİNİ VAR", icon = "shop", bad = false,
                     body = "Artık her dükkânın kendi saatleri var: başka dükkâna geçince saatlerin seninle gelmez, orada kalır. " +
@@ -673,6 +737,8 @@ namespace SaatOyunu.Core
             foreach (var w in inventory) maxId = Math.Max(maxId, w.id);
             foreach (var shop in shops) foreach (var w in shop.stock) maxId = Math.Max(maxId, w.id);
             foreach (var w in collection) maxId = Math.Max(maxId, w.id);
+            foreach (var j in serviceJobs) maxId = Math.Max(maxId, j.watch.id);
+            if (heirloom != null) maxId = Math.Max(maxId, heirloom.id);
             if (nextWatchId <= maxId) nextWatchId = maxId + 1;
 
             saveVersion = CurrentVersion;

@@ -111,6 +111,10 @@ namespace SaatOyunu.Core
             new AchievementDef("muzeci", "Müzeci", "Koleksiyonda 3 set tamamla.", "museum", 10_000, 5, s => s.collectionSets.Count, 3),
             new AchievementDef("sadik", "Sadık Müşteriler", "Geri gelen müşterilerle 10 kez anlaş.", "people", 1_000, 2,
                 s => s.stats.regularsServed, 10),
+            new AchievementDef("servis_10", "Servis Ustası", "10 servis işini teslim et.", "wrench", 1_500, 2,
+                s => s.stats.servicesDone, 10),
+            new AchievementDef("dede_saati", "Dedenin Saati", "Dedenin kayıp saatini bul, onar ve müze duvarına as.", "clock", 5_000, 0,
+                s => s.heirloomStep >= (int)HeirloomStep.Done ? 1 : 0, 1),
             new AchievementDef("itibar_300", "Adı Çıkmış Saatçi", "300 itibara ulaş.", "star", 3_000, 0, s => s.reputation, 300),
             new AchievementDef("esnaf_100", "Yüz Günlük Esnaf", "100. güne ulaş.", "calendar", 5_000, 5, s => s.day, 100),
         };

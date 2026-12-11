@@ -49,6 +49,8 @@ namespace SaatOyunu.Views
         public static readonly Color NegativeText = Hex(0xFF8E84);
         public static readonly Color Warning = Hex(0xE89B3C);
         public static readonly Color Info = Hex(0x4A90E2);
+        public static readonly Color FxUp = Hex(0xF2A649);      // kur yükseldi: ithal saat pahalandı
+        public static readonly Color FxDown = Hex(0x7FB6EE);    // kur düştü: ithal saat ucuzladı
 
         // Buton renkleri (üstten alta hafif koyulaşır)
         public static readonly Color ButtonGold = Hex(0xFBCF52);

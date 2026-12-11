@@ -339,7 +339,8 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>Tezgâhta duran küçük kâğıt kart: marka, model, durum yıldızları (ve etiket fiyatı).</summary>
-        private static void InfoCard(RectTransform front, WatchItem watch, long listPrice, int trendPercent = 0)
+        private static void InfoCard(RectTransform front, WatchItem watch, long listPrice, int trendPercent = 0, string note = null,
+            string noteIcon = null, Color? noteColor = null)
         {
             var model = watch.Model;
             var card = UIKit.MakePanel(front, Theme.Cream, 14f, "InfoCard");
@@ -381,6 +382,27 @@ namespace SaatOyunu.Views
                 UIKit.MakeIcon(row, "arrowup", 26f, Theme.Hex(0x2E7D46));
                 UIKit.MakeBold(row, "TREND +%" + trendPercent, 24, Theme.Hex(0x2E7D46));
             }
+            if (!string.IsNullOrEmpty(note))
+            {
+                var color = noteColor ?? Theme.InkMuted;
+                var row = UIKit.MakeRow(card.transform, 6f);
+                if (!string.IsNullOrEmpty(noteIcon)) UIKit.MakeIcon(row, noteIcon, 26f, color);
+                var t = UIKit.MakeBold(row, note, 24, color);
+                t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            }
+        }
+
+        private static readonly Color FxInk = Theme.Hex(0x2F5F8F);
+
+        /// <summary>Kur etkisi belirginse kâğıt kartta "FRANK +%8" satırı.</summary>
+        private void FxNote(WatchItem watch, out string note, out string icon)
+        {
+            note = null;
+            icon = null;
+            if (watch == null || watch.KnownFake || !Game.FxNotable(watch.Model)) return;
+            double p = Game.FxPercent(watch.Model);
+            note = UIKit.UpperTr(Fx.Label(watch.Model)) + " " + Fx.PercentText(p);
+            icon = p > 0 ? "arrowup" : "arrowdown";
         }
 
         /// <summary>Kâğıt karttaki küçük kutu / belge işareti.</summary>
@@ -398,6 +420,11 @@ namespace SaatOyunu.Views
 
         private void BuildNegotiation(ScreenHost host, Negotiation n)
         {
+            if (n.IsPickup)
+            {
+                BuildPickup(host, n);
+                return;
+            }
             if (n.TryOn)
             {
                 BuildTryOn(host, n);
@@ -419,8 +446,18 @@ namespace SaatOyunu.Views
             SpeechBubble(back, customer.Name, n.Line, n.Offer, HistoryText(n), customer.Subtitle);
 
             WatchOnCounter(front, customer.Watch, n);
-            InfoCard(front, customer.Watch, n.PlayerBuys ? 0 : n.ListPrice,
-                customer.Watch.KnownFake ? 0 : Mathf.RoundToInt((float)(Game.TrendMultiplier(customer.Watch.Model) - 1) * 100f));
+            string note, noteIcon;
+            Color? noteColor = FxInk;
+            if (n.IsService)
+            {
+                note = "Teslim " + Services.DueText(Game.State.day + Math.Max(1, n.Service.DueDays), Game.State.day);
+                noteIcon = "calendar";
+                noteColor = null;
+            }
+            else FxNote(customer.Watch, out note, out noteIcon);
+            InfoCard(front, customer.Watch, n.PlayerBuys || n.IsService ? 0 : n.ListPrice,
+                customer.Watch.KnownFake || n.IsService ? 0 : Mathf.RoundToInt((float)(Game.TrendMultiplier(customer.Watch.Model) - 1) * 100f),
+                note, noteIcon, noteColor);
             if (n.IsTrade) WantedWatch(front, n);
 
             DistrictChips(host, n);
@@ -724,7 +761,8 @@ namespace SaatOyunu.Views
                     info = n.IsTrade ? "Saatine bundan azını saydırmıyor: takas et ya da reddet."
                         : buying ? "Son fiyatını söyledi: kabul et ya da reddet." : "Bundan fazlasını vermiyor: kabul et ya da reddet.";
                 }
-                sub.text = n.IsTrade ? TradeText(n, n.Offer, sub) : buying ? MarketText(customer, n.Offer) : ProfitText(customer, n.Offer, sub);
+                sub.text = n.IsTrade ? TradeText(n, n.Offer, sub) : buying ? MarketText(customer, n.Offer)
+                    : n.IsService ? ServiceText(n, n.Offer, sub) : ProfitText(customer, n.Offer, sub);
                 var note = UIKit.MakeLabel(panel, info, Theme.FontBody, infoColor, TextAnchor.MiddleCenter, FontStyle.Bold);
                 UIKit.PlaceTL(note.rectTransform, 60f, 200f, 960f, 150f);
                 return;
@@ -750,7 +788,7 @@ namespace SaatOyunu.Views
                 }
                 else
                 {
-                    sub.text = ProfitText(customer, p, sub);
+                    sub.text = n.IsService ? ServiceText(n, p, sub) : ProfitText(customer, p, sub);
                 }
             };
             show(start);
@@ -794,6 +832,18 @@ namespace SaatOyunu.Views
             if (cost <= 0) return result;
             return "<color=#" + Theme.ToHtml(Theme.TextSoft) + ">" + Money.Format(cost) + "'ye aldın</color>" +
                    "<color=#" + Theme.ToHtml(Theme.TextDim) + ">  ·  </color>" + result;
+        }
+
+        /// <summary>Servis ücretinin altı: "kendin yaparsan kârın +90 TL · ustaya verirsen +40 TL".</summary>
+        private static string ServiceText(Negotiation n, long price, Text target)
+        {
+            var v = n.Service;
+            long self = price - v.SelfCost;
+            long master = price - v.MasterCost;
+            target.color = Theme.SignColor(self);
+            return "kendin yaparsan kârın " + Money.FormatSigned(self) + "<color=#" + Theme.ToHtml(Theme.TextDim) + ">  ·  </color>" +
+                   "<color=#" + Theme.ToHtml(master >= 0 ? Theme.TextSoft : Theme.NegativeText) + ">ustaya verirsen " +
+                   Money.FormatSigned(master) + "</color>";
         }
 
         private static int NearestIndex(List<long> prices, long target)
@@ -939,7 +989,9 @@ namespace SaatOyunu.Views
             {
                 WatchOnCounter(front, customer.Watch);
                 InfoCard(front, customer.Watch, 0);
-                if (n.State == DealState.Deal) Stamp(front, n.Wrapped ? "PAKETLENDİ" : n.IsTrade ? "TAKAS" : n.PlayerBuys ? "ALINDI" : "SATILDI");
+                if (n.State == DealState.Deal)
+                    Stamp(front, n.Wrapped ? "PAKETLENDİ" : n.IsTrade ? "TAKAS" : n.IsPickup ? "TESLİM" : n.IsService ? "SERVİSTE"
+                        : n.PlayerBuys ? "ALINDI" : "SATILDI");
             }
             else
             {
@@ -971,6 +1023,32 @@ namespace SaatOyunu.Views
                     icon = "info";
                     color = Theme.PanelBorder;
                     break;
+            }
+            if (n.IsPickup)
+            {
+                switch (n.State)
+                {
+                    case DealState.Deal:
+                        status = "SAATİNİ TESLİM ETTİN";
+                        icon = "check";
+                        color = Theme.Positive;
+                        break;
+                    case DealState.Rejected:
+                        status = "YARINA KALDI";
+                        icon = "calendar";
+                        color = Theme.Warning;
+                        break;
+                    case DealState.Left:
+                        status = "SAATİNİ BİTMEDEN ALDI";
+                        icon = "x";
+                        color = Theme.Negative;
+                        break;
+                }
+            }
+            else if (n.IsService && n.State == DealState.Deal)
+            {
+                status = "SERVİSE ALINDI";
+                icon = "wrench";
             }
             if (n.ThiefRevealed)
             {
@@ -1066,6 +1144,11 @@ namespace SaatOyunu.Views
                 tags.Add(new KeyValuePair<string, string>("swap", "TAKAS İSTİYOR"));
                 colors.Add(Theme.Hex(0x2F6F8F));
             }
+            if (n.IsService)
+            {
+                tags.Add(new KeyValuePair<string, string>("wrench", n.IsPickup ? "SAATİNİ ALMAYA GELDİ" : "SERVİS İSTİYOR"));
+                colors.Add(Theme.Hex(0x56702F));
+            }
             if (c.Gift && !n.PlayerBuys)
             {
                 tags.Add(new KeyValuePair<string, string>("gift", "HEDİYE ARIYOR"));
@@ -1085,6 +1168,92 @@ namespace SaatOyunu.Views
                 UIKit.FitContent(tag.gameObject, true, false);
                 UIKit.AddShadow(tag.GetComponent<Image>(), new Color(0f, 0f, 0f, 0.35f), 4f);
             }
+        }
+
+        // ------------------------------------------------------------------
+        //  Servis: saatini almaya gelen müşteri
+        // ------------------------------------------------------------------
+
+        private void BuildPickup(ScreenHost host, Negotiation n)
+        {
+            var g = Game;
+            var customer = n.Customer;
+            var v = n.Service;
+            var job = v.Job;
+            RectTransform back, front;
+            Scene(host, out back, out front, n);
+            var face = v.Delivered || job.Ready ? Expression.Happy : job.delays > 0 ? Expression.Annoyed : Expression.Neutral;
+            PlaceCustomer(back, customer, face);
+            IdentityTags(back, n, 698f);
+            SpeechBubble(back, customer.Name, n.Line, 0, null, customer.Subtitle);
+            WatchOnCounter(front, job.watch);
+            InfoCard(front, job.watch, 0, 0, "Ücret " + Money.Format(v.Delivered ? v.Paid : job.fee), "coin", Theme.Hex(0x2E7D46));
+            if (v.Delivered) Stamp(front, "TESLİM");
+            DistrictChips(host, n);
+
+            var panel = UIKit.MakeBottomPanel(host.Root, 0f, PanelHeight, 36, 16);
+            var title = UIKit.MakeRow(panel, 16f);
+            UIKit.MakeIcon(title, v.Delivered ? "check" : "wrench", 60f, Theme.GoldLight);
+            var t = UIKit.MakeLabel(title, v.Delivered ? "Saatini teslim ettin" : "Saatini almaya geldi", Theme.FontTitle, Theme.TextWarm,
+                TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIKit.AddShadow(t);
+
+            if (!v.Delivered)
+            {
+                UIKit.MakeWarning(panel, job.Ready
+                        ? "Hazır: " + Services.WorkText(job.work) + " bitti."
+                        : "Bitmedi! Kalan iş: " + Repairs.Names(job.Remaining).ToLowerInvariant() + ".",
+                    job.Ready ? Theme.PositiveText : Theme.Warning, job.Ready ? "check" : "wrench");
+                var info = UIKit.MakeLabel(panel, "Ücret " + Money.Format(job.fee) +
+                                                  (job.delays > 0 ? "  ·  " + job.delays + " kez ertelendi" : "") +
+                                                  (job.watch.craft >= Services.TipCraft ? "  ·  iyi işe bahşiş verir" : ""), 26, Theme.TextMuted);
+                info.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+                var buttons = UIKit.MakeRow(panel, 16f, true);
+                if (job.Ready)
+                {
+                    var give = UIKit.MakeButton(buttons, "TESLİM ET", ButtonStyle.Green, Act(g.DeliverService), "check", 120f, 44,
+                        "ücreti al: " + Money.Format(job.fee));
+                    UIKit.SetLayout(give.gameObject, flexibleWidth: 1f);
+                    return;
+                }
+                int id = job.watch.id;
+                var fix = UIKit.MakeButton(buttons, "HEMEN YAP", ButtonStyle.Gold, () => RepairWorkshop.Open(Ui, id, GameUI.Place.Shop),
+                    "wrench", 120f, 34, "müşteri bekler");
+                UIKit.SetLayout(fix.gameObject, flexibleWidth: 1f);
+                var later = UIKit.MakeButton(buttons, "YARINA KALSIN", ButtonStyle.Dark, Act(g.PostponeService), "calendar", 120f, 30,
+                    "ücret -%" + Mathf.RoundToInt((float)Services.LateDiscount * 100f) + " · itibar -" + Services.LateReputation);
+                UIKit.SetLayout(later.gameObject, flexibleWidth: 1f);
+                UIKit.SetInteractable(later, g.CanPostponeService);
+                var asIs = UIKit.MakeButton(buttons, "OLDUĞU GİBİ VER", ButtonStyle.Red, Act(g.ReturnServiceUnfinished), "x", 120f, 28,
+                    "ücret yok · itibar -" + Services.ReturnReputation);
+                UIKit.SetLayout(asIs.gameObject, flexibleWidth: 1f);
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(n.ResultText))
+            {
+                var r = UIKit.MakeLabel(panel, n.ResultText, 28, Theme.TextSoft, TextAnchor.MiddleLeft, FontStyle.Bold);
+                r.horizontalOverflow = HorizontalWrapMode.Wrap;
+            }
+            if (g.LastGarnish > 0)
+                UIKit.MakeWarning(panel, "Haciz kesintisi: bu ücretten " + Money.Format(g.LastGarnish) + " bankaya gitti.", Theme.NegativeText, "bank");
+            var row = UIKit.MakeRow(panel, 16f, true);
+            if (g.CanOfferNewWatch)
+            {
+                int pct = Mathf.RoundToInt((float)g.UpsellChance * 100f);
+                var offer = UIKit.MakeButton(row, "YENİSİNE BAKAR MISINIZ?", ButtonStyle.Gold, Act(g.OfferNewWatch), "watch", 120f, 30,
+                    "saati eskimiş · ikna şansı ~%" + pct);
+                UIKit.SetLayout(offer.gameObject, flexibleWidth: 1.5f);
+            }
+            var bye = UIKit.MakeButton(row, "UĞURLA", ButtonStyle.Green, Act(g.SeeOffService), "check", 120f, 40, "güle güle kullansın");
+            UIKit.SetLayout(bye.gameObject, flexibleWidth: 1f);
+        }
+
+        /// <summary>Toptancıdan malzeme alıp dönünce bakım penceresi yeniden açılır.</summary>
+        public override void AfterLayout(ScreenHost host)
+        {
+            RepairWorkshop.ResumeOn(Ui, GameUI.Place.Shop);
         }
 
         // ------------------------------------------------------------------
@@ -1495,12 +1664,28 @@ namespace SaatOyunu.Views
 
         private static void MorningNote(RectTransform back, ShopGame g)
         {
+            // Bugün teslim edilecek ama bitmemiş servis işi: her şeyden önce hatırlat.
+            int pickups = g.ServicePickupsToday;
+            var notReady = g.ServiceDueNotReady;
+            if (notReady.Count > 0)
+            {
+                Note(back, "SERVİS: " + notReady.Count + " SAAT HAZIR DEĞİL", "Bugün " + pickups + " müşteri saatini almaya gelecek ama " +
+                                                                          notReady.Count + " saatin bakımı bitmedi. Vitrindeki servis rafından " +
+                                                                          "bakımını yap, yoksa müşteri söylenir.", Theme.Hex(0xB23A2E));
+                return;
+            }
             var news = g.TodayNews;
             if (news.Count > 0)
             {
                 var item = news[0];
                 Note(back, item.title, item.body + (news.Count > 1 ? " (+" + (news.Count - 1) + " haber telefonda)" : ""),
                     item.bad ? Theme.Hex(0xB23A2E) : Theme.Hex(0x2E7D46));
+                return;
+            }
+            if (pickups > 0)
+            {
+                Note(back, "SERVİS: " + pickups + " TESLİM", "Bugün " + pickups + " müşteri bakımdaki saatini almaya gelecek. Hepsi hazır!",
+                    Theme.Hex(0x2E7D46));
                 return;
             }
             var failed = g.FailedToday;
@@ -1625,6 +1810,9 @@ namespace SaatOyunu.Views
             Row(paper, "Satışlardan kâr", Money.FormatSigned(r.profit), r.profit);
             Row(paper, "Alınan saat", r.bought + " adet", 0);
             if (r.trades > 0) Row(paper, "Takas (alış + satış)", r.trades + " adet", 0);
+            if (r.serviceIn > 0 || r.serviceOut > 0)
+                Row(paper, "Servis: " + r.serviceIn + " iş alındı, " + r.serviceOut + " teslim", r.service > 0 ? "+" + Money.Format(r.service) : "-",
+                    r.service);
             if (r.spent > 0) Row(paper, "Saat alımları", "-" + Money.Format(r.spent), -1);
             if (r.invested > 0) Row(paper, "Yatırım (geliştirme, dükkân)", "-" + Money.Format(r.invested), -1);
             if (r.rent > 0) Row(paper, "Haftalık kira", "-" + Money.Format(r.rent), -1);

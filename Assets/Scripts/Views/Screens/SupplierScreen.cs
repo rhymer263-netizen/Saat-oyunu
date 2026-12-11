@@ -145,8 +145,16 @@ namespace SaatOyunu.Views
             UIKit.MakeStars(stars, Stars(WatchCondition.Sifir), 5, 34f);
             UIKit.MakeBold(stars, Catalog.ConditionName(WatchCondition.Sifir) + (boxed ? "  ·  kutulu, belgesiz" : ""), 26, Theme.TextMuted);
             UIKit.MakeSpacer(info, 6f);
-            InfoLine(info, "search", "Piyasa değeri", Money.Format(value));
-            InfoLine(info, "tag", "Önerilen etiket", Money.Format(Money.RoundNice(value * ShopGame.DefaultMarkup)));
+            double fx = g.FxMultiplier(model); // ithal saatin fiyatı bugünkü kurla oynar
+            InfoLine(info, "search", "Piyasa değeri", Money.Format(Money.RoundNice(value * fx)));
+            InfoLine(info, "tag", "Önerilen etiket", Money.Format(Money.RoundNice(value * fx * ShopGame.DefaultMarkup)));
+            if (g.FxNotable(model))
+            {
+                var fxColor = fx > 1.0 ? Theme.FxUp : Theme.FxDown;
+                var fxRow = UIKit.MakeRow(info, 10f);
+                UIKit.MakeIcon(fxRow, fx > 1.0 ? "arrowup" : "arrowdown", 34f, fxColor);
+                UIKit.MakeBold(fxRow, "Kur: " + Fx.EffectText(model, fx), 26, fxColor);
+            }
 
             if (offer.sold)
             {

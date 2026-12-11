@@ -562,6 +562,9 @@ namespace SaatOyunu.Core
             var order = ActiveOrder;
             State.fairOffers = Markets.GenerateFair(Rng.For(State.seed, start, SaltFair), MarketMaxTier,
                 order != null ? order.Category : (WatchCategory?)null);
+            // Fuar fiyatları açılış gününün kuruyla belirlenir.
+            foreach (var o in State.fairOffers)
+                o.price = Math.Max(10, Money.RoundNice(o.price * FxMultiplierOn(Catalog.Get(o.modelId), start)));
             State.fairMonth = MonthNumber + 1;
         }
 
@@ -631,7 +634,7 @@ namespace SaatOyunu.Core
                 fakeKnown = fakeKnown,
                 serial = Fakes.MakeSerial(model, State.nextWatchId * 7919 + State.day),
             };
-            w.listPrice = Money.RoundNice(w.MarketValue * DefaultMarkup);
+            w.listPrice = DefaultListPrice(w);
             State.inventory.Add(w);
             State.today.bought++;
             State.today.spent += price;

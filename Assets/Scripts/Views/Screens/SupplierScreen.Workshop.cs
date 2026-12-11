@@ -27,17 +27,19 @@ namespace SaatOyunu.Views
         private static WatchDefect? _openSupply;
         private static int _openGrade;
         private static int _returnWatchId;
+        private static GameUI.Place _returnPlace = GameUI.Place.Cabinet;
 
         // Her malzemede en son bakılan kalite (pencere yeniden açılınca oradan başlar)
         private static readonly int[] LastGrade = { -1, -1, -1, -1 };
 
         /// <summary>Bakım penceresinden: atölye rafına git, bu malzemenin penceresini saatin kalitesiyle aç.</summary>
-        public static void OpenForRepair(GameUI ui, WatchDefect defect, int grade, int watchId)
+        public static void OpenForRepair(GameUI ui, WatchDefect defect, int grade, int watchId, GameUI.Place from)
         {
             CurrentTab = Tab.Workshop;
             _openSupply = defect;
             _openGrade = grade;
             _returnWatchId = watchId;
+            _returnPlace = from;
             ui.GoTo(GameUI.Place.Supplier);
         }
 
@@ -55,11 +57,11 @@ namespace SaatOyunu.Views
             OpenMaterial(defect, _openGrade);
         }
 
-        /// <summary>Bakımına dönülecek saat (hâlâ vitrinde ve kusurluysa).</summary>
+        /// <summary>Bakımına dönülecek saat (hâlâ vitrinde, servis rafında ya da atölyede ve kusurluysa).</summary>
         private WatchItem ReturnWatch()
         {
             if (_returnWatchId == 0) return null;
-            var w = Game.FindWatch(_returnWatchId);
+            var w = Game.FindWorkbenchWatch(_returnWatchId);
             return w != null && w.defects != 0 ? w : null;
         }
 
@@ -68,8 +70,7 @@ namespace SaatOyunu.Views
             int id = _returnWatchId;
             _returnWatchId = 0;
             if (modal != null) modal.Close();
-            InventoryScreen.PendingRepair = id;
-            Ui.GoTo(GameUI.Place.Cabinet);
+            RepairWorkshop.Return(Ui, id, _returnPlace);
         }
 
         private string WorkshopGreeting()
