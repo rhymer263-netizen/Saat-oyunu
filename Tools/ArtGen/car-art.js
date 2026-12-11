@@ -149,6 +149,13 @@
       case 'multi': // on dört ince kol
         for (let i = 0; i < 14; i++) spoke(-90 + i * 360 / 14, hub, 1.3, rr - 0.6, 1.9);
         break;
+      case 'tri5': // beş grup üçlü kol (ortadaki kalın, yanlar açılır), çift renk: parlatılmış yüz, siyah yanaklar
+        for (let i = 0; i < 5; i++) {
+          const a = -90 + i * 72;
+          spoke(a - 12, hub * 1.1, 1.6, rr - 0.6, 2.4, a - 16); spoke(a + 12, hub * 1.1, 1.6, rr - 0.6, 2.4, a + 16);
+          spoke(a, hub, 2.6, rr - 0.6, 3.4);
+        }
+        break;
       case 'twin5': // kalın beş çift kol
         for (let i = 0; i < 5; i++) { const a = -90 + i * 72; spoke(a - 8, hub, 3.0, rr - 0.6, 4.0, a - 10); spoke(a + 8, hub, 3.0, rr - 0.6, 4.0, a + 10); }
         break;
@@ -403,6 +410,67 @@
         stroke(d('M496 226 Q510 222 526 225'), '#fff', 0.5, ' stroke-opacity="0.35"') +
         handle(m.X(345), m.Y(268), 15, false),
       gleams: [d('M160 151 L380 151'), d('M66 240 Q300 236 556 246'), d('M566 226 L710 257')],
+    });
+  };
+
+  // BMV 520i (2024, yeni 5 serisi): 5,06 m sedan, koyu gri metalik, M paket tampon, ince stop, Hofmeister kıvrımlı arka cam,
+  // gömme kapı kolları, 20" çift renkli çok kollu jant. Ölçüler bir galeri ilanının yan fotoğrafından: aks mesafesi 436 px = 299,5 cm.
+  CARS.bmv_520i = () => {
+    const m = photoMap({ rw: 193.5, fw: 629.5, wb: 299.5, x0: 52, stretch: 1.05, gy: 495 }), d = m.d;
+    return draw({
+      L: m.X(740), top: m.Y(279), color: '#3C4149', shoulder: m.Y(358), sill: m.Y(462),
+      rim: 'tri5', rimColor: '#D6D9DD', caliper: '#2B2D31', trim: 'black', gap: 3.8,
+      wheels: [{ x: m.X(193.5), r: 34.3, rr: 26.4 }, { x: m.X(629.5), r: 34.3, rr: 26.4 }],
+      body: d('M60 454 L52 432 L52 400 Q55 378 61 360 L66 344 Q69 335 80 334 L118 331 L126 327 Q180 304 232 290 Q262 281 300 279 ' +
+        'L360 279 Q410 281 440 291 Q478 310 520 337 L560 341 L640 349 Q700 361 722 371 Q732 376 734 388 L737 420 L740 440 L738 458 ' +
+        'Q732 466 716 466 L688 466 L571 464 L254 468 L134 452 L100 456 Z'),
+      glass: [
+        d('M150 333 Q162 322 178 315 L204 306 L204 336 Z'),
+        d('M210 305 Q250 294 300 291 L338 290 L338 339 L210 337 Z'),
+        d('M354 290 L400 291 Q436 296 456 308 L488 336 L486 343 L354 340 Z')],
+      paint2:
+        // koyu gri metalik: omuz üstünde gök, altta koyu, kapılarda galeri ışığının yumuşak bandı
+        path('M-20 -200 L540 -200 L540 10 L-20 10 Z', '#0A0D14', ' opacity="0.16"') +
+        path(d('M70 340 Q300 330 720 372 L720 380 Q300 342 70 350 Z'), '#B7C6DA', ' opacity="0.22" filter="url(#b2)"') +
+        path(d('M140 396 L720 410 L720 440 L140 428 Z'), '#C5CCD6', ' opacity="0.16" filter="url(#b2)"') +
+        path(d('M60 372 Q140 366 230 376 L230 384 Q140 374 62 380 Z'), '#fff', ' opacity="0.1" filter="url(#b2)"') +
+        path(d('M560 345 L720 370 L718 376 L560 351 Z'), '#D8E2F0', ' opacity="0.3" filter="url(#b1)"') +
+        // arka çamurluğun omzu (C direğinin altındaki kas)
+        path(d('M90 360 Q170 352 250 364 L250 372 Q170 362 92 370 Z'), '#fff', ' opacity="0.1" filter="url(#b2)"'),
+      lower:
+        // kapı altında hafif kıvrım ve siyah marşpiyel
+        stroke(d('M262 448 L566 452'), '#fff', 0.5, ' stroke-opacity="0.22"') +
+        path(d('M254 458 L571 456 L571 466 L254 468 Z'), 'url(#trimBlack)'),
+      seams: [
+        d('M206 300 Q212 400 256 466'),
+        d('M356 290 L360 466'),
+        d('M522 338 Q530 400 528 464'),
+        d('M524 340 Q620 344 720 368')],
+      details:
+        // C direği (Hofmeister kıvrımı), B direği siyah, cam çıtası
+        blackPart(d('M204 306 L210 305 L210 337 L204 336 Z')) +
+        blackPart(d('M338 290 L354 290 L354 340 L338 339 Z')) +
+        chromeLine(d('M148 334 Q320 338 488 343'), 0.7) +
+        // köpek balığı anten
+        path(d('M248 282 Q252 276 266 276 L270 281 Z'), '#1A1C20') +
+        // ince stop ve arka tampondaki dikey reflektör
+        tail(d('M61 353 L98 351 Q101 355 96 358 L64 362 Q59 358 61 353 Z')) +
+        stroke(d('M64 356 L94 354'), '#FFB0A0', 0.7, ' stroke-opacity="0.85" filter="url(#b1)"') +
+        tail(d('M54 412 L58 412 L58 432 L54 432 Z')) +
+        // ince far, altında gündüz farı; ön tamponun yan hava girişi ve böbrek ızgaranın kenarı
+        path(d('M676 371 Q706 376 730 386 L732 397 Q706 392 680 382 Z'), '#0B0D12', ' stroke="#000" stroke-width="0.3"') +
+        head(d('M686 376 Q708 381 728 389 L728 393 Q706 388 688 381 Z')) +
+        drl(d('M684 382 Q708 390 730 396')) +
+        blackPart(d('M722 414 L737 410 L738 440 L726 444 Q720 428 722 414 Z')) +
+        chromeLine(d('M738 392 L740 412'), 0.8) +
+        // difüzör ve ön splitter
+        blackPart(d('M54 440 L100 448 L100 456 L60 454 Z')) +
+        blackPart(d('M690 460 L738 456 Q734 466 716 467 L690 467 Z')) +
+        // ayna (siyah kapak) ve gömme kollar
+        path(d('M470 338 L500 330 L498 346 Z'), '#0C0D0F') +
+        blackPart(d('M470 328 Q470 318 482 317 L498 319 Q506 323 504 332 L500 342 Q486 345 472 340 Z')) +
+        handle(m.X(240), m.Y(364), 22, false) + handle(m.X(383), m.Y(364), 22, false),
+      gleams: [d('M300 280 L400 282'), d('M70 344 Q300 340 520 350'), d('M560 344 L716 369')],
     });
   };
 

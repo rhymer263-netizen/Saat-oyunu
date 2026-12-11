@@ -9,7 +9,7 @@ namespace SaatOyunu.Tests
         private static void TestCars()
         {
             // Liste: 9 araba, ucuzdan pahalıya, prestij de artar; çizimi olan kimlikler tekil
-            Check(Cars.All.Count == 9, "Dokuz araba: " + Cars.All.Count);
+            Check(Cars.All.Count == 10, "On araba: " + Cars.All.Count);
             Check(Cars.All.Select(c => c.Id).Distinct().Count() == Cars.All.Count, "Araba kimlikleri tekil");
             for (int i = 1; i < Cars.All.Count; i++)
                 Check(Cars.All[i].Price > Cars.All[i - 1].Price && Cars.All[i].Prestige > Cars.All[i - 1].Prestige,
