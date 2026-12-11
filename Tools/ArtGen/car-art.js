@@ -465,7 +465,7 @@
   });
 
   function car(id) { return CARS[id](); }
-  Object.assign(Art, { car, CARS });
+  Object.assign(Art, { car, CARS, carDraw: draw });
   const baseJobs = Art.jobs;
   Art.jobs = catalog => baseJobs(catalog).concat(Object.keys(CARS).map(id =>
     ({ file: 'Cars/' + id, fn: 'car', args: [id], w: W, h: H, scale: 1, trim: false })));
