@@ -357,7 +357,9 @@ namespace SaatOyunu.Core
         {
             if (string.IsNullOrEmpty(id)) return null;
             WatchModel model;
-            return ById.TryGetValue(id, out model) ? model : null;
+            if (ById.TryGetValue(id, out model)) return model;
+            // Atölyede / fabrikada yapılan saat: parçaları kimliğinde yazılı
+            return Crafting.IsCustom(id) ? Crafting.ModelOf(id) : null;
         }
 
         public static IReadOnlyList<WatchModel> ModelsOfTier(WatchTier tier)

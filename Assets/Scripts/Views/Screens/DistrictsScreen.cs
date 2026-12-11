@@ -55,6 +55,8 @@ namespace SaatOyunu.Views
         };
 
         private static readonly Vector2 FairPoint = new Vector2(700f, 570f);
+        private static readonly Vector2 WorkshopPoint = new Vector2(1005f, 820f);  // Bağdat Caddesi'nin üstünde
+        private static readonly Vector2 FactoryPoint = new Vector2(250f, 560f);    // Nişantaşı'nın batısında
         private static readonly Vector2 FleaPoint = new Vector2(380f, 250f);
 
         private string _selectedId;
@@ -97,6 +99,9 @@ namespace SaatOyunu.Views
             // Fuar ve bit pazarı sadece kuruldukları günlerde görünür.
             if (Game.FairOpen) VenueMarker(map.rectTransform, "fuar", "Saat Fuarı", FairPoint, GameUI.Place.Fair, true);
             if (Game.FleaOpen) VenueMarker(map.rectTransform, "bitpazari", "Bit Pazarı", FleaPoint, GameUI.Place.Flea, true);
+            // Atölye ve fabrika, semtlerinde dükkân açılınca görünür.
+            if (Game.SiteUnlocked(CraftSite.Atolye)) VenueMarker(map.rectTransform, "atolye", "Atölye", WorkshopPoint, GameUI.Place.Workshop);
+            if (Game.SiteUnlocked(CraftSite.Fabrika)) VenueMarker(map.rectTransform, "fabrika", "Fabrika", FactoryPoint, GameUI.Place.Factory);
             for (int i = 0; i < districts.Count; i++) PinHit(map.rectTransform, districts[i], points[i]);
 
             bool animate = selected.Id != _shownId;
@@ -217,7 +222,9 @@ namespace SaatOyunu.Views
             At(label, new Vector2(p.x, p.y + 4f), new Vector2(0f, 46f), new Vector2(0.5f, 1f));
 
             // Toptancıda bayiden gelen sipariş bekliyorsa kırmızı rozet
-            int badge = place == GameUI.Place.Supplier ? Game.ReadyDealerOrders : 0;
+            int badge = place == GameUI.Place.Supplier ? Game.ReadyDealerOrders
+                : place == GameUI.Place.Workshop ? Game.Site(CraftSite.Atolye).output.Count
+                : place == GameUI.Place.Factory ? Game.Site(CraftSite.Fabrika).output.Count : 0;
             if (badge > 0)
             {
                 var dot = UIKit.MakeCircle(map, Theme.Hex(0xE5483D), "Badge");

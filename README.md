@@ -142,7 +142,7 @@ belirir; başka hareket yoktur.
 
 - **Dükkâna gir:** büyük etiket, dükkâna götürür. Oyunun ortasında menüyü açtıysan geri tuşu (Esc) seni
   menüyü açtığın yere geri götürür.
-- **Başarımlar:** 28 rozet; kilitli rozetlerde ilerleme çubuğu (ör. "Satıcı: 7 / 25", "Büyük Satış: 4.200 TL /
+- **Başarımlar:** 32 rozet; kilitli rozetlerde ilerleme çubuğu (ör. "Satıcı: 7 / 25", "Büyük Satış: 4.200 TL /
   10.000 TL") ve hedefe en yakın olan en üstte. Açılan rozetin ödülü buradan (ya da telefondaki Rozetler'den) alınır.
   Ödülü bekleyen rozet varsa etiketin sağ üst köşesinde ve oyundaki menü düğmesinde kırmızı sayı görünür.
 - **Koleksiyon:** müze duvarını açar; duvarın **Menü** çipi buraya döner.
@@ -601,6 +601,43 @@ Onarılınca saat müze duvarının **başköşesine** asılır (satılmaz, vitr
 saate 3D bakabilir ya da **HİKÂYE** ile son sahneyi yeniden okuyabilirsin. (Ayarlar ve yazılar: `Core/Heirloom.cs`;
 kurallar `Core/ShopGame.Heirloom.cs`.)
 
+### Saat atölyesi ve fabrika (kendi saatini yap)
+
+Oyundaki saatlerin parçalarından kendi saatini yaparsın: bir Sekio'nun bezeli, başka bir saatin kadranı, üçüncüsünün
+akrep-yelkovanı... Kadrana **kendi logon** basılır.
+
+- **Atölye (Bağdat Caddesi)**: Bağdat'ta dükkânın olunca haritada **ATÖLYE** tabelası çıkar. Kurulum 150.000 TL.
+  Usta tezgâhı **günde 1 saat** yapar. Saat **sökmek** yalnızca atölyede olur.
+- **Fabrika (Nişantaşı)**: Nişantaşı'nda dükkânın olunca **FABRİKA** tabelası çıkar. Kurulum 2.500.000 TL. Bant hattı
+  günde **3 saat** yapar (bant geliştirmesiyle 5, 7, 9). Sıraya 60 saate kadar iş verilir.
+- **Parçalar**: her saat 5 parçadan oluşur: **kasa, bezel, kadran, akrep-yelkovan, kayış**. Parçayı ya parça kutundan
+  (sökülen saatlerden) kullanırsın ya da sipariş edersin: parça fiyatı, o saatin sıfır fiyatındaki payının
+  (%30 kasa, %15 bezel, %25 kadran, %10 ibre, %20 kayış) %45-60'ı kadardır. **Lüks saatlerin parçası satılmaz**:
+  ancak bir lüks saati sökerek çıkar.
+- **Söküm**: atölyede vitrindeki bir saati **SÖK** dersen parçaları kutuya girer, saatin alış fiyatı parçalara
+  paylaşılır. Yıpranmış ve hasarlı saatte parça kırılabilir (çizikte kasa/bezel, bozukta ibre; eski kayış hep kopar).
+  **Söküm aletleri** geliştirmesi kırılmayı azaltır. Taklit saat sökerken anlaşılır, saat geri konur.
+  Dijital, kare ve özel kasalı saatler sökülmez.
+- **Tasarım**: **YENİ SAAT TASARLA** ile her parça için bir saat seç; büyük önizlemede saatin nasıl görüneceği,
+  sınıfı ve değeri canlı görünür. **ÜRETİME VER** ile parçalar alınır, işçilik (atölye 1.000, fabrika 2.500 TL/saat)
+  peşin ödenir. Tasarımlar kaydedilir (**Bağdat No.1**, **Nişantaşı Seri 2**...), sonra tek dokunuşla tekrar yapılır.
+  Bekleyen iş iptal edilebilir: parçalar kutuya döner, işçilik geri ödenir.
+- **Değer**: saatin sıfır fiyatı = parçaların sıfır fiyat payları × **değer yüzdesi**. Değer yüzdesi %50'den başlar;
+  markanın **ünü** (her satılan saatin +1, en fazla 100: +%30), atölyede **usta** (+%5/seviye), fabrikada **kalite
+  kontrol** (+%4/seviye) ve **logo baskısı** (+%3/seviye) ile artar. Yapılan saat sıfır, kutulu ve belgelidir.
+  Sınıfı parçaların sınıflarının ortalamasıdır; yerli üretim sayılır (döviz kurundan etkilenmez).
+- **Teslim**: gece yapılan saatler yerin deposunda bekler (atölye 10, fabrika 40; depo dolunca üretim durur).
+  **VİTRİNE AL** tek saati bugünkü dükkâna getirir, **HEPSİNİ DAĞIT** önce bugünkü vitrine, sonra tezgâhtarı olan
+  şubelere dağıtır. Haritadaki tabelada bekleyen saat sayısı yazar.
+- **Geliştirmeler**: Atölye: **Usta** (değer), **Logo baskısı** (değer, 2. seviyede satışta +1 ün daha),
+  **Söküm aletleri** (kırılma). Fabrika: **Bant hattı** (günlük üretim), **Kalite kontrol** (değer), **Toplu alım**
+  (parça fiyatı -%10/seviye, atölyenin siparişlerine de geçer).
+- **Logo**: verilmezse dükkânının adı basılır; atölye/fabrika ekranındaki **LOGOYU DEĞİŞTİR** ile değişir (en fazla
+  14 harf). Değişiklik bundan sonra sıraya verilen işlere geçer.
+- İlk kendi saatini satınca **Kendi Saatim**, markanın ünü 100 olunca **Marka** rozeti açılır.
+- Gün sonu fişinde "Saat ve parça alımları" satırına parça siparişleri, "Diğer" satırına işçilik yazılır; ayrıca
+  o gün yapılan saat sayısı görünür. (Ayarlar: `Core/Crafting.cs`; kurallar `Core/ShopGame.Crafting.cs`.)
+
 ### Takvim, hava ve özel günler
 
 Oyunun bir takvimi var: **bir ay 28 gün** (4 hafta, her ay pazartesi başlar), oyun **1 Şubat**'ta başlar. Sabah
@@ -690,10 +727,11 @@ kendininkini seçer. Kaliteli seçenekler zengin müşterinin gözünü dükkân
 
 ### Başarımlar (rozet duvarı)
 
-Ana menüdeki **Başarımlar** penceresinde ve telefondaki **Rozetler** uygulamasında 30 başarım var: ilk satış, 500 saat, 250.000 TL'lik tek satış, sahteci ve hırsız
+Ana menüdeki **Başarımlar** penceresinde ve telefondaki **Rozetler** uygulamasında 32 başarım var: ilk satış, 500 saat, 250.000 TL'lik tek satış, sahteci ve hırsız
 yakalamak, polise çalıntı saat teslim etmek, bütün semtlerde dükkân, 1.000 takipçi, ünlüyle fotoğraf, ustanın
 sınavında 3 yıldız, yarışmada birincilik, 10 hediye paketi, bit pazarında hazine, 10 takas, 5 tam takım satış,
-5 bayi siparişi, koleksiyonda 3 set, 10 servis teslimi, dedenin saati, 100. gün... Rozet açılınca bildirim
+5 bayi siparişi, koleksiyonda 3 set, 10 servis teslimi, dedenin saati, kendi saatini satmak, markanın ününü
+100'e çıkarmak, 100. gün... Rozet açılınca bildirim
 gelir; **ÖDÜLÜ AL** ile parası ve itibarı kasana eklenir. Kilitli rozetlerde ilerleme çubuğu ve "7 / 25" gibi sayaç
 görünür (`AchievementDef.Progress` / `ProgressText`); hedefe en yakın kilitli rozet listenin üstündedir.
 
@@ -796,6 +834,8 @@ Altta üç sekme var: **Dükkân**, **Harita** ve **Telefon**.
 | **Güvenlik** (haritada) | Kalkan tabelası | Kasa, alarm, kamera: Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir |
 | **Saat Fuarı** (haritada, ayda bir hafta sonu) | Çadır tabelası | Stant stant gezip fuar fiyatına saat ve indirimli malzeme al |
 | **Bit Pazarı** (haritada, ayın 7'si ve 28'i) | Büyüteç tabelası | Hurdaların arasında değerli saat ara |
+| **Atölye** (haritada, Bağdat'ta dükkânın varsa) | İngiliz anahtarı tabelası | Saat sök, parçalardan kendi saatini yap (günde 1), logo, geliştirmeler |
+| **Fabrika** (haritada, Nişantaşı'nda dükkânın varsa) | Dişli tabelası | Bant hattında toplu saat üretimi (günde 3+), toplu parça alımı, geliştirmeler |
 | **Ana menü** | Oyun açılınca; oyunda sol üstteki menü düğmesi ya da geri tuşu | Dükkâna gir, Başarımlar, Koleksiyon, Ayarlar (yukarıda) |
 | **Koleksiyon** | Vitrin dolabının üstündeki **Koleksiyon** çipi ya da ana menüdeki **Koleksiyon** | Müze duvarı: sergilenen saatler, prestij, bilet geliri ve setler |
 | **Telefon** | Telefon sekmesi | Saatgram, Zaman Bank, Canlı Mezat, Takvim, Rozetler, Sarı Site (yukarıda) |
@@ -1098,6 +1138,10 @@ Assets/Scripts/
     ShopGame.Service.cs Servis müşterisi (bırakma, alma, erteleme, teslim), şubelerde teslim, kapalı dükkân
     Fx.cs            Döviz kuru: dövizler, markaların dövizi, günlük adım, kulis ve şoklar, yazılar
     ShopGame.Fx.cs   Kur yolu (tohumdan hesaplanır), saat fiyatlarına etkisi, sabah kur haberleri
+    Crafting.cs      Saat yapımı: parçalar ve payları, parça fiyatı, söküm kırılması, atölye/fabrika geliştirmeleri,
+                     değer yüzdesi, kendi saat kimliği ("oz|...") ve modeli
+    ShopGame.Crafting.cs Atölye/fabrika kurulumu, parça kutusu, söküm, iş emri ve iptal, gece üretimi, teslim, marka ünü
+    WatchParts.cs    Saat parçası çizimlerinin bilgisi (WatchParts.Generated.cs çizim üreticisinden gelir)
     Heirloom.cs      Dedenin kayıp saati: adımlar, saatin kendisi, defter ve haber yazıları
     ShopGame.Heirloom.cs Görevin akışı (Rahmi Usta, Kerem, Rüştü Bey, mezat, geri satın alma, onarım, son sahne)
     MusicSynth.cs    Müzik: üç parçanın notaları ve çalgı sentezi (Unity'siz, WAV olarak da dışa aktarılır)
@@ -1122,7 +1166,7 @@ Assets/Scripts/
     Art.cs           Çizimleri Resources/Art'tan yükler
     ArtManifest.cs   Müşteri parçalarının yerleri (çizim üretici yazar, elle değiştirme)
     CustomerAvatar.cs Parçalardan müşteri kurar (görünüşü CustomerStyle'dan alır): 5 yüz ifadesi, göz kırpma
-    WatchIcon.cs     Saat resmi (çizimi yoksa koddan çizer)
+    WatchIcon.cs     Saat resmi (çizimi yoksa koddan çizer); kendi saatlerde parça katmanlarını üst üste koyar ve logoyu basar
     PostPhoto.cs     Saatgram fotoğrafı: sahne çizimi + saat (kolda, masada eğik ve gölgeli, makroda büyük, fosforda parlayan)
     Watch3D.cs, Watch3DViewer.cs 3D saat (WatchShape'ten ağ, malzeme, yazı) ve inceleme penceresi
     UIEffects.cs     Küçük animasyonlar: kayarak giriş, nabız, siyahtan açılış, kısa ekranda sahneyi küçültme
@@ -1139,14 +1183,15 @@ Assets/Scripts/
                      ShopScreen.Staff.cs: kir görünümü, Temizle düğmesi, şubeden gelen arama;
                      CourierModal.cs (Views/): dükkânlar arasında saat getir / gönder;
                      CollectionScreen.cs: müze duvarı; SupplierScreen.Dealer.cs: toptancıdaki bayi kataloğu;
-                     SupplierScreen.Workshop.cs: atölye rafı, malzeme penceresi ve malzeme çizimleri
+                     SupplierScreen.Workshop.cs: atölye rafı, malzeme penceresi ve malzeme çizimleri;
+                     CraftScreens.cs: saat atölyesi ve fabrika (tasarım penceresi, parça seçici, söküm, depo)
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
-Assets/Resources/Art/  Çizimler (PNG): Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI, Minigame (temizlik ve kovalamaca), Watch3D (3D saat dokuları), Menu (menüdeki başlık yazısı)
+Assets/Resources/Art/  Çizimler (PNG): WatchParts (saat parça katmanları), Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI, Minigame (temizlik ve kovalamaca), Watch3D (3D saat dokuları), Menu (menüdeki başlık yazısı)
 Assets/Resources/Materials/, Assets/Shaders/  3D saatin malzemeleri ve yazı gölgelendiricisi
 Tools/ArtGen/          Çizim üretici: çizimler SVG olarak kodda tanımlı, PNG'ye çevrilip yukarıdaki klasöre yazılır
                        (preview3d/: 3D saatleri Unity olmadan görmek için önizleme)
 Tests/
-  CoreTests/         Oyun kuralları testleri (yeni sistemler: EventTests.cs, TradeTests.cs, FeatureTests.cs:
+  CoreTests/         Oyun kuralları testleri (yeni sistemler: EventTests.cs, TradeTests.cs, CraftTests.cs, FeatureTests.cs:
                      kutu/belge, bayi, koleksiyon, müzik) + ekonomi simülasyonu
   UnityCompileCheck/ Unity olmadan tüm kodun derlendiğini kontrol eden araç
 ```
@@ -1181,6 +1226,7 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Koleksiyon yerleri, bilet geliri, prestij, setler ve ödülleri, taklidin fark edilme olasılığı | `Core/Collection.cs` |
 | Servis tezgâhı: sıklık, ücret ve tarife, raf, teslim günü, gecikme cezaları, bahşiş, yeni saat önerisi, konuşmalar | `Core/Services.cs` |
 | Döviz kuru: dövizler ve markaları, dalgalanma, şok ve kulis olasılığı, fiyata yansıma, yerli saate etkisi | `Core/Fx.cs` |
+| Saat yapımı: kurulum bedelleri, günlük üretim, parça payları ve fiyatı, işçilik, söküm, geliştirmeler, değer yüzdesi | `Core/Crafting.cs` |
 | Dedenin kayıp saati: adım günleri, mezat fiyatları, geri satın alma, ödüller, hikâye yazıları | `Core/Heirloom.cs` |
 | Müzik (makamlar, usuller, melodiler, çalgılar, seviyeler) | `Core/MusicSynth.cs` (ses seviyesi ve geçiş: `Views/Music.cs`) |
 | Alet kilitleri (kaç bakımdan sonra açılır) | `Core/Repairs.cs` (`Repairs.Tools`) |
@@ -1235,6 +1281,9 @@ ARTGEN_ONLY=Menu node Tools/ArtGen/build.js
 
 Sadece değişen PNG'ler yeniden yazılır; Unity'ye döndüğünde kendiliğinden yüklenir. Aynı komut 3D saatin dokularını
 (`Art/Watch3D`) ve ölçülerini (`Core/WatchFaces.Generated.cs`) de üretir; böylece 3D saat her zaman resmiyle aynı kalır.
+Kendi yapılan saatler için parça katmanları da (`Art/WatchParts`, `Core/WatchParts.Generated.cs`) buradan çıkar
+(`ARTGEN_ONLY=WatchParts`); dosyaları küçültmek için Python 3 ve Pillow (`pip install pillow`) gerekir, yoksa
+PNG'ler küçültülmeden yazılır.
 
 ---
 
@@ -1254,9 +1303,9 @@ dotnet run --project Tests/CoreTests -c Release -- test TestService TestFx TestH
 ```
 
 Şu anki dengede otomatik oyuncu genellikle (medyan) Kapalıçarşı'yı ~16., Kadıköy'ü ~48., Bağdat Caddesi'ni ~81.,
-Nişantaşı'nı ~98. günde açıyor (kiralayarak). Simülasyon yeni sistemleri de oynar (soygun, yankesici, fuar, bit pazarı,
+Nişantaşı'nı ~101. günde açıyor (kiralayarak). Simülasyon yeni sistemleri de oynar (soygun, yankesici, fuar, bit pazarı,
 sınav, yarışma, hediye paketi, rozetler, Sarı Site: eleman tutma, zam, aramalar, temizlik; takas, kayıp kutu, bayi
-siparişi, koleksiyon; hikâyeli ve kararsız müşteriler; servis tezgâhı, döviz kuru, dedenin saati) ve sonunda her biri
+siparişi, koleksiyon; hikâyeli ve kararsız müşteriler; servis tezgâhı, döviz kuru, dedenin saati, atölye ve fabrika) ve sonunda her biri
 için oyun başına ortalamaları yazar. (Ör. servis tezgâhı: oyun başına ~470 iş; dedenin saati 40 oyunun 40'ında,
 medyan 45. günde bulunuyor.)
 

@@ -255,6 +255,10 @@ namespace SaatOyunu.Tests
             TestFx();
             TestHeirloom();
             TestMusic();
+            TestCraftModels();
+            TestCraftSites();
+            TestCraftDismantle();
+            TestCraftFameAndNormalize();
         }
 
         private static void TestMoney()
@@ -2949,6 +2953,7 @@ namespace SaatOyunu.Tests
         public void Morning(ShopGame g)
         {
             Extras(g);
+            Workshop(g);
             // 0) Koleksiyoner: siparişi kabul et, elinde uyan saat varsa hemen teslim et
             if (g.OfferedOrder != null)
             {
@@ -3166,6 +3171,58 @@ namespace SaatOyunu.Tests
         public int HeirloomAsked, HeirloomBids;
 
         /// <summary>Dedenin saati: fırsat çıktıkça sor, mezatta değerinin 1,6 katına kadar artır, kaçarsa geri al, onar.</summary>
+        public int Dismantled, CraftOrders;
+        public long CraftSpent;
+
+        /// <summary>Atölye ve fabrika: kur, eski saatleri sök, iş ver, yapılanları dağıt, geliştir.</summary>
+        private void Workshop(ShopGame g)
+        {
+            if (Skip.Contains("craft")) return;
+            foreach (CraftSite site in Enum.GetValues(typeof(CraftSite)))
+            {
+                if (!g.SiteOpen(site))
+                {
+                    if (g.SiteUnlocked(site) && g.State.money > g.SiteOpenCost(site) * 4) g.OpenSite(site);
+                    continue;
+                }
+                if (g.Site(site).output.Count > 0) g.DistributeCrafted(site);
+                var defs = Crafting.UpgradesOf(site);
+                for (int u = 0; u < defs.Length; u++)
+                {
+                    long cost = g.CraftUpgradeCost(site, u);
+                    if (cost > 0 && g.State.money > cost * 6) { g.BuyCraftUpgrade(site, u); break; }
+                }
+            }
+            if (!g.AnySiteOpen) return;
+
+            // Hasarlı ucuz saatleri sök (günde en fazla bir)
+            var junk = g.State.inventory.Where(w => w.Condition <= WatchCondition.Yipranmis && g.CanDismantle(w).Ok)
+                .OrderBy(w => w.MarketValue).FirstOrDefault();
+            if (junk != null && g.Dismantle(junk.id).Ok) Dismantled++;
+
+            // Tasarım: elindeki parçalardan, eksikleri en pahalı orta sınıf bağışçıdan
+            var best = WatchParts.Donors.Select(Catalog.Get).Where(m => Crafting.CanBuy(m) && m.Tier <= WatchTier.OrtaSegment)
+                .OrderByDescending(m => m.BasePrice).Take(3).ToList();
+            foreach (CraftSite site in Enum.GetValues(typeof(CraftSite)))
+            {
+                if (!g.SiteOpen(site) || g.Site(site).Queued > g.SiteCapacity(site)) continue;
+                var parts = new string[Crafting.PartCount];
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    var stock = g.State.parts.Where(p => p.kind == i && Crafting.CanDonate(Catalog.Get(p.modelId)))
+                        .OrderByDescending(p => Catalog.Get(p.modelId).BasePrice).FirstOrDefault();
+                    parts[i] = stock != null ? stock.modelId : best[(i + g.State.day) % best.Count].Id;
+                }
+                int count = Math.Min(g.MaxOrderCount(site), g.SiteCapacity(site) * 2);
+                var q = g.Quote(site, parts, count);
+                if (q.Ok && q.Cash < g.State.money * 0.15 && g.OrderCraft(site, parts, count).Ok)
+                {
+                    CraftOrders++;
+                    CraftSpent += q.Cash;
+                }
+            }
+        }
+
         private void HeirloomQuest(ShopGame g)
         {
             if (Skip.Contains("dede")) return;
@@ -3263,6 +3320,7 @@ namespace SaatOyunu.Tests
             long robberies = 0, stolenValue = 0, caught = 0, pickpocketed = 0, photos = 0, cups = 0, trophies = 0, gems = 0;
             long hires = 0, buyOuts = 0, calls = 0, evicted = 0, hikes = 0, dirtyDays = 0, wagesSum = 0, rentSum = 0, branchSum = 0, branchSold = 0, couriers = 0;
             long trades = 0;
+            long crafted = 0, craftSold = 0, craftFame = 0, craftSites = 0, dismantled = 0, craftSpent = 0, craftOrders = 0;
             long svcTaken = 0, svcDone = 0, svcIncome = 0, svcPostponed = 0, svcReturned = 0, svcUpsells = 0, svcOffers = 0;
             long heirloomDone = 0, heirloomRepair = 0, heirloomBuyer = 0;
             var heirloomDays = new List<int>();
@@ -3295,6 +3353,8 @@ namespace SaatOyunu.Tests
                         badges += g.State.achievements.Count; rareTools += g.State.rareTools.Count;
                         spareBoxes += bot.SpareBoxes; dealerOrders += st.dealerOrders; collected += st.collected; fullSetsSold += st.fullSetsSold;
                         museumSets += g.State.collectionSets.Count; unlocked += g.State.soldModels.Count;
+                        crafted += g.State.craftSites.Sum(x => x.made); craftSold += g.State.craftSold; craftFame += g.State.craftFame;
+                        craftSites += g.State.craftSites.Count(x => x.open); dismantled += bot.Dismantled; craftSpent += bot.CraftSpent; craftOrders += bot.CraftOrders;
                         svcTaken += st.servicesTaken; svcDone += st.servicesDone; svcIncome += st.serviceIncome; svcUpsells += st.serviceUpsells;
                         svcPostponed += bot.ServicePostponed; svcReturned += bot.ServiceReturned; svcOffers += bot.ServiceOffers;
                         if (g.HeirloomDone) { heirloomDone++; heirloomDays.Add(g.State.heirloomDay); }
@@ -3375,6 +3435,8 @@ namespace SaatOyunu.Tests
             Console.WriteLine($"  Servis (oyun başına): alınan iş {svcTaken / s:0.0}, teslim {svcDone / s:0.0}, ertelenen {svcPostponed / s:0.0}, " +
                               $"geri verilen {svcReturned / s:0.0}, gelir {Money.Format((long)(svcIncome / s))}, yeni saat önerisi {svcOffers / s:0.0}, " +
                               $"ikna olan {svcUpsells / s:0.0}");
+            Console.WriteLine($"  Saat yapımı (oyun başına): kurulan yer {craftSites / s:0.00}, iş emri {craftOrders / s:0.0}, yapılan {crafted / s:0.0}, " +
+                              $"satılan {craftSold / s:0.0}, ün {craftFame / s:0.0}, sökülen {dismantled / s:0.0}, harcanan {Money.Format(craftSpent / seeds)}");
             Console.WriteLine($"  Dedenin saati: {heirloomDone}/{seeds} oyunda bitti" +
                               (heirloomDays.Count > 0 ? $" (medyan gün {Median(heirloomDays)})" : "") +
                               $", onarımda kalan {heirloomRepair}, alıcıda kalan {heirloomBuyer}");

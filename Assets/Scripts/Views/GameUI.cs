@@ -39,6 +39,8 @@ namespace SaatOyunu.Views
             Flea = 9,      // bit pazarı (ayın ilk ve son pazarı)
             Collection = 10, // koleksiyon duvarı (vitrinden ya da ana menüden açılır)
             Menu = 11,     // ana menü (oyun buradan başlar; üst çubuktaki menü düğmesi ve geri tuşu da açar)
+            Workshop = 12, // saat atölyesi (Bağdat Caddesi)
+            Factory = 13,  // saat fabrikası (Nişantaşı)
         }
 
         private static readonly string[] TabNames = { "Dükkân", "Harita", "Telefon" };
@@ -167,6 +169,8 @@ namespace SaatOyunu.Views
                 new FleaScreen(this),          // Place.Flea
                 new CollectionScreen(this),    // Place.Collection
                 new MenuScreen(this),          // Place.Menu
+                new AtolyeScreen(this),        // Place.Workshop
+                new FabrikaScreen(this),       // Place.Factory
             };
 
             _fitter.Changed += OnLayoutChanged;

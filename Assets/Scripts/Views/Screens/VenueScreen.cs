@@ -180,7 +180,7 @@ namespace SaatOyunu.Views
             UIKit.SetInteractable(buy, g.State.money >= cost);
         }
 
-        private static void Effect(Transform row, string caption, string text, Color color, Color background)
+        protected static void Effect(Transform row, string caption, string text, Color color, Color background)
         {
             var box = UIKit.MakePanel(row, background, 22f, "Effect");
             UIKit.SetLayout(box.gameObject, preferredWidth: 0f, flexibleWidth: 1f);
@@ -190,7 +190,7 @@ namespace SaatOyunu.Views
             UIKit.MakeLabel(box.transform, text, 28, color, TextAnchor.MiddleLeft, FontStyle.Bold);
         }
 
-        private static void LevelBar(Transform parent, int level, int max)
+        protected static void LevelBar(Transform parent, int level, int max)
         {
             var row = UIKit.MakeRow(parent, 8f, true);
             UIKit.SetLayout(row.gameObject, minHeight: 22f, preferredHeight: 22f);

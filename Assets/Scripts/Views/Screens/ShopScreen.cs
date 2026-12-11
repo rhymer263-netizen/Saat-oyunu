@@ -1819,7 +1819,9 @@ namespace SaatOyunu.Views
             if (r.serviceIn > 0 || r.serviceOut > 0)
                 Row(paper, "Servis: " + r.serviceIn + " iş alındı, " + r.serviceOut + " teslim", r.service > 0 ? "+" + Money.Format(r.service) : "-",
                     r.service);
-            if (r.spent > 0) Row(paper, "Saat alımları", "-" + Money.Format(r.spent), -1);
+            if (r.spent > 0) Row(paper, r.craftCost > 0 ? "Saat ve parça alımları" : "Saat alımları", "-" + Money.Format(r.spent), -1);
+            if (r.crafted > 0 || r.craftCost > 0)
+                Row(paper, "Atölye / fabrika: " + r.crafted + " saat yapıldı", r.craftCost > 0 ? "-" + Money.Format(r.craftCost) + " iş" : "-", -1);
             if (r.invested > 0) Row(paper, "Yatırım (geliştirme, dükkân)", "-" + Money.Format(r.invested), -1);
             if (r.rent > 0) Row(paper, "Haftalık kira", "-" + Money.Format(r.rent), -1);
             if (r.branchIncome != 0) Row(paper, "Şubelerden (alış-satış, tamir)", Money.FormatSigned(r.branchIncome), r.branchIncome);
@@ -1839,7 +1841,7 @@ namespace SaatOyunu.Views
             if (r.rescued > 0) Row(paper, "Kasa eksiye düştü: hesaptan", "+" + Money.Format(r.rescued), 1);
             if (r.interestPaid > 0) Row(paper, "Krediye işleyen faiz", "+" + Money.Format(r.interestPaid) + " borç", -1);
             if (r.interestEarned > 0) Row(paper, "Hesaba işleyen faiz", "+" + Money.Format(r.interestEarned), 1);
-            if (r.other != 0) Row(paper, "Diğer (sigorta, ödül, ceza, kutu)", Money.FormatSigned(r.other), r.other);
+            if (r.other != 0) Row(paper, "Diğer (işçilik, sigorta, ödül, ceza)", Money.FormatSigned(r.other), r.other);
             if (r.stolen > 0) Row(paper, "Çalınan saatlerin değeri", "-" + Money.Format(r.stolen), -1);
             int repChange = r.reputationEnd - r.reputationStart;
             Row(paper, "İtibar", (repChange > 0 ? "+" : "") + repChange, repChange);

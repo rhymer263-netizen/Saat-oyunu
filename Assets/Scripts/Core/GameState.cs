@@ -233,6 +233,8 @@ namespace SaatOyunu.Core
         public long service;        // servis tezgâhı: teslim edilen saatlerin ücreti (bahşiş dahil)
         public int serviceIn;       // bugün bakıma bırakılan saat
         public int serviceOut;      // bugün teslim edilen saat
+        public int crafted;         // atölyede / fabrikada bu gece yapılan saat
+        public long craftCost;      // bugün verilen işlerin parça + işçilik bedeli (bilgi; spent ve other'a da yazılır)
 
         public DayReport Clone()
         {
@@ -403,7 +405,7 @@ namespace SaatOyunu.Core
     [Serializable]
     public class GameState
     {
-        public const int CurrentVersion = 13;
+        public const int CurrentVersion = 14;
 
         public int saveVersion = CurrentVersion;
         public int seed;
@@ -516,11 +518,73 @@ namespace SaatOyunu.Core
         public string heirloomBuyer;      // mezatı kazanan kullanıcı
         public bool heirloomEndingSeen;   // son kartı gösterildi
 
+        // Saat yapımı: Bağdat Caddesi'nde atölye, Nişantaşı'nda fabrika (Crafting)
+        public List<CraftSiteState> craftSites = new List<CraftSiteState>(); // [atölye, fabrika]
+        public List<PartStock> parts = new List<PartStock>();               // parça kutusu
+        public List<CraftDesign> designs = new List<CraftDesign>();         // kayıtlı tasarımlar (son kullanılan başta)
+        public string craftBrand;        // kadrana basılan logo (boşsa dükkânın adı)
+        public int craftFame;            // markanın bilinirliği 0..100 (kendi saatin her satıldığında artar)
+        public int craftSold;           // satılan kendi saatlerin
+        public int nextDesignNo = 1;
+
         public DayReport today = new DayReport();
         public DayReport lastReport = new DayReport(); // day == 0 ise henüz yok
         public LifetimeStats stats = new LifetimeStats();
 
-        /// <summary>Eksik/bozuk alanları düzeltir (eski kayıtlar ve elle oynanmış dosyalar için).</summary>
+        /// <summary>Atölye, fabrika, parça kutusu ve tasarımlar.</summary>
+        private void NormalizeCrafting()
+        {
+            if (craftSites == null) craftSites = new List<CraftSiteState>();
+            craftSites.RemoveAll(x => x == null);
+            var sites = new List<CraftSiteState>();
+            for (int i = 0; i < Crafting.SiteNames.Length; i++)
+            {
+                var site = craftSites.Find(x => x.site == i) ?? new CraftSiteState { site = i };
+                var defs = Crafting.UpgradesOf((CraftSite)i);
+                var levels = new int[Crafting.UpgradesPerSite];
+                if (site.upgrades != null) Array.Copy(site.upgrades, levels, Math.Min(site.upgrades.Length, levels.Length));
+                for (int k = 0; k < levels.Length; k++) levels[k] = Math.Max(0, Math.Min(levels[k], defs[k].MaxLevel));
+                site.upgrades = site.open ? levels : new int[Crafting.UpgradesPerSite];
+                if (site.queue == null) site.queue = new List<CraftOrder>();
+                site.queue.RemoveAll(o => o == null || !Crafting.ValidParts(o.parts) || o.count <= 0 || o.done >= o.count);
+                foreach (var o in site.queue)
+                {
+                    if (o.done < 0) o.done = 0;
+                    if (o.unitCost < 0) o.unitCost = 0;
+                    o.brand = Crafting.CleanBrand(o.brand) ?? "SAATÇİ";
+                    if (string.IsNullOrEmpty(o.name)) o.name = "Model";
+                }
+                if (!site.open) site.queue.Clear();
+                if (site.output == null) site.output = new List<WatchItem>();
+                NormalizeWatches(site.output);
+                if (site.made < 0) site.made = 0;
+                if (site.madeLastNight < 0) site.madeLastNight = 0;
+                sites.Add(site);
+            }
+            craftSites = sites;
+
+            if (parts == null) parts = new List<PartStock>();
+            parts.RemoveAll(p => p == null || p.count <= 0 || p.kind < 0 || p.kind >= Crafting.PartCount || !Crafting.CanDonate(Catalog.Get(p.modelId)));
+            var merged = new List<PartStock>();
+            foreach (var p in parts)
+            {
+                if (p.cost < 0) p.cost = 0;
+                var same = merged.Find(x => x.kind == p.kind && x.modelId == p.modelId);
+                if (same == null) merged.Add(p);
+                else { same.count += p.count; same.cost += p.cost; }
+            }
+            parts = merged;
+
+            if (designs == null) designs = new List<CraftDesign>();
+            designs.RemoveAll(d => d == null || !Crafting.ValidParts(d.parts));
+            foreach (var d in designs) if (string.IsNullOrEmpty(d.name)) d.name = "Model";
+            if (designs.Count > Crafting.MaxDesigns) designs.RemoveRange(Crafting.MaxDesigns, designs.Count - Crafting.MaxDesigns);
+            craftBrand = Crafting.CleanBrand(craftBrand);
+            craftFame = Math.Max(0, Math.Min(Crafting.MaxFame, craftFame));
+            if (craftSold < 0) craftSold = 0;
+            if (nextDesignNo < 1) nextDesignNo = 1;
+        }
+
         /// <summary>Saat listesini düzeltir: eski model kimliklerini günceller, bilinmeyenleri ve boşları atar.</summary>
         public static void NormalizeWatches(List<WatchItem> list)
         {
@@ -733,8 +797,15 @@ namespace SaatOyunu.Core
                     body = "Artık her dükkânın kendi saatleri var: başka dükkâna geçince saatlerin seninle gelmez, orada kalır. " +
                            "Şubedeki tezgâhtar gelen saatleri alıp satıyor, tamir ediyor. Vitrinden şubeye saat gönderebilirsin." });
 
+            NormalizeCrafting();
+            if (saveVersion < 14 && day > 1)
+                news.Add(new NewsItem { day = day, title = "YENİLİKLER", icon = "wrench", bad = false,
+                    body = "Kendi saatini yap! Bağdat Caddesi'nde dükkânın varsa haritadan Atölye'yi kur: başka saatlerin kasasını, " +
+                           "bezelini, kadranını, akrep-yelkovanını ve kayışını birleştir, kendi logonu bas. Nişantaşı'nda Fabrika açılıyor." });
+
             int maxId = 0;
             foreach (var w in inventory) maxId = Math.Max(maxId, w.id);
+            foreach (var site in craftSites) foreach (var w in site.output) maxId = Math.Max(maxId, w.id);
             foreach (var shop in shops) foreach (var w in shop.stock) maxId = Math.Max(maxId, w.id);
             foreach (var w in collection) maxId = Math.Max(maxId, w.id);
             foreach (var j in serviceJobs) maxId = Math.Max(maxId, j.watch.id);

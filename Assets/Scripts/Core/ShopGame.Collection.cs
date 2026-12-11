@@ -16,7 +16,8 @@ namespace SaatOyunu.Core
         private void RecordSold(WatchItem w)
         {
             if (w == null || string.IsNullOrEmpty(w.modelId)) return;
-            if (!State.soldModels.Contains(w.modelId)) State.soldModels.Add(w.modelId);
+            if (Crafting.IsCustom(w.modelId)) NoteCustomSold(w); // kendi saatin: bayide yok, markan duyulur
+            else if (!State.soldModels.Contains(w.modelId)) State.soldModels.Add(w.modelId);
             if (w.FullSetComplete && FullSet.Applies(w.Model) && !w.KnownFake) State.stats.fullSetsSold++;
         }
 

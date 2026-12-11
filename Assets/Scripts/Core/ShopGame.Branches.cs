@@ -686,6 +686,7 @@ namespace SaatOyunu.Core
                     cash += bestPrice;
                     profit += bestPrice - best.purchasePrice;
                     shop.branchSold++;
+                    NoteCustomSold(best);
                     Log(log, "Sattı: " + best.Model.FullName + " (" + Money.Format(bestPrice) + ")");
                     if (best.fake && !best.fakeKnown && rng.Chance(Branches.SoldFakeRepChance) && repLoss < Property.MaxBranchRepLoss)
                     {
@@ -748,6 +749,7 @@ namespace SaatOyunu.Core
                     cash += price;
                     profit += price - victim.purchasePrice;
                     shop.branchSold++;
+                    NoteCustomSold(victim);
                     mistake = t.name + " " + victim.Model.FullName + " saatini yok pahasına sattı (" + Money.Format(price) + ")";
                 }
                 else if (kind == 3)

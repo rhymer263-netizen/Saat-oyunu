@@ -31,7 +31,7 @@
   // 3D için çizim kipleri: '' (normal önden görünüş), 'face' (üstten kasa + çerçeve + kadran; akrep-yelkovan,
   // kayış, kulplar, marka yazısı, tarih rakamı ve cam parlaması yok), 'hands' (akrep, yelkovan, saniye, GMT ayrı
   // hücrelerde). INFO her çizimde 3D modelin ölçülerini toplar (kasa/çerçeve/kadran hatları, kurma kolları, yazılar).
-  let MODE = '', INFO = {};
+  let MODE = '', INFO = {}, PART = '';
   const isFace = () => MODE === 'face';
   const PATH = {
     circle: r => `M${f1(CX - r)} ${CY} A${r} ${r} 0 1 1 ${f1(CX + r)} ${CY} A${r} ${r} 0 1 1 ${f1(CX - r)} ${CY} Z`,
@@ -55,10 +55,28 @@
 
   function watch(m, opt) {
     if (LEGACY_BRANDS.includes(m.brand)) return legacyWatch(m, opt);
-    const prevMode = MODE, prevInfo = INFO;
-    MODE = (opt && opt.mode) || ''; INFO = (opt && opt.info) || {};
-    try { return watchBody(m); } finally { MODE = prevMode; INFO = prevInfo; }
+    const prevMode = MODE, prevInfo = INFO, prevPart = PART;
+    MODE = (opt && opt.mode) || ''; INFO = (opt && opt.info) || {}; PART = (opt && opt.part) || '';
+    try { return watchBody(m); } finally { MODE = prevMode; INFO = prevInfo; PART = prevPart; }
   }
+
+  // Saat atölyesi: oyuncunun kendi saati başka saatlerin parçalarından birleşir. Her parça 400x560 tuvalde, saatin
+  // kendi ölçüsünde ayrı bir katman olarak çizilir: kayış, kasa (kulplar + kurma kolu + gövde), bezel, kadran (marka
+  // yazısı olmadan; oyuncunun logosu oyunda basılır), akrep-yelkovan (açık ve koyu kadran için iki renk).
+  // Oyun kadranı ve akrep-yelkovanı bezelin kadran açıklığına (PART_INFO.dr) göre ölçekler.
+  const PARTS = ['strap', 'case', 'bezel', 'dial', 'handsLight', 'handsDark'];
+  /** Her katmanın 400x560 tuvaldeki kırpma alanı [x, y, w, h] (oyundaki WatchParts.Crop ile aynı olmalı). */
+  const PART_CROPS = {
+    strap: [100, 0, 200, 560], case: [20, 100, 360, 360], bezel: [60, 140, 280, 280],
+    dial: [76, 156, 248, 248], handsLight: [76, 156, 248, 248], handsDark: [76, 156, 248, 248],
+  };
+  /** Parça verebilen saatler: yuvarlak, ibreli, yeni çiziciyle çizilen. */
+  function partDonor(m) {
+    if (LEGACY_BRANDS.includes(m.brand) || m.style.digital || m.style.square) return false;
+    const feat = (m.style.features || '').split(',').map(x => x.trim());
+    return !feat.includes('ventura') && !feat.includes('porthole');
+  }
+  function watchPart(m, part) { return watch(m, { mode: 'part', part }); }
 
   function watchBody(m) {
     const st = m.style, nm = m.name || '';
@@ -99,6 +117,7 @@
 
     let defs = metalDefs(caseC, dial, strap, isFace());
     if (MODE === 'hands') return handsAtlas(f, dial, dr, handFill, accent, defs);
+    if (MODE === 'part') return partLayer(m, f, PART, { caseC, dial, strap, big, dr, idxCol, ink, accent, defs, handFill });
     const dialShape = f.porthole ? portholePath(dr, 0) : f.ventura ? `<path d="${venturaPath(VENTURA_DIAL)}"/>`
       : f.square ? `<rect x="104" y="184" width="192" height="192" rx="26"/>` : `<circle cx="${CX}" cy="${CY}" r="${dr}"/>`;
     defs += `<clipPath id="dialClip">${dialShape}</clipPath>`;
@@ -165,6 +184,54 @@
     b += f.ventura ? `<g clip-path="url(#dialClip)">${glare}</g>` : glare;
     if (f.dome) b += `<circle cx="${CX}" cy="${CY}" r="${dr}" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.25"/>`;
     return svg(400, 560, b, defs);
+  }
+
+  /** Tek bir parçanın katmanı (bkz. PARTS). */
+  function partLayer(m, f, part, p) {
+    const { caseC, dial, strap, big, dr, idxCol, ink, accent } = p;
+    let defs = p.defs, b = '';
+    INFO.partDr = dr;
+    if (part === 'strap') {
+      strapTile(f);
+      b += straps(f, strap, caseC, big);
+    } else if (part === 'case') {
+      if (!f.integrated) {
+        const lw = f.oversize ? 30 : 24, lx = f.oversize ? [124, 246] : [134, 242];
+        for (const x of lx) for (const y of [116, 386]) b += `<rect x="${x}" y="${y}" width="${lw}" height="58" rx="9" fill="url(#metal)"/>`;
+      }
+      b += crowns(f, caseC, big);
+      b += caseBody(f, caseC, big);
+    } else if (part === 'bezel') {
+      b += bezelRing(f, m, caseC, dial, dr);
+      // Bezelsiz (düz) kasalarda bile kadranın oturduğu ince bir halka kalsın
+      if (!b) b += `<circle cx="${CX}" cy="${CY}" r="${dr + 6}" fill="${shade(caseC, 0.2)}"/>`;
+    } else if (part === 'dial') {
+      const dialShape = `<circle cx="${CX}" cy="${CY}" r="${dr}"/>`;
+      defs += `<clipPath id="dialClip">${dialShape}</clipPath>`;
+      b += dialShape.replace('/>', ` fill="url(#dialG)"/>`);
+      b += dialShape.replace('/>', ` fill="none" stroke="${shade(dial, -0.45)}" stroke-width="4" opacity="0.6"/>`);
+      b += `<g clip-path="url(#dialClip)">${texture(f, dial, dr)}</g>`;
+      b += flange(f, dial, dr, idxCol, ink);
+      b += indices(f, dial, dr, idxCol, ink);
+      b += complications(m, f, dial, caseC, dr, idxCol, ink, accent);
+    } else if (part === 'handsLight' || part === 'handsDark') {
+      // Akrep-yelkovanın rengi takıldığı kadrana göre: açık kadranda koyu, koyu kadranda açık ibre
+      const onDark = part === 'handsDark';
+      const d = onDark ? '#1A1A1A' : '#F2F2EC';
+      const fill = f.bluehands ? BLUE : f.goldhands ? '#B8903A' : onDark ? '#F4F4EE' : '#1E1E1E';
+      b += hands(f, d, dr, fill, accent);
+    }
+    return svg(400, 560, b, defs);
+  }
+
+  /** Parçaların oyundaki ölçüsü: kadran açıklığı (dr) ve kasa yarıçapı. */
+  function partInfo(m) {
+    const info = {}, face = {};
+    watch(m, { mode: 'part', part: 'bezel', info });
+    // Logonun yeri: kadranın kendi marka yazısının yeri (12'deki rakamların altında); markasızda uydurma bir adla
+    watch(Object.assign({}, m, { brand: 'MARKA' }), { mode: 'face', info: face });
+    const dr = info.partDr, br = face.brand || { y: CY - dr * 0.5, size: 18 };
+    return { id: m.id, dr, logoY: Math.round((CY - br.y) / dr * 1000) / 1000, logoSize: Math.round(br.size / dr * 1000) / 1000 };
   }
 
   // ==================================================================
@@ -1173,10 +1240,23 @@
   Art.watchFace = m => watch(m, { mode: 'face' });
   Art.watchHands = m => watch(m, { mode: 'hands' });
   Art.watchInfo = watchInfo;
+  Art.watchPart = watchPart;
+  Art.partDonor = partDonor;
+  Art.partInfo = partInfo;
+  Art.PARTS = PARTS;
+  Art.PART_CROPS = PART_CROPS;
   const baseJobs = Art.jobs;
   Art.jobs = function (catalog) {
     const J = baseJobs(catalog);
     const add = (file, fn, args, w, h, opt) => J.push(Object.assign({ file, fn, args, w, h, scale: 1, trim: false }, opt || {}));
+    // Atölye parçaları (bkz. PARTS): 400x560 tuvalden kırpılmış katmanlar; oyun hepsini aynı tuvale geri koyar.
+    for (const m of catalog) {
+      if (!partDonor(m)) continue;
+      for (const part of PARTS) {
+        const crop = PART_CROPS[part];
+        add('WatchParts/' + m.id + '_' + part, 'watchPart', [m, part], crop[2], crop[3], { crop, quantize: true });
+      }
+    }
     for (const m of catalog) {
       const info = {};
       watch(m, { mode: 'face', info });

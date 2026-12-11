@@ -22,8 +22,10 @@ namespace SaatOyunu.Views
         public static RectTransform Create(Transform parent, WatchModel model, float width, int defects = 0)
         {
             RectTransform result;
-            var sprite = Art.Get("Watches/" + model.Id);
-            if (sprite != null)
+            var custom = Crafting.IsCustom(model) ? CreateCustom(parent, model, width) : null;
+            var sprite = custom != null ? null : Art.Get("Watches/" + model.Id);
+            if (custom != null) result = custom;
+            else if (sprite != null)
             {
                 var img = UIKit.MakeImage(parent, sprite, Color.white, "Watch");
                 img.preserveAspect = true;
@@ -39,6 +41,67 @@ namespace SaatOyunu.Views
             }
             if (defects != 0) AddDefects(result, defects);
             return result;
+        }
+
+        /// <summary>
+        /// Atölyede yapılan saat: parçaların katmanları (Art/WatchParts) üst üste konur. Kadran ve akrep-yelkovan
+        /// bezelin açıklığına göre ölçeklenir; logo kadranın marka yerine basılır. Parça çizimi eksikse null.
+        /// </summary>
+        public static RectTransform CreateCustom(Transform parent, WatchModel model, float width)
+        {
+            var c = Crafting.Parse(model.Id);
+            if (c == null) return null;
+            var bezelInfo = WatchParts.Get(c.Parts[(int)PartKind.Bezel]);
+            var dialInfo = WatchParts.Get(c.Parts[(int)PartKind.Kadran]);
+            var handsInfo = WatchParts.Get(c.Parts[(int)PartKind.Ibre]);
+            var dialModel = c.Donor(PartKind.Kadran);
+            if (bezelInfo == null || dialInfo == null || handsInfo == null || dialModel == null) return null;
+
+            var dialColor = Theme.Hex(dialModel.Style.DialColor);
+            bool dark = dialColor.r * 0.299f + dialColor.g * 0.587f + dialColor.b * 0.114f < 0.5f;
+            float dr = bezelInfo.DialRadius;
+            // (parça, katman, ölçek)
+            var layers = new[]
+            {
+                (PartKind.Kayis, 0, 1f), (PartKind.Kasa, 1, 1f), (PartKind.Bezel, 2, 1f),
+                (PartKind.Kadran, 3, dr / dialInfo.DialRadius), (PartKind.Ibre, dark ? 5 : 4, dr / handsInfo.DialRadius),
+            };
+            var sprites = new Sprite[layers.Length];
+            for (int i = 0; i < layers.Length; i++)
+            {
+                sprites[i] = Art.Get("WatchParts/" + c.Parts[(int)layers[i].Item1] + "_" + WatchParts.Layers[layers[i].Item2]);
+                if (sprites[i] == null) return null;
+            }
+
+            var root = UIKit.MakeRect("CustomWatch", parent);
+            UIKit.FixedSize(root.gameObject, width, width * Aspect);
+            float s = width / WatchParts.CanvasWidth;
+            for (int i = 0; i < layers.Length; i++)
+            {
+                if (i == 4) Logo(root, c.Brand, dialInfo, dr, s, dark);
+                var crop = WatchParts.Crops[layers[i].Item2];
+                float k = layers[i].Item3;
+                float x = WatchParts.CenterX + (crop[0] - WatchParts.CenterX) * k;
+                float y = WatchParts.CenterY + (crop[1] - WatchParts.CenterY) * k;
+                var img = UIKit.MakeImage(root, sprites[i], Color.white, WatchParts.Layers[layers[i].Item2]);
+                img.raycastTarget = false;
+                UIKit.PlaceTL(img.rectTransform, x * s, y * s, crop[2] * k * s, crop[3] * k * s);
+            }
+            return root;
+        }
+
+        /// <summary>Kadrana basılan logo: kadranın kendi marka yazısının yerinde, onun boyunda.</summary>
+        private static void Logo(RectTransform root, string brand, WatchPartInfo dial, float dr, float s, bool dark)
+        {
+            float size = Mathf.Max(6f, dial.LogoSize * dr * s);
+            float baseline = WatchParts.CenterY - dial.LogoY * dr;
+            var t = UIKit.MakeLabel(root, brand, Mathf.RoundToInt(size), dark ? Theme.Hex(0xEDEDE6) : Theme.Hex(0x1E1E1E),
+                TextAnchor.MiddleCenter, FontStyle.Bold);
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            float h = size * 1.6f;
+            // Yazının dikey ortası taban çizgisinin ~0.36 em üstünde
+            UIKit.PlaceTL(t.rectTransform, (WatchParts.CenterX - dr) * s, baseline * s - size * 0.36f - h * 0.5f, 2f * dr * s, h);
         }
 
         private static void AddDefects(RectTransform watch, int defects)

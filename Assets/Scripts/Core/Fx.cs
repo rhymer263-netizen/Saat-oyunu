@@ -67,7 +67,7 @@ namespace SaatOyunu.Core
         /// <summary>Bu saatin fiyatı hangi dövize bağlı? Markasız (yerli) saatte null.</summary>
         public static Currency? Of(WatchModel model)
         {
-            if (model == null || !model.IsBranded) return null;
+            if (model == null || !model.IsBranded || Crafting.IsCustom(model)) return null; // kendi markan yerli
             if (YenBrands.Contains(model.Brand)) return Currency.Yen;
             if (DollarBrands.Contains(model.Brand)) return Currency.Dolar;
             return Currency.Frank;

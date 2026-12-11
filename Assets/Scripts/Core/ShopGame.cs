@@ -294,6 +294,7 @@ namespace SaatOyunu.Core
 
             long branch = RunBranches();
             ServiceEvening(); // başka dükkânlarda teslim günü gelen servis saatleri
+            RunCraftSites();  // atölye ve fabrika gece saat yapar
             long rent = 0;
             if (Property.IsSunday(State.day))
                 foreach (var shop in State.shops)
@@ -1162,7 +1163,7 @@ namespace SaatOyunu.Core
                 double score = (diff == 0 ? 3.0 : 1.0) + (item.listPrice <= budget ? 1.0 : 0.0) + rng.NextDouble()
                                + (trend > 1.0 ? 2.0 : 0.0) // herkes trenddeki saati soruyor
                                + (customer.Gift && special != null && special.Likes(item.Model) ? 1.5 : 0.0)
-                               + (!item.Model.IsBranded && ImportsExpensive ? Fx.LocalScore : 0.0) // ithal pahalı: yerliye yönelir
+                               + ((!item.Model.IsBranded || Crafting.IsCustom(item.Model)) && ImportsExpensive ? Fx.LocalScore : 0.0) // ithal pahalı: yerliye yönelir
                                + (thief ? item.MarketValue / (double)Math.Max(1, customer.Budget) : 0.0) // hırsız pahalıya göz diker
                                + taste; // tipinin zevki ve hikâyesi
                 if (score > bestScore)
