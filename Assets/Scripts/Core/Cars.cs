@@ -41,7 +41,7 @@ namespace SaatOyunu.Core
 
         public static readonly IReadOnlyList<CarDef> All = new List<CarDef>
         {
-            new CarDef("tofus_sahin", "Tofuş Şahin 1.6", "1994 · 412.000 km · babadan, hatasız (çamurluk hariç)", 380_000, 2),
+            new CarDef("tofus_sahin", "Tofuş Şahin 1.6", "2001 · 287.000 km · babadan kalma, motor açılmadı", 380_000, 2),
             new CarDef("folks_pasat", "Folksvagen Pasat", "2019 · 96.000 km · hocadan temiz aile arabası", 2_200_000, 4),
             new CarDef("bmv_m5", "BMV M5", "2022 · 31.000 km · garaj arabası, egzoz orijinal", 9_500_000, 8),
             new CarDef("mersedes_g", "Mersedes G 63 Cip", "2023 · 18.000 km · siyah, cam filmli, takas olmaz", 28_000_000, 14),

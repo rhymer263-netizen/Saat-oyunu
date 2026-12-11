@@ -85,7 +85,10 @@
     s += stroke(arc(cx, cy, r * 0.9, 195, 300), '#fff', f(r * 0.06), ' stroke-opacity="0.08" stroke-linecap="round"');
     s += circle(cx, cy, rr + 0.9, 'url(#lip)');
     s += circle(cx, cy, rr - 0.5, 'url(#barrel)');
-    if (spec.rim !== 'cap') {
+    if (spec.drum) {
+      s += circle(cx, cy, rr * 0.8, '#26272A');
+      s += circle(cx, cy, rr * 0.5, '#3A3C40', ' stroke="#1a1a1c" stroke-width="0.4"');
+    } else if (spec.rim !== 'cap') {
       s += circle(cx, cy, rr * 0.8, 'url(#disc)');
       for (let i = 0; i < 30; i++) {
         const p = pt(cx, cy, rr * (i % 2 ? 0.58 : 0.66), i * 12);
@@ -149,6 +152,25 @@
       case 'twin5': // kalın beş çift kol
         for (let i = 0; i < 5; i++) { const a = -90 + i * 72; spoke(a - 8, hub, 3.0, rr - 0.6, 4.0, a - 10); spoke(a + 8, hub, 3.0, rr - 0.6, 4.0, a + 10); }
         break;
+      case 'six': { // altı geniş kollu dolu gümüş yüz, kollar arasında küçük üçgen boşluklar (2000'ler başı 13" jant), dört bijon
+        s += circle(cx, cy, rr - 0.2, 'url(#capG)', ` stroke="${shade(color, -0.45)}" stroke-width="0.4"`);
+        s += circle(cx, cy, rr * 0.9, 'none', ` stroke="${shade(color, -0.3)}" stroke-width="0.35" stroke-opacity="0.7"`);
+        for (let i = 0; i < 6; i++) {
+          const a = -60 + i * 60;
+          const p0 = pt(cx, cy, rr * 0.4, a), p1 = pt(cx, cy, rr * 0.84, a - 17), p2 = pt(cx, cy, rr * 0.84, a + 17);
+          const win = `M${P(p0)} L${P(p1)} A${f(rr * 0.84)} ${f(rr * 0.84)} 0 0 1 ${P(p2)} Z`;
+          s += path(win, '#17181B', ` stroke="${shade(color, -0.55)}" stroke-width="0.35" stroke-linejoin="round"`);
+          // boşluğun içinden görünen kampana
+          s += stroke(`M${P(pt(cx, cy, rr * 0.55, a - 8))} L${P(pt(cx, cy, rr * 0.78, a - 13))}`, '#3A3C40', 0.8);
+          // kol kenarında ışık (sol üstten)
+          const lit = Math.cos((a - 225) * Math.PI / 180) > 0;
+          s += stroke(`M${P(p0)} L${P(lit ? p1 : p2)}`, '#fff', 0.35, ' stroke-opacity="0.55"');
+        }
+        s += circle(cx, cy, rr * 0.34, shade(color, 0.12), ` stroke="${shade(color, -0.4)}" stroke-width="0.3"`);
+        for (let i = 0; i < 4; i++) { const q = pt(cx, cy, rr * 0.21, 45 + i * 90); s += circle(q[0], q[1], rr * 0.055, '#2A2C30'); }
+        s += circle(cx, cy, rr * 0.09, '#1b1c20');
+        return s;
+      }
       case 'rr': // yedi geniş, parlak kol
         for (let i = 0; i < 7; i++) spoke(-90 + i * 360 / 7, hub, 3.0, rr - 0.6, 6.4);
         break;
@@ -178,7 +200,7 @@
     if (spec.color2) defs += lin('paint2', paintStops(spec.color2), { user: true, y1: top, y2: 0 });
     defs += lin('hshade', [[0, '#000', 0.45], [0.05, '#000', 0.1], [0.12, '#000', 0], [0.88, '#000', 0], [0.95, '#000', 0.12], [1, '#000', 0.45]],
       { user: true, x1: 0, x2: L, y1: 0, y2: 0 });
-    defs += lin('glass', [[0, '#7C8A97'], [0.25, '#3A4652'], [0.6, '#151C24'], [1, '#090C10']], { user: true, y1: top, y2: sh });
+    defs += lin('glass', spec.glassStops || [[0, '#7C8A97'], [0.25, '#3A4652'], [0.6, '#151C24'], [1, '#090C10']], { user: true, y1: top, y2: sh });
     defs += lin('chrome', [[0, '#FFFFFF'], [0.42, '#C9CDD2'], [0.5, '#5E636A'], [0.62, '#9DA2A8'], [1, '#EEF0F2']]);
     defs += lin('trimBlack', [[0, '#3A3C40'], [0.45, '#101113'], [1, '#050506']]);
     defs += lin('lip', [[0, '#FFFFFF'], [0.45, '#B9BDC3'], [0.55, '#6A6F76'], [1, '#C9CDD2']], { x1: 0, y1: 0, x2: 1, y2: 1 });
@@ -245,32 +267,69 @@
 
   const CARS = {};
 
-  // Tofuş Şahin 1.6 (1994): 4,26 m köşeli sedan, 13" jant kapakları, krom tamponlar, siyah kapı bandı
-  CARS.tofus_sahin = () => draw({
-    L: 426, top: -140, color: '#ECEAE3', shoulder: -91, sill: -25, rim: 'cap', rimColor: '#C9CDD2', trim: 'chrome', gap: 3,
-    wheels: [{ x: 97, r: 29, rr: 16.5 }, { x: 346, r: 29, rr: 16.5 }],
-    body: 'M6 -30 L2 -40 L1 -86 Q1 -95 10 -96 L80 -98 Q87 -98 91 -102 L133 -135 Q138 -140 148 -140 L258 -140 Q268 -140 274 -134 ' +
-      'L322 -102 Q329 -98 340 -97 L418 -93 Q425 -92 425 -85 L426 -40 Q426 -32 418 -31 L380 -27 L60 -25 Z',
-    glass: [
-      'M104 -101 L138 -130 Q141 -133 147 -133 L204 -133 L204 -101 Z',
-      'M213 -101 L213 -133 L257 -133 Q264 -133 269 -129 L315 -101 Z'],
-    lower: stroke('M8 -60 L418 -62', '#151515', 2.6) + stroke('M8 -61.2 L418 -63.2', '#fff', 0.4, ' stroke-opacity="0.25"') +
-      chromeLine('M106 -100 L314 -100', 0.8),
-    seams: ['M208.5 -100 L209 -27', 'M320 -99 L312 -27', 'M106 -99 Q128 -84 132 -62 L134 -27'],
-    details:
-      chromePart('M-4 -44 L30 -44 Q33 -44 33 -41 L33 -35 Q33 -32 30 -32 L-4 -32 Q-6 -32 -6 -38 Q-6 -44 -4 -44 Z') +
-      stroke('M-5 -38 L32 -38', '#111', 1.6) +
-      chromePart('M398 -45 L430 -45 Q433 -45 433 -39 Q433 -33 430 -33 L398 -33 Q395 -33 395 -36 L395 -42 Q395 -45 398 -45 Z') +
-      stroke('M396 -39 L432 -39', '#111', 1.6) +
-      head('M420 -87 L426.5 -87 L426.5 -73 L420 -73 Z') + amber('M419 -71 L426.5 -71 L426.5 -64 L419 -64 Z') +
-      tail('M0 -90 L9 -90 L9 -77 L0 -77 Z') + amber('M0 -76 L9 -76 L9 -70 L0 -70 Z') +
-      path('M0 -69 L9 -69 L9 -64 L0 -64 Z', '#EDEDED', ' stroke="#777" stroke-width="0.3"') +
-      handle(232, -95, 10, true) + handle(144, -95, 10, true) +
-      chromePart('M316 -101 L318 -108 Q321 -112 328 -111 L327 -104 Q322 -101 316 -101 Z') +
-      circle(58, -82, 3.4, 'none', ' stroke="#000" stroke-opacity="0.45" stroke-width="0.5"') +
-      chromePart('M370 -86 L386 -86 L386 -83 L370 -83 Z'),
-    gleams: ['M12 -93.5 L322 -98.5', 'M330 -96.5 L418 -92.5', 'M150 -139 L256 -139'],
-  });
+  // Tofuş Şahin 1.6 (2001, son kasa): bordo, siyah plastik tamponlar, kapılarda siyah bant, 13" altı kollu jant.
+  // Ölçüler gerçek bir ilan fotoğrafından (yandan, aynalanmış) piksel olarak alındı: aks mesafesi 405 px = 244,8 cm.
+  // px() yolları fotoğraf pikselinden cm'ye çevirir (arka tampon x=64 px, yer y=380 px).
+  const SAHIN_PX = 405 / 244.8;
+  const px = d => d.replace(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g,
+    (m, x, y) => f((parseFloat(x) - 64) / SAHIN_PX) + ' ' + f((parseFloat(y) - 380) / SAHIN_PX));
+  CARS.tofus_sahin = () => {
+    const red = '#7C1521';
+    const hoodSky = path(px('M566 219 L728 250 Q742 253 746 258 L740 260 L566 227 Z'), '#C9D6E8', ' opacity="0.55" filter="url(#b1)"') +
+      path(px('M90 220 L182 212 L188 211 L188 217 L88 226 Z'), '#B7C4D6', ' opacity="0.5" filter="url(#b1)"') +
+      path(px('M268 151 Q272 148 280 148 L460 148 Q468 148 472 152 L470 156 L270 156 Z'), '#DDE6F0', ' opacity="0.55" filter="url(#b1)"');
+    return draw({
+      L: (758 - 64) / SAHIN_PX, top: (147 - 380) / SAHIN_PX, color: red, shoulder: (238 - 380) / SAHIN_PX, sill: (326 - 380) / SAHIN_PX,
+      rim: 'six', rimColor: '#CDD1D6', drum: true, trim: 'black', gap: 4.2,
+      glassStops: [[0, '#A9B4BC'], [0.3, '#66727B'], [0.62, '#363E45'], [1, '#22272C']],
+      wheels: [{ x: (229 - 64) / SAHIN_PX, r: 28.4, rr: 18.4 }, { x: (634 - 64) / SAHIN_PX, r: 28.4, rr: 18.4 }],
+      body: px('M70 290 L74 262 L77 232 Q79 222 90 220 L182 212 L188 211 L262 152 Q266 148 276 147 L462 147 Q472 147 476 153 L526 214 ' +
+        'L566 219 L728 250 Q745 253 747 262 L750 296 L744 330 L200 336 L192 326 L76 326 Z'),
+      glass: [
+        px('M244 236 L279 170 Q283 165 292 165 L378 166 L378 237 Z'),
+        px('M392 237 L392 166 L470 165 Q478 165 482 172 L540 236 Z')],
+      paint2: hoodSky +
+        path(px('M76 284 L750 286 L750 291 L76 290 Z'), '#fff', ' opacity="0.07" filter="url(#b2)"') +
+        path(px('M76 240 L750 243 L750 250 L76 247 Z'), '#fff', ' opacity="0.05" filter="url(#b2)"'),
+      lower:
+        // kapı bandı ve marşpiyel (siyah plastik)
+        path(px('M80 297 L752 297 L752 306 L80 306 Z'), 'url(#trimBlack)') + stroke(px('M80 297.6 L752 297.6'), '#fff', 0.35, ' stroke-opacity="0.35"') +
+        path(px('M150 326 L700 326 L700 340 L150 340 Z'), 'url(#trimBlack)') + stroke(px('M150 326.6 L700 326.6'), '#fff', 0.3, ' stroke-opacity="0.25"'),
+      seams: [
+        px('M232 326 L232 238 L240 236 L276 168 Q280 160 292 159'),
+        px('M384 326 L384 160'),
+        px('M552 326 L552 238 L546 236 L484 166'),
+        px('M188 214 L262 152'),
+        px('M566 223 L736 254')],
+      details:
+        // tamponlar
+        blackPart(px('M64 289 L192 289 Q194 289 194 292 L195 324 Q195 327 191 327 L72 327 Q65 326 64 316 Z')) +
+        stroke(px('M66 300 L192 300'), '#000', 0.6, ' stroke-opacity="0.6"') + stroke(px('M66 290.5 L192 290.5'), '#fff', 0.35, ' stroke-opacity="0.3"') +
+        blackPart(px('M682 290 L750 292 Q758 296 758 310 L755 330 Q754 335 748 335 L688 335 Q684 335 683 331 Z')) +
+        stroke(px('M684 301 L757 302'), '#000', 0.6, ' stroke-opacity="0.6"') + stroke(px('M684 291.5 L752 293'), '#fff', 0.35, ' stroke-opacity="0.3"') +
+        path(px('M90 326 L108 326 L108 332 L90 332 Z'), '#2A2B2E', ' stroke="#000" stroke-width="0.3"') +
+        // arka stop yan kısmı ve far köşesi
+        tail(px('M75 252 L86 251 L86 270 L75 271 Z')) + path(px('M75 271 L86 270 L86 282 L75 283 Z'), '#2B1012', ' stroke="#120303" stroke-width="0.3"') +
+        head(px('M733 256 L748 259 L750 290 L733 289 Z')) + amber(px('M733 280 L749 281 L749 289 L733 289 Z')) +
+        // ayna (gövde renginde, siyah taban)
+        path(px('M520 237 L540 236 L536 226 Z'), '#0E0F11') +
+        paintPart(px('M512 221 Q512 212 520 211 L532 212 Q538 214 537 224 L534 230 L514 229 Q511 226 512 221 Z')) +
+        // camdan görünen iç mekân: koltuk başlıkları, direksiyon, dikiz aynası
+        `<g opacity="0.55">` + path(px('M296 196 Q296 186 304 186 L316 187 Q322 188 322 196 L321 212 L297 212 Z'), '#2B2F34') +
+        path(px('M436 194 Q436 184 444 184 L456 185 Q462 186 462 194 L461 214 L437 214 Z'), '#2B2F34') +
+        path(px('M300 212 L322 212 L326 236 L296 236 Z'), '#24282C') + path(px('M440 214 L462 214 L466 236 L436 236 Z'), '#24282C') +
+        stroke(px('M492 230 Q486 212 494 198 Q500 192 504 200 Q510 216 506 232'), '#15171A', 1.6) + `</g>` +
+        // kapı kolları ve kilit
+        handle((236 - 64) / SAHIN_PX, (244 - 380) / SAHIN_PX, 16, false).replace(/url\(#paint\)/g, '#141518') +
+        handle((388 - 64) / SAHIN_PX, (247 - 380) / SAHIN_PX, 16, false).replace(/url\(#paint\)/g, '#141518') +
+        circle((420 - 64) / SAHIN_PX, (251 - 380) / SAHIN_PX, 0.9, 'url(#chrome)', ' stroke="#333" stroke-width="0.2"') +
+        // cam lastikleri, silecek, anten, yakıt değil (sol taraf), egzoz
+        stroke(px('M378 166 L378 237'), '#0A0B0C', 2.2) + stroke(px('M392 166 L392 237'), '#0A0B0C', 2.2) +
+        stroke(px('M244 237.5 L540 237.5'), '#0A0B0C', 1.4) +
+        path(px('M96 328 L112 328 Q114 331 112 334 L96 334 Z'), '#3A3B3E', ' stroke="#111" stroke-width="0.3"'),
+      gleams: [px('M278 148.5 L460 148.5'), px('M92 221.5 L182 213.5'), px('M568 220.5 L726 250.5'), px('M246 239.5 L540 239.5')],
+    });
+  };
 
   // Folksvagen Pasat: 4,77 m aile sedanı, keskin omuz çizgisi, krom cam çerçevesi, 18" beş çift kollu jant
   CARS.folks_pasat = () => draw({

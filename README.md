@@ -1078,7 +1078,7 @@ her birinden bir tane alabilirsin.
 
 | Araba | Fiyat | Prestij | İlk alışta itibar |
 |---|---:|---:|---:|
-| Tofuş Şahin 1.6 (1994) | 380.000 TL | 2 | +4 |
+| Tofuş Şahin 1.6 (2001) | 380.000 TL | 2 | +4 |
 | Folksvagen Pasat | 2.200.000 TL | 4 | +8 |
 | BMV M5 | 9.500.000 TL | 8 | +16 |
 | Mersedes G 63 Cip | 28.000.000 TL | 14 | +28 |
