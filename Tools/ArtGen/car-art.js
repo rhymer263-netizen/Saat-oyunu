@@ -1,230 +1,468 @@
-// Sarı Site "Vasıta" ilanlarındaki arabalar (Core/Cars.cs): yandan görünüş, 640 x 300, önü sağa bakar.
-// Babadan kalma sedan, aile sedanı, spor sedan, kutu cip, arkadan motorlu spor araba, uzun yol coupe'si,
-// limuzin ve hiper araba. Markalar parodi; çizimler bu proje için elle tasarlandı.
-// art.js'ten sonra yüklenir.
+// Sarı Site "Vasıta" ilanlarındaki arabalar (Core/Cars.cs): gerçekçi yandan görünüş, 960 x 400, önü sağa bakar.
+// Her araba gerçek ölçülerine yakın (uzunluk, aks mesafesi, yükseklik, jant çapı) santimetre cinsinden çizilir ve
+// tuvale sığacak kadar büyütülür. Boya gökyüzünü (üstte açık, omuz çizgisinde keskin parlama, altta koyu) yansıtır;
+// camlarda yansıma, jantlarda dudak / fren diski / kaliper, yerde yumuşak gölge vardır.
+// Markalar parodi; çizimler bu proje için elle tasarlandı. art.js'ten sonra yüklenir.
 (function (global) {
   'use strict';
   const Art = global.Art;
-  const W = 640, H = 300, GROUND = 262;
-  function svg(body, defs) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">` +
-      `<defs>${defs || ''}</defs>${body}</svg>`;
-  }
-  const FONT = 'font-family="Liberation Sans, Arial, sans-serif"';
+  const W = 960, H = 400, LEN = 880, X0 = 40, GY = 386;
   const shade = Art.shade;
-  const lin = (id, stops, x2, y2) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2 === undefined ? 0 : x2}" y2="${y2 === undefined ? 1 : y2}">` +
-    stops.map((c, i) => `<stop offset="${(i / (stops.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join('') + '</linearGradient>';
+  const f = n => String(Math.round(n * 100) / 100);
+  const pt = (cx, cy, r, a) => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
+  const P = p => f(p[0]) + ' ' + f(p[1]);
 
-  /** Gövde boyası (üstte parlak, altta koyu), cam ve krom geçişleri. */
-  function paintDefs(color, body) {
-    return `<clipPath id="bc"><path d="${body}"/></clipPath>` + lin('paint', [shade(color, 0.35), color, shade(color, -0.15), shade(color, -0.45)]) +
-      lin('glass', ['#9FB8CC', '#3E5568', '#1C2A36']) +
-      lin('chrome', ['#FFFFFF', '#B8BEC6', '#6E747C', '#D8DCE0']) +
-      `<radialGradient id="tire" cx="0.5" cy="0.5" r="0.5"><stop offset="0.7" stop-color="#2A2A2C"/><stop offset="1" stop-color="#0E0E10"/></radialGradient>`;
+  function stopsOf(list) {
+    return list.map(s => `<stop offset="${Math.max(0, Math.min(1, s[0])).toFixed(4)}" stop-color="${s[1]}"` +
+      (s[2] !== undefined ? ` stop-opacity="${s[2]}"` : '') + '/>').join('');
   }
-  const shadow = (x0, x1) => `<ellipse cx="${(x0 + x1) / 2}" cy="${GROUND + 4}" rx="${(x1 - x0) / 2 + 20}" ry="12" fill="#000" opacity="0.32"/>`;
+  /** Doğrusal geçiş; o.user verilirse kullanıcı koordinatlarında (cm). */
+  function lin(id, list, o) {
+    o = o || {};
+    const a = o.user
+      ? `gradientUnits="userSpaceOnUse" x1="${f(o.x1 || 0)}" y1="${f(o.y1 || 0)}" x2="${f(o.x2 || 0)}" y2="${f(o.y2 || 0)}"`
+      : `x1="${o.x1 || 0}" y1="${o.y1 || 0}" x2="${o.x2 === undefined ? 0 : o.x2}" y2="${o.y2 === undefined ? 1 : o.y2}"`;
+    return `<linearGradient id="${id}" ${a}>${stopsOf(list)}</linearGradient>`;
+  }
+  function rad(id, list, o) {
+    o = o || {};
+    return `<radialGradient id="${id}" cx="${o.cx || 0.5}" cy="${o.cy || 0.5}" r="${o.r || 0.5}"` +
+      (o.fx !== undefined ? ` fx="${o.fx}" fy="${o.fy}"` : '') + `>${stopsOf(list)}</radialGradient>`;
+  }
+  const circle = (cx, cy, r, fill, extra) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="${fill}"${extra || ''}/>`;
+  const path = (d, fill, extra) => `<path d="${d}" fill="${fill}"${extra || ''}/>`;
+  const stroke = (d, color, w, extra) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}"${extra || ''}/>`;
+  function rrect(x, y, w, h, r) {
+    return `M${f(x + r)} ${f(y)} L${f(x + w - r)} ${f(y)} Q${f(x + w)} ${f(y)} ${f(x + w)} ${f(y + r)} L${f(x + w)} ${f(y + h - r)} ` +
+      `Q${f(x + w)} ${f(y + h)} ${f(x + w - r)} ${f(y + h)} L${f(x + r)} ${f(y + h)} Q${f(x)} ${f(y + h)} ${f(x)} ${f(y + h - r)} ` +
+      `L${f(x)} ${f(y + r)} Q${f(x)} ${f(y)} ${f(x + r)} ${f(y)} Z`;
+  }
+  /** Halka dilimi (açılar derece; 0 = ön/sağ, 90 = aşağı, 270 = yukarı). */
+  function sector(cx, cy, r0, r1, a0, a1) {
+    const large = a1 - a0 > 180 ? 1 : 0;
+    return `M${P(pt(cx, cy, r1, a0))} A${f(r1)} ${f(r1)} 0 ${large} 1 ${P(pt(cx, cy, r1, a1))} ` +
+      `L${P(pt(cx, cy, r0, a1))} A${f(r0)} ${f(r0)} 0 ${large} 0 ${P(pt(cx, cy, r0, a0))} Z`;
+  }
+  function arc(cx, cy, r, a0, a1) {
+    const large = a1 - a0 > 180 ? 1 : 0;
+    return `M${P(pt(cx, cy, r, a0))} A${f(r)} ${f(r)} 0 ${large} 1 ${P(pt(cx, cy, r, a1))}`;
+  }
+  /** İki nokta arasında uçları farklı genişlikte çubuk (jant kolu). */
+  function bar(p0, p1, w0, w1) {
+    const dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = Math.hypot(dx, dy) || 1;
+    const nx = -dy / l, ny = dx / l;
+    return [[p0[0] + nx * w0 / 2, p0[1] + ny * w0 / 2], [p1[0] + nx * w1 / 2, p1[1] + ny * w1 / 2],
+      [p1[0] - nx * w1 / 2, p1[1] - ny * w1 / 2], [p0[0] - nx * w0 / 2, p0[1] - ny * w0 / 2]].map(P).join(' ');
+  }
 
-  /** Teker: lastik, jant (kapak / beş kollu / çok kollu / dolu), göbek. */
-  function wheel(x, r, rim, kind) {
-    const y = GROUND - r;
-    let s = `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#tire)"/>`;
-    const rr = r * 0.66;
-    s += `<circle cx="${x}" cy="${y}" r="${rr}" fill="${shade(rim, -0.35)}"/>`;
-    if (kind === 'cap') {
-      s += `<circle cx="${x}" cy="${y}" r="${rr - 2}" fill="${rim}"/>`;
-      for (let i = 0; i < 4; i++) s += `<circle cx="${(x + Math.cos(i * Math.PI / 2 + 0.6) * rr * 0.6).toFixed(1)}" cy="${(y + Math.sin(i * Math.PI / 2 + 0.6) * rr * 0.6).toFixed(1)}" r="3" fill="${shade(rim, -0.4)}"/>`;
-    } else if (kind === 'disc') {
-      s += `<circle cx="${x}" cy="${y}" r="${rr - 2}" fill="${rim}"/><circle cx="${x}" cy="${y}" r="${rr * 0.55}" fill="none" stroke="${shade(rim, -0.3)}" stroke-width="2"/>`;
-    } else {
-      const n = kind === 'multi' ? 10 : kind === 'y' ? 6 : 5, w = kind === 'multi' ? 4 : 9;
-      for (let i = 0; i < n; i++)
-        s += `<rect x="${x - w / 2}" y="${(y - rr + 3).toFixed(1)}" width="${w}" height="${(rr - 3).toFixed(1)}" rx="2" fill="${rim}" transform="rotate(${i * 360 / n + 18} ${x} ${y})"/>`;
-      s += `<circle cx="${x}" cy="${y}" r="${rr}" fill="none" stroke="${rim}" stroke-width="3"/>`;
+  // ------------------------------------------------------------------
+  //  Ortak parçalar (cm koordinatı: x arka tampondan öne, y yerden yukarı eksi)
+
+  /** Kapı aralığı: koyu çizgi ve yanında ince ışık. */
+  const seam = d => stroke(d, '#000', 0.5, ' stroke-opacity="0.55" stroke-linecap="round"') +
+    stroke(d, '#fff', 0.3, ' stroke-opacity="0.16" transform="translate(0.5 0.2)" stroke-linecap="round"');
+  /** Parlama çizgisi (boya kıvrımındaki ışık). */
+  const gleam = (d, w, op) => stroke(d, '#fff', w || 0.7, ` stroke-opacity="${op || 0.7}" stroke-linecap="round" filter="url(#b1)"`);
+  const softGleam = (d, w, op) => stroke(d, '#fff', w || 4, ` stroke-opacity="${op || 0.16}" stroke-linecap="round" filter="url(#b2)"`);
+  const chromeLine = (d, w) => stroke(d, 'url(#chrome)', w || 1.2, ' stroke-linecap="round"');
+  const blackPart = d => path(d, 'url(#trimBlack)', ' stroke="#000" stroke-width="0.3"');
+  const chromePart = d => path(d, 'url(#chrome)', ' stroke="#555" stroke-width="0.25"');
+  const head = d => path(d, 'url(#hl)', ' stroke="#3a3d42" stroke-width="0.35"');
+  const tail = d => path(d, 'url(#tl)', ' stroke="#3a0606" stroke-width="0.35"');
+  const amber = d => path(d, 'url(#amber)', ' stroke="#5a3200" stroke-width="0.3"');
+  const drl = d => stroke(d, '#FFFFFF', 0.7, ' stroke-linecap="round"') +
+    stroke(d, '#DDEBFF', 2.2, ' stroke-opacity="0.35" filter="url(#b1)" stroke-linecap="round"');
+  const paintPart = d => path(d, 'url(#paint)', ' stroke="#000" stroke-opacity="0.45" stroke-width="0.3"');
+  function handle(x, y, w, chrome) {
+    return path(rrect(x, y + 0.6, w, 2.2, 1.1), '#000', ' opacity="0.35" filter="url(#b1)"') +
+      path(rrect(x, y, w, 2, 1), chrome ? 'url(#chrome)' : 'url(#paint)', ' stroke="#000" stroke-opacity="0.5" stroke-width="0.25"');
+  }
+
+  function tire(spec, w) {
+    const cx = w.x, cy = -w.r, r = w.r, rr = w.rr;
+    let s = '';
+    s += circle(cx, cy, r, 'url(#tire)');
+    s += stroke(arc(cx, cy, r * 0.9, 195, 300), '#fff', f(r * 0.06), ' stroke-opacity="0.08" stroke-linecap="round"');
+    s += circle(cx, cy, rr + 0.9, 'url(#lip)');
+    s += circle(cx, cy, rr - 0.5, 'url(#barrel)');
+    if (spec.rim !== 'cap') {
+      s += circle(cx, cy, rr * 0.8, 'url(#disc)');
+      for (let i = 0; i < 30; i++) {
+        const p = pt(cx, cy, rr * (i % 2 ? 0.58 : 0.66), i * 12);
+        s += circle(p[0], p[1], rr * 0.022, '#2a2c30', ' opacity="0.8"');
+      }
+      s += circle(cx, cy, rr * 0.38, '#2e3034');
+      if (spec.caliper) {
+        s += path(sector(cx, cy, rr * 0.47, rr * 0.86, 198, 252), spec.caliper, ` stroke="${shade(spec.caliper, -0.55)}" stroke-width="0.35"`);
+        s += stroke(arc(cx, cy, rr * 0.82, 202, 248), shade(spec.caliper, 0.45), 0.5, ' stroke-opacity="0.8"');
+      }
     }
-    s += `<circle cx="${x}" cy="${y}" r="${(r * 0.15).toFixed(1)}" fill="${shade(rim, 0.3)}" stroke="${shade(rim, -0.5)}" stroke-width="1.5"/>`;
+    s += spokes(cx, cy, rr, spec.rim, spec.rimColor);
+    s += circle(cx, cy, r + 0.6, 'url(#wellShade)');
     return s;
   }
-  /** Teker yuvası: gövdeden kesilmiş yarım daire (koyu). */
-  const arch = (x, r) => `<path clip-path="url(#bc)" d="M${x - r - 8} ${GROUND - 4} A${r + 8} ${r + 8} 0 0 1 ${x + r + 8} ${GROUND - 4} Z" fill="#141416"/>`;
-  /** Gövdenin üst kenarındaki parlama çizgisi. */
-  const shine = d => `<path d="${d}" stroke="#FFFFFF" stroke-width="3" fill="none" opacity="0.45" stroke-linecap="round"/>`;
-  const plate = (x, y, txt) => `<rect x="${x}" y="${y}" width="44" height="14" rx="2" fill="#F4F4F0" stroke="#1E3C9A" stroke-width="1.5"/>` +
-    `<rect x="${x}" y="${y}" width="7" height="14" fill="#1E3C9A"/><text x="${x + 26}" y="${y + 11}" ${FONT} font-size="8" font-weight="bold" fill="#111" text-anchor="middle">${txt}</text>`;
+
+  function spokes(cx, cy, rr, style, color) {
+    const hub = rr * 0.24;
+    const face = a => shade(color, -0.32 + 0.5 * (0.5 + 0.5 * Math.cos((a - 225) * Math.PI / 180)));
+    let s = '';
+    const spoke = (a, r0, w0, r1, w1, a1) => {
+      const end = a1 === undefined ? a : a1;
+      const p0 = pt(cx, cy, r0, a), p1 = pt(cx, cy, r1, end);
+      const q0 = pt(cx, cy, r0, a + 3), q1 = pt(cx, cy, r1 * 0.97, end + 3);
+      s += `<polygon points="${bar(q0, q1, w0, w1)}" fill="${shade(color, -0.68)}"/>`;
+      s += `<polygon points="${bar(p0, p1, w0, w1)}" fill="${face(a)}" stroke="${shade(color, -0.5)}" stroke-width="0.15"/>`;
+    };
+    switch (style) {
+      case 'cap': { // jant kapağı: düz plastik kapak, havalandırma delikleri, ortada amblem
+        s += circle(cx, cy, rr + 0.2, 'url(#capG)', ` stroke="${shade(color, -0.45)}" stroke-width="0.5"`);
+        s += circle(cx, cy, rr * 0.82, 'none', ` stroke="${shade(color, -0.35)}" stroke-width="0.6" stroke-opacity="0.7"`);
+        for (let i = 0; i < 10; i++) {
+          const a = i * 36 + 18;
+          s += `<polygon points="${bar(pt(cx, cy, rr * 0.5, a), pt(cx, cy, rr * 0.76, a), rr * 0.13, rr * 0.18)}" fill="#26272A"/>`;
+        }
+        s += circle(cx, cy, rr * 0.36, 'url(#lip)', ` stroke="${shade(color, -0.4)}" stroke-width="0.4"`);
+        s += circle(cx, cy, rr * 0.16, '#1D2A5A');
+        return s;
+      }
+      case 'five': // beş çift kol
+        for (let i = 0; i < 5; i++) { const a = -90 + i * 72; spoke(a - 7, hub, 2.2, rr - 0.6, 3.0, a - 9); spoke(a + 7, hub, 2.2, rr - 0.6, 3.0, a + 9); }
+        break;
+      case 'y': // Y kollu: gövde ortadan ikiye ayrılır
+        for (let i = 0; i < 5; i++) {
+          const a = -90 + i * 72;
+          spoke(a, hub, 3.6, rr * 0.55, 3.0);
+          const m = pt(cx, cy, rr * 0.52, a);
+          for (const d of [-13, 13]) {
+            const e = pt(cx, cy, rr - 0.6, a + d), m2 = pt(cx, cy, rr * 0.5, a + 3), e2 = pt(cx, cy, rr * 0.97, a + d + 3);
+            s += `<polygon points="${bar(m2, e2, 2.2, 2.6)}" fill="${shade(color, -0.68)}"/>`;
+            s += `<polygon points="${bar(m, e, 2.2, 2.6)}" fill="${face(a + d)}" stroke="${shade(color, -0.5)}" stroke-width="0.15"/>`;
+          }
+        }
+        break;
+      case 'ten': // on ince kol (beş çift), merkezden kilitli
+        for (let i = 0; i < 5; i++) { const a = -90 + i * 72; spoke(a - 5, hub, 1.8, rr - 0.6, 2.6, a - 8); spoke(a + 5, hub, 1.8, rr - 0.6, 2.6, a + 8); }
+        break;
+      case 'multi': // on dört ince kol
+        for (let i = 0; i < 14; i++) spoke(-90 + i * 360 / 14, hub, 1.3, rr - 0.6, 1.9);
+        break;
+      case 'twin5': // kalın beş çift kol
+        for (let i = 0; i < 5; i++) { const a = -90 + i * 72; spoke(a - 8, hub, 3.0, rr - 0.6, 4.0, a - 10); spoke(a + 8, hub, 3.0, rr - 0.6, 4.0, a + 10); }
+        break;
+      case 'rr': // yedi geniş, parlak kol
+        for (let i = 0; i < 7; i++) spoke(-90 + i * 360 / 7, hub, 3.0, rr - 0.6, 6.4);
+        break;
+    }
+    s += circle(cx, cy, hub, 'url(#lip)', ` stroke="${shade(color, -0.5)}" stroke-width="0.3"`);
+    if (style === 'ten') {
+      s += `<polygon points="${[0, 60, 120, 180, 240, 300].map(k => P(pt(cx, cy, hub * 0.55, k))).join(' ')}" fill="#2a2c30"/>`;
+    } else {
+      for (let i = 0; i < 5; i++) { const p = pt(cx, cy, hub * 0.66, -90 + i * 72); s += circle(p[0], p[1], hub * 0.12, '#D8DBDF', ' stroke="#555" stroke-width="0.15"'); }
+    }
+    s += circle(cx, cy, hub * 0.38, '#1b1c20');
+    return s;
+  }
+
+  // ------------------------------------------------------------------
+  //  Araba çizici
+
+  function draw(spec) {
+    const L = spec.L, top = spec.top, k = LEN / L;
+    const paint = spec.color, sh = spec.shoulder, sill = spec.sill;
+    const off = y => (y - top) / (0 - top);
+    const paintStops = c => [
+      [0, shade(c, 0.34)], [off(sh - 9), shade(c, 0.16)], [off(sh - 1.2), shade(c, 0.42)], [off(sh), shade(c, 0.08)],
+      [off(sh + 2.5), shade(c, -0.2)], [off((sh + sill) / 2), shade(c, -0.04)], [off(sill - 8), shade(c, -0.16)], [1, shade(c, -0.6)]];
+    let defs = '';
+    defs += lin('paint', paintStops(paint), { user: true, y1: top, y2: 0 });
+    if (spec.color2) defs += lin('paint2', paintStops(spec.color2), { user: true, y1: top, y2: 0 });
+    defs += lin('hshade', [[0, '#000', 0.45], [0.05, '#000', 0.1], [0.12, '#000', 0], [0.88, '#000', 0], [0.95, '#000', 0.12], [1, '#000', 0.45]],
+      { user: true, x1: 0, x2: L, y1: 0, y2: 0 });
+    defs += lin('glass', [[0, '#7C8A97'], [0.25, '#3A4652'], [0.6, '#151C24'], [1, '#090C10']], { user: true, y1: top, y2: sh });
+    defs += lin('chrome', [[0, '#FFFFFF'], [0.42, '#C9CDD2'], [0.5, '#5E636A'], [0.62, '#9DA2A8'], [1, '#EEF0F2']]);
+    defs += lin('trimBlack', [[0, '#3A3C40'], [0.45, '#101113'], [1, '#050506']]);
+    defs += lin('lip', [[0, '#FFFFFF'], [0.45, '#B9BDC3'], [0.55, '#6A6F76'], [1, '#C9CDD2']], { x1: 0, y1: 0, x2: 1, y2: 1 });
+    defs += rad('barrel', [[0, '#050506'], [0.75, '#16171A'], [1, '#3C3E43']]);
+    defs += rad('disc', [[0, '#55585D'], [0.5, '#8C9096'], [0.85, '#6E7278'], [1, '#3F4247']]);
+    defs += rad('tire', [[0, '#202023'], [0.66, '#1C1C1F'], [0.8, '#2C2C31'], [0.93, '#17171A'], [1, '#0A0A0B']]);
+    defs += rad('capG', [[0, '#F4F5F6'], [0.7, '#C2C6CB'], [1, '#8C9096']], { fx: 0.35, fy: 0.3, cx: 0.5, cy: 0.5, r: 0.6 });
+    defs += lin('wellShade', [[0, '#000', 0.75], [0.3, '#000', 0.3], [0.5, '#000', 0]]);
+    defs += rad('well', [[0, '#000000'], [0.8, '#0B0B0C'], [1, '#1E1E21']]);
+    defs += lin('hl', [[0, '#FFFFFF'], [0.4, '#DCE3EA'], [0.7, '#8E99A4'], [1, '#E8EEF4']]);
+    defs += lin('tl', [[0, '#FF6A55'], [0.35, '#D8161B'], [0.75, '#7E0A0E'], [1, '#C21A1A']]);
+    defs += lin('amber', [[0, '#FFD27A'], [0.5, '#F08A10'], [1, '#9A4E00']]);
+    defs += lin('lightOverlay', [[0, '#fff', 0.25], [off(sh - 1), '#fff', 0.1], [off(sh + 2), '#000', 0.15], [1, '#000', 0.55]], { user: true, y1: top, y2: 0 });
+    const fr = `filterUnits="userSpaceOnUse" x="-60" y="${f(top - 60)}" width="${f(L + 120)}" height="${f(-top + 90)}"`;
+    defs += `<filter id="b1" ${fr}><feGaussianBlur stdDeviation="0.45"/></filter>`;
+    defs += `<filter id="b2" ${fr}><feGaussianBlur stdDeviation="1.6"/></filter>`;
+    defs += `<filter id="b3" ${fr}><feGaussianBlur stdDeviation="5"/></filter>`;
+    defs += `<clipPath id="bc"><path d="${spec.body}"/></clipPath>`;
+    (spec.glass || []).forEach((g, i) => { defs += `<clipPath id="gc${i}"><path d="${g}"/></clipPath>`; });
+    if (spec.defs) defs += spec.defs;
+
+    const gap = spec.gap || 3.5;
+    let b = '';
+    // yer gölgesi
+    b += `<ellipse cx="${f(L / 2)}" cy="1" rx="${f(L * 0.5)}" ry="6" fill="#000" opacity="0.28" filter="url(#b3)"/>`;
+    const wx0 = spec.wheels[0].x, wx1 = spec.wheels[spec.wheels.length - 1].x;
+    b += path(`M${f(wx0)} 0 L${f(wx1)} 0 L${f(wx1)} ${f(sill * 0.7)} L${f(wx0)} ${f(sill * 0.7)} Z`, '#000', ' opacity="0.5" filter="url(#b2)"');
+    b += `<ellipse cx="${f(L / 2)}" cy="0" rx="${f(L * 0.47)}" ry="2.5" fill="#000" opacity="0.45" filter="url(#b2)"/>`;
+    for (const w of spec.wheels) b += `<ellipse cx="${f(w.x)}" cy="0.4" rx="${f(w.r * 0.85)}" ry="2.2" fill="#000" opacity="0.8" filter="url(#b1)"/>`;
+    if (spec.behind) b += spec.behind;
+    // gövde
+    b += path(spec.body, 'url(#paint)');
+    b += `<g clip-path="url(#bc)">`;
+    if (spec.paint2) b += spec.paint2;
+    b += path(spec.body, 'url(#hshade)');
+    if (spec.lower) b += spec.lower;
+    (spec.seams || []).forEach(d => { b += seam(d); });
+    // teker yuvaları
+    for (const w of spec.wheels) b += circle(w.x, -w.r, w.r + gap, 'url(#well)');
+    for (const w of spec.wheels) b += stroke(arc(w.x, -w.r, w.r + gap + 0.6, 192, 348), shade(paint, 0.5), 0.7, ' stroke-opacity="0.55"');
+    b += `</g>`;
+    for (const w of spec.wheels) b += tire(spec, w);
+    // camlar
+    (spec.glass || []).forEach((g, i) => {
+      b += path(g, 'url(#glass)');
+      b += `<g clip-path="url(#gc${i})">`;
+      for (const x of [L * 0.22, L * 0.5, L * 0.66]) {
+        b += path(`M${f(x)} ${f(top)} L${f(x + 26)} ${f(top)} L${f(x - 4)} 0 L${f(x - 30)} 0 Z`, '#fff', ' opacity="0.09"');
+        b += path(`M${f(x + 34)} ${f(top)} L${f(x + 40)} ${f(top)} L${f(x + 10)} 0 L${f(x + 4)} 0 Z`, '#fff', ' opacity="0.07"');
+      }
+      b += stroke(g, '#000', 1.2, ' stroke-opacity="0.5" filter="url(#b1)"');
+      b += `</g>`;
+      b += spec.trim === 'chrome' ? stroke(g, 'url(#chrome)', 0.9) : stroke(g, '#08090A', 1.2);
+    });
+    if (spec.details) b += spec.details;
+    (spec.gleams || []).forEach(d => { b += softGleam(d) + gleam(d); });
+    const tf = `translate(${X0} ${GY}) scale(${f(k)})`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">` +
+      `<defs>${defs}</defs><g transform="${tf}">${b}</g></svg>`;
+  }
+
+  // ------------------------------------------------------------------
+  //  Arabalar
 
   const CARS = {};
 
-  // Tofuş Şahin: köşeli üç kutu sedan, krom tamponlar, jant kapakları, çamurluk lastiği
-  CARS.tofus_sahin = function () {
-    const c = '#ECEAE2';
-    let b = shadow(60, 596);
-    const body = 'M60 232 L60 196 Q62 184 80 182 L190 178 L236 128 Q242 122 254 122 L410 122 Q422 122 430 130 L478 176 L572 182 Q590 184 592 198 L594 232 Z';
-    b += `<path d="${body}" fill="url(#paint)" stroke="${shade(c, -0.5)}" stroke-width="2"/>`;
-    b += `<path d="M252 132 L322 132 L322 172 L208 174 Z" fill="url(#glass)"/><path d="M334 132 L408 132 Q416 132 422 138 L458 170 L334 170 Z" fill="url(#glass)"/>`;
-    b += `<path d="M328 176 L328 226 M204 178 L204 226 M466 176 L466 226" stroke="${shade(c, -0.4)}" stroke-width="2"/>`;
-    b += `<rect x="300" y="186" width="18" height="5" rx="2" fill="#8A8A8A"/><rect x="440" y="186" width="18" height="5" rx="2" fill="#8A8A8A"/>`;
-    b += `<path d="M64 206 L592 206" stroke="#6A6A6A" stroke-width="3"/>`; // yan şerit
-    b += `<rect x="580" y="186" width="16" height="13" rx="2" fill="#F6F2C8" stroke="#888" stroke-width="1"/><rect x="580" y="201" width="16" height="5" fill="#F0A030"/>`;
-    b += `<rect x="56" y="186" width="12" height="16" rx="2" fill="#C8281E"/>`;
-    b += `<rect x="584" y="214" width="16" height="12" rx="3" fill="url(#chrome)"/><rect x="50" y="214" width="16" height="12" rx="3" fill="url(#chrome)"/>`;
-    b += plate(546, 214, '34 ŞHN 94');
-    b += arch(160, 34) + arch(500, 34);
-    b += `<rect x="118" y="226" width="12" height="30" fill="#111" opacity="0.9"/>`; // çamurluk lastiği
-    b += wheel(160, 34, '#C9CDD2', 'cap') + wheel(500, 34, '#C9CDD2', 'cap');
-    b += shine('M256 124 L408 124');
-    return svg(b, paintDefs(c, body));
-  };
+  // Tofuş Şahin 1.6 (1994): 4,26 m köşeli sedan, 13" jant kapakları, krom tamponlar, siyah kapı bandı
+  CARS.tofus_sahin = () => draw({
+    L: 426, top: -140, color: '#ECEAE3', shoulder: -91, sill: -25, rim: 'cap', rimColor: '#C9CDD2', trim: 'chrome', gap: 3,
+    wheels: [{ x: 97, r: 29, rr: 16.5 }, { x: 346, r: 29, rr: 16.5 }],
+    body: 'M6 -30 L2 -40 L1 -86 Q1 -95 10 -96 L80 -98 Q87 -98 91 -102 L133 -135 Q138 -140 148 -140 L258 -140 Q268 -140 274 -134 ' +
+      'L322 -102 Q329 -98 340 -97 L418 -93 Q425 -92 425 -85 L426 -40 Q426 -32 418 -31 L380 -27 L60 -25 Z',
+    glass: [
+      'M104 -101 L138 -130 Q141 -133 147 -133 L204 -133 L204 -101 Z',
+      'M213 -101 L213 -133 L257 -133 Q264 -133 269 -129 L315 -101 Z'],
+    lower: stroke('M8 -60 L418 -62', '#151515', 2.6) + stroke('M8 -61.2 L418 -63.2', '#fff', 0.4, ' stroke-opacity="0.25"') +
+      chromeLine('M106 -100 L314 -100', 0.8),
+    seams: ['M208.5 -100 L209 -27', 'M320 -99 L312 -27', 'M106 -99 Q128 -84 132 -62 L134 -27'],
+    details:
+      chromePart('M-4 -44 L30 -44 Q33 -44 33 -41 L33 -35 Q33 -32 30 -32 L-4 -32 Q-6 -32 -6 -38 Q-6 -44 -4 -44 Z') +
+      stroke('M-5 -38 L32 -38', '#111', 1.6) +
+      chromePart('M398 -45 L430 -45 Q433 -45 433 -39 Q433 -33 430 -33 L398 -33 Q395 -33 395 -36 L395 -42 Q395 -45 398 -45 Z') +
+      stroke('M396 -39 L432 -39', '#111', 1.6) +
+      head('M420 -87 L426.5 -87 L426.5 -73 L420 -73 Z') + amber('M419 -71 L426.5 -71 L426.5 -64 L419 -64 Z') +
+      tail('M0 -90 L9 -90 L9 -77 L0 -77 Z') + amber('M0 -76 L9 -76 L9 -70 L0 -70 Z') +
+      path('M0 -69 L9 -69 L9 -64 L0 -64 Z', '#EDEDED', ' stroke="#777" stroke-width="0.3"') +
+      handle(232, -95, 10, true) + handle(144, -95, 10, true) +
+      chromePart('M316 -101 L318 -108 Q321 -112 328 -111 L327 -104 Q322 -101 316 -101 Z') +
+      circle(58, -82, 3.4, 'none', ' stroke="#000" stroke-opacity="0.45" stroke-width="0.5"') +
+      chromePart('M370 -86 L386 -86 L386 -83 L370 -83 Z'),
+    gleams: ['M12 -93.5 L322 -98.5', 'M330 -96.5 L418 -92.5', 'M150 -139 L256 -139'],
+  });
 
-  // Folksvagen Pasat: yuvarlak hatlı aile sedanı, beş kollu jant
-  CARS.folks_pasat = function () {
-    const c = '#9CA3AB';
-    let b = shadow(58, 602);
-    const body = 'M58 222 Q56 198 82 190 L176 180 Q226 132 276 122 L402 120 Q450 124 490 170 L572 180 Q600 188 602 212 L602 226 Q602 236 590 236 L70 236 Q58 236 58 222 Z';
-    b += `<path d="${body}" fill="url(#paint)" stroke="${shade(c, -0.5)}" stroke-width="2"/>`;
-    b += `<path d="M196 178 Q236 138 282 130 L330 128 L330 172 Z" fill="url(#glass)"/><path d="M342 128 L400 128 Q440 132 470 168 L342 172 Z" fill="url(#glass)"/>`;
-    b += `<path d="M336 176 L336 228 M200 180 L206 228" stroke="${shade(c, -0.4)}" stroke-width="2"/>`;
-    b += `<path d="M70 200 L596 196" stroke="${shade(c, 0.4)}" stroke-width="2" opacity="0.8"/>`;
-    b += `<path d="M566 186 L600 192 L600 202 L572 200 Z" fill="#E8EEF2" stroke="#888" stroke-width="1"/>`;
-    b += `<path d="M58 192 L80 188 L82 204 L58 206 Z" fill="#B8201C"/>`;
-    b += arch(162, 38) + arch(498, 38);
-    b += wheel(162, 38, '#D4D8DC', 'five') + wheel(498, 38, '#D4D8DC', 'five');
-    b += shine('M280 124 L398 122');
-    return svg(b, paintDefs(c, body));
-  };
+  // Folksvagen Pasat: 4,77 m aile sedanı, keskin omuz çizgisi, krom cam çerçevesi, 18" beş çift kollu jant
+  CARS.folks_pasat = () => draw({
+    L: 477, top: -147, color: '#A3AAB1', shoulder: -93, sill: -22, rim: 'five', rimColor: '#C8CCD2', caliper: '#3A3B3E', trim: 'chrome',
+    wheels: [{ x: 101, r: 33.5, rr: 22.9 }, { x: 380, r: 33.5, rr: 22.9 }],
+    body: 'M8 -34 L3 -48 Q0 -62 2 -76 L4 -94 Q6 -101 14 -103 L64 -105 Q84 -106 100 -112 C132 -132 166 -146 210 -147 L272 -147 ' +
+      'Q300 -146 318 -138 C338 -126 358 -110 374 -103 L444 -96 Q466 -93 473 -86 Q478 -78 477 -66 L476 -44 Q475 -35 466 -33 L420 -28 L130 -21 L34 -27 Z',
+    glass: [
+      'M114 -107 C126 -117 140 -126 153 -131 L155 -106 Z',
+      'M161 -133 C176 -139 192 -141 212 -141 L240 -141 L240 -105 L161 -106 Z',
+      'M249 -141 L270 -141 Q296 -140 310 -134 L350 -108 L249 -105 Z'],
+    lower: gleam('M150 -47 L345 -49', 0.5, 0.45) + stroke('M150 -45.5 L345 -47.5', '#000', 0.5, ' stroke-opacity="0.25"') +
+      chromeLine('M112 -105.5 L352 -106.5', 0.9),
+    seams: ['M244.5 -104 L246 -24', 'M352 -106 L340 -24', 'M156 -106 L151 -24'],
+    details:
+      blackPart('M240 -141 L249 -141 L249 -105 L240 -105 Z') + blackPart('M153 -131 L161 -133 L161 -106 L155 -106 Z') +
+      head('M452 -92 Q470 -90 476 -82 L474 -78 Q462 -80 450 -83 Z') + drl('M455 -84 Q466 -83 473 -80') +
+      tail('M3 -99 Q4 -101 14 -102 L36 -103 L34 -92 L4 -89 Z') + stroke('M6 -95 L34 -97', '#FF9A8A', 0.6, ' stroke-opacity="0.7"') +
+      handle(262, -97, 11, false) + chromeLine('M262.5 -96.6 L272.5 -96.6', 0.4) + handle(172, -97, 11, false) + chromeLine('M172.5 -96.6 L182.5 -96.6', 0.4) +
+      paintPart('M338 -107 Q333 -118 343 -120 L358 -119 Q364 -116 360 -109 Z') + blackPart('M340 -107 L352 -108 L350 -104 L340 -104 Z') +
+      blackPart('M430 -36 L474 -40 L470 -32 L430 -30 Z') + blackPart('M4 -40 L30 -32 L30 -28 L6 -34 Z'),
+    gleams: ['M14 -95.5 L470 -90.5', 'M204 -146 L278 -146', 'M380 -101 L444 -95.5'],
+  });
 
-  // BMV M5: alçak spor sedan, böbrek ızgara, büyük koyu jantlar, çift egzoz
-  CARS.bmv_m5 = function () {
-    const c = '#1E4FA0';
-    let b = shadow(56, 604);
-    const body = 'M56 224 Q54 196 84 188 L180 178 Q232 132 284 126 L404 124 Q452 128 494 172 L578 182 Q604 190 604 214 L602 230 Q600 238 590 238 L68 238 Q56 238 56 224 Z';
-    b += `<path d="${body}" fill="url(#paint)" stroke="${shade(c, -0.5)}" stroke-width="2"/>`;
-    b += `<path d="M198 176 Q240 138 288 134 L334 132 L334 172 Z" fill="url(#glass)"/><path d="M346 132 L402 132 Q444 136 474 170 L346 172 Z" fill="url(#glass)"/>`;
-    b += `<path d="M340 176 L340 230" stroke="${shade(c, -0.45)}" stroke-width="2"/>`;
-    b += `<path d="M66 214 L598 212" stroke="${shade(c, -0.5)}" stroke-width="3"/>`;
-    b += `<path d="M582 190 L604 196 L602 206 L584 204 Z" fill="#F2F6FA"/><path d="M586 194 L600 198" stroke="#7FB4FF" stroke-width="2"/>`;
-    b += `<rect x="592" y="206" width="10" height="16" rx="3" fill="#141414" stroke="url(#chrome)" stroke-width="2"/>`; // böbrek ızgara
-    b += `<path d="M56 190 L86 186 L86 200 L56 202 Z" fill="#C0201C"/>`;
-    for (const x of [62, 78]) b += `<ellipse cx="${x}" cy="236" rx="6" ry="4" fill="#2A2A2A" stroke="url(#chrome)" stroke-width="2"/>`;
-    b += arch(164, 40) + arch(496, 40);
-    b += wheel(164, 40, '#3A3D42', 'y') + wheel(496, 40, '#3A3D42', 'y');
-    for (const x of [164, 496]) b += `<rect x="${x - 20}" y="${GROUND - 50}" width="14" height="10" rx="2" fill="#1E4FA0"/>`; // fren kaliperi
-    b += `<text x="560" y="230" ${FONT} font-size="11" font-weight="bold" fill="#E8EEF4" font-style="italic">M5</text>`;
-    b += shine('M290 128 L400 126');
-    return svg(b, paintDefs(c, body));
-  };
+  // BMV M5: 4,97 m spor sedan, uzun kaput, C direğinde kıvrım, çamurlukta solungaç, 20" koyu Y jant, mavi kaliper
+  CARS.bmv_m5 = () => draw({
+    L: 497, top: -147, color: '#1E3F86', shoulder: -95, sill: -21, rim: 'y', rimColor: '#4A4D53', caliper: '#2A62D8', trim: 'black',
+    wheels: [{ x: 111, r: 34.5, rr: 25.4 }, { x: 409, r: 34.5, rr: 25.4 }],
+    body: 'M8 -34 L2 -50 Q0 -66 3 -80 L6 -94 Q9 -101 18 -103 L62 -104 Q84 -105 104 -112 C138 -133 170 -146 214 -147 L272 -147 ' +
+      'Q300 -146 318 -138 C340 -126 362 -110 384 -103 L452 -96 Q480 -93 490 -86 Q497 -79 497 -67 L495 -44 Q494 -34 484 -32 L436 -27 L146 -20 L34 -27 Z',
+    glass: [
+      'M136 -104 L121 -110 Q117 -113 122 -117 C148 -133 178 -141 216 -141 L246 -141 L246 -104 Z',
+      'M256 -141 L272 -141 Q298 -140 312 -134 L356 -107 L350 -104 L256 -104 Z'],
+    lower: gleam('M160 -41 L362 -47', 0.5, 0.5) + stroke('M160 -39.5 L362 -45.5', '#000', 0.6, ' stroke-opacity="0.3"'),
+    seams: ['M251 -103 L252 -23', 'M358 -105 L352 -60 L350 -24', 'M140 -103 Q160 -80 158 -50 L158 -23'],
+    details:
+      blackPart('M246 -141 L256 -141 L256 -104 L246 -104 Z') +
+      blackPart('M18 -103 L30 -106.5 L33 -104 L22 -102 Z') +
+      blackPart('M367 -75 L386 -77 L384 -66 L365 -64 Z') + chromeLine('M367 -75 L386 -77', 0.5) +
+      path('M372 -72 L374 -72 L373 -68 L371 -68 Z', '#2A62D8') + path('M375 -72.3 L377 -72.3 L376 -68.3 L374 -68.3 Z', '#1B2E6E') +
+      path('M378 -72.6 L380 -72.6 L379 -68.6 L377 -68.6 Z', '#D81E28') +
+      head('M464 -93 Q486 -91 494 -82 L492 -78 Q478 -80 460 -85 Z') + drl('M468 -86 Q482 -85 491 -81') +
+      blackPart('M494 -80 L497.5 -80 L497.5 -63 L494 -63 Z') + chromeLine('M494 -80 L494 -63', 0.5) +
+      tail('M4 -96 Q8 -102 18 -103 L46 -103 L44 -95 L22 -95 L20 -89 L5 -88 Z') + stroke('M8 -98 L42 -99', '#FF8A78', 0.5, ' stroke-opacity="0.8"') +
+      chromePart(rrect(4, -33, 8, 4, 2)) + chromePart(rrect(13, -33, 8, 4, 2)) +
+      handle(268, -98, 11, true) + handle(176, -98, 11, true) +
+      paintPart('M352 -107 Q346 -118 356 -121 L373 -120 Q379 -116 374 -109 Z') + blackPart('M354 -107 L368 -108 L366 -104 L354 -104 Z') +
+      blackPart('M430 -33 L490 -38 L486 -30 L430 -27 Z') + blackPart('M3 -42 L34 -30 L34 -26 L5 -36 Z'),
+    gleams: ['M20 -97.5 L480 -91.5', 'M210 -146 L276 -146', 'M392 -101 L452 -95'],
+  });
 
-  // Mersedes G 63: kutu cip, dik cam, arkada stepne, basamak, yuvarlak far
-  CARS.mersedes_g = function () {
-    const c = '#1F2124';
-    let b = shadow(56, 600);
-    const body = 'M70 236 L68 124 Q70 108 86 106 L250 102 L264 64 Q266 56 276 56 L522 56 Q532 56 534 66 L544 104 L584 108 Q598 110 598 124 L598 236 Z';
-    b += `<path d="${body}" fill="url(#paint)" stroke="#000" stroke-width="2"/>`;
-    b += `<path d="M280 66 L384 66 L384 104 L268 104 Z" fill="url(#glass)"/><path d="M396 66 L520 66 L528 104 L396 104 Z" fill="url(#glass)"/>`;
-    b += `<path d="M390 108 L390 226 M262 106 L262 226" stroke="#000" stroke-width="2.5"/>`;
-    b += `<path d="M74 140 L594 140" stroke="#3A3D42" stroke-width="3"/>`;
-    b += `<rect x="300" y="150" width="20" height="6" rx="2" fill="url(#chrome)"/><rect x="430" y="150" width="20" height="6" rx="2" fill="url(#chrome)"/>`;
-    b += `<rect x="236" y="226" width="300" height="10" rx="3" fill="#2E3034" stroke="url(#chrome)" stroke-width="1.5"/>`; // basamak
-    b += `<circle cx="590" cy="130" r="11" fill="#F2F6FA" stroke="url(#chrome)" stroke-width="3"/><rect x="586" y="148" width="14" height="6" fill="#F0A030"/>`;
-    b += `<rect x="594" y="160" width="10" height="40" rx="2" fill="#141414" stroke="url(#chrome)" stroke-width="2"/>`;
-    b += `<rect x="62" y="118" width="10" height="20" rx="2" fill="#C0201C"/>`;
-    // arkada stepne ve kılıfı
-    b += `<rect x="34" y="128" width="36" height="96" rx="16" fill="#141416"/><rect x="40" y="136" width="26" height="80" rx="12" fill="#2A2C30" stroke="url(#chrome)" stroke-width="2"/>`;
-    b += `<rect x="560" y="70" width="8" height="34" rx="2" fill="url(#chrome)"/>`; // yan ayna
-    b += arch(170, 42) + arch(500, 42);
-    b += wheel(170, 42, '#2C2E32', 'five') + wheel(500, 42, '#2C2E32', 'five');
-    b += `<path d="M540 230 L574 230 M540 236 L574 236" stroke="url(#chrome)" stroke-width="3"/>`; // yan egzoz
-    b += shine('M282 58 L520 58');
-    return svg(b, paintDefs(c, body));
-  };
+  // Mersedes G 63 Cip: 4,87 m kutu cip, dik camlar, çamurluk kabarıkları, basamak, yan egzoz, arkada stepne, 22" jant
+  CARS.mersedes_g = () => draw({
+    L: 487, top: -197, color: '#30353A', shoulder: -127, sill: -33, rim: 'twin5', rimColor: '#3A3D43', caliper: '#C2161F', trim: 'black', gap: 4,
+    wheels: [{ x: 113, r: 41.5, rr: 27.9 }, { x: 402, r: 41.5, rr: 27.9 }],
+    body: 'M24 -38 L22 -120 L25 -125 L27 -186 Q28 -193 36 -194 L330 -196 Q338 -196 340 -191 L354 -133 Q356 -129 364 -128 L470 -126 ' +
+      'Q480 -126 482 -120 L486 -112 L487 -58 Q487 -48 480 -46 L470 -40 L400 -36 L150 -32 L60 -34 Z',
+    glass: [
+      rrect(48, -184, 66, 52, 3), rrect(128, -184, 96, 52, 3),
+      'M238 -184 L333 -184 Q336 -184 337 -181 L347 -136 Q347 -132 343 -132 L238 -132 Z'],
+    lower: stroke('M24 -81 L486 -81', 'url(#trimBlack)', 6) + stroke('M24 -84 L486 -84', '#fff', 0.4, ' stroke-opacity="0.2"') +
+      gleam('M26 -128.5 L484 -127.5', 0.6, 0.6),
+    seams: ['M122 -188 L122 -36', 'M231 -188 L231 -34', 'M350 -128 L350 -36', 'M342 -190 L355 -131'],
+    behind:
+      path(rrect(0, -160, 27, 98, 11), '#0E0F11') + path(rrect(2.5, -156, 22, 90, 9), 'url(#trimBlack)') +
+      stroke(rrect(3.5, -150, 20, 78, 8), 'url(#chrome)', 1.1) + circle(13.5, -111, 4, 'url(#chrome)'),
+    details:
+      path('M163 -43 L353 -43 L353 -36 L163 -36 Z', 'url(#trimBlack)') + path('M163 -43.5 L353 -43.5 L353 -41.5 L163 -41.5 Z', 'url(#chrome)') +
+      chromePart(rrect(160, -36, 12, 5, 2.5)) + chromePart(rrect(173, -36, 12, 5, 2.5)) +
+      path(sector(113, -41.5, 45, 50.5, 182, 358), 'url(#paint)', ' stroke="#000" stroke-width="0.4"') +
+      path(sector(402, -41.5, 45, 50.5, 182, 358), 'url(#paint)', ' stroke="#000" stroke-width="0.4"') +
+      stroke(arc(113, -41.5, 50, 190, 350), '#fff', 0.5, ' stroke-opacity="0.35"') + stroke(arc(402, -41.5, 50, 190, 350), '#fff', 0.5, ' stroke-opacity="0.35"') +
+      path('M446 -126 Q448 -132 455 -132 L466 -132 Q471 -132 471 -126 Z', 'url(#amber)', ' stroke="#333" stroke-width="0.4"') +
+      chromePart('M481 -120 Q490 -114 488 -96 L483 -96 Q485 -110 479 -118 Z') + head('M483 -116 Q488 -110 486 -99 L484 -99 Q485 -108 481 -114 Z') +
+      blackPart('M484 -60 L488 -60 L488 -44 L482 -42 Z') +
+      blackPart(rrect(351, -120, 4, 8, 1)) + blackPart(rrect(351, -72, 4, 8, 1)) + blackPart(rrect(232, -120, 4, 8, 1)) + blackPart(rrect(232, -72, 4, 8, 1)) +
+      handle(296, -122, 14, true) + handle(186, -122, 14, true) +
+      paintPart('M342 -147 L340 -157 Q340 -162 346 -162 L357 -161 Q361 -160 360 -154 L358 -147 Z') + blackPart('M342 -147 L350 -147 L349 -138 L343 -138 Z') +
+      tail(rrect(22, -124, 4.5, 30, 1.5)) +
+      chromeLine('M30 -193.5 L336 -195.5', 0.6),
+    gleams: ['M38 -195 L330 -196.5', 'M364 -127.5 L478 -125.5'],
+  });
 
-  // Porşe 911 Turbo: arkaya kavisle inen tavan, yuvarlak far, arka kanat, motor kapağı ızgarası
-  CARS.porse_911 = function () {
-    const c = '#C0272D';
-    let b = shadow(60, 596);
-    const body = 'M62 222 Q60 190 92 176 Q160 140 240 126 Q300 116 352 124 Q400 132 452 172 L560 184 Q596 192 596 214 L594 230 Q592 238 580 238 L74 238 Q62 238 62 222 Z';
-    b += `<path d="${body}" fill="url(#paint)" stroke="${shade(c, -0.5)}" stroke-width="2"/>`;
-    b += `<path d="M214 168 Q260 136 310 132 L320 132 L320 170 Z" fill="url(#glass)"/><path d="M332 132 Q376 136 428 170 L332 172 Z" fill="url(#glass)"/>`;
-    b += `<path d="M326 174 L326 230" stroke="${shade(c, -0.45)}" stroke-width="2"/>`;
-    // arka kanat
-    b += `<path d="M66 172 L128 162 L130 170 L70 182 Z" fill="${shade(c, -0.2)}" stroke="#000" stroke-width="1.5"/>`;
-    for (let i = 0; i < 5; i++) b += `<path d="M${100 + i * 12} 178 L${106 + i * 12} 168" stroke="#1A1A1A" stroke-width="2"/>`;
-    b += `<path d="M556 188 Q586 186 594 200" stroke="#F2F6FA" stroke-width="10" fill="none" stroke-linecap="round"/>`; // yuvarlak far
-    b += `<path d="M62 196 L96 190 L96 202 L62 206 Z" fill="#C0201C"/>`;
-    b += `<path d="M184 196 L204 196" stroke="#111" stroke-width="5" stroke-linecap="round"/>`; // hava girişi
-    b += arch(168, 38) + arch(492, 36);
-    b += wheel(168, 38, '#C9CDD2', 'five') + wheel(492, 36, '#C9CDD2', 'five');
-    b += shine('M244 128 Q300 118 350 126');
-    return svg(b, paintDefs(c, body));
-  };
+  // Porşe 911 Turbo S: 4,54 m, motor arkada, tavandan arkaya akan çizgi, arka çamurlukta hava girişi, açılmış rüzgârlık,
+  // önde 20" arkada 21" jant, sarı seramik fren
+  CARS.porse_911 = () => draw({
+    L: 454, top: -131, color: '#B5141D', shoulder: -87, sill: -21, rim: 'ten', rimColor: '#BFC3C9', caliper: '#F2C200', trim: 'chrome',
+    wheels: [{ x: 106, r: 35.5, rr: 26.7 }, { x: 351, r: 34, rr: 25.4 }],
+    body: 'M10 -36 L3 -52 Q0 -66 3 -76 L6 -84 Q10 -92 20 -96 C40 -105 70 -118 110 -125 C150 -131 196 -132 234 -130 C262 -129 284 -122 300 -113 ' +
+      'L336 -93 Q346 -89 362 -88 L424 -85 Q442 -83 448 -76 Q455 -68 454 -56 L452 -42 Q450 -35 440 -33 L400 -29 L130 -20 L34 -27 Z',
+    glass: [
+      'M137 -106 C150 -114 166 -120 186 -123 L195 -102 L148 -103 Q140 -103 137 -106 Z',
+      'M202 -125 C216 -126 228 -126 238 -125 C262 -123 280 -117 292 -110 L314 -97 L205 -100 Z'],
+    lower: blackPart('M140 -30 L318 -32 L318 -23 L140 -21 Z') + gleam('M146 -30.5 L316 -32.5', 0.4, 0.4),
+    seams: ['M200 -100 L204 -27', 'M316 -96 L311 -70 Q308 -48 309 -27'],
+    behind: path('M6 -104 L46 -112 L48 -109 L8 -101 Z', 'url(#trimBlack)') + stroke('M20 -105 L21 -100', '#111', 1.4) + stroke('M36 -109 L37 -104', '#111', 1.4),
+    details:
+      blackPart('M195 -123 L202 -125 L205 -100 L196 -101 Z') +
+      path('M148 -85 Q168 -90 192 -88 L190 -76 Q170 -76 150 -77 Z', '#0B0B0C', ' stroke="#000" stroke-width="0.4"') +
+      stroke('M156 -84 L156 -78 M164 -86 L164 -77 M172 -87 L172 -77 M180 -88 L180 -77', '#2a2b2e', 1) +
+      gleam('M150 -86 Q168 -91 192 -89', 0.5, 0.6) +
+      tail('M3 -89 L10 -92 L12 -86 L4 -83 Z') +
+      head('M426 -86 Q444 -85 450 -76 L446 -72 Q436 -78 424 -80 Z') + drl('M430 -82 Q440 -81 446 -76') +
+      blackPart('M444 -52 L453.5 -52 L452 -40 L442 -40 Z') + blackPart('M3 -46 L30 -30 L30 -27 L5 -36 Z') +
+      stroke('M236 -95 L258 -95', '#000', 0.6, ' stroke-opacity="0.5"') + stroke('M236 -94.3 L258 -94.3', '#fff', 0.3, ' stroke-opacity="0.3"') +
+      paintPart('M297 -100 Q291 -111 301 -113 L317 -111 Q322 -107 318 -101 Z') + blackPart('M299 -100 L312 -101 L310 -97 L300 -97 Z') +
+      circle(380, -82, 2.6, 'none', ' stroke="#000" stroke-opacity="0.4" stroke-width="0.4"'),
+    gleams: ['M24 -98 C44 -107 72 -119 110 -125 C150 -131 196 -132 234 -130 C262 -129 284 -122 298 -114', 'M362 -87 L440 -84', 'M20 -90 C70 -95 130 -96 196 -92'],
+  });
 
-  // Bentli Kontinental GT: uzun kaput, hızlı inen tavan, kafes ızgara, çok kollu jant
-  CARS.bentli_gt = function () {
-    const c = '#1F4A35';
-    let b = shadow(54, 606);
-    const body = 'M56 222 Q54 192 86 182 L170 172 Q236 128 300 122 L370 122 Q410 126 446 170 L574 180 Q606 188 606 212 L604 230 Q602 238 590 238 L68 238 Q56 238 56 222 Z';
-    b += `<path d="${body}" fill="url(#paint)" stroke="${shade(c, -0.5)}" stroke-width="2"/>`;
-    b += `<path d="M196 170 Q246 134 300 130 L330 130 L330 170 Z" fill="url(#glass)"/><path d="M342 130 L368 130 Q402 134 428 168 L342 170 Z" fill="url(#glass)"/>`;
-    b += `<path d="M200 172 Q250 132 304 128 L368 128 Q404 132 432 170" stroke="url(#chrome)" stroke-width="2.5" fill="none"/>`;
-    b += `<path d="M336 174 L336 230" stroke="${shade(c, -0.45)}" stroke-width="2"/>`;
-    b += `<path d="M70 200 Q330 186 596 196" stroke="${shade(c, 0.45)}" stroke-width="2" fill="none" opacity="0.8"/>`;
-    b += `<circle cx="590" cy="192" r="9" fill="#F2F6FA" stroke="url(#chrome)" stroke-width="2"/><circle cx="574" cy="194" r="6" fill="#F2F6FA" stroke="url(#chrome)" stroke-width="2"/>`;
-    b += `<rect x="594" y="204" width="12" height="22" rx="3" fill="#1A1A1A" stroke="url(#chrome)" stroke-width="2"/>`;
-    b += `<path d="M56 192 L88 186 Q92 194 88 202 L56 206 Z" fill="#B8201C"/>`;
-    b += arch(168, 40) + arch(500, 40);
-    b += wheel(168, 40, '#D8DCE0', 'multi') + wheel(500, 40, '#D8DCE0', 'multi');
-    b += `<text x="252" y="214" ${FONT} font-size="10" font-weight="bold" fill="url(#chrome)" letter-spacing="1">B</text>`;
-    b += shine('M304 124 L368 124');
-    return svg(b, paintDefs(c, body));
-  };
+  // Bentli Kontinental GT: 4,85 m büyük coupe, uzun kaput, güçlü omuz çizgisi, krom çamurluk menfezi, 22" çok kollu jant
+  CARS.bentli_gt = () => draw({
+    L: 485, top: -141, color: '#1C4632', shoulder: -97, sill: -22, rim: 'multi', rimColor: '#D2D5D9', caliper: '#8F1218', trim: 'chrome',
+    wheels: [{ x: 112, r: 37, rr: 27.9 }, { x: 397, r: 37, rr: 27.9 }],
+    body: 'M8 -36 L2 -54 Q0 -66 3 -78 L6 -92 Q10 -100 22 -103 C50 -106 80 -112 110 -121 C150 -134 192 -141 236 -141 C268 -140 292 -132 312 -122 ' +
+      'L352 -104 Q362 -101 382 -100 L452 -96 Q478 -93 484 -84 Q487 -74 486 -62 L484 -44 Q482 -36 472 -34 L424 -29 L144 -21 L32 -28 Z',
+    glass: [
+      'M132 -113 C146 -122 162 -128 180 -132 L184 -108 L146 -109 Q136 -109 132 -113 Z',
+      'M190 -134 C206 -135 220 -135 236 -135 C262 -134 284 -128 300 -120 L336 -106 L190 -107 Z'],
+    lower: chromeLine('M160 -28 L352 -30', 1.2) + gleam('M150 -46 L350 -48', 0.4, 0.35),
+    seams: ['M187 -107 L190 -26', 'M343 -105 L350 -60 L350 -26'],
+    details:
+      blackPart('M184 -132 L190 -134 L190 -107 L184 -108 Z') + chromeLine('M134 -110.5 L334 -107.5', 0.8) +
+      chromePart('M361 -74 L384 -76 L382 -63 L359 -61 Z') + stroke('M362 -71 L383 -73 M362 -67.5 L382.5 -69.5 M361 -64 L382 -66', '#3A3D42', 0.6) +
+      circle(371, -69, 2.4, '#1A1A1A', ' stroke="url(#chrome)" stroke-width="0.6"') +
+      head('M462 -95 Q480 -93 485 -82 L482 -78 Q472 -86 458 -88 Z') + circle(476, -88, 2.6, '#F7FAFF', ' stroke="#8E99A4" stroke-width="0.4"') +
+      drl('M464 -90 Q474 -89 481 -84') +
+      chromePart('M483 -80 L486.5 -80 L486.5 -50 L483 -50 Z') +
+      tail('M3 -96 Q6 -102 18 -103 L32 -103 Q32 -92 23 -88 L5 -87 Z') + circle(20, -95, 3, '#FF6A55', ' opacity="0.6"') +
+      chromePart(rrect(6, -33, 18, 5, 2.5)) + blackPart('M424 -34 L482 -38 L478 -31 L424 -28 Z') +
+      handle(258, -100, 13, true) +
+      paintPart('M333 -108 Q327 -119 337 -122 L354 -121 Q360 -117 356 -110 Z') + chromePart('M335 -108 L349 -109 L347 -105 L335 -105 Z'),
+    gleams: ['M30 -99 Q120 -106 200 -100 L470 -95', 'M180 -139 C210 -141 250 -141 280 -136', 'M388 -99 L452 -95'],
+  });
 
-  // Rols-Roys Hayalet: uzun, yüksek limuzin; iki renk, dik büyük ızgara, kaput süsü, ters açılan kapı
-  CARS.rols_hayalet = function () {
-    const c = '#1B2238', top = '#B8BEC6';
-    let b = shadow(48, 612);
-    const body = 'M50 232 L50 194 Q52 178 76 176 L178 168 Q226 116 284 108 L430 106 Q470 110 498 160 L586 166 Q608 170 610 188 L610 232 Z';
-    b += `<path d="${body}" fill="url(#paint)" stroke="#000" stroke-width="2"/>`;
-    // gümüş üst ve kaput
-    b += `<path d="M186 166 Q230 118 286 112 L428 110 Q464 114 490 160 Z" fill="${top}"/>`;
-    b += `<path d="M498 160 L586 166 Q608 170 610 188 L520 184 Q506 172 498 160 Z" fill="${top}"/>`;
-    b += `<path d="M206 162 Q244 124 290 120 L350 120 L350 160 Z" fill="url(#glass)"/><path d="M362 120 L424 120 Q456 124 474 158 L362 160 Z" fill="url(#glass)"/>`;
-    b += `<path d="M356 164 L356 228 M218 166 L218 228" stroke="#000" stroke-width="2"/>`;
-    b += `<rect x="340" y="180" width="12" height="4" rx="2" fill="url(#chrome)"/><rect x="226" y="180" width="12" height="4" rx="2" fill="url(#chrome)"/>`; // karşılıklı kapı kolları
-    b += `<path d="M56 208 L604 206" stroke="url(#chrome)" stroke-width="2.5"/>`;
-    b += `<rect x="598" y="170" width="14" height="52" rx="2" fill="url(#chrome)"/>`; // dik ızgara
-    for (let y = 174; y < 220; y += 6) b += `<path d="M600 ${y} L610 ${y}" stroke="#6E747C" stroke-width="1"/>`;
-    b += `<path d="M604 168 L604 156 Q600 150 594 152 Q602 146 608 150 L606 168 Z" fill="url(#chrome)"/>`; // kaput süsü (uçan figür)
-    b += `<rect x="580" y="174" width="16" height="10" rx="2" fill="#F2F6FA"/>`;
-    b += `<rect x="48" y="184" width="10" height="22" rx="2" fill="#B8201C"/>`;
-    b += arch(160, 40) + arch(512, 40);
-    b += wheel(160, 40, '#D8DCE0', 'disc') + wheel(512, 40, '#D8DCE0', 'disc');
-    b += `<text x="160" y="${GROUND - 36}" ${FONT} font-size="10" font-weight="bold" fill="#1B2238" text-anchor="middle">RR</text><text x="512" y="${GROUND - 36}" ${FONT} font-size="10" font-weight="bold" fill="#1B2238" text-anchor="middle">RR</text>`;
-    b += shine('M290 110 L428 108');
-    return svg(b, paintDefs(c, body));
-  };
+  // Rols-Roys Hayalet: 5,55 m limuzin, iki renk (gümüş kaput ve tavan, lacivert gövde), dik ızgara, kaput heykelciği,
+  // arkaya açılan arka kapı, altın süs çizgisi, 21" parlak yedi kollu jant
+  CARS.rols_hayalet = () => draw({
+    L: 555, top: -157, color: '#18213A', color2: '#B5BAC1', shoulder: -101, sill: -26, rim: 'rr', rimColor: '#E4E6E9', caliper: '#3A3B3E', trim: 'chrome',
+    wheels: [{ x: 126, r: 38.5, rr: 26.7 }, { x: 455, r: 38.5, rr: 26.7 }],
+    body: 'M10 -40 L3 -56 Q0 -70 3 -84 L6 -100 Q10 -108 22 -110 L92 -112 Q112 -114 126 -120 C162 -140 204 -154 262 -156 L342 -156 Q374 -155 394 -144 ' +
+      'L430 -118 Q438 -114 454 -113 L540 -110 Q551 -110 553 -103 L555 -60 Q555 -46 546 -44 L500 -36 L164 -26 L32 -32 Z',
+    paint2: path('M-10 -170 L570 -170 L570 -111.5 L-10 -111.5 Z', 'url(#paint2)'),
+    glass: [
+      'M140 -121 C152 -130 164 -137 176 -142 L180 -117 L150 -117 Q142 -117 140 -121 Z',
+      'M186 -144 C210 -149 236 -151 262 -151 L282 -151 L282 -117 L186 -117 Z',
+      'M292 -151 L340 -151 Q368 -150 386 -140 L418 -119 L292 -117 Z'],
+    lower: stroke('M20 -99.5 L545 -96.5', '#C9A45C', 0.55) + chromeLine('M172 -30 L410 -32', 1.5) + chromeLine('M140 -116 L418 -118', 1),
+    seams: ['M182 -117 L182 -30', 'M287 -117 L287 -28', 'M421 -117 L411 -60 L409 -30'],
+    details:
+      blackPart('M282 -151 L292 -151 L292 -117 L282 -117 Z') + blackPart('M176 -142 L186 -144 L186 -117 L180 -117 Z') +
+      handle(262, -105, 12, true) + handle(296, -105, 12, true) +
+      chromePart('M547 -108 L557.5 -108 L557.5 -56 L547 -56 Z') +
+      stroke('M548 -100 L557 -100 M548 -92 L557 -92 M548 -84 L557 -84 M548 -76 L557 -76 M548 -68 L557 -68 M548 -60 L557 -60', '#6E737A', 0.4) +
+      chromePart('M550 -110 L551 -116 Q551.5 -121 554 -123 Q553 -119 555 -115 L556.5 -110 Z') + chromePart('M552 -119 Q546 -122 542 -118 Q547 -119 552.5 -117 Z') +
+      head('M528 -105 Q544 -103 549 -96 L547 -92 Q537 -95 526 -99 Z') + drl('M530 -99 Q540 -98 546 -95') +
+      tail('M3 -102 L12 -104 L12 -80 L4 -78 Z') + chromePart(rrect(8, -36, 16, 4, 2)) +
+      paintPart('M402 -124 Q396 -134 406 -137 L423 -136 Q429 -132 425 -125 Z') + chromePart('M404 -124 L418 -125 L416 -120 L404 -120 Z') +
+      `<text x="126" y="-36.5" font-family="Liberation Serif, serif" font-size="4.6" font-weight="bold" fill="#1B2238" text-anchor="middle">RR</text>` +
+      `<text x="455" y="-36.5" font-family="Liberation Serif, serif" font-size="4.6" font-weight="bold" fill="#1B2238" text-anchor="middle">RR</text>`,
+    gleams: ['M200 -155 L342 -156', 'M20 -103 L548 -100', 'M440 -112.5 L540 -110.5'],
+  });
 
-  // Bugati Şiron: çok alçak hiper araba, yan "C" kıvrımı, at nalı ızgara, iki renk
-  CARS.bugati_siron = function () {
-    const c = '#1C3FAA';
-    let b = shadow(52, 610);
-    const body = 'M54 222 Q52 190 84 178 Q150 152 230 140 Q300 128 356 132 Q414 138 470 172 L580 184 Q610 192 610 214 L608 230 Q606 238 594 238 L66 238 Q54 238 54 222 Z';
-    b += `<path d="${body}" fill="url(#paint)" stroke="#0A1430" stroke-width="2"/>`;
-    // arka yarı karbon siyahı
-    b += `<path d="M54 222 Q52 190 84 178 Q150 152 230 140 L250 138 Q236 190 250 238 L66 238 Q54 238 54 222 Z" fill="#141518" opacity="0.92"/>`;
-    b += '<g clip-path="url(#bc)">';
-    for (let y = 150; y < 246; y += 6) b += `<path d="M50 ${y} L246 ${y - 8}" stroke="#2E3036" stroke-width="2" opacity="0.6"/>`;
-    b += '</g>';
-    // C kıvrımı (krom)
-    b += `<path d="M300 140 Q236 150 232 190 Q236 228 300 236" stroke="url(#chrome)" stroke-width="7" fill="none" stroke-linecap="round"/>`;
-    b += `<path d="M264 150 Q310 136 346 140 Q392 146 428 172 L292 176 Z" fill="url(#glass)"/>`;
-    b += `<path d="M568 190 L606 200 L604 206 L570 200 Z" fill="#F2F6FA"/>`;
-    for (let i = 0; i < 4; i++) b += `<rect x="${574 + i * 7}" y="192" width="4" height="4" fill="#BFE0FF"/>`;
-    b += `<path d="M596 210 Q604 210 606 220 Q604 230 596 230 Q590 220 596 210 Z" fill="#141414" stroke="url(#chrome)" stroke-width="2.5"/>`; // at nalı
-    b += `<path d="M54 196 L120 186" stroke="#E0262F" stroke-width="5" stroke-linecap="round"/>`; // ince stop lambası
-    b += arch(168, 42) + arch(500, 42);
-    b += wheel(168, 42, '#2A2C30', 'multi') + wheel(500, 42, '#2A2C30', 'multi');
-    for (const x of [168, 500]) b += `<rect x="${x + 10}" y="${GROUND - 60}" width="18" height="12" rx="3" fill="#1C3FAA"/>`;
-    b += shine('M300 132 Q360 132 420 156');
-    return svg(b, paintDefs(c, body));
-  };
+  // Bugati Şiron Süper Spor: 4,54 m hiper araba, 1,21 m yükseklik, yanda parlak "C" kıvrımı (arkası karbon), C içinde hava girişi,
+  // at nalı ızgara, ince arka ışık şeridi
+  const C_LINE = 'M206 -115 C150 -104 128 -64 150 -40 C160 -30 190 -26 236 -24';
+  const C_REAR = 'M-10 -200 L206 -200 L206 -115 C150 -104 128 -64 150 -40 C160 -30 190 -26 236 -24 L236 10 L-10 10 Z';
+  CARS.bugati_siron = () => draw({
+    L: 454, top: -122, color: '#1F52C8', shoulder: -77, sill: -20, rim: 'ten', rimColor: '#C3C7CD', caliper: '#1F52C8', trim: 'black',
+    wheels: [{ x: 83, r: 35.5, rr: 26.7 }, { x: 354, r: 34, rr: 25.4 }],
+    body: 'M6 -34 L1 -48 Q-1 -62 2 -72 L4 -84 Q8 -92 20 -94 C60 -100 100 -108 140 -115 C170 -120 200 -122 226 -121 C252 -119 272 -112 290 -102 ' +
+      'L318 -86 Q330 -80 350 -78 L410 -74 Q440 -70 450 -62 Q455 -54 453 -46 L450 -38 Q446 -32 436 -32 L390 -28 L120 -20 L30 -27 Z',
+    defs: `<pattern id="carbon" patternUnits="userSpaceOnUse" width="2.4" height="2.4" patternTransform="rotate(45)">` +
+      `<rect width="2.4" height="2.4" fill="#141B30"/><rect width="1.2" height="1.2" fill="#1E2844"/><rect x="1.2" y="1.2" width="1.2" height="1.2" fill="#1E2844"/></pattern>`,
+    paint2: path(C_REAR, 'url(#carbon)') + path(C_REAR, 'url(#lightOverlay)'),
+    glass: ['M210 -112 C228 -116 250 -115 268 -108 L292 -96 L286 -92 L214 -94 Q206 -100 210 -112 Z'],
+    lower: path('M205 -112 C152 -102 132 -66 151 -44 C150 -64 166 -94 205 -104 Z', '#07080A', ' stroke="#000" stroke-width="0.4"') +
+      stroke('M200 -108 C160 -98 145 -72 150 -54', '#2B2E34', 0.5) + stroke('M196 -105 C162 -95 150 -74 152 -58', '#2B2E34', 0.5),
+    seams: ['M300 -92 L306 -60 Q309 -42 312 -26'],
+    details:
+      stroke(C_LINE, 'url(#chrome)', 2.6, ' stroke-linecap="round"') +
+      stroke('M206 -116.3 C149 -105.3 126.7 -64 149 -39', '#fff', 0.5, ' stroke-opacity="0.8"') +
+      path('M413 -74 L446 -66 L446 -62 L413 -70 Z', 'url(#hl)', ' stroke="#3a3d42" stroke-width="0.35"') +
+      [0, 1, 2, 3].map(i => path(rrect(416 + i * 7.5, -72.6 + i * 1.6, 5, 2.4, 0.8), '#F4F8FF', ' stroke="#9AA6B2" stroke-width="0.3"')).join('') +
+      chromePart('M446 -58 Q454 -56 453 -46 L449 -39 L445.5 -44 Q449 -50 446 -58 Z') +
+      tail('M2 -84 L8 -88.5 L10 -85 L3 -80 Z') + stroke('M3 -82 L9 -86.5', '#FF8A78', 0.4) +
+      blackPart('M380 -30 L451 -37 L448 -32 L380 -26.5 Z') + blackPart('M1 -42 L40 -29 L40 -24 L4 -32 Z') +
+      paintPart('M285 -98 L291 -104 Q299 -108 308 -106 L306 -100 Q298 -98 290 -96 Z') + blackPart('M286 -97.5 L296 -98 L294 -94 L288 -94 Z') +
+      stroke('M260 -88 L278 -88', '#000', 0.5, ' stroke-opacity="0.5"') +
+      gleam('M140 -116.5 C180 -122.5 214 -123 240 -120', 0.6, 0.55),
+    gleams: ['M296 -99 L320 -85.5 Q334 -79 350 -77 L410 -73', 'M226 -120.5 C252 -118.5 272 -111.5 288 -103', 'M22 -93 C60 -98 100 -106 136 -113'],
+  });
 
   function car(id) { return CARS[id](); }
   Object.assign(Art, { car, CARS });

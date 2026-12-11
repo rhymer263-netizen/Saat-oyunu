@@ -357,7 +357,7 @@ namespace SaatOyunu.Views
                     owned ? "check" : "car");
 
                 var photo = UIKit.MakePanel(card, Theme.Hex(0xE9E5D8), 18f, "Photo");
-                UIKit.SetLayout(photo.gameObject, -1f, 300f, -1f, 300f, 1f, 0f);
+                UIKit.SetLayout(photo.gameObject, -1f, 380f, -1f, 380f, 1f, 0f);
                 var img = UIKit.MakeArt(photo.transform, "Cars/" + car.Id, "Car");
                 img.preserveAspect = true;
                 UIKit.Stretch(img.rectTransform, 12f, 12f, 6f, 6f);
