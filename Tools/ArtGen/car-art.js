@@ -474,6 +474,74 @@
     });
   };
 
+  /** Açılı çekilmiş fotoğraf için: fotoğraf, tekerlerden alınan 4 noktayla düz yan görünüşe çevrilmiş (x arka teker
+   *  merkezinden cm, h yerden cm). Çıkıntılar gerçek ölçüye uzatılır, kamera yüksekliğinin şişirdiği üst kısım (teker
+   *  üstünden yukarısı) hs ile basılır. */
+  function rectMap(o) {
+    const X = x => (x < 0 ? x * o.fr : x > o.wb ? o.wb + (x - o.wb) * o.ff : x) + o.rear;
+    const Y = h => -(h <= o.h0 ? h : o.h0 + (h - o.h0) * o.hs);
+    const d = str => str.replace(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g, (m, x, y) => f(X(parseFloat(x))) + ' ' + f(Y(parseFloat(y))));
+    return { X, Y, d };
+  }
+
+  // Porşe Kayen (2016, makyajlı 2. kasa): 4,86 m SUV, beyaz, tavan rayları, arka cam üstünde rüzgârlık, kapı altı siyah,
+  // 21" on kollu jant. Ölçüler bir galeri ilanının açılı yan fotoğrafından (perspektif düzeltildi): aks mesafesi 289,5 cm.
+  CARS.porse_kayen = () => {
+    const m = rectMap({ rear: 101, wb: 289.5, fr: 101 / 85, ff: 95 / 70.5, h0: 74, hs: 0.9 }), d = m.d;
+    return draw({
+      L: 485.5, top: m.Y(178), color: '#ECEEF0', shoulder: m.Y(118), sill: m.Y(44),
+      rim: 'ten', rimColor: '#D3D6DA', caliper: '#1E1F22', trim: 'black', gap: 4.2,
+      wheels: [{ x: m.X(0), r: 37.1, rr: 26.7 }, { x: m.X(289.5), r: 37.1, rr: 26.7 }],
+      body: d('M-80 42 L-84 55 L-85 75 L-85 112 Q-84 128 -78 134 L-66 145 L-54 156 Q-46 166 -30 172 L0 177.5 L150 178 ' +
+        'Q168 178 176 174 L240 132 L250 128 Q300 122 330 112 Q348 104 354 96 L358 88 L360 70 L358 50 Q356 38 346 36 L250 37 L50 39 L-40 40 Z'),
+      glass: [
+        d('M-20 139 Q-22 152 -10 165 Q0 173 12 175 L36 176 L36 137 Z'),
+        d('M41 176 L113 177 L113 132 L41 136 Z'),
+        d('M122 177 L166 177 L212 138 L215 124 L122 130 Z')],
+      paint2:
+        // beyaz boya: üstte gök, kapılarda showroom ışığının yumuşak bantları, altta gri yansıma
+        path(d('M-80 118 Q140 126 352 100 L354 104 Q140 132 -80 124 Z'), '#fff', ' opacity="0.7" filter="url(#b2)"') +
+        path(d('M-60 70 L340 66 L340 74 L-60 78 Z'), '#B8C0C8', ' opacity="0.25" filter="url(#b2)"') +
+        path(d('M-84 42 L356 38 L356 56 L-84 58 Z'), '#8C949C', ' opacity="0.35" filter="url(#b2)"') +
+        path(d('M-80 100 Q-60 112 -10 116 L-10 120 Q-60 116 -82 106 Z'), '#fff', ' opacity="0.5" filter="url(#b1)"'),
+      lower:
+        // kapı altı siyah marşpiyel, tampon altları
+        path(d('M40 34 L262 35 L262 44 L40 43 Z'), 'url(#trimBlack)') +
+        stroke(d('M-50 55 Q120 52 330 50'), '#000', 0.5, ' stroke-opacity="0.18"'),
+      seams: [
+        d('M5 136 Q8 112 6 92'),
+        d('M117.5 132 L118 40'),
+        d('M232 126 Q236 80 228 42'),
+        d('M240 131 Q300 124 352 99'),
+        d('M-56 154 Q-78 132 -84 118')],
+      details:
+        // tavan rayları, C ve B direği siyah
+        blackPart(d('M-34 173.5 Q40 178.6 150 178.6 L150 180.8 Q40 181 -34 176 Z')) +
+        
+        blackPart(d('M36 137 L41 136 L41 176 L36 176 Z')) +
+        blackPart(d('M113 132 L122 130 L122 177 L113 177 Z')) +
+        // arka cam rüzgârlığı ve üçüncü stop
+        path(d('M-58 158 L-30 172 L-30 176 L-62 160 Z'), '#1A1B1E') +
+        // stop (yandan sivri), arka tampon reflektörü
+        tail(d('M-85 114 L-62 116 Q-54 120 -55 125 L-80 131 Q-86 126 -85 114 Z')) +
+        stroke(d('M-82 118 L-62 119'), '#FFB0A0', 0.7, ' stroke-opacity="0.85" filter="url(#b1)"') +
+        tail(d('M-85 68 L-78 69 L-78 73 L-85 73 Z')) +
+        // far ve ön tampon hava girişleri
+        path(d('M318 100 Q338 104 356 96 L357 86 Q338 90 320 92 Z'), '#0B0D12', ' stroke="#555" stroke-width="0.3"') +
+        head(d('M326 99 Q340 100 354 94 L354 89 Q340 92 328 94 Z')) +
+        blackPart(d('M355 54 L359.5 55 L360 74 L356 73 Q354 64 355 54 Z')) +
+        drl(d('M348 84 L358 82')) +
+        blackPart(d('M334 37 L352 37 Q350 41 344 42 L334 42 Z')) +
+        blackPart(d('M-84 43 L-62 42 L-62 46 L-84 49 Z')) +
+        // depo kapağı, ayna (gövde rengi) ve kollar
+        stroke(d('M-28 112 L-3 112 L-3 126 L-28 126 Z'), '#000', 0.35, ' stroke-opacity="0.35"') +
+        path(d('M198 116 L216 122 L216 130 L200 132 Z'), '#141518') +
+        paintPart(d('M190 118 Q190 133 200 135 L216 134 L220 126 Q218 112 208 110 L196 110 Z')) +
+        handle(m.X(12), m.Y(116), 19, false) + handle(m.X(124), m.Y(108), 18, false),
+      gleams: [d('M0 177 L150 177.5'), d('M-60 118 Q140 124 340 104'), d('M250 127 L330 112')],
+    });
+  };
+
   // Folksvagen Pasat: 4,77 m aile sedanı, keskin omuz çizgisi, krom cam çerçevesi, 18" beş çift kollu jant
   CARS.folks_pasat = () => draw({
     L: 477, top: -147, color: '#A3AAB1', shoulder: -93, sill: -22, rim: 'five', rimColor: '#C8CCD2', caliper: '#3A3B3E', trim: 'chrome',

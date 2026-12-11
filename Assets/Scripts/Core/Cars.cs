@@ -45,6 +45,7 @@ namespace SaatOyunu.Core
             new CarDef("renol_klio", "Renol Klio 1.0 TCe", "2024 · 18.000 km · galeriden, boyasız değişensiz", 1_350_000, 3),
             new CarDef("folks_pasat", "Folksvagen Pasat", "2019 · 96.000 km · hocadan temiz aile arabası", 2_200_000, 4),
             new CarDef("bmv_520i", "BMV 520i M Sport", "2024 · 24.000 km · galeriden, kırmızı deri, hatasız", 4_400_000, 6),
+            new CarDef("porse_kayen", "Porşe Kayen Dizel", "2016 · 142.000 km · beyaz, bej deri, galeriden", 5_250_000, 7),
             new CarDef("bmv_m5", "BMV M5", "2022 · 31.000 km · garaj arabası, egzoz orijinal", 9_500_000, 8),
             new CarDef("mersedes_g", "Mersedes G 63 Cip", "2023 · 18.000 km · siyah, cam filmli, takas olmaz", 28_000_000, 14),
             new CarDef("porse_911", "Porşe 911 Turbo S", "2024 · 7.500 km · kırmızı, kapalı otoparkta durdu", 45_000_000, 20),
