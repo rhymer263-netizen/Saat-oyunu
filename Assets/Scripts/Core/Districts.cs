@@ -102,7 +102,7 @@ namespace SaatOyunu.Core
             new District("bagdat", "Bağdat Caddesi",
                 "Şık vitrinler, premium markalar ve seçici müşteriler.",
                 openCost: 750_000, requiredReputation: 400, dailyRent: 6_000, baseCustomers: 8,
-                tierWeights: new[] { 0, 5, 30, 45, 20, 0 }, budgetMultiplier: 1.2,
+                tierWeights: new[] { 0, 6, 34, 50, 10, 0 }, budgetMultiplier: 1.2, // Lüks (sarı) %10
                 branchIncome: 20_000, upgradeCostMultiplier: 4.0, address: AddressStyle.Kibar),
 
             new District("nisantasi", "Nişantaşı",
