@@ -97,6 +97,7 @@ namespace SaatOyunu.Views
 
             var offers = g.State.supplierOffers;
             int shown = 0;
+            _tagBuy = true;
             for (int i = 0; i < offers.Count; i++)
             {
                 var offer = offers[i];
@@ -109,7 +110,12 @@ namespace SaatOyunu.Views
                 var empty = UIKit.MakeCard(list, null, 30, 8);
                 UIKit.MakeWarning(empty, "Bugün toptancıda saat kalmadı. Yarın sabah yeni teklifler gelir.", Theme.TextSoft, "info");
             }
+            else if (!_tagBuy)
+                Tutorial.Offer("supplier", TutorialStep.Tap("sup.buy",
+                    "Toptancıdan sıfır saat alırsın. Beğendiğin saatin SATIN AL düğmesine bas: saat vitrinine gelir, sonra kârla satarsın."));
         }
+
+        private bool _tagBuy;
 
         private void OfferCard(RectTransform list, SupplierOffer offer, int index)
         {
@@ -168,6 +174,11 @@ namespace SaatOyunu.Views
             var buy = UIKit.MakeButton(card, "SATIN AL  ·  " + Money.Format(offer.price), ButtonStyle.Gold,
                 Act(() => g.BuySupplierOffer(index)), "coin", 116f, 42);
             UIKit.SetInteractable(buy, can.Ok);
+            if (_tagBuy && can.Ok)
+            {
+                _tagBuy = false;
+                Tutorial.Tag(buy, "sup.buy");
+            }
             if (!can.Ok && !g.InventoryFull && !string.IsNullOrEmpty(can.Message))
                 UIKit.MakeWarning(card, can.Message, Theme.TextMuted, "info");
         }

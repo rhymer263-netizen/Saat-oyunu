@@ -71,6 +71,14 @@ namespace SaatOyunu.Views
             var design = UIKit.MakeButton(list, "YENİ SAAT TASARLA", ButtonStyle.Gold, () => OpenDesigner(null), "wrench", 130f, 40,
                 Site == CraftSite.Atolye ? "Günde 1 saat · el işçiliği" : "Günde " + g.SiteCapacity(Site) + " saat · seri üretim");
             UIKit.SetInteractable(design, g.MaxOrderCount(Site) > 0);
+            if (g.MaxOrderCount(Site) > 0)
+            {
+                Tutorial.Tag(design, "craft.design");
+                Tutorial.Offer("craft",
+                    TutorialStep.Tap("craft.design", "Kendi saatini yap: YENİ SAAT TASARLA'ya dokun."),
+                    TutorialStep.Tap("craft.go", "Kasa, bezel, kadran, akrep-yelkovan, kayış: her parçayı Değiştir ile başka saatten seç. " +
+                                                 "Hazırsa ÜRETİME VER, bitince saat burada çıkar."));
+            }
             OutputSection(list);
             QueueSection(list);
             DesignsSection(list);
@@ -454,6 +462,7 @@ namespace SaatOyunu.Views
             }, "check", 110f, 34);
             UIKit.EqualWidth(go);
             UIKit.SetInteractable(go, q.Ok);
+            Tutorial.Tag(go, "craft.go");
         }
 
         private void SlotRow(Modal modal, int k)

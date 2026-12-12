@@ -94,6 +94,7 @@ namespace SaatOyunu.Views
                         }, "truck", 80f, 28,
                         Repairs.SupplyGradeName(grade).ToLowerInvariant() + " " + Repairs.SupplyShortName(defect) + " · hemen al");
                 UIKit.EqualWidth(self);
+                if (stock > 0) Tutorial.Tag(self, "repair.self");
                 var master = UIKit.MakeButton(buttons, "USTAYA VER", ButtonStyle.Dark, () => DoRepair(ui, modal, watchId, from,
                     () => g.Repair(watchId, defect)), "wrench", 80f, 28, "anında, bonussuz");
                 UIKit.EqualWidth(master);
@@ -111,6 +112,8 @@ namespace SaatOyunu.Views
                 UIKit.MakeWarning(modal.Body, "Kendin yaparsan malzeme parası kadar masraf eder; iyi iş (4+ ustalık) müşteriden bahşiş getirir.",
                     Theme.TextMuted, "info");
             UIKit.MakeButton(modal.Body, "Kapat", ButtonStyle.Dark, modal.Close, "x", 96f, 34);
+            Tutorial.Offer("repair", TutorialStep.Tap("repair.self",
+                "KENDİN YAP: tamiri mini oyunla kendin yaparsın, ustaya para vermezsin. İlk seferde nasıl yapılacağını göstereceğim."));
         }
 
         /// <summary>Aleti olmayan bakım: aleti satın alma kutusu (tecrübe yetmiyorsa kilitli, ilerlemesiyle).</summary>

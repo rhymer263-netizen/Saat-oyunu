@@ -2029,6 +2029,20 @@
   function zigzag() {
     return svg(40, 20, `<path d="M0 0 L40 0 L40 4 L20 20 L0 4 Z" fill="#FFFFFF"/>`);
   }
+  // Öğretici el: işaret parmağı yukarıda, parmak ucu (104, 16) noktasında (Unity'de pivot 0.406, 0.938).
+  function tutHand() {
+    const defs = `<linearGradient id="h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E4DDD2"/></linearGradient>` +
+      `<linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7D468"/><stop offset="1" stop-color="#C9962A"/></linearGradient>`;
+    const hand = 'M84 128 L84 36 Q84 14 104 14 Q124 14 124 36 L124 100 Q126 86 140 86 Q156 86 157 102 Q162 92 172 94 Q186 97 186 114 ' +
+      'Q194 108 200 114 Q210 122 206 142 L200 180 Q194 208 164 214 L118 214 Q92 210 80 190 L56 156 Q46 140 60 132 Q72 126 84 140 Z';
+    return svg(256, 256,
+      `<path d="${hand}" transform="translate(7 9)" fill="#000" opacity="0.32"/>` +
+      `<path d="${hand}" fill="url(#h)" stroke="#2A1E14" stroke-width="8" stroke-linejoin="round"/>` +
+      `<path d="M124 100 L124 136 M157 102 Q159 118 156 130 M186 114 Q187 126 184 136 M84 140 Q96 156 112 160" fill="none" stroke="#2A1E14" stroke-width="6" stroke-linecap="round" opacity="0.75"/>` +
+      `<path d="M96 30 Q98 22 106 21" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.9"/>` +
+      `<rect x="100" y="200" width="108" height="44" rx="12" transform="rotate(-6 154 222)" fill="url(#c)" stroke="#2A1E14" stroke-width="8"/>` +
+      `<path d="M112 214 L196 205" stroke="#FFF3C4" stroke-width="5" stroke-linecap="round" opacity="0.7"/>`, defs);
+  }
 
 
   // ------------------------------------------------------------------
@@ -2220,13 +2234,14 @@
     add('UI/shadow', 'softShadow', [], 256, 64);
     add('UI/glow', 'glow', [], 256, 256);
     add('UI/zigzag', 'zigzag', [], 40, 20);
+    add('UI/hand', 'tutHand', [], 256, 256);
     return J;
   }
 
   global.Art = {
     customerParts, customerPart, watch, shopBackground, counter, counterGlass, furniture, FURNITURE_SLOTS, FURNITURE_ART, THEMES, venueMarker, venueBackground, venueCounter, VENUES, pillow, sign, note, briefcase,
     cabCrown, cabFrame, cabVelvet, cabSpot, cabShelf, cabBase, cabGlass,
-    istanbulMap, pin, icon, iconBody, moodFace, knob, bubbleTail, dashed, softShadow, glow, zigzag,
+    istanbulMap, pin, icon, iconBody, moodFace, knob, bubbleTail, dashed, softShadow, glow, zigzag, tutHand,
     defectOverlay, appIcon, phoneWallpaper, APPS,
     jobs, EXPRESSIONS, shade, lum,
   };

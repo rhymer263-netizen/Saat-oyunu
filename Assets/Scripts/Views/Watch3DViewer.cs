@@ -117,6 +117,18 @@ namespace SaatOyunu.Views
             UIKit.PlaceBottom(tip.rectTransform, 0f, 20f, 1000f, 40f);
 
             SlideIn.Play(stage, new Vector2(0f, -40f), 0.25f);
+            Tutorial.Run("watch3d", new GuideFunc(viewer.Guide), viewer, 0.6f);
+        }
+
+        private TutorialMove _tRotate;
+
+        /// <summary>Öğretici: el saati kaydırarak çevirir, sonra oyuncu çevirir.</summary>
+        private TutorialMove Guide(Tutorial t)
+        {
+            if (t.Learned("rotate")) return null;
+            if (_tRotate == null)
+                _tRotate = TutorialMove.Drag("rotate", "Saati parmağınla kaydırarak çevir: önüne, yanına, arkasına bak.", 1.1f);
+            return _tRotate.At((RectTransform)transform, new Vector2(-200f, -40f), new Vector2(200f, 40f));
         }
 
         private static void AddButton(RectTransform row, string label, string icon, System.Action onClick)
@@ -317,6 +329,7 @@ namespace SaatOyunu.Views
 
         public void OnPointerDown(PointerEventData e)
         {
+            Tutorial.Press(e);
             _touched = true;
             _idle = 0f;
             _pointers[e.pointerId] = e.position;
@@ -329,6 +342,7 @@ namespace SaatOyunu.Views
 
         public void OnDrag(PointerEventData e)
         {
+            Tutorial.Drag(e);
             _idle = 0f;
             _pointers[e.pointerId] = e.position;
             if (_pointers.Count >= 2)
@@ -345,6 +359,7 @@ namespace SaatOyunu.Views
 
         public void OnPointerUp(PointerEventData e)
         {
+            Tutorial.Release(e);
             _pointers.Remove(e.pointerId);
             _idle = 0f;
         }

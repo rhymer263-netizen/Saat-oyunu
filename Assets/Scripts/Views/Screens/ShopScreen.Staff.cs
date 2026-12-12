@@ -57,6 +57,10 @@ namespace SaatOyunu.Views
             {
                 var b = UIKit.MakeButton(row, "Temizle", ButtonStyle.Blue, OpenCleaning, "sparkle", 72f, 26);
                 UIKit.SetLayout(b.gameObject, minWidth: 230f, preferredWidth: 230f);
+                Tutorial.Tag(b, "shop.clean");
+                if (dirt >= Property.DirtyLevel)
+                    Tutorial.Offer("clean_button", TutorialStep.Tap("shop.clean",
+                        "Dükkân kirlendi: müşteriler rahatsız olur, sabırları azalır. Temizle'ye bas, nasıl yapılacağını göstereyim."));
             }
         }
 

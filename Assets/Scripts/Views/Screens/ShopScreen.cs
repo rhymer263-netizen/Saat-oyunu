@@ -78,6 +78,8 @@ namespace SaatOyunu.Views
             {
                 case DayPhase.Morning:
                     BuildMorning(host);
+                    Tutorial.Offer("open_shop", TutorialStep.Tap("shop.open",
+                        "Hazırsan dükkânı aç: müşteriler tek tek gelir. Kimi saat alır, kimi satar, kimi pazarlık eder."));
                     break;
                 case DayPhase.Open:
                     var n = Game.Current;
@@ -327,6 +329,7 @@ namespace SaatOyunu.Views
                 bool selling = deal != null && deal.IsOpen && deal.PlayerBuys;
                 var inspect = UIKit.MakeButton(front, selling ? "İNCELE" : "3D", ButtonStyle.Gold, () => Inspect(item, deal),
                     selling ? "search" : "watch", 64f, 26);
+                if (selling) Tutorial.Tag(inspect, "shop.inspect");
                 UIKit.PlaceBottom((RectTransform)inspect.transform, selling ? 385f : 400f, 300f, selling ? 170f : 124f, 64f);
             }
         }
@@ -556,6 +559,7 @@ namespace SaatOyunu.Views
             // Yatay kaydırılan saat şeridi: gösterilmemişler önde, gösterilenler soluk ve tepkili.
             var items = new List<WatchItem>(g.State.inventory);
             items.Sort((x, y) => b.WasShown(x.id).CompareTo(b.WasShown(y.id)));
+            _tagBrowseCard = true;
             var strip = HorizontalStrip(panel, 0f, 118f, 1080f, BrowseCardHeight + 12f);
             foreach (var item in items) BrowseCard(strip, n, item);
 
@@ -568,7 +572,13 @@ namespace SaatOyunu.Views
             var pitch = UIKit.MakeButton(panel, "İKNA ET", ButtonStyle.Gold, Act(g.Pitch), "chat", 132f, 50, sub);
             UIKit.PlaceTL((RectTransform)pitch.transform, 354f, 376f, 690f, 132f);
             UIKit.SetInteractable(pitch, undecided != null);
+            Tutorial.Tag(pitch, "browse.pitch");
+            Tutorial.Offer("browse",
+                TutorialStep.Tap("browse.card", "Bu müşteri ne alacağını bilmiyor. Vitrinden bir saat göster: karta dokun."),
+                TutorialStep.Tap("browse.pitch", "Kararsız kaldı! İKNA ET ile kandırmayı dene (her saate bir kez).", true));
         }
+
+        private bool _tagBrowseCard;
 
         /// <summary>İkna şansı kabaca söylenir: müşterinin ne kadar zor beğendiği tam belli olmasın.</summary>
         private static string PitchOdds(double chance)
@@ -671,7 +681,12 @@ namespace SaatOyunu.Views
 
             card.raycastTarget = true;
             int id = item.id;
-            UIKit.AddButton(card, Act(() => g.ShowWatch(id)));
+            var show = UIKit.AddButton(card, Act(() => g.ShowWatch(id)));
+            if (_tagBrowseCard)
+            {
+                _tagBrowseCard = false;
+                Tutorial.Tag(show, "browse.card");
+            }
         }
 
         /// <summary>Takas: müşterinin vitrinden istediği saat tezgâhın solunda, etiket fiyatıyla.</summary>
@@ -737,10 +752,12 @@ namespace SaatOyunu.Views
             var reject = UIKit.MakeButton(panel, "Reddet", ButtonStyle.Red, Act(g.Reject), "x", 132f, 42);
             UIKit.PlaceTL((RectTransform)reject.transform, 36f, 376f, 236f, 132f);
             var offer = UIKit.MakeButton(panel, "TEKLİF VER", ButtonStyle.Gold, null, "chat", 132f, 50);
+            Tutorial.Tag(offer, "neg.offer");
             UIKit.PlaceTL((RectTransform)offer.transform, 290f, 376f, 500f, 132f);
             var accept = UIKit.MakeButton(panel, n.IsTrade ? "Takas" : "Kabul", ButtonStyle.Green, Act(g.AcceptOffer),
                 n.IsTrade ? "swap" : "check", 132f, 42, n.IsTrade ? CashShort(n.TradeCash(n.Offer)) : Money.Digits(n.Offer));
             UIKit.PlaceTL((RectTransform)accept.transform, 808f, 376f, 236f, 132f);
+            Tutorial.Tag(accept, "neg.accept");
 
             var canAccept = g.CanAfford(n, n.Offer);
             UIKit.SetInteractable(accept, canAccept.Ok);
@@ -807,6 +824,46 @@ namespace SaatOyunu.Views
             UIKit.PlaceTL((RectTransform)plus.transform, 908f, 36f, 108f, 108f);
 
             SliderMarkers(panel, n, prices);
+
+            Tutorial.Tag(slider, "neg.slider");
+            Tutorial.Tag(slider.handleRect, "neg.knob");
+            OfferNegotiationTutorial(n);
+        }
+
+        /// <summary>İlk satış ve ilk alışta el pazarlığı gösterir: kaydırıcı, TEKLİF VER, Kabul.</summary>
+        private static void OfferNegotiationTutorial(Negotiation n)
+        {
+            if (n.IsTrade || n.IsService) return;
+            if (n.PlayerBuys)
+            {
+                Tutorial.Offer("buy_inspect", TutorialStep.Tap("shop.inspect",
+                    "Bu müşteri sana saat SATMAK istiyor. Almadan önce İNCELE: sahte olabilir!"));
+                Tutorial.Offer("buy",
+                    new TutorialStep
+                    {
+                        Target = "neg.knob", Or = "neg.slider", Gesture = TutGesture.Drag, DragBy = new Vector2(-170f, 0f),
+                        Caption = "Ne kadar vereceğini ayarla: topuzu SOLA çektikçe daha ucuza teklif edersin.",
+                    },
+                    TutorialStep.Tap("neg.offer", "TEKLİF VER: fiyatını satıcıya söyle."),
+                    new TutorialStep
+                    {
+                        Target = "neg.accept", Or = "neg.offer", Optional = true,
+                        Caption = "Satıcının son fiyatı yeşil düğmede. Uygunsa KABUL et, değilse kaydırıp yeniden teklif ver.",
+                    });
+                return;
+            }
+            Tutorial.Offer("sell",
+                new TutorialStep
+                {
+                    Target = "neg.knob", Or = "neg.slider", Gesture = TutGesture.Drag, DragBy = new Vector2(170f, 0f),
+                    Caption = "Müşteri bu saati almak istiyor. Fiyatı ayarla: topuzu SAĞA çektikçe fiyat artar, altta kârın yazar.",
+                },
+                TutorialStep.Tap("neg.offer", "TEKLİF VER: fiyatını müşteriye söyle."),
+                new TutorialStep
+                {
+                    Target = "neg.accept", Or = "neg.offer", Optional = true,
+                    Caption = "Müşterinin teklifi yeşil düğmede. Uygunsa KABUL et, değilse kaydırıp yeniden teklif ver.",
+                });
         }
 
         /// <summary>Takas: onun saatine saydığın para (piyasaya göre) ve aradaki para.</summary>
@@ -1094,8 +1151,13 @@ namespace SaatOyunu.Views
             if (g.CanGiftWrap) GiftWrapRow(panel, n);
 
             bool more = g.HasMoreCustomers;
-            UIKit.MakeButton(panel, more ? "SONRAKİ MÜŞTERİ" : "GÜNÜ BİTİR", ButtonStyle.Gold, Act(g.NextCustomer),
+            var next = UIKit.MakeButton(panel, more ? "SONRAKİ MÜŞTERİ" : "GÜNÜ BİTİR", ButtonStyle.Gold, Act(g.NextCustomer),
                 more ? "people" : "moon", Theme.ButtonHeight, 48);
+            if (more)
+            {
+                Tutorial.Tag(next, "shop.next");
+                Tutorial.Offer("next_customer", TutorialStep.Tap("shop.next", "Bu müşteri bitti. Sıradakini çağır."));
+            }
         }
 
         /// <summary>Hediye arayan müşteriye satış sonrası: kurdeleli paket (kutu gerekir).</summary>
@@ -1387,21 +1449,21 @@ namespace SaatOyunu.Views
             if (offer != null)
             {
                 OrderOffer(panel, offer);
-                UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Dark, Act(g.StartDay), "shop", 100f, 40,
-                    "cevap vermezsen koleksiyoner gider");
+                Tutorial.Tag(UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Dark, Act(g.StartDay), "shop", 100f, 40,
+                    "cevap vermezsen koleksiyoner gider"), "shop.open");
                 return;
             }
             if (master)
             {
                 ExamOffer(panel);
-                UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Dark, Act(g.StartDay), "shop", 100f, 40, "cevap vermezsen usta gider");
+                Tutorial.Tag(UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Dark, Act(g.StartDay), "shop", 100f, 40, "cevap vermezsen usta gider"), "shop.open");
                 return;
             }
             if (g.CompetitionToday || g.CompetitionRunning)
             {
                 CompetitionOffer(panel);
-                UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Dark, Act(g.StartDay), "shop", 100f, 40,
-                    g.CompetitionRunning ? "yarışmayı bitirmeden açarsan derece alamazsın" : "yarışma bugün sabah");
+                Tutorial.Tag(UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Dark, Act(g.StartDay), "shop", 100f, 40,
+                    g.CompetitionRunning ? "yarışmayı bitirmeden açarsan derece alamazsın" : "yarışma bugün sabah"), "shop.open");
                 return;
             }
             TodayLine(panel, g);
@@ -1443,7 +1505,7 @@ namespace SaatOyunu.Views
             if (g.StockCount == 0)
                 UIKit.MakeWarning(panel, "Vitrin boş! Alıcılar eli boş döner. Haritadaki toptancıdan saat alabilirsin.");
 
-            UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Gold, Act(g.StartDay), "shop", Theme.ButtonHeight, 52);
+            Tutorial.Tag(UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Gold, Act(g.StartDay), "shop", Theme.ButtonHeight, 52), "shop.open");
         }
 
         /// <summary>
@@ -1506,8 +1568,8 @@ namespace SaatOyunu.Views
                     s.money >= s.bankDebt ? Money.Format(s.bankDebt) : "kasan yetmiyor: saat sat, sonra telefondan öde");
                 UIKit.SetInteractable(pay, s.money >= s.bankDebt);
             }
-            UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Dark, Act(g.StartDay), "shop", 100f, 40,
-                s.bankDebt > 0 && !g.SeizureToday ? "ödemezsen gün " + (g.CollectorDeadline + 1) + " sabahı haciz" : null);
+            Tutorial.Tag(UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Dark, Act(g.StartDay), "shop", 100f, 40,
+                s.bankDebt > 0 && !g.SeizureToday ? "ödemezsen gün " + (g.CollectorDeadline + 1) + " sabahı haciz" : null), "shop.open");
         }
 
         /// <summary>Sabah panelinde kredi uyarısı: vade yaklaşıyor, görevlinin süresi işliyor ya da kesinti sürüyor.</summary>

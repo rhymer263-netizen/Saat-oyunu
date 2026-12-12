@@ -61,6 +61,9 @@ namespace SaatOyunu.Views
                     ui.RefreshNow();
                     if (r.Ok) Open(ui, shopIndex, bring);
                 });
+                Tutorial.Offer("courier", TutorialStep.Tap("courier.tile", bring
+                    ? "Kurye: şubedeki bir saate dokun, bugünkü dükkânının tezgâhına gelir."
+                    : "Kurye: tezgâhındaki bir saate dokun, şubenin vitrinine gider. Üstteki sekmeden yönü değiştirirsin."));
             }
 
             if (g.TellerOf(shop) == null)
@@ -102,7 +105,8 @@ namespace SaatOyunu.Views
                 prt.sizeDelta = new Vector2(0f, 34f);
                 prt.anchoredPosition = new Vector2(0f, 10f);
                 var item = w;
-                UIKit.AddButton(tile, () => action(item));
+                var pick = UIKit.AddButton(tile, () => action(item));
+                if (i == 0) Tutorial.Tag(pick, "courier.tile");
             }
             if (row != null)
                 for (int i = watches.Count % Columns; i != 0 && i < Columns; i++)

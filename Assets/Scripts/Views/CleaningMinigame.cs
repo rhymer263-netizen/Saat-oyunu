@@ -149,6 +149,7 @@ namespace SaatOyunu.Views
 
             SlideIn.Play(card.rectTransform, new Vector2(0f, -40f), 0.22f);
             mg.StartWipe();
+            Tutorial.Run("clean", new Guide(mg), mg);
         }
 
         private float R(float a, float b) => a + (float)_rnd.NextDouble() * (b - a);
@@ -426,7 +427,7 @@ namespace SaatOyunu.Views
                 _countdown -= dt; // aşama geçişi (sonuç durum satırında yazar)
                 return;
             }
-            _time += dt;
+            if (!Tutorial.HoldsClock) _time += dt; // öğretici gösterirken süre işlemez
             float limit = _phase == 0 ? WipeTime : SweepTime;
             float left = Mathf.Clamp01(1f - _time / limit);
             _timeFill.rectTransform.anchorMax = new Vector2(left, 1f);
@@ -479,6 +480,7 @@ namespace SaatOyunu.Views
         {
             Vector2 p;
             if (!Local(e, out p)) return;
+            Tutorial.Press(e);
             _down = true;
             _last = p;
             if (_phase == 0 && _cloth != null) Wipe(p, 0f);
@@ -489,6 +491,7 @@ namespace SaatOyunu.Views
         {
             Vector2 p;
             if (_finished || !_down || !Local(e, out p)) return;
+            Tutorial.Drag(e);
             var delta = p - _last;
             _last = p;
             bool playing = _countdown <= 0f;
@@ -500,6 +503,118 @@ namespace SaatOyunu.Views
         public void OnPointerUp(PointerEventData e)
         {
             _down = false;
+            Tutorial.Release(e);
+        }
+
+        // ------------------------------------------------------------------
+        //  Öğretici: önce el bir lekeyi siler ve bir çöpü faraşa süpürür, sonra oyuncu yapar
+
+        private sealed class Guide : ITutorialGuide
+        {
+            private readonly CleaningMinigame _g;
+            private TutorialMove _wipe;
+            private TutorialMove _sweep;
+            private Spot _spot;
+            private Trash _target;
+            private float _base;
+            private int _collected;
+
+            public Guide(CleaningMinigame g)
+            {
+                _g = g;
+            }
+
+            public TutorialMove Next(Tutorial t)
+            {
+                if (_g._finished) return null;
+                if (_g._phase == 0)
+                {
+                    if (t.Learned("wipe") || _g._board == null) return TutorialMove.Wait;
+                    if (_spot == null || _spot.Hp < 0.15f) _spot = Dirtiest();
+                    if (_spot == null) return TutorialMove.Wait;
+                    if (_wipe == null)
+                    {
+                        _wipe = TutorialMove.Scrub("wipe", "Bezi lekenin üstünde ileri geri sürt, cam silinsin.", 1.6f);
+                        _wipe.Begin = () => _base = _g.WipeProgress;
+                        _wipe.Done = () => _g.WipeProgress >= _base + 0.04f;
+                    }
+                    var c = Clamp(_spot.Pos, 380f, 260f);
+                    return _wipe.At(_g._board, c + new Vector2(-120f, -18f), c + new Vector2(120f, 18f));
+                }
+                if (_g._phase == 1)
+                {
+                    if (t.Learned("sweep")) return null;
+                    if (_g._board == null || _g._pan == null) return TutorialMove.Wait;
+                    if (_target == null || _target.Collected) _target = NearestTrash();
+                    if (_target == null) return null;
+                    if (_sweep == null)
+                    {
+                        _sweep = TutorialMove.Drag("sweep", "Süpürgeyi çöpün arkasından faraşa doğru çek, çöpü içine it.", 1f);
+                        _sweep.Begin = () => _collected = Collected;
+                        _sweep.Done = () => Collected > _collected;
+                    }
+                    var mouth = _g._pan.anchoredPosition + new Vector2(0f, 90f);
+                    var d = (mouth - _target.Pos).normalized;
+                    var head = new Vector2(0f, 30f); // süpürgenin fırçası tutulan noktanın biraz üstünde
+                    var from = _target.Pos - d * 70f - head;
+                    var to = mouth - d * 50f - head;
+                    _sweep.Duration = Mathf.Clamp((to - from).magnitude / 650f, 0.7f, 1.4f);
+                    return _sweep.At(_g._board, from, to);
+                }
+                return TutorialMove.Wait;
+            }
+
+            private int Collected
+            {
+                get
+                {
+                    int n = 0;
+                    foreach (var tr in _g._trash) if (tr.Collected) n++;
+                    return n;
+                }
+            }
+
+            /// <summary>Gösterilecek leke: önce parmak izi / çay halkası, yoksa en kalın toz.</summary>
+            private Spot Dirtiest()
+            {
+                Spot best = null;
+                float score = 0f;
+                foreach (var s in _g._spots)
+                {
+                    if (s.Hp < 0.3f) continue;
+                    float v = s.Hp * s.Weight * (s.Toughness > 1.5f ? 3f : 1f) - Mathf.Abs(s.Pos.x) * 0.002f;
+                    if (best == null || v > score)
+                    {
+                        best = s;
+                        score = v;
+                    }
+                }
+                return best;
+            }
+
+            /// <summary>Faraşa en yakın çöp (gösterim en kısa yoldan, kesin girsin).</summary>
+            private Trash NearestTrash()
+            {
+                var mouth = _g._pan.anchoredPosition + new Vector2(0f, 90f);
+                Trash best = null;
+                float dist = 0f;
+                foreach (var tr in _g._trash)
+                {
+                    if (tr.Collected) continue;
+                    float d = (tr.Pos - mouth).sqrMagnitude;
+                    if (best == null || d < dist)
+                    {
+                        best = tr;
+                        dist = d;
+                    }
+                }
+                return best;
+            }
+
+            private static Vector2 Clamp(Vector2 p, float x, float y)
+            {
+                return new Vector2(Mathf.Clamp(p.x, -x, x), Mathf.Clamp(p.y, -y, y));
+            }
         }
 
         // ------------------------------------------------------------------

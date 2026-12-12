@@ -149,6 +149,8 @@ namespace SaatOyunu.Views
             mg._practice = practice;
             mg._rnd = new System.Random(Environment.TickCount);
             mg.Build(root);
+            // İlk kovalamaca: koşu başlamadan el kaydırmaları gösterir, oyuncu dener (dünya durur)
+            Tutorial.Run("chase", new GuideFunc(mg.Guide), mg, 0.4f);
         }
 
         private float R(float a, float b) => a + (float)_rnd.NextDouble() * (b - a);
@@ -301,6 +303,15 @@ namespace SaatOyunu.Views
                 Render(dt);
                 return;
             }
+            if (_countdown > 0f && Tutorial.HoldsClock)
+            {
+                // Öğretici: sokak durur, koşucu yerinde sağa sola geçer, zıplar, kayar
+                _countText.text = "";
+                _status.text = "";
+                MoveRunner(dt);
+                Render(dt * 0.3f);
+                return;
+            }
             if (_countdown > 0f)
             {
                 _countdown -= dt;
@@ -357,9 +368,7 @@ namespace SaatOyunu.Views
             }
 
             // Koşucu
-            if (_jumpT >= 0f) { _jumpT += dt; if (_jumpT >= JumpTime) _jumpT = -1f; }
-            if (_slideT >= 0f) { _slideT += dt; if (_slideT >= SlideTime) _slideT = -1f; }
-            _x = Mathf.MoveTowards(_x, _lane * LaneX, dt * 3200f);
+            MoveRunner(dt);
             if (_stumble > 0f) _stumble -= dt;
             if (_boost > 0f) _boost -= dt;
 
@@ -409,6 +418,13 @@ namespace SaatOyunu.Views
             else if (_time >= TimeLimit) End(false, "Nefesin kesildi, kaçtı!");
 
             Render(dt);
+        }
+
+        private void MoveRunner(float dt)
+        {
+            if (_jumpT >= 0f) { _jumpT += dt; if (_jumpT >= JumpTime) _jumpT = -1f; }
+            if (_slideT >= 0f) { _slideT += dt; if (_slideT >= SlideTime) _slideT = -1f; }
+            _x = Mathf.MoveTowards(_x, _lane * LaneX, dt * 3200f);
         }
 
         private float JumpLift() => _jumpT >= 0f ? JumpHeight * Mathf.Sin(Mathf.PI * _jumpT / JumpTime) : 0f;
@@ -608,6 +624,7 @@ namespace SaatOyunu.Views
 
         public void OnPointerDown(PointerEventData e)
         {
+            Tutorial.Press(e);
             _pressPos = e.position;
             _pressed = true;
             _swiped = false;
@@ -615,6 +632,7 @@ namespace SaatOyunu.Views
 
         public void OnDrag(PointerEventData e)
         {
+            Tutorial.Drag(e);
             if (!_pressed || _swiped) return;
             var d = e.position - _pressPos;
             float min = 50f * CanvasScale();
@@ -627,6 +645,7 @@ namespace SaatOyunu.Views
 
         public void OnPointerUp(PointerEventData e)
         {
+            Tutorial.Release(e);
             if (_pressed && !_swiped)
             {
                 // Dokunma: ekranın solu/sağı şerit, ortası zıpla
@@ -652,7 +671,50 @@ namespace SaatOyunu.Views
             if (KeyInput.Down) Slide();
         }
 
-        private bool CanAct => !_done && _countdown <= 0f;
+        private bool CanAct => !_done && (_countdown <= 0f || Tutorial.HoldsClock);
+
+        // Öğreticinin saydığı hareketler
+        private int _steers, _jumps, _slides, _base;
+        private TutorialMove _tSteer, _tJump, _tSlide;
+
+        /// <summary>Öğretici: önce şerit değiştir, sonra zıpla, sonra kay. Hepsi bitince geri sayım başlar.</summary>
+        private TutorialMove Guide(Tutorial t)
+        {
+            if (_done) return null;
+            const float y = -250f;
+            if (!t.Learned("steer"))
+            {
+                if (_tSteer == null)
+                {
+                    _tSteer = TutorialMove.Swipe("steer", "Şerit değiştirmek için parmağını sağa ya da sola kaydır.");
+                    _tSteer.Begin = () => _base = _steers;
+                    _tSteer.Done = () => _steers > _base;
+                }
+                bool right = _lane < 0;
+                return _tSteer.At(_stage, new Vector2(right ? -140f : 140f, y), new Vector2(right ? 220f : -220f, y));
+            }
+            if (!t.Learned("jump"))
+            {
+                if (_tJump == null)
+                {
+                    _tJump = TutorialMove.Swipe("jump", "Küfelerin üstünden atlamak için YUKARI kaydır.");
+                    _tJump.Begin = () => _base = _jumps;
+                    _tJump.Done = () => _jumps > _base;
+                }
+                return _tJump.At(_stage, new Vector2(_x, y - 180f), new Vector2(_x, y + 140f));
+            }
+            if (!t.Learned("slide"))
+            {
+                if (_tSlide == null)
+                {
+                    _tSlide = TutorialMove.Swipe("slide", "Pankartın altından geçmek için AŞAĞI kaydır. Simit arabasından ise şerit değiştirerek kaç!");
+                    _tSlide.Begin = () => _base = _slides;
+                    _tSlide.Done = () => _slides > _base;
+                }
+                return _tSlide.At(_stage, new Vector2(_x, y + 120f), new Vector2(_x, y - 200f));
+            }
+            return null;
+        }
 
         private void Steer(int dir)
         {
@@ -660,6 +722,7 @@ namespace SaatOyunu.Views
             int lane = Mathf.Clamp(_lane + dir, -1, 1);
             if (lane == _lane) return;
             _lane = lane;
+            _steers++;
             Sfx.Play(Sfx.Kind.Whoosh, 0.35f, 1.4f, 0.05f);
         }
 
@@ -668,6 +731,7 @@ namespace SaatOyunu.Views
             if (!CanAct || _jumpT >= 0f) return;
             _slideT = -1f;
             _jumpT = 0f;
+            _jumps++;
             Sfx.Play(Sfx.Kind.Whoosh, 0.45f, 1.8f, 0.05f);
         }
 
@@ -676,6 +740,7 @@ namespace SaatOyunu.Views
             if (!CanAct || _slideT >= 0f) return;
             _jumpT = -1f;
             _slideT = 0f;
+            _slides++;
             Sfx.Play(Sfx.Kind.Scrub, 0.5f, 0.8f, 0.05f);
         }
 

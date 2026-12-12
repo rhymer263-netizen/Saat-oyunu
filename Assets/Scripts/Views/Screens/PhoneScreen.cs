@@ -1438,6 +1438,7 @@ namespace SaatOyunu.Views
                 UIKit.MakeWarning(list, "Bugünün mezatı kapandı. Yarın sabah yeni saatler gelecek.", Theme.TextSoft, "moon");
             if (g.HeirloomStage == HeirloomStep.Buyer) HeirloomBuyerCard(list);
 
+            bool tagged = false;
             for (int i = 0; i < g.AuctionLots.Count; i++)
             {
                 var lot = g.AuctionLots[i];
@@ -1516,6 +1517,13 @@ namespace SaatOyunu.Views
                     int index = i;
                     var b = UIKit.MakeButton(card, "MEZATA KATIL", ButtonStyle.Red, () => JoinAuction(index), "gavel", 104f, 34);
                     UIKit.SetInteractable(b, g.Phase != DayPhase.Evening);
+                    if (g.Phase != DayPhase.Evening && !tagged)
+                    {
+                        tagged = true;
+                        Tutorial.Tag(b, "auc.join");
+                        Tutorial.Offer("auction_join", TutorialStep.Tap("auc.join",
+                            "Canlı mezat: bir lota katıl, rakiplerle fiyatı artırırsın. Süre bitince son teklif kimdeyse saat onun."));
+                    }
                 }
             }
         }
@@ -1732,6 +1740,12 @@ namespace SaatOyunu.Views
                     34, why);
                 UIKit.SetLayout(bid.gameObject, preferredWidth: 0f, flexibleWidth: 3f);
                 UIKit.SetInteractable(bid, can);
+                Tutorial.Tag(bid, "auc.bid");
+                Tutorial.Offer("auction", new TutorialStep
+                {
+                    Target = "auc.bid", Optional = true,
+                    Caption = "Her basışta fiyat bir adım artar. Rakipler de artırır: sona doğru son anda teklif vermek kazandırır!",
+                });
                 var quit = UIKit.MakeButton(buttons, "Çekil", ButtonStyle.Dark, () =>
                 {
                     FinishAuctionNow();
@@ -2254,6 +2268,8 @@ namespace SaatOyunu.Views
             if (!a.AllRevealed)
             {
                 UIKit.MakeButton(list, "HEPSİNİ AÇ", ButtonStyle.Gold, () => RevealNext(true), "box", 100f, 34);
+                Tutorial.Offer("box_open", TutorialStep.Tap("box.card",
+                    "Kutu senin! Kartlara tek tek dokun: saat vitrine, malzeme atölyeye gider. En değerlisi en sonda."));
                 return;
             }
 
@@ -2301,8 +2317,12 @@ namespace SaatOyunu.Views
             var q = UIKit.MakeBold(card.transform, "?", 110, Theme.GoldLight, TextAnchor.MiddleCenter);
             UIKit.AddShadow(q);
             UIKit.Set(q.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(160f, 140f));
-            UIKit.AddButton(card, () => RevealNext(false));
-            if (next) Pulse.Attach(card, 0.03f, 1.1f);
+            var open = UIKit.AddButton(card, () => RevealNext(false));
+            if (next)
+            {
+                Pulse.Attach(card, 0.03f, 1.1f);
+                Tutorial.Tag(open, "box.card");
+            }
             return card.rectTransform;
         }
 

@@ -61,6 +61,7 @@ namespace SaatOyunu.Views
             else if (!Fakes.CanBeFaked(model))
                 UIKit.MakeLabel(col, "Bu sınıf saatin taklidi pek yapılmaz.", 24, Theme.TextMuted);
 
+            bool tagged = false;
             for (int i = 0; i < 3; i++)
             {
                 var check = (FakeCheck)i;
@@ -91,6 +92,11 @@ namespace SaatOyunu.Views
                         Open(ui, watch, deal);
                     }, null, 76f, 30);
                     UIKit.SetLayout(b.gameObject, minWidth: 150f, preferredWidth: 150f, minHeight: 76f, preferredHeight: 76f);
+                    if (!tagged)
+                    {
+                        tagged = true;
+                        Tutorial.Tag(b, "insp.look");
+                    }
                     continue;
                 }
                 Result(card, watch, check);
@@ -103,12 +109,14 @@ namespace SaatOyunu.Views
                 var row = UIKit.MakeRow(modal.Body, 16f, true);
                 var close = UIKit.MakeButton(row, "Kapat", ButtonStyle.Dark, modal.Close, "x", 104f, 34);
                 UIKit.EqualWidth(close);
+                Tutorial.Tag(close, "insp.close");
                 var accuse = UIKit.MakeButton(row, "SAHTE!", ButtonStyle.Red, () =>
                 {
                     modal.Close();
                     ui.Report(g.AccuseFake());
                 }, "warning", 104f, 38, "satıcıyı yakala");
                 UIKit.EqualWidth(accuse);
+                Tutorial.Tag(accuse, "insp.fake");
                 UIKit.MakeLabel(modal.Body, "Haklıysan itibar +" + Fakes.CatchReputation + ". Orijinale sahte dersen itibar -" +
                                             Fakes.FalseAccuseReputation + " ve satıcı gider.", 22, Theme.TextMuted, TextAnchor.MiddleCenter);
             }
@@ -124,8 +132,19 @@ namespace SaatOyunu.Views
                     }, "shield", 96f, 32, "kesin sonuç: sahte mi, orijinal mi?");
                     UIKit.SetInteractable(ap, g.State.money >= fee && g.Phase != DayPhase.Evening);
                 }
-                UIKit.MakeButton(modal.Body, "Kapat", ButtonStyle.Dark, modal.Close, "x", 96f, 34);
+                Tutorial.Tag(UIKit.MakeButton(modal.Body, "Kapat", ButtonStyle.Dark, modal.Close, "x", 96f, 34), "insp.close");
             }
+
+            if (tagged)
+                Tutorial.Offer("inspect",
+                    TutorialStep.Tap("insp.look", "Sahteyi yakalamak için kontrollere BAK: kadran yazısı, saniyenin hareketi, seri numarası."),
+                    new TutorialStep
+                    {
+                        Target = "insp.close", Or = "insp.fake", Optional = true,
+                        Caption = deal != null
+                            ? "Sonuca bak. Şüphe yoksa Kapat; sahte olduğundan eminsen SAHTE! de, satıcıyı yakala."
+                            : "Sonuca bak. Bitince Kapat'a bas.",
+                    });
         }
 
         private static bool OwnedDone(int id, FakeCheck check)

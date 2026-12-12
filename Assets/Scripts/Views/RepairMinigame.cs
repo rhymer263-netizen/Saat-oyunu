@@ -39,6 +39,7 @@ namespace SaatOyunu.Views
         private MinigameFx _fx;
         private Text _starHint;
         private float _time;
+        private float _anim;   // animasyon zamanı (öğretici süreyi tutarken de akar)
         private bool _finished;
         private float _hardness = 1f;
         private string _title;
@@ -141,14 +142,19 @@ namespace SaatOyunu.Views
             _fx = MinigameFx.Create(_area);
             _game.Fx = _fx;
             _game.Shaker = _card;
+
+            // İlk kez: el önce gösterir, sonra oyuncuya yaptırır (bu sırada süre işlemez)
+            if (_game.TutorialId != null) Tutorial.Run(_game.TutorialId, new GuideFunc(_game.Guide), this);
         }
 
         private void Update()
         {
             if (_finished || _game == null) return;
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
-            _time += dt;
-            _game.Tick(dt, _time);
+            _anim += dt;
+            if (!Tutorial.HoldsClock) _time += dt;
+            _game.Clock = _time;
+            _game.Tick(dt, _anim);
             float fast = _game.FastTime / _hardness;
             _starHint.text = _game.HintOverride ?? (_time < fast ? "3 yıldız için: " + (fast - _time).ToString("0.0") + " sn"
                 : "Hız bonusu kaçtı, ama temiz iş yine yıldız getirir!");
@@ -176,18 +182,21 @@ namespace SaatOyunu.Views
         public void OnPointerDown(PointerEventData e)
         {
             Vector2 p;
+            Tutorial.Press(e);
             if (!_finished && Local(e, out p)) _game.Down(p);
         }
 
         public void OnDrag(PointerEventData e)
         {
             Vector2 p;
+            Tutorial.Drag(e);
             if (!_finished && Local(e, out p)) _game.Drag(p, e.delta / CanvasScale());
         }
 
         public void OnPointerUp(PointerEventData e)
         {
             Vector2 p;
+            Tutorial.Release(e);
             if (!_finished && Local(e, out p)) _game.Up(p);
         }
 
@@ -319,6 +328,40 @@ namespace SaatOyunu.Views
 
             /// <summary>Yıldız ipucu yerine gösterilecek yazı (ör. ayar aşamasında).</summary>
             public virtual string HintOverride => null;
+
+            /// <summary>Oyun süresi (öğretici gösterirken durur; puan buna göre).</summary>
+            public float Clock;
+
+            // ---- Öğretici: oyunun durumuna bakıp elin sıradaki hamlesini söyler ----
+
+            /// <summary>Bu oyunun öğreticisinin adı (bir kez gösterilir).</summary>
+            public virtual string TutorialId => null;
+
+            /// <summary>Sıradaki hamle; null: öğretici bitti.</summary>
+            public virtual TutorialMove Guide(Tutorial t) => null;
+
+            private readonly Dictionary<string, TutorialMove> _moves = new Dictionary<string, TutorialMove>();
+
+            /// <summary>Aynı adım için hep aynı hamle nesnesi (durum oyundan okunur; oyuncu ilerledikçe adım değişir).</summary>
+            protected TutorialMove Move(string key, Func<TutorialMove> make)
+            {
+                TutorialMove m;
+                if (!_moves.TryGetValue(key, out m))
+                {
+                    m = make();
+                    m.Reps = 0;
+                    _moves[key] = m;
+                }
+                return m;
+            }
+
+            /// <summary>Tepsiden alet seçtirir.</summary>
+            protected TutorialMove ToolTap(int index, string caption)
+            {
+                var m = Move("tool" + index, () => TutorialMove.Tap("tool" + index, caption));
+                m.Caption = caption;
+                return m.At(Area, Tools[index].Pos + new Vector2(0f, 10f));
+            }
 
             /// <summary>Yanlış hamle: vızıltı ve sarsıntı (açıklaması durum satırında).</summary>
             protected void Wrong()
@@ -872,6 +915,50 @@ namespace SaatOyunu.Views
             }
 
             public override double Score(float time) => Math.Max(0.25, TimeScore(time, 13f, 34f) - _errors * 0.1);
+
+            public override string TutorialId => "repair_clean";
+
+            /// <summary>Sıra: fırçayla toz → spreyle yağlı iz → bezle silme → damlaları kurulama.</summary>
+            public override TutorialMove Guide(Tutorial t)
+            {
+                if (Done || _gleamT >= 0f) return null;
+                int cluster = -1;
+                for (int c = 0; c < _clusters.Count && cluster < 0; c++)
+                    if (_specks.Exists(s => s.Cluster == c && !s.Gone)) cluster = c;
+                if (cluster >= 0)
+                {
+                    if (Active != BrushTool) return ToolTap(BrushTool, "Önce FIRÇA'yı al: toz fırçayla alınır.");
+                    var c = _clusters[cluster];
+                    return Move("brush", () => TutorialMove.Scrub("brush", "Fırçayı tozun üstünde ileri geri gezdir, toz uçup gitsin.", 1.2f))
+                        .At(Area, c + new Vector2(-75f, 12f), c + new Vector2(75f, -12f));
+                }
+                var dry = _grease.Find(g => !g.Clean && g.Wet <= 0f);
+                if (dry != null)
+                {
+                    if (Active != SprayTool) return ToolTap(SprayTool, "Toz bitti. Yağlı izler için SPREY'i al.");
+                    return Move("spray", () =>
+                    {
+                        var m = TutorialMove.Tap("spray", "Yağlı izin üstüne dokunup sprey sık.");
+                        m.Real = true;
+                        return m;
+                    }).At(Area, dry.Pos);
+                }
+                var wet = _grease.Find(g => !g.Clean);
+                if (wet != null)
+                {
+                    if (Active != ClothTool) return ToolTap(ClothTool, "Köpüklü izleri silmek için BEZ'i al.");
+                    return Move("wipe", () => TutorialMove.Scrub("wipe", "Bezi köpüklü izin üstünde ileri geri sürt.", 1.6f))
+                        .At(Area, wet.Pos + new Vector2(-70f, 0f), wet.Pos + new Vector2(70f, 0f));
+                }
+                var drop = _drops.Find(d => !d.Gone);
+                if (drop != null)
+                {
+                    if (Active != ClothTool) return ToolTap(ClothTool, "Su damlaları için BEZ'i al.");
+                    return Move("dry", () => TutorialMove.Drag("dry", "Bezi damlanın üstünden geçir, kurula.", 0.6f))
+                        .At(Area, drop.Pos + new Vector2(-75f, 0f), drop.Pos + new Vector2(75f, 0f));
+                }
+                return TutorialMove.Wait;
+            }
         }
 
         // ------------------------------------------------------------------
@@ -1254,6 +1341,49 @@ namespace SaatOyunu.Views
             }
 
             public override double Score(float time) => Math.Max(0.2, TimeScore(time - 0.5f, 18f, 46f) - _burn * 0.12);
+
+            public override string TutorialId => "repair_polish";
+
+            private Scratch _guideTarget;
+
+            /// <summary>Her çizik için: doğru pastayı seç → çiziğe sür → keçeyi al → ovala. En sonda bezle kalıntı.</summary>
+            public override TutorialMove Guide(Tutorial t)
+            {
+                if (Done || _gleamT >= 0f) return null;
+                if (_guideTarget == null || _guideTarget.Done) _guideTarget = _scratches.Find(x => !x.Done);
+                var s = _guideTarget;
+                if (s != null)
+                {
+                    int need = s.Hazy || !s.Deep ? FineTool : CoarseTool;
+                    bool pasted = s.Paste > 0f && s.PasteKind == need;
+                    var mid = (s.A + s.B) / 2f;
+                    if (!pasted)
+                    {
+                        if (Active != need)
+                            return ToolTap(need, need == CoarseTool ? "Derin çizik KABA pasta ister: KABA'yı al."
+                                : s.Hazy ? "Pusu İNCE pasta giderir: İNCE'yi al." : "İnce çizik İNCE pasta ister: İNCE'yi al.");
+                        return Move("paste", () =>
+                        {
+                            var m = TutorialMove.Tap("paste", "Çiziğe dokunup pastayı üstüne sür.");
+                            m.Real = true;
+                            return m;
+                        }).At(Area, mid);
+                    }
+                    if (Active != MotorTool) return ToolTap(MotorTool, "Pasta sürüldü: şimdi KEÇE motorunu al.");
+                    var dir = (s.B - s.A).normalized;
+                    return Move("buff", () => TutorialMove.Scrub("buff",
+                            "Keçeyle çizik boyunca ileri geri ovala. Sağdaki ısı göstergesi YEŞİLDE kalsın.", 2f))
+                        .At(Area, s.A - dir * 45f, s.B + dir * 45f);
+                }
+                var r = _residue.Find(x => x.Left > 0f);
+                if (r != null)
+                {
+                    if (Active != ClothTool) return ToolTap(ClothTool, "Çizikler bitti! Kalıntı için BEZ'i al.");
+                    return Move("cloth", () => TutorialMove.Scrub("cloth", "Bezle pasta kalıntısını sil.", 1.2f))
+                        .At(Area, r.Pos + new Vector2(-60f, 0f), r.Pos + new Vector2(60f, 0f));
+                }
+                return TutorialMove.Wait;
+            }
         }
 
         // ------------------------------------------------------------------
@@ -1706,6 +1836,44 @@ namespace SaatOyunu.Views
             }
 
             public override double Score(float time) => Math.Max(0.2, TimeScore(time, 14f, 36f) - _errors * 0.12);
+
+            public override string TutorialId => "repair_strap";
+
+            /// <summary>Pimi it → eski kayışı at (ikisi için) → ölçüsü uyan yeniyi yuvaya sürükle → pimi it (ikisi için).</summary>
+            public override TutorialMove Guide(Tutorial t)
+            {
+                if (Done) return null;
+                if (!_phaseTwo)
+                {
+                    var loose = _old.Find(o => o.Loose && !o.Placed && o.Rect != null);
+                    if (loose != null)
+                    {
+                        var pos = loose.Rect.anchoredPosition;
+                        if (_drag == loose) pos = loose.Home;
+                        return Move("throw", () => TutorialMove.Drag("throw", "Serbest kalan eski kayışı tut ve dışarı fırlat.", 0.7f))
+                            .At(Area, pos, pos + new Vector2(360f, loose.Top ? 130f : -130f));
+                    }
+                    var pin = _pins.Find(x => x.Owner != null && x.Owner.Old && !x.Owner.Loose && x.Side > 0f);
+                    return pin != null
+                        ? PinMove(pin, "pin", "Pimin ucundaki parlayan halkayı içeri doğru it, eski kayış serbest kalsın.")
+                        : TutorialMove.Wait;
+                }
+                var seat = _pins.Find(x => x.Owner != null && !x.Owner.Old && x.Side > 0f);
+                if (seat != null) return PinMove(seat, "seat", "Pimi içeri it: kayış tık diye yerine otursun.");
+                var piece = _new.Find(n => !n.Placed && !n.Loose && n.Mm == _lug && n.Rect != null &&
+                                           !_new.Exists(o => o != n && (o.Loose || o.Placed) && o.Top == n.Top));
+                if (piece == null) return TutorialMove.Wait;
+                var from = _drag == piece ? piece.Home : piece.Rect.anchoredPosition;
+                return Move("fit", () => TutorialMove.Drag("fit", "Kulplar " + _lug + " mm. Aynı ölçüdeki kayışı yuvasına sürükle " +
+                                                                   "(tokalı parça üste, delikli alta).", 1.1f))
+                    .At(Area, from, new Vector2(0f, SlotY(piece.Top)));
+            }
+
+            private TutorialMove PinMove(Pin pin, string key, string caption)
+            {
+                return Move(key, () => TutorialMove.Drag(key, caption, 0.55f))
+                    .At(Area, pin.Base, pin.Base + new Vector2(-pin.Side * 70f, 0f));
+            }
         }
 
         // ------------------------------------------------------------------
@@ -2067,7 +2235,7 @@ namespace SaatOyunu.Views
 
             public override void Tick(float dt, float time)
             {
-                _now = time;
+                _now = Clock;
                 if (_regulating && !Done)
                 {
                     if (_pause > 0f)
@@ -2110,6 +2278,31 @@ namespace SaatOyunu.Views
 
             /// <summary>Parçalar takıldıysa saat çalışır (ayar yarım kalsa da); takılmadıysa tamir tutmaz.</summary>
             public override double TimeoutScore() => _regulating ? Score(_partsTime) : base.TimeoutScore();
+
+            public override string TutorialId => "repair_movement";
+
+            /// <summary>Parçaları gölgelerine sürükle; sonra iğne yeşildeyken dokun.</summary>
+            public override TutorialMove Guide(Tutorial t)
+            {
+                if (Done) return null;
+                if (!_regulating)
+                {
+                    var part = _parts.Find(x => !x.Placed && x.Rect != null);
+                    if (part == null) return TutorialMove.Wait;
+                    var from = _drag == part ? part.Home : part.Rect.anchoredPosition;
+                    return Move("part", () => TutorialMove.Drag("part", "Parçayı tut, makinedeki aynı şekilli gölgesine sürükle.", 1.1f))
+                        .At(_area, from, part.Target);
+                }
+                if (_gauge == null) return TutorialMove.Wait;
+                return Move("reg", () =>
+                {
+                    var m = TutorialMove.Tap("reg", "Balans ayarı: beyaz iğne YEŞİL bölgeye girince ekrana dokun!");
+                    m.Real = true;
+                    m.When = () => _pause <= 0f &&
+                                   Mathf.Abs(_needle - _zoneCenter) < ZoneWidths[Mathf.Min(_round, ZoneWidths.Length - 1)] * 0.18f;
+                    return m;
+                }).At(_area, _gauge.anchoredPosition + new Vector2(0f, -70f));
+            }
         }
     }
 }

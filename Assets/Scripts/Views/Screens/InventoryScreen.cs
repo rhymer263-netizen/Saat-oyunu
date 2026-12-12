@@ -108,7 +108,18 @@ namespace SaatOyunu.Views
             }
 
             if (selected != null) Sheet(host.Root, selected, animate);
+            else if (watches.Count > 0)
+                Tutorial.Offer("cabinet",
+                    TutorialStep.Tap("cab.slot", "Burası vitrinin. Bir saatin etiket fiyatını değiştirmek için saate dokun."),
+                    new TutorialStep
+                    {
+                        Target = "cab.plus", Or = "cab.minus",
+                        Caption = "Artı ve eksiyle etiket fiyatını ayarla. Yüksek etiket çok kâr getirir ama müşteri zor alır.",
+                    },
+                    TutorialStep.Tap("cab.done", "Bitince Tamam'a bas."));
         }
+
+        private bool _tagSlot;
 
         /// <summary>Kayıp mal ilanı: polisin aradığı seri numaralı saatler vitrindeyse teslim et ya da riski göze al.</summary>
         /// <summary>Diğer dükkânların vitrinleri: her dükkânın kendi saatleri var, kuryeyle gidip gelir.</summary>
@@ -332,6 +343,7 @@ namespace SaatOyunu.Views
             UIKit.PlaceTL(baseArt.rectTransform, 0f, height - Base, CabinetWidth, Base);
 
             // Raflardaki saatler ve boş yerler
+            _tagSlot = true;
             for (int i = 0; i < rows * Columns; i++)
             {
                 int c = i % Columns, r = i / Columns;
@@ -396,11 +408,16 @@ namespace SaatOyunu.Views
             var hit = UIKit.MakeImage(cab, null, new Color(0f, 0f, 0f, 0f), "Hit");
             UIKit.PlaceTL(hit.rectTransform, x0, y0, ColumnWidth, RowHeight + 20f);
             int id = watch.id;
-            UIKit.AddButton(hit, () =>
+            var pick = UIKit.AddButton(hit, () =>
             {
                 _selectedId = _selectedId == id ? -1 : id;
                 Ui.RefreshNow();
             });
+            if (_tagSlot)
+            {
+                _tagSlot = false;
+                Tutorial.Tag(pick, "cab.slot");
+            }
         }
 
         /// <summary>Kusurlu saatin rafındaki küçük anahtar rozeti (bozuksa kırmızı).</summary>
@@ -528,8 +545,10 @@ namespace SaatOyunu.Views
             }
             var minus = UIKit.MakeRoundButton(sheet, "minus", Act(() => g.AdjustListPrice(id, -1)));
             UIKit.PlaceTL((RectTransform)minus.transform, 36f, 372f + dy, 108f, 108f);
+            Tutorial.Tag(minus, "cab.minus");
             PriceBox(sheet, watch.listPrice, 372f + dy);
             var plus = UIKit.MakeRoundButton(sheet, "plus", Act(() => g.AdjustListPrice(id, +1)));
+            Tutorial.Tag(plus, "cab.plus");
             UIKit.PlaceTL((RectTransform)plus.transform, 698f, 372f + dy, 108f, 108f);
             var done = UIKit.MakeButton(sheet, "Tamam", ButtonStyle.Green, () =>
             {
@@ -537,6 +556,7 @@ namespace SaatOyunu.Views
                 Ui.RefreshNow();
             }, "check", 120f, 40);
             UIKit.PlaceTL((RectTransform)done.transform, 826f, 366f + dy, 218f, 120f);
+            Tutorial.Tag(done, "cab.done");
         }
 
         /// <summary>Saati hurdaya yollamadan önce "emin misin" diye sorar.</summary>

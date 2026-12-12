@@ -17,6 +17,39 @@ namespace UnityEngine.EventSystems
         public static EventSystem current { get; set; }
         public GameObject currentSelectedGameObject { get { return null; } }
         public void SetSelectedGameObject(GameObject selected) { }
+        public void RaycastAll(PointerEventData eventData, System.Collections.Generic.List<RaycastResult> raycastResults) { }
+    }
+
+    public struct RaycastResult
+    {
+        public BaseRaycaster module;
+        public float distance;
+        public float index;
+        public int depth;
+        public int sortingLayer;
+        public int sortingOrder;
+        public Vector3 worldPosition;
+        public Vector3 worldNormal;
+        public Vector2 screenPosition;
+        public int displayIndex;
+        public GameObject gameObject { get; set; }
+        public bool isValid { get { return false; } }
+        public void Clear() { }
+    }
+
+    public static class ExecuteEvents
+    {
+        public delegate void EventFunction<T1>(T1 handler, BaseEventData eventData);
+        public static EventFunction<IPointerDownHandler> pointerDownHandler { get { return null; } }
+        public static EventFunction<IPointerUpHandler> pointerUpHandler { get { return null; } }
+        public static EventFunction<IPointerClickHandler> pointerClickHandler { get { return null; } }
+        public static EventFunction<IInitializePotentialDragHandler> initializePotentialDrag { get { return null; } }
+        public static EventFunction<IBeginDragHandler> beginDragHandler { get { return null; } }
+        public static EventFunction<IDragHandler> dragHandler { get { return null; } }
+        public static EventFunction<IEndDragHandler> endDragHandler { get { return null; } }
+        public static bool Execute<T>(GameObject target, BaseEventData eventData, EventFunction<T> functor) where T : IEventSystemHandler { return false; }
+        public static GameObject ExecuteHierarchy<T>(GameObject root, BaseEventData eventData, EventFunction<T> callbackFunction) where T : IEventSystemHandler { return null; }
+        public static GameObject GetEventHandler<T>(GameObject root) where T : IEventSystemHandler { return null; }
     }
 
     public abstract class BaseInputModule : UIBehaviour { }
@@ -25,19 +58,41 @@ namespace UnityEngine.EventSystems
     public abstract class BaseRaycaster : UIBehaviour { }
 
     public abstract class AbstractEventData { }
-    public class BaseEventData : AbstractEventData { }
+    public class BaseEventData : AbstractEventData
+    {
+        public BaseEventData(EventSystem eventSystem) { }
+    }
     public class PointerEventData : BaseEventData
     {
+        public enum InputButton { Left = 0, Right = 1, Middle = 2 }
+        public PointerEventData(EventSystem eventSystem) : base(eventSystem) { }
         public Vector2 position { get; set; }
         public Vector2 delta { get; set; }
+        public Vector2 pressPosition { get; set; }
         public Camera pressEventCamera { get { return null; } }
+        public Camera enterEventCamera { get { return null; } }
         public int pointerId { get; set; }
+        public InputButton button { get; set; }
+        public int clickCount { get; set; }
+        public float clickTime { get; set; }
+        public bool eligibleForClick { get; set; }
+        public bool useDragThreshold { get; set; }
+        public bool dragging { get; set; }
+        public GameObject pointerPress { get; set; }
+        public GameObject rawPointerPress { get; set; }
+        public GameObject pointerDrag { get; set; }
+        public RaycastResult pointerCurrentRaycast { get; set; }
+        public RaycastResult pointerPressRaycast { get; set; }
     }
 
     public interface IEventSystemHandler { }
     public interface IPointerDownHandler : IEventSystemHandler { void OnPointerDown(PointerEventData eventData); }
     public interface IPointerUpHandler : IEventSystemHandler { void OnPointerUp(PointerEventData eventData); }
     public interface IDragHandler : IEventSystemHandler { void OnDrag(PointerEventData eventData); }
+    public interface IPointerClickHandler : IEventSystemHandler { void OnPointerClick(PointerEventData eventData); }
+    public interface IInitializePotentialDragHandler : IEventSystemHandler { void OnInitializePotentialDrag(PointerEventData eventData); }
+    public interface IBeginDragHandler : IEventSystemHandler { void OnBeginDrag(PointerEventData eventData); }
+    public interface IEndDragHandler : IEventSystemHandler { void OnEndDrag(PointerEventData eventData); }
 }
 
 namespace UnityEngine.UI
@@ -146,6 +201,7 @@ namespace UnityEngine.UI
         public Transition transition { get; set; }
         public Image image { get; set; }
         public virtual void Select() { }
+        public virtual bool IsInteractable() { return interactable; }
     }
 
     public class Button : Selectable

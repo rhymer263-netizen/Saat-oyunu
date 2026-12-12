@@ -107,6 +107,18 @@ namespace SaatOyunu.Views
             UIKit.MakeInfoRow(game, "Kasa", Money.Format(s.money), s.money < 0 ? Theme.NegativeText : Cream, 30, Muted);
             OutlinePill(game, "Yeni oyun", DangerText, ConfirmNewGame);
 
+            Section(list, "Öğretici");
+            var tut = Card(list);
+            SwitchRow(tut, "info", "Gösteren el",
+                "Bir şeyi ilk kez yaptığında el önce gösterir, sonra sana yaptırır.",
+                Tutorial.Enabled, on => Tutorial.Enabled = on);
+            OutlinePill(tut, "Öğreticileri baştan göster", Cream, () =>
+            {
+                Tutorial.ResetAll();
+                Tutorial.Enabled = true;
+                Ui.ShowMessage("Tamam, her şeyi ilk kez yapıyormuş gibi el yine gösterecek.", true);
+            });
+
             BuildCheats(list);
 
             var about = UIKit.MakeLabel(list, GameInfo.Title + " · sürüm " + Application.version +

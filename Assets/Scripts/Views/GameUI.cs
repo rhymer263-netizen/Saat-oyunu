@@ -173,6 +173,9 @@ namespace SaatOyunu.Views
                 new FabrikaScreen(this),       // Place.Factory
             };
 
+            // Göstererek öğreten el (her şeyin üstünde, kendi tuvali)
+            Tutorial.Create(canvasRect, _overlay);
+
             _fitter.Changed += OnLayoutChanged;
             _fitter.Apply(true);
 

@@ -103,6 +103,8 @@ namespace SaatOyunu.Views
             if (Game.SiteUnlocked(CraftSite.Atolye)) VenueMarker(map.rectTransform, "atolye", "Atölye", WorkshopPoint, GameUI.Place.Workshop);
             if (Game.SiteUnlocked(CraftSite.Fabrika)) VenueMarker(map.rectTransform, "fabrika", "Fabrika", FactoryPoint, GameUI.Place.Factory);
             for (int i = 0; i < districts.Count; i++) PinHit(map.rectTransform, districts[i], points[i]);
+            Tutorial.Offer("map", TutorialStep.Tap("map.supplier",
+                "Burası İstanbul haritası: mekânlara ve semtlere buradan gidersin. Toptancıya git, vitrinin için saat al."));
 
             bool animate = selected.Id != _shownId;
             _shownId = selected.Id;
@@ -236,8 +238,9 @@ namespace SaatOyunu.Views
                 Pulse.Attach(dot, 0.08f, 1.2f);
             }
 
-            UIKit.AddButton(marker, () => Ui.GoTo(place));
+            var go = UIKit.AddButton(marker, () => Ui.GoTo(place));
             UIKit.AddButton(label.GetComponent<Image>(), () => Ui.GoTo(place));
+            if (place == GameUI.Place.Supplier) Tutorial.Tag(go, "map.supplier");
         }
 
         private void PinHit(RectTransform map, District d, Vector2 p)

@@ -147,8 +147,9 @@ belirir; başka hareket yoktur.
   Ödülü bekleyen rozet varsa etiketin sağ üst köşesinde ve oyundaki menü düğmesinde kırmızı sayı görünür.
 - **Koleksiyon:** müze duvarını açar; duvarın **Menü** çipi buraya döner.
 - **Ayarlar:** müzik ve efektler için ayrı **aç/kapa** ve **10 basamaklı ses seviyesi**, **Ekran kararmasın**
-  (oyun açıkken telefon ekranı kapanmaz), oyun bilgisi (gün, dükkân, kasa) ve **Yeni oyun** (onay ister). Ayarlar
-  cihazda saklanır, yeni oyunda silinmez.
+  (oyun açıkken telefon ekranı kapanmaz), oyun bilgisi (gün, dükkân, kasa), **Yeni oyun** (onay ister) ve
+  **Öğretici** bölümü (**Gösteren el** aç/kapa ve **Öğreticileri baştan göster**). Ayarlar cihazda saklanır, yeni
+  oyunda silinmez.
 
 Başarımlar ve Ayarlar, menünün üstünde aşağıdan kayan bir pencerede açılır; **X**'e, pencerenin dışına ya da geri
 tuşuna basınca kapanır. Pencere kapalıyken geri tuşu, oyunun açılışında oyundan çıkmak isteyip istemediğini sorar.
@@ -158,6 +159,55 @@ Cormorant Garamond yazı tipiyle çizilir (`Tools/ArtGen/fonts/`, SIL Open Font 
 ikisini ve `Editor/ProjectSetup.cs`'teki ürün adını değiştir, sonra başlığı yeniden üret (`ARTGEN_ONLY=Menu`).
 Etiketlerin kâğıdı da aynı dosyada çizilir (`Menu/tag_big`, `Menu/tag_small`); etiketlerin yazısı, ikonu, yeri ve
 eğikliği ile menünün renkleri `Views/Screens/MenuScreen.cs`'in başındadır.
+
+### Öğretici: gösteren el
+
+Oyunu yazıyla değil **göstererek** öğretir. Bir mekaniği ilk kez kullanacağın an ekranda bir **el** çıkar:
+
+1. **İZLE** (mavi etiket): ekranın geri kalanı kararır, el hedefe gider ve hareketi **gerçekten yapar**. Temizlikte
+   bezi lekenin üstünde gerçekten sürter (leke silinir), süpürgeyle çöpü gerçekten faraşa iter, kovalamacada gerçekten
+   şerit değiştirir. Bu sırada dokunuşların kapalıdır; sadece izlersin.
+2. **SIRA SENDE** (altın etiket): aynı hareketi sen yaparsın. El yarı saydam olarak hareketi tekrarlamaya devam eder,
+   sen parmağını koyunca çekilir. Yaptığın anda bir sonraki adıma geçer.
+3. Son adımı da yapınca **HARİKA!** yazar ve el bir daha o mekanik için çıkmaz.
+
+Ekranlardaki düğmeler için (dükkânı aç, pazarlık, vitrin...) el düğmeyi gösterir, etrafını aydınlatır, sen basarsın.
+Konuşma balonundaki **Geç ›** o öğreticiyi atlar. Öğretici sürerken mini oyunların süresi işlemez; kovalamacada geri
+sayım öğretici bitince başlar.
+
+Kapsanan mekanikler (her biri bir kez):
+
+| Nerede | Ne gösterilir |
+|---|---|
+| Dükkân (sabah) | **DÜKKÂNI AÇ** |
+| Satış pazarlığı | Fiyat kaydırıcısını sürükle, **TEKLİF VER**, **Kabul** |
+| Alış pazarlığı | Önce **İNCELE** (sahte olabilir), sonra kaydırıcı, teklif, kabul |
+| Sahte incelemesi | **BAK** düğmeleri, sonra al ya da **SAHTE!** |
+| Kararsız müşteri | Vitrinden saat göster, **İKNA ET** |
+| Müşteri bitince | Sıradaki müşteri |
+| Kirli dükkân | **Temizle** |
+| Temizlik mini oyunu | Bezle lekeyi sil (ileri geri sürtme), süpürgeyle çöpü faraşa it |
+| Vitrin | Bir saati seç, fiyatı **+ / −** ile ayarla, **Tamam** |
+| Harita | Toptancıya git |
+| Toptancı | **SATIN AL** |
+| Tamir penceresi | **KENDİN YAP** |
+| Kir temizliği (bakım) | Fırça, sprey, bez ve kurulama: her aletin seçilişi ve kullanılışı |
+| Çizik giderme (pasta) | Doğru pastayı seç, çiziğe sür, motorla çiziğin boyunca cilala, kalıntıyı bezle al |
+| Kayış değiştirme | Eski kayışı çıkar (pimi it ya da at), doğru mm'lik yeni kayışı tak, pimi yerine oturt |
+| Makine tamiri | Parçayı yerine sürükle, ayarda ibre yeşil bölgedeyken dokun |
+| Kovalamaca | Sağa-sola kaydırıp şerit değiştir, yukarı kaydırıp zıpla, aşağı kaydırıp kay |
+| 3D inceleme | Saati parmakla çevir |
+| Canlı mezat | **MEZATA KATIL**, sonra teklif ver |
+| Gizemli kutu | Kartları tek tek aç |
+| Kurye | Bir saate dokunup getir / gönder |
+| Saat atölyesi / fabrika | **YENİ SAAT TASARLA**, parçaları seç, **ÜRETİME VER** |
+
+Ayarlar'daki **Gösteren el** anahtarı öğreticileri tamamen kapatır; **Öğreticileri baştan göster** hepsini
+sıfırlar (oyun ilerlemen silinmez). Hangi öğreticilerin görüldüğü cihazda saklanır (`tut_seen`), yeni oyunda
+sıfırlanmaz.
+
+(Öğretici: `Views/Tutorial.cs`; el çizimi `Tools/ArtGen/art.js` içindeki `tutHand`. Mini oyunların adımları kendi
+dosyalarındaki `Guide` bölümünde, ekranlarınki `Tutorial.Tag` ve `Tutorial.Offer` satırlarındadır.)
 
 ### Gün döngüsü
 
@@ -1240,7 +1290,8 @@ Assets/Scripts/
                      CourierModal.cs (Views/): dükkânlar arasında saat getir / gönder;
                      CollectionScreen.cs: müze duvarı; SupplierScreen.Dealer.cs: toptancıdaki bayi kataloğu;
                      SupplierScreen.Workshop.cs: atölye rafı, malzeme penceresi ve malzeme çizimleri;
-                     CraftScreens.cs: saat atölyesi ve fabrika (tasarım penceresi, parça seçici, söküm, depo)
+                     CraftScreens.cs: saat atölyesi ve fabrika (tasarım penceresi, parça seçici, söküm, depo);
+                     Tutorial.cs (Views/): gösteren el öğreticisi (önce gösterir, sonra yaptırır)
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
 Assets/Resources/Art/  Çizimler (PNG): WatchParts (saat parça katmanları), Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI, Minigame (temizlik ve kovalamaca), Watch3D (3D saat dokuları), Menu (menüdeki başlık yazısı)
 Assets/Resources/Materials/, Assets/Shaders/  3D saatin malzemeleri ve yazı gölgelendiricisi
@@ -1303,6 +1354,7 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | 3D saat: kasa kalınlığı, kayış uzunluğu, malzemeler (metal/parlaklık), cam, arka kapak yazıları | `Core/WatchShape.cs`; ışıklar, kamera ve yansıma: `Views/Watch3DViewer.cs` (ölçüler çizimden gelir: `watch-art.js`, sonra çizimleri yeniden üret) |
 | Kovalamaca: süre, mesafe, engel sıklığı | `Views/ChaseMinigame.cs`; görevli hızı ve itibar: `Core/Security.cs` |
 | Ekranların düzeni | `Views/Screens/*.cs` |
+| Öğretici: balon yazıları, elin hızı, karartma, hangi düğmenin ne zaman gösterileceği | `Views/Tutorial.cs`; mini oyun adımları `CleaningMinigame.cs`, `RepairMinigame.cs`, `ChaseMinigame.cs`, `Watch3DViewer.cs` içindeki `Guide`; ekran adımları `Tutorial.Offer` satırları |
 | Ana menü (giriş ekranı): renkler, etiket düğmeler, Ayarlar penceresi | `Views/Screens/MenuScreen.cs`, `MenuScreen.Pages.cs`; oyunun adı: `Views/Prefs.cs` |
 | Menüdeki başlık yazısı (yazı tipi, boyut, renk) ve etiketlerin kâğıdı | `Tools/ArtGen/title-art.js` (yazı tipi dosyaları `Tools/ArtGen/fonts/`) |
 
