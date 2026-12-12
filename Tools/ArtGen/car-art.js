@@ -181,6 +181,14 @@
       case 'rr': // yedi geniş, parlak kol
         for (let i = 0; i < 7; i++) spoke(-90 + i * 360 / 7, hub, 3.0, rr - 0.6, 6.4);
         break;
+      case 'star5': // beş geniş kol, her kolun ortasında oluk (iki yüz), jant dudağına doğru açılır
+        for (let i = 0; i < 5; i++) {
+          const a = -90 + i * 72;
+          spoke(a - 2.6, hub, 2.8, rr - 0.6, 5.4, a - 5.2); spoke(a + 2.6, hub, 2.8, rr - 0.6, 5.4, a + 5.2);
+          s += stroke(`M${P(pt(cx, cy, hub * 1.05, a))} L${P(pt(cx, cy, rr - 1, a))}`, shade(color, -0.6), 0.45);
+          s += stroke(`M${P(pt(cx, cy, hub * 1.1, a + 1.6))} L${P(pt(cx, cy, rr - 1.2, a + 2.4))}`, '#fff', 0.3, ' stroke-opacity="0.45"');
+        }
+        break;
     }
     s += circle(cx, cy, hub, 'url(#lip)', ` stroke="${shade(color, -0.5)}" stroke-width="0.3"`);
     if (style === 'ten') {
@@ -683,6 +691,71 @@
       blackPart('M430 -36 L474 -40 L470 -32 L430 -30 Z') + blackPart('M4 -40 L30 -32 L30 -28 L6 -34 Z'),
     gleams: ['M14 -95.5 L470 -90.5', 'M204 -146 L278 -146', 'M380 -101 L444 -95.5'],
   });
+
+  // Ferari F12 Berlineta (2013): 4,62 m önden motorlu V12 kupe, kırmızı, uzun kaput, kısa arka çıkıntı, fastback tavan ve
+  // arka camın iki yanından inen kanal, ön çamurlukta kaputtan yana akan hava köprüsü, 20" kalın beş çift kollu gümüş jant,
+  // kırmızı kaliper. Çamurluktaki arma parodi: sarı kalkan üstünde siyah at nalı. Ölçüler bir galeri ilanının yan
+  // fotoğrafından (aynalanmış, 0,55° eğik zemin düzeltildi): aks mesafesi 624 px = 272 cm.
+  CARS.ferari_f12 = () => {
+    const m = photoMap({ rw: 312, fw: 936, wb: 272, x0: 113, stretch: 1.175, gy: 753 }), d = m.d;
+    return draw({
+      L: m.X(1107), top: m.Y(460), color: '#C8141E', shoulder: m.Y(574), sill: m.Y(702),
+      rim: 'star5', rimColor: '#CDD1D6', caliper: '#D81E28', trim: 'black', gap: 5,
+      glassStops: [[0, '#B4BCC4'], [0.35, '#7E8892'], [0.7, '#424A53'], [1, '#22282F']],
+      wheels: [{ x: m.X(312), r: 35, rr: 27.2 }, { x: m.X(936), r: 35, rr: 27.2 }],
+      body: d('M127 535 L160 527 Q230 514 300 495 Q360 477 420 467 Q480 459 530 461 Q585 466 630 487 L700 520 Q718 530 735 540 ' +
+        'Q800 542 890 550 Q990 566 1050 592 Q1092 612 1105 632 L1103 660 Q1101 685 1107 700 L1103 713 L1040 716 L735 715 L380 713 ' +
+        'L238 708 L162 690 L115 656 L113 625 Q116 595 128 565 L133 548 Z'),
+      glass: [
+        d('M327 503 Q380 486 438 481 L438 540 Q385 524 327 503 Z'),
+        d('M443 481 Q500 477 550 486 Q590 500 622 516 L620 546 L443 540 Z'),
+        d('M636 503 L700 524 L727 539 L676 541 Q652 532 636 516 Z')],
+      paint2:
+        // parlak kırmızı: omuz üstü ve kaput gökyüzünü pembe yansıtır, kapı altı koyu iç bükey (yan oyuk)
+        path('M-20 -200 L560 -200 L560 10 L-20 10 Z', '#3A0006', ' opacity="0.12"') +
+        path(d('M140 544 Q420 546 740 566 L740 581 Q420 570 140 566 Z'), '#FF9C9C', ' opacity="0.3" filter="url(#b2)"') +
+        path(d('M380 590 Q560 596 760 604 L760 690 Q560 684 380 680 Z'), '#2A0004', ' opacity="0.28" filter="url(#b2)"') +
+        path(d('M738 542 Q900 548 1050 594 L1044 604 Q900 562 738 554 Z'), '#FFE4E4', ' opacity="0.42" filter="url(#b1)"') +
+        path(d('M160 528 Q240 512 330 492 L336 500 Q250 520 166 538 Z'), '#FFD6D6', ' opacity="0.35" filter="url(#b1)"') +
+        // arka çamurluk kası: üstte açık, altında keskin gölge
+        path(d('M136 560 Q190 574 248 590 L248 604 Q190 586 136 574 Z'), '#2A0004', ' opacity="0.25" filter="url(#b2)"') +
+        // ön çamurluktaki hava köprüsünün içi (koyu kanal)
+        path(d('M752 606 Q792 590 832 584 L824 602 Q792 612 760 622 Z'), '#1A0003', ' opacity="0.55" filter="url(#b1)"'),
+      lower:
+        // marşpiyelin üstündeki ışık çizgisi ve altındaki siyah kenar
+        stroke(d('M440 703 Q600 705 760 707'), '#FFB4B4', 0.9, ' stroke-opacity="0.55" filter="url(#b1)"') +
+        path(d('M380 709 L735 711 L735 715 L380 713 Z'), 'url(#trimBlack)'),
+      seams: [
+        d('M443 540 Q426 552 421 576 Q418 640 424 709'),
+        d('M716 552 Q721 620 713 709'),
+        d('M166 536 Q240 529 312 521'),
+        d('M748 610 Q800 585 860 563 Q900 551 940 549')],
+      details:
+        // ön camın yandan görünen ucu gökyüzünü yansıtır; B direği (camların arası) ve ayna: gövde renginde kapak, siyah alt
+        path(d('M636 503 L700 524 L727 539 L676 541 Q652 532 636 516 Z'), '#E4E9EE', ' opacity="0.5"') +
+        blackPart(d('M437 481 L444 481 L444 540 L437 540 Z')) +
+        path(d('M612 552 Q640 548 672 552 L666 566 Q640 570 616 568 Z'), '#1A0003', ' opacity="0.35" filter="url(#b2)"') +
+        path(d('M640 544 L658 544 L654 556 L644 556 Z'), '#0C0D0F') +
+        paintPart(d('M621 524 Q624 514 640 513 L668 517 Q681 522 678 533 L672 542 Q650 547 626 543 Z')) +
+        blackPart(d('M626 538 Q650 542 672 539 L670 545 Q650 548 628 545 Z')) +
+        // gömme kapı kolu
+        handle(m.X(426), m.Y(573), 13, false) +
+        // arka stop (yandan görünen yuvarlak lamba), arka difüzör ve krom egzoz ucu
+        tail(d('M128 553 Q139 548 146 556 L146 592 Q140 600 131 595 Q126 574 128 553 Z')) +
+        stroke(d('M133 558 L133 590'), '#FFC0B0', 0.7, ' stroke-opacity="0.8" filter="url(#b1)"') +
+        blackPart(d('M114 652 L162 688 L226 700 L228 711 L160 707 L122 690 Q112 676 114 652 Z')) +
+        circle(m.X(118), m.Y(672), 3, 'url(#chrome)', ' stroke="#222" stroke-width="0.3"') + circle(m.X(118), m.Y(672), 1.8, '#111') +
+        // far (kaputun ucunda geriye çekik), gündüz farı ve ön tamponun yan hava girişi
+        path(d('M998 576 Q1042 586 1082 606 L1078 614 Q1038 597 996 586 Z'), '#0B0D12', ' stroke="#000" stroke-width="0.3"') +
+        head(d('M1006 580 Q1042 589 1076 607 L1074 611 Q1040 595 1004 585 Z')) +
+        drl(d('M1000 588 Q1040 598 1080 616')) +
+        blackPart(d('M1062 672 Q1084 668 1104 670 L1105 698 L1068 701 Q1058 690 1062 672 Z')) +
+        // çamurluk arması (parodi): sarı kalkan, siyah at nalı
+        path(d('M735 557 L753 557 L753 570 Q753 578 744 581 Q735 578 735 570 Z'), '#F2C21A', ' stroke="#1A1200" stroke-width="0.35"') +
+        stroke(d('M740 575 L740 567 Q740 562 744 562 Q748 562 748 567 L748 575'), '#111', 0.9, ' stroke-linecap="round"'),
+      gleams: [d('M410 471 Q480 466 560 470'), d('M168 528 Q260 508 330 494'), d('M760 544 Q900 551 1040 590'), d('M150 546 Q420 548 730 566')],
+    });
+  };
 
   function car(id) { return CARS[id](); }
   Object.assign(Art, { car, CARS, carDraw: draw });
