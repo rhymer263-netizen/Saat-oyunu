@@ -846,6 +846,78 @@
   }
   CARS.sansiker_75 = yacht;
 
+  // Ağustos AV109 (parodi marka): çift motorlu hafif helikopter, kırmızı gövde, beyaz motor kaportası, gövdeden kuyruğa
+  // uzanan iki beyaz şerit, dört kanatlı ana rotor, kırmızı-beyaz çizgili kuyruk rotoru, kuyrukta Türk bayrağı, tescil
+  // "TC-SAT". Helipatta durur (önü sağa). Tuval pikseliyle elle çizildi; bir ilan fotoğrafından esinlenildi, birebir değil.
+  function heli() {
+    let defs = lin('hRed', [[0, '#F0505A'], [0.25, '#D61E2A'], [0.65, '#A80F1A'], [1, '#6E0710']], { user: true, y1: 170, y2: 346 }) +
+      lin('hGlass', [[0, '#6E8496'], [0.4, '#2C3B48'], [1, '#121A22']]) +
+      lin('hWhite', [[0, '#FFFFFF'], [1, '#C9CED3']], { user: true, y1: 168, y2: 204 }) +
+      lin('hBlade', [[0, '#3A3D42'], [1, '#17181B']]) + rad('hTire', [[0, '#3A3B3E'], [0.7, '#1A1B1D'], [1, '#08090A']]);
+    const fr = 'filterUnits="userSpaceOnUse" x="0" y="0" width="960" height="400"';
+    defs += `<filter id="hb1" ${fr}><feGaussianBlur stdDeviation="0.8"/></filter><filter id="hb2" ${fr}><feGaussianBlur stdDeviation="2.5"/></filter>` +
+      `<filter id="hb3" ${fr}><feGaussianBlur stdDeviation="7"/></filter>`;
+    const body = 'M905 292 Q902 262 862 250 L840 242 L760 205 Q740 198 712 197 L600 196 L580 200 L470 204 Q430 208 400 220 L150 230 ' +
+      'Q132 231 130 238 L130 246 Q140 250 160 250 L400 262 Q440 268 470 300 Q492 334 530 342 L770 345 Q860 341 892 318 Q906 306 905 292 Z';
+    defs += `<clipPath id="hc"><path d="${body}"/></clipPath>`;
+    let s = '';
+    // helipat: koyu zemin, sarı çember, gölge
+    s += `<ellipse cx="520" cy="388" rx="400" ry="12" fill="#4A5058" opacity="0.35"/>` +
+      `<ellipse cx="520" cy="388" rx="330" ry="9" fill="none" stroke="#E8C040" stroke-width="2.5" opacity="0.8"/>`;
+    s += `<ellipse cx="560" cy="386" rx="300" ry="8" fill="#000" opacity="0.45" filter="url(#hb3)"/>`;
+    // kuyruk dikeyi (üstü beyaz, bayraklı), yatay dengeleyici ve uç plakası
+    const fin = 'M146 228 L114 126 Q110 120 100 120 L88 122 Q84 126 86 134 L100 232 L104 246 L112 290 Q114 296 122 294 L132 290 L132 246 Z';
+    s += path(fin, 'url(#hRed)', ' stroke="#4A0006" stroke-width="0.8"');
+    s += path('M128 174 L114 126 Q110 120 100 120 L88 122 Q84 126 86 134 L92 174 Z', '#F6F7F8', ' stroke="#9AA3AB" stroke-width="0.5"');
+    s += path('M94 136 L110 135 L111 147 L95 148 Z', '#E30A17') + circle(100.5, 141.5, 3.4, '#fff') + circle(101.5, 141.5, 2.8, '#E30A17') +
+      `<polygon points="${[0, 1, 2, 3, 4].map(i => { const a = (i * 144 - 90) * Math.PI / 180; return f(106 + 1.5 * Math.cos(a)) + ',' + f(141.5 + 1.5 * Math.sin(a)); }).join(' ')}" fill="#fff"/>`;
+    // gövde
+    s += path(body, 'url(#hRed)', ' stroke="#4A0006" stroke-width="0.8"');
+    s += `<g clip-path="url(#hc)">` +
+      path('M420 210 Q620 200 860 252 L860 262 Q620 214 420 224 Z', '#fff', ' opacity="0.28" filter="url(#hb2)"') +
+      path('M520 328 L780 332 L780 346 L520 346 Z', '#000', ' opacity="0.18" filter="url(#hb2)"') +
+      // iki beyaz şerit: burnun altından kuyruğa
+      stroke('M884 318 Q700 334 560 312 Q470 292 400 256 L140 240', '#fff', 3.2) +
+      stroke('M866 328 Q700 342 560 324 Q470 304 408 266 L150 247', '#fff', 1.6) + '</g>';
+    s += path('M150 240 L216 236 L218 244 L152 249 Z', '#8A0A14', ' stroke="#4A0006" stroke-width="0.6"') + path('M210 224 L222 224 L225 258 L213 258 Z', 'url(#hRed)', ' stroke="#4A0006" stroke-width="0.6"') +
+      path('M211 224 L222 224 L223 236 L212 236 Z', '#fff');
+    // motor kaportası (beyaz), hava girişi, egzoz
+    s += path('M470 205 Q478 182 506 174 L592 172 Q614 174 622 198 Z', 'url(#hWhite)', ' stroke="#8A939C" stroke-width="0.6"');
+    s += path('M592 180 Q606 178 612 194 L594 195 Z', '#1A1C20') + path('M474 198 Q478 188 490 186 L494 200 Z', '#2A2C30');
+    // camlar: ön cam, pilot kapısı, iki yolcu camı; aradaki direkler
+    const glass = ['M848 248 L764 208 Q748 202 730 202 L726 262 L790 262 Q830 258 848 248 Z', 'M716 204 L642 205 L642 262 L712 264 Z',
+      'M626 206 L562 207 L558 262 L622 264 Z'];
+    glass.forEach(g => { s += path(g, 'url(#hGlass)', ' stroke="#2A0004" stroke-width="1"'); });
+    s += path('M838 244 L770 212 L758 222 L800 250 Z', '#fff', ' opacity="0.22"') + path('M700 208 L672 208 L656 260 L684 260 Z', '#fff', ' opacity="0.12"') +
+      path('M612 210 L594 210 L578 260 L596 260 Z', '#fff', ' opacity="0.1"');
+    // kapı çizgileri, tescil, burun kapağı, ışıklar
+    s += stroke('M720 202 L718 340', '#4A0006', 1, ' stroke-opacity="0.6"') + stroke('M636 203 L634 342', '#4A0006', 1, ' stroke-opacity="0.6"') +
+      stroke('M550 204 L548 342', '#4A0006', 1, ' stroke-opacity="0.6"') + stroke('M550 300 L634 302', '#4A0006', 0.8, ' stroke-opacity="0.4"');
+    s += `<text x="404" y="250" font-family="Liberation Sans, Arial" font-size="12" font-weight="bold" fill="#fff">TC-SAT</text>`;
+    s += path('M862 300 L884 298 L884 310 L864 312 Z', '#2A0004', ' opacity="0.7"') + circle(380, 224, 3, '#FF3030') + circle(96, 121, 2.5, '#fff');
+    s += path('M640 345 L644 355 L648 345 Z', '#2A2C30') + path('M710 345 L712 353 L714 345 Z', '#2A2C30');
+    // iniş takımı: ana teker yuvası (gövde renginde) ve burun tekeri
+    s += path('M532 330 L594 330 L590 354 L538 354 Z', 'url(#hRed)', ' stroke="#4A0006" stroke-width="0.6"');
+    s += path('M558 352 L570 352 L568 362 L560 362 Z', '#8A9098') + circle(564, 370, 16, 'url(#hTire)') + circle(564, 370, 7, '#C9CED3', ' stroke="#555" stroke-width="0.8"');
+    s += path('M786 342 L796 342 L794 362 L788 362 Z', '#8A9098') + circle(791, 372, 13, 'url(#hTire)') + circle(791, 372, 5.5, '#C9CED3', ' stroke="#555" stroke-width="0.8"');
+    // kuyruk rotoru: iki kanat (kırmızı-beyaz çizgili), göbek
+    const tr = (a, len) => { const q = a * Math.PI / 180; return [f(100 + len * Math.cos(q)), f(234 + len * Math.sin(q))]; };
+    for (const a of [-62, 118]) {
+      const [x, y] = tr(a, 54);
+      s += stroke(`M100 234 L${x} ${y}`, '#C8141E', 6, ' stroke-linecap="round"') + stroke(`M100 234 L${x} ${y}`, '#fff', 6, ' stroke-dasharray="7 7"');
+    }
+    s += circle(100, 234, 6, '#5A5E64', ' stroke="#222" stroke-width="0.8"');
+    // ana rotor: direk, göbek, dört kanat (ikisi yandan uzun, ikisi açılı kısa)
+    s += path('M540 152 L556 152 L558 174 L538 174 Z', '#6A7078');
+    s += path('M548 149 L458 128 L452 133 L544 156 Z', 'url(#hBlade)') + path('M550 154 L644 174 L648 168 L552 148 Z', 'url(#hBlade)');
+    s += path('M548 148 L162 156 L160 162 L548 157 Z', 'url(#hBlade)') + path('M548 148 L934 139 L936 145 L548 157 Z', 'url(#hBlade)');
+    s += path('M162 156 L174 156 L173 162 L160 162 Z', '#F2C21A') + path('M922 139 L934 139 L936 145 L923 145 Z', '#F2C21A');
+    s += `<ellipse cx="548" cy="152" rx="22" ry="7" fill="#3A3D42" stroke="#111" stroke-width="0.8"/>` +
+      `<ellipse cx="548" cy="148" rx="10" ry="5" fill="#C9CED3" stroke="#555" stroke-width="0.6"/>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>${defs}</defs>${s}</svg>`;
+  }
+  CARS.agustos_av109 = heli;
+
   function car(id) { return CARS[id](); }
   Object.assign(Art, { car, CARS, carDraw: draw });
   const baseJobs = Art.jobs;
