@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace SaatOyunu.Core
 {
-    /// <summary>Sarı Site "Vasıta" ilanındaki bir araba. Her arabadan bir tane alınabilir.</summary>
+    /// <summary>Sarı Site "Vasıta" ilanındaki bir araba (ya da yat). Her birinden bir tane alınabilir.</summary>
     public sealed class CarDef
     {
         public readonly string Id;
@@ -11,14 +11,16 @@ namespace SaatOyunu.Core
         public readonly string Detail;      // ilan alt satırı: yıl, kilometre, ilan notu
         public readonly long Price;
         public readonly int Prestige;       // garajdaki arabaların prestiji toplanır
+        public readonly bool IsBoat;        // yat: garajda değil marinada durur (sadece yazılar değişir)
 
-        public CarDef(string id, string name, string detail, long price, int prestige)
+        public CarDef(string id, string name, string detail, long price, int prestige, bool boat = false)
         {
             Id = id;
             Name = name;
             Detail = detail;
             Price = price;
             Prestige = prestige;
+            IsBoat = boat;
         }
 
         /// <summary>Satarken eline geçen (alış fiyatının %75'i).</summary>
@@ -49,6 +51,7 @@ namespace SaatOyunu.Core
             new CarDef("bmv_z4", "BMV Z4 sDrive20i", "2025 · 6.000 km · mor, üstü açılır, galeriden", 6_400_000, 8),
             new CarDef("reync_sport", "Reync Rovır Sport Dynamic SE", "2023 · 48.000 km · antrasit, açık gri deri, galeriden", 9_800_000, 10),
             new CarDef("ferari_f12", "Ferari F12 Berlineta", "2013 · 21.000 km · kırmızı, taba deri, V12, galeriden", 16_900_000, 14),
+            new CarDef("sansiker_75", "Sansiker 75 Flybridge Yat", "2016 · 23 m · 4 kabin, 1.150 motor saati · Bodrum'da bağlı", 48_000_000, 22, boat: true),
         };
 
         public static CarDef Get(string id)

@@ -757,6 +757,95 @@
     });
   };
 
+  // Sansiker 75 (parodi marka): 23 m flybridge motoryat, beyaz tekne, gövdede uzun koyu cam bandı, salon ve flybridge,
+  // sert tavanda iki radar kubbesi, kıçta Türk bayrağı, baş güvertede minderler. Adı "TİK TAK". Su üstünde, köpüklü iz
+  // bırakarak gider (önü sağa). Çizim bir ilan fotoğrafından esinlenildi, birebir değil; koordinatlar fotoğraf pikseli.
+  function yacht() {
+    const sea = '#1F7F9A';
+    let defs = lin('yHull', [[0, '#FFFFFF'], [0.5, '#F1F4F7'], [1, '#C3CDD6']], { user: true, y1: 268, y2: 372 }) +
+      lin('yHouse', [[0, '#FFFFFF'], [0.6, '#F2F5F8'], [1, '#D5DCE2']], { user: true, y1: 140, y2: 284 }) +
+      lin('yGlass', [[0, '#3C5566'], [0.35, '#1B2A35'], [1, '#0C141B']]) +
+      lin('yTan', [[0, '#DDBB8C'], [1, '#B08454']]) +
+      lin('yShade', [[0, '#5C6872'], [1, '#2C343B']]) +
+      rad('ySea', [[0, sea, 0.95], [0.7, '#2A8FAA', 0.75], [1, '#3AA0B8', 0]]) +
+      lin('yWater', [[0, '#2A8FAA', 0], [0.1, '#2A8FAA', 0.95], [0.85, '#23879F', 0.95], [1, '#2A8FAA', 0]], { user: true, x1: 0, x2: 830 }) +
+      rad('yDome', [[0, '#FFFFFF'], [0.8, '#E4E8EC'], [1, '#B7C0C8']], { cx: 0.4, cy: 0.35, r: 0.7 });
+    const fr = 'filterUnits="userSpaceOnUse" x="-100" y="0" width="1100" height="500"';
+    defs += `<filter id="yb1" ${fr}><feGaussianBlur stdDeviation="0.8"/></filter><filter id="yb2" ${fr}><feGaussianBlur stdDeviation="2.4"/></filter>` +
+      `<filter id="yb3" ${fr}><feGaussianBlur stdDeviation="6"/></filter>`;
+    const glassD = ['M194 246 L214 235 Q300 238 330 244 L412 260 L394 274 L194 274 Z', 'M314 229 Q380 230 430 236 L484 260 L440 260 Q380 244 314 240 Z',
+      'M446 220 Q474 221 494 230 L530 253 Q520 258 500 258 L486 262 Z', 'M254 318 L600 316 L588 338 L262 349 Z', 'M620 318 L684 316 L676 330 L626 334 Z',
+      'M106 300 L172 300 L170 309 L108 309 Z'];
+    glassD.forEach((g, i) => { defs += `<clipPath id="yg${i}"><path d="${g}"/></clipPath>`; });
+    let s = '';
+    // deniz lekesi ve gölge
+    s += `<ellipse cx="410" cy="364" rx="440" ry="30" fill="url(#ySea)"/>`;
+    s += `<ellipse cx="420" cy="370" rx="360" ry="10" fill="#0A3A4C" opacity="0.45" filter="url(#yb3)"/>`;
+    // sert tavan, radar kubbeleri, antenler ve dikmeler (gövdenin arkasında kalan kısımlar önce)
+    s += stroke('M250 141 L258 104', '#9AA3AB', 1.2) + stroke('M262 140 L272 112', '#9AA3AB', 1.2);
+    s += path('M198 128 L208 128 L208 142 L198 142 Z', '#C9CED3');
+    s += path('M174 142 Q174 120 188 119 Q202 120 202 142 Z', 'url(#yDome)', ' stroke="#9AA3AB" stroke-width="0.5"') +
+      path('M206 142 Q206 121 220 120 Q234 121 234 142 Z', 'url(#yDome)', ' stroke="#9AA3AB" stroke-width="0.5"');
+    s += stroke('M168 154 L178 204', '#7A848D', 4) + stroke('M168 154 L178 204', '#E8ECEF', 2.4) +
+      stroke('M184 154 L192 204', '#7A848D', 4) + stroke('M184 154 L192 204', '#E8ECEF', 2.4) +
+      stroke('M348 150 Q330 176 272 204', '#7A848D', 4.5) + stroke('M348 150 Q330 176 272 204', '#EEF1F4', 3);
+    s += path('M142 148 Q146 143 160 143 L368 140 Q378 141 372 147 L156 154 Q142 154 142 148 Z', '#F6F8FA', ' stroke="#8A939C" stroke-width="0.6"') +
+      path('M152 152 L370 146 L366 150 L158 156 Z', '#5A636C');
+    // Türk bayrağı (kıçta)
+    s += stroke('M64 290 L60 236', '#B9C0C7', 1.5);
+    s += path('M60 236 Q72 233 84 237 L84 252 Q72 248 60 251 Z', '#E30A17');
+    s += circle(68.5, 243.5, 4.2, '#fff') + circle(69.8, 243.4, 3.4, '#E30A17');
+    s += `<polygon points="${[0, 1, 2, 3, 4].map(i => { const a = (i * 144 - 90) * Math.PI / 180; return f(75 + 1.9 * Math.cos(a)) + ',' + f(243.5 + 1.9 * Math.sin(a)); }).join(' ')}" fill="#fff"/>`;
+    // flybridge: alçak duvar, arkadaki kıvrık kanat, minderler, rüzgârlık
+    s += path('M150 213 L150 204 Q154 198 166 198 L360 200 L420 200 Q440 202 452 212 Z', 'url(#yHouse)', ' stroke="#9AA3AB" stroke-width="0.5"');
+    s += path('M196 192 Q200 186 212 187 L252 192 L250 200 L198 199 Z', 'url(#yTan)') + path('M262 192 L330 194 Q338 196 336 202 L262 200 Z', 'url(#yTan)');
+    s += path('M352 186 Q372 180 398 184 L426 198 L360 199 Z', '#59636C', ' opacity="0.8" stroke="#C9CED3" stroke-width="0.8"');
+    s += path('M152 206 Q150 186 164 180 Q176 177 188 186 L234 204 Z', 'url(#yHouse)', ' stroke="#8A939C" stroke-width="0.6"');
+    // ana güverte üstü (salon) ve flybridge güvertesinin kıça uzanan saçağı
+    s += path('M108 219 Q112 213 130 213 L430 210 Q470 212 492 223 L534 247 Q548 258 562 270 L562 278 L193 284 L193 228 L116 227 Q106 226 108 219 Z',
+      'url(#yHouse)', ' stroke="#9AA3AB" stroke-width="0.6"');
+    s += stroke('M112 216 L430 211 Q470 213 492 224', '#fff', 1.4);
+    // kıç kokpiti: saçağın altında gölge, salon kapısı, taba minder
+    s += path('M108 227 L193 228 L193 284 L64 290 L70 262 Q80 236 108 227 Z', 'url(#yShade)', ' opacity="0.6"');
+    s += path('M176 232 L192 232 L192 282 L176 282 Z', '#18232C') + path('M118 266 L172 266 L172 276 L116 278 Z', 'url(#yTan)');
+    // tekne gövdesi
+    s += path('M64 290 L300 284 Q560 280 740 274 L792 268 Q790 296 762 324 Q732 348 690 356 L520 371 Q380 368 250 358 L50 340 Z', 'url(#yHull)',
+      ' stroke="#8A939C" stroke-width="0.6"');
+    s += path('M54 326 Q400 320 772 292 Q760 320 736 340 L690 356 L520 371 L250 358 L50 340 Z', '#0F2A40', ' opacity="0.1"');
+    s += stroke('M56 324 Q400 318 770 292', '#AAB4BD', 1, ' stroke-opacity="0.7"');
+    s += stroke('M66 289 L300 283 Q560 279 790 268', '#fff', 1.5) + stroke('M64 294 L300 288 Q560 284 788 274', '#8A939C', 1.2);
+    s += path('M52 336 L250 353 Q380 363 520 366 L690 351 L694 356 L520 371 Q380 368 250 358 L50 340 Z', '#2B3036');
+    s += path('M30 338 L52 338 L52 345 L34 345 Z', '#A87A4E', ' stroke="#6A4A2A" stroke-width="0.4"');
+    // camlar: salon, üst cam, ön cam, gövde cam bandı, kıç lomboz; içlerinde gök yansıması
+    glassD.forEach((g, i) => {
+      s += path(g, 'url(#yGlass)', ' stroke="#0B1117" stroke-width="0.8"');
+      s += `<g clip-path="url(#yg${i})">` + path('M200 200 L260 200 L200 360 L140 360 Z', '#fff', ' opacity="0.12"') +
+        path('M420 200 L470 200 L410 360 L360 360 Z', '#fff', ' opacity="0.1"') + path('M560 200 L600 200 L560 360 L520 360 Z', '#fff', ' opacity="0.08"') + '</g>';
+    });
+    s += circle(98, 322, 3.2, '#1B2A35', ' stroke="#9AA3AB" stroke-width="0.6"');
+    s += `<text x="560" y="310" font-family="Liberation Sans, Arial" font-size="9" font-weight="bold" font-style="italic" letter-spacing="1" fill="#3A4048">TİK TAK</text>`;
+    // korkuluklar ve dikmeleri, baş güverte minderleri, çapa
+    s += stroke('M70 280 L193 278', '#C9D0D6', 1.1);
+    s += stroke('M196 276 L560 272 L790 266', '#C9D0D6', 1.2);
+    for (let x = 206; x <= 780; x += 24) {
+      const yr = x <= 560 ? 276 - (x - 196) * 4 / 364 : 272 - (x - 560) * 6 / 230;
+      s += stroke(`M${f(x)} ${f(yr)} L${f(x)} ${f(yr + 8)}`, '#B9C0C7', 0.9);
+    }
+    s += path('M548 262 Q560 258 572 262 L574 274 L548 276 Z', 'url(#yTan)') + path('M600 266 L670 264 L672 270 L600 272 Z', 'url(#yTan)');
+    s += path('M780 279 L790 279 L788 288 L782 288 Z', '#4A5058');
+    // su: teknenin altı suya gömülür; su çizgisinde köpük, kıçta iz, başta kabaran dalga
+    const wl = 'M0 362 Q120 352 250 355 Q380 362 520 364 Q640 360 700 350 Q740 344 780 348 L830 356';
+    s += path(wl + ' L830 362 Q410 410 0 370 Z', 'url(#yWater)');
+    s += stroke(wl, '#fff', 4, ' stroke-opacity="0.9" filter="url(#yb1)"') + stroke(wl, '#fff', 10, ' stroke-opacity="0.35" filter="url(#yb2)"');
+    s += path('M40 344 Q250 366 520 374 Q640 370 700 356 L700 366 Q600 384 500 384 Q250 378 40 354 Z', '#fff', ' opacity="0.85" filter="url(#yb2)"');
+    s += path('M64 340 Q20 344 0 356 Q10 366 40 360 Q64 352 74 346 Z', '#fff', ' opacity="0.9" filter="url(#yb2)"');
+    s += stroke('M50 354 Q20 362 0 372', '#fff', 3, ' stroke-opacity="0.6" filter="url(#yb1)"') + stroke('M90 360 Q40 372 6 384', '#fff', 2, ' stroke-opacity="0.45" filter="url(#yb1)"');
+    s += path('M690 352 Q720 344 760 330 Q752 344 730 356 Q710 364 690 362 Z', '#fff', ' opacity="0.85" filter="url(#yb2)"');
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>${defs}</defs>` +
+      `<g transform="translate(40 50) scale(1.17) translate(-30 -100)">${s}</g></svg>`;
+  }
+  CARS.sansiker_75 = yacht;
+
   function car(id) { return CARS[id](); }
   Object.assign(Art, { car, CARS, carDraw: draw });
   const baseJobs = Art.jobs;

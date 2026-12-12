@@ -56,7 +56,7 @@ namespace SaatOyunu.Core
         public ActionResult SellCar(string carId)
         {
             var car = Cars.Get(carId);
-            if (car == null || !OwnsCar(carId)) return ActionResult.Fail("Bu araba garajında yok.");
+            if (car == null || !OwnsCar(carId)) return ActionResult.Fail("Bu vasıta sende yok.");
             long price = car.ResalePrice;
             State.cars.Remove(car.Id);
             State.money += price;

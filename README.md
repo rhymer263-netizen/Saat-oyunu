@@ -1121,9 +1121,9 @@ Dükkânlar artık **Sarı Site**'den (telefon uygulaması ya da haritada semte 
 
 Ayarlar `Core/Property.cs`'te (şube işletme ayarları `Core/ShopGame.Branches.cs`'te), eylemler `Core/ShopGame.Staff.cs` ve `Core/ShopGame.Branches.cs`'te.
 
-### Vasıta: araba al, prestij kazan
+### Vasıta: araba (ve yat) al, prestij kazan
 
-Oyunun ilerisinde kasada biriken parayı harcayacak bir yer: Sarı Site'nin **Vasıta** sekmesinde sekiz araba satılık,
+Oyunun ilerisinde kasada biriken parayı harcayacak bir yer: Sarı Site'nin **Vasıta** sekmesinde sekiz araba ve bir yat satılık,
 her birinden bir tane alabilirsin.
 
 | Araba | Fiyat | Prestij | İlk alışta itibar |
@@ -1136,9 +1136,10 @@ her birinden bir tane alabilirsin.
 | BMV Z4 sDrive20i (2025) | 6.400.000 TL | 8 | +16 |
 | Reync Rovır Sport Dynamic SE (2023) | 9.800.000 TL | 10 | +20 |
 | Ferari F12 Berlineta (2013) | 16.900.000 TL | 14 | +28 |
+| Sansiker 75 Flybridge Yat (2016) | 48.000.000 TL | 22 | +44 |
 
 - **Prestij**: garajdaki arabaların prestiji toplanır. Her prestij puanı, bütün dükkânlarına bir üst sınıftan müşteri gelme
-  şansını %0,07 artırır (en çok %15; koleksiyonun prestijinden ayrı, onunla toplanır). Sekiz arabanın hepsi 54 prestij eder (%3,78).
+  şansını %0,07 artırır (en çok %15; koleksiyonun prestijinden ayrı, onunla toplanır). Hepsi (sekiz araba ve yat) 76 prestij eder (%5,32).
 - **İtibar**: bir arabayı ilk kez alınca prestijinin 2 katı itibar kazanırsın. Satıp yeniden alınca itibar tekrar gelmez.
 - **Satmak**: kartındaki **SAT** düğmesi alış fiyatının %75'ini geri verir; arabanın prestiji gider.
 - Alış günlük raporda "yatırım", satış "diğer" satırına yazılır.
@@ -1148,6 +1149,8 @@ Ayarlar `Core/Cars.cs`'te, eylemler `Core/ShopGame.Cars.cs`'te, çizimler `Tools
 görünen ön/arka çıkıntıları gerçek ölçüye uzatır). Kayen'in ve Reync Rovır'ın fotoğrafları açılı çekildiği
 için tekerlek noktalarından perspektif düzeltildi (`rectMap`), Z4'ün fotoğrafındaki 1,3° ve Ferari'ninkindeki 0,55° eğim düzeltildi. Ferari'nin çamurluk arması parodidir (sarı kalkan
 üstünde siyah at nalı), jantı beş geniş oluklu kol (`star5`). Fotoğraflar sadece ölçü için kullanıldı, oyuna girmez.
+Yat (`sansiker_75`, adı "TİK TAK") bir ilan fotoğrafından esinlenerek çizildi, birebir değil: su üstünde, köpüklü izle,
+kıçında Türk bayrağı. Alınınca kartında "GARAJINDA" yerine "MARİNADA" yazar (`CarDef.IsBoat`).
 
 ### İtibar
 

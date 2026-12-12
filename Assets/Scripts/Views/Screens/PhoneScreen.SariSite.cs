@@ -342,18 +342,18 @@ namespace SaatOyunu.Views
             var g = Game;
             var head = YellowCard(list);
             UIKit.MakeBold(head, "vasıta", 40, SiteInk);
-            UIKit.MakeLabel(head, "Kapının önündeki araba konuşur: garajındaki her araba prestij katar, prestij dükkânlarına zengin müşteri çeker. " +
-                                  "Bir arabayı ilk kez alınca itibar da kazanırsın. Satarsan parasının %" + (int)(Cars.ResaleRate * 100) +
+            UIKit.MakeLabel(head, "Kapının önündeki araba, marinadaki yat konuşur: aldığın her vasıta prestij katar, prestij dükkânlarına zengin müşteri çeker. " +
+                                  "Bir vasıtayı ilk kez alınca itibar da kazanırsın. Satarsan parasının %" + (int)(Cars.ResaleRate * 100) +
                                   "'ini geri alırsın.", 22, SiteInk).horizontalOverflow = HorizontalWrapMode.Wrap;
-            UIKit.MakeInfoRow(head, "Garaj", g.State.cars.Count + "/" + Cars.All.Count + " araba", SiteInk, 24);
-            UIKit.MakeInfoRow(head, "Garajın prestiji", g.CarPrestige.ToString(), SiteInk, 26);
+            UIKit.MakeInfoRow(head, "Vasıtaların", g.State.cars.Count + "/" + Cars.All.Count, SiteInk, 24);
+            UIKit.MakeInfoRow(head, "Vasıta prestiji", g.CarPrestige.ToString(), SiteInk, 26);
             UIKit.MakeInfoRow(head, "Zengin müşteri şansı", "+%" + (g.CarRichChance * 100).ToString("0.#"), SiteInk, 24);
 
             foreach (var car in Cars.All)
             {
                 bool owned = g.OwnsCar(car.Id);
                 var card = Card(list, 24, 10f);
-                UIKit.MakeTag(card, owned ? "GARAJINDA" : "SAHİBİNDEN", owned ? Theme.GoldLight : SiteYellow, SiteInk, 22, 40f,
+                UIKit.MakeTag(card, owned ? (car.IsBoat ? "MARİNADA" : "GARAJINDA") : "SAHİBİNDEN", owned ? Theme.GoldLight : SiteYellow, SiteInk, 22, 40f,
                     owned ? "check" : "car");
 
                 var photo = UIKit.MakePanel(card, Theme.Hex(0xE9E5D8), 18f, "Photo");
