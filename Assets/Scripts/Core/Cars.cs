@@ -55,7 +55,10 @@ namespace SaatOyunu.Core
             new CarDef("porse_kayen", "Porşe Kayen Dizel", "2016 · 142.000 km · beyaz, bej deri, galeriden", 5_250_000, 7),
             new CarDef("bmv_z4", "BMV Z4 sDrive20i", "2025 · 6.000 km · mor, üstü açılır, galeriden", 6_400_000, 8),
             new CarDef("reync_sport", "Reync Rovır Sport Dynamic SE", "2023 · 48.000 km · antrasit, açık gri deri, galeriden", 9_800_000, 10),
+            new CarDef("avdi_rs6", "Avdi RS6 Avant", "2023 · 29.000 km · siyah, hatasız, galeriden", 13_500_000, 12),
             new CarDef("ferari_f12", "Ferari F12 Berlineta", "2013 · 21.000 km · kırmızı, taba deri, V12, galeriden", 16_900_000, 14),
+            new CarDef("mersedis_g63", "Mersedis G 63", "2024 · 12.000 km · siyah, kırmızı iç, arka ekranlar, galeriden", 18_500_000, 15),
+            new CarDef("mersedis_s680", "Mersedis-Meybah S 680", "2025 · 4.500 km · iki renk, yıldızlı tavan, galeriden", 32_500_000, 18),
             new CarDef("sansiker_75", "Sansiker 75 Flybridge Yat", "2016 · 23 m · 4 kabin, 1.150 motor saati · Bodrum'da bağlı", 48_000_000, 22, VehicleKind.Boat),
             new CarDef("agustos_av109", "Ağustos AV109 Helikopter", "2008 · 2.400 uçuş saati · çift motor, 6 yolcu · helipatıyla", 62_000_000, 26, VehicleKind.Heli),
         };

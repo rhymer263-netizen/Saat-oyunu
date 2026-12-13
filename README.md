@@ -1123,7 +1123,7 @@ Ayarlar `Core/Property.cs`'te (şube işletme ayarları `Core/ShopGame.Branches.
 
 ### Vasıta: araba, yat ve helikopter al, prestij kazan
 
-Oyunun ilerisinde kasada biriken parayı harcayacak bir yer: Sarı Site'nin **Vasıta** sekmesinde sekiz araba, bir yat ve bir helikopter satılık,
+Oyunun ilerisinde kasada biriken parayı harcayacak bir yer: Sarı Site'nin **Vasıta** sekmesinde on bir araba, bir yat ve bir helikopter satılık,
 her birinden bir tane alabilirsin.
 
 | Araba | Fiyat | Prestij | İlk alışta itibar |
@@ -1135,21 +1135,24 @@ her birinden bir tane alabilirsin.
 | Porşe Kayen Dizel (2016) | 5.250.000 TL | 7 | +14 |
 | BMV Z4 sDrive20i (2025) | 6.400.000 TL | 8 | +16 |
 | Reync Rovır Sport Dynamic SE (2023) | 9.800.000 TL | 10 | +20 |
+| Avdi RS6 Avant (2023) | 13.500.000 TL | 12 | +24 |
 | Ferari F12 Berlineta (2013) | 16.900.000 TL | 14 | +28 |
+| Mersedis G 63 (2024) | 18.500.000 TL | 15 | +30 |
+| Mersedis-Meybah S 680 (2025) | 32.500.000 TL | 18 | +36 |
 | Sansiker 75 Flybridge Yat (2016) | 48.000.000 TL | 22 | +44 |
 | Ağustos AV109 Helikopter (2008) | 62.000.000 TL | 26 | +52 |
 
 - **Prestij**: garajdaki arabaların prestiji toplanır. Her prestij puanı, bütün dükkânlarına bir üst sınıftan müşteri gelme
-  şansını %0,07 artırır (en çok %15; koleksiyonun prestijinden ayrı, onunla toplanır). Hepsi (sekiz araba, yat ve helikopter) 102 prestij eder (%7,14).
+  şansını %0,07 artırır (en çok %15; koleksiyonun prestijinden ayrı, onunla toplanır). Hepsi (on bir araba, yat ve helikopter) 147 prestij eder (%10,29).
 - **İtibar**: bir arabayı ilk kez alınca prestijinin 2 katı itibar kazanırsın. Satıp yeniden alınca itibar tekrar gelmez.
 - **Satmak**: kartındaki **SAT** düğmesi alış fiyatının %75'ini geri verir; arabanın prestiji gider.
 - Alış günlük raporda "yatırım", satış "diğer" satırına yazılır.
 
 Ayarlar `Core/Cars.cs`'te, eylemler `Core/ShopGame.Cars.cs`'te, çizimler `Tools/ArtGen/car-art.js`'te (`Art/Cars/`).
-Şahin, Klio, 520i, Kayen, Z4, Reync Rovır ve Ferari gerçek ilan fotoğraflarından ölçülerek çizildi (`photoMap`: fotoğraf pikselini cm'ye çevirir, geniş açıda kısa
+Şahin, Klio, 520i, Kayen, Z4, Reync Rovır, Ferari, RS6, G 63 ve S 680 gerçek ilan fotoğraflarından ölçülerek çizildi (`photoMap`: fotoğraf pikselini cm'ye çevirir, geniş açıda kısa
 görünen ön/arka çıkıntıları gerçek ölçüye uzatır). Kayen'in ve Reync Rovır'ın fotoğrafları açılı çekildiği
 için tekerlek noktalarından perspektif düzeltildi (`rectMap`), Z4'ün fotoğrafındaki 1,3° ve Ferari'ninkindeki 0,55° eğim düzeltildi. Ferari'nin çamurluk arması parodidir (sarı kalkan
-üstünde siyah at nalı), jantı beş geniş oluklu kol (`star5`). Fotoğraflar sadece ölçü için kullanıldı, oyuna girmez.
+üstünde siyah at nalı), jantı beş geniş oluklu kol (`star5`). S 680 iki renkli (şampanya üst, siyah alt), jantı monoblok (`mono`). Fotoğraflar sadece ölçü için kullanıldı, oyuna girmez.
 Yat (`sansiker_75`, adı "TİK TAK") bir ilan fotoğrafından esinlenerek çizildi, birebir değil: su üstünde, köpüklü izle,
 kıçında Türk bayrağı. Alınınca kartında "GARAJINDA" yerine "MARİNADA" yazar.
 Helikopter (`agustos_av109`, tescili "TC-SAT") da kafadan çizildi: kırmızı gövde, beyaz motor kaportası ve şeritler, dört kanatlı

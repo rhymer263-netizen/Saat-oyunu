@@ -178,6 +178,28 @@
         s += circle(cx, cy, rr * 0.09, '#1b1c20');
         return s;
       }
+      case 'mono': { // monoblok: parlatılmış dolu çanak, kenara yakın beş damla biçimli yuva, ortada yıldızlı kapak
+        s += circle(cx, cy, rr - 0.2, 'url(#monoG)', ` stroke="${shade(color, -0.45)}" stroke-width="0.4"`);
+        s += circle(cx, cy, rr * 0.93, 'none', ` stroke="${shade(color, -0.3)}" stroke-width="0.35" stroke-opacity="0.6"`);
+        for (let i = 0; i < 5; i++) {
+          const a = -54 + i * 72, a0 = a - 19, a1 = a + 17;
+          const o0 = pt(cx, cy, rr * 0.91, a0 + 3), o1 = pt(cx, cy, rr * 0.91, a1), i1 = pt(cx, cy, rr * 0.6, a1 - 7), i0 = pt(cx, cy, rr * 0.68, a0);
+          const tip = pt(cx, cy, rr * 0.78, a1 + 7), back = pt(cx, cy, rr * 0.86, a0 - 5);
+          const slot = `M${P(o0)} A${f(rr * 0.91)} ${f(rr * 0.91)} 0 0 1 ${P(o1)} Q${P(tip)} ${P(i1)} ` +
+            `A${f(rr * 0.6)} ${f(rr * 0.6)} 0 0 0 ${P(i0)} Q${P(back)} ${P(o0)} Z`;
+          s += path(slot, '#0C0D0F', ` stroke="${shade(color, -0.55)}" stroke-width="0.35" stroke-linejoin="round"`);
+          // yuvanın içinden görünen fren diski ve yuvanın ışık alan kenarı
+          s += stroke(`M${P(pt(cx, cy, rr * 0.74, a0 + 4))} A${f(rr * 0.74)} ${f(rr * 0.74)} 0 0 1 ${P(pt(cx, cy, rr * 0.74, a1 - 4))}`, '#3A3C40', 0.9, ' stroke-opacity="0.8"');
+          s += stroke(`M${P(i0)} A${f(rr * 0.68)} ${f(rr * 0.68)} 0 0 1 ${P(i1)}`, '#fff', 0.35, ' stroke-opacity="0.6"');
+        }
+        s += circle(cx, cy, rr * 0.2, 'url(#lip)', ` stroke="${shade(color, -0.4)}" stroke-width="0.3"`);
+        s += circle(cx, cy, rr * 0.15, '#E9EBEE', ' stroke="#8C9096" stroke-width="0.25"');
+        // parodi amblem: dört köşeli pusula yıldızı
+        const st = [];
+        for (let i = 0; i < 8; i++) { const q = pt(cx, cy, i % 2 ? rr * 0.035 : rr * 0.12, -90 + i * 45); st.push(P(q)); }
+        s += `<polygon points="${st.join(' ')}" fill="#5E636A"/>`;
+        return s;
+      }
       case 'rr': // yedi geniş, parlak kol
         for (let i = 0; i < 7; i++) spoke(-90 + i * 360 / 7, hub, 3.0, rr - 0.6, 6.4);
         break;
@@ -222,6 +244,7 @@
     defs += rad('barrel', [[0, '#050506'], [0.75, '#16171A'], [1, '#3C3E43']]);
     defs += rad('disc', [[0, '#55585D'], [0.5, '#8C9096'], [0.85, '#6E7278'], [1, '#3F4247']]);
     defs += rad('tire', [[0, '#202023'], [0.66, '#1C1C1F'], [0.8, '#2C2C31'], [0.93, '#17171A'], [1, '#0A0A0B']]);
+    defs += rad('monoG', [[0, '#FBFBFC'], [0.45, '#DADDE1'], [0.8, '#A9AEB5'], [1, '#7C8188']], { fx: 0.4, fy: 0.62, cx: 0.5, cy: 0.5, r: 0.62 });
     defs += rad('capG', [[0, '#F4F5F6'], [0.7, '#C2C6CB'], [1, '#8C9096']], { fx: 0.35, fy: 0.3, cx: 0.5, cy: 0.5, r: 0.6 });
     defs += lin('wellShade', [[0, '#000', 0.75], [0.3, '#000', 0.3], [0.5, '#000', 0]]);
     defs += rad('well', [[0, '#000000'], [0.8, '#0B0B0C'], [1, '#1E1E21']]);
@@ -917,6 +940,193 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>${defs}</defs>${s}</svg>`;
   }
   CARS.agustos_av109 = heli;
+
+  CARS.avdi_rs6 = () => {
+    const m = rectMap({ rear: 108, wb: 292.6, fr: 1.0, ff: 1.0, h0: 200, hs: 1 }), d = m.d;
+    return draw({
+      L: m.X(378), top: m.Y(139.5), color: '#17181B', shoulder: m.Y(98), sill: m.Y(20),
+      rim: 'twin5', rimColor: '#1C1D20', caliper: '#D81E28', trim: 'black', gap: 3.6,
+      wheels: [{ x: m.X(0), r: 38.5, rr: 30 }, { x: m.X(292.6), r: 38.5, rr: 30 }],
+      body: d('M-88 22 L-103 27 L-106 40 L-108 60 L-106 72 Q-104 82 -98 90 L-92 100 Q-80 116 -60 126 Q-45 134 -30 136 ' +
+        'L50 139.5 L120 139 Q140 138 150 134 L240 92 L255 92 Q305 91 342 88 Q364 85 374 79 Q378 73 378 62 L378 38 Q375 26 369 20 Q362 15 350 14 ' +
+        'L250 18 L40 19 L-60 20 Z'),
+      glass: [
+        d('M-88 103 Q-72 118 -50 128 Q-38 132 -30 132.5 L47 134 L22 100 Z'),
+        d('M28 100 L53 134 L117 135 L118 99 Z'),
+        d('M126 99 L125 135 L146 134.5 Q150 133 152 131 L222 98 Z')],
+      paint2:
+        // siyah boya: üstte gökyüzü, kapılarda galeri camının gri yansımaları, omuzda keskin ışık
+        path(d('M-100 92 Q120 100 372 79 L373 83 Q120 106 -100 98 Z'), '#fff', ' opacity="0.35" filter="url(#b1)"') +
+        path(d('M-80 74 Q120 78 300 68 L300 72 Q120 82 -80 78 Z'), '#8A9098', ' opacity="0.25" filter="url(#b1)"') +
+        path(d('M-104 62 Q-80 50 -60 46 L-58 50 Q-80 56 -102 68 Z'), '#fff', ' opacity="0.3" filter="url(#b1)"'),
+      lower:
+        // kapı altında siyah parlak marşpiyel, arka difüzör
+        path(d('M44 19 L250 18 L250 27 L44 28 Z'), 'url(#trimBlack)') +
+        stroke(d('M48 29 L248 28'), '#fff', 0.5, ' stroke-opacity="0.35"'),
+      seams: [
+        d('M22 99 Q26 70 24 40'),
+        d('M122 98 L122 22'),
+        d('M238 92 Q242 60 238 22'),
+        d('M240 92 Q310 91 372 79'),
+        d('M-88 103 Q-104 86 -106 70')],
+      details:
+        // siyah tavan rayı ve rüzgârlık, C ve B direği
+        blackPart(d('M-30 136 L120 139 L120 141.5 L-30 138.5 Z')) +
+        path(d('M-48 133 L-24 137 L-24 139.5 L-52 135 Z'), '#0A0B0C') +
+        blackPart(d('M22 100 L47 134 L53 134 L28 100 Z')) +
+        blackPart(d('M118 99 L126 99 L125 135 L117 135 Z')) +
+        // ok ucu gibi sivri stop
+        tail(d('M-100 96 L-70 93 Q-66 91 -68 88 L-96 83 Q-102 86 -100 96 Z')) +
+        stroke(d('M-98 92 L-71 91'), '#FFB0A0', 0.7, ' stroke-opacity="0.85" filter="url(#b1)"') +
+        blackPart(d('M-106 40 L-90 30 L-70 26 L-70 32 L-90 36 L-105 46 Z')) +
+        // far, ön tampon hava girişi
+        path(d('M334 87 Q357 84 372 78 L375 69 Q355 76 335 79 Z'), '#0B0D12', ' stroke="#555" stroke-width="0.3"') +
+        head(d('M338 85 Q357 82 371 77 L373 71 Q355 77 339 80 Z')) +
+        drl(d('M340 83 Q357 80 370 76')) +
+        blackPart(d('M361 21 L372 21 L377 48 L363 46 Q359 33 361 21 Z')) + blackPart(d('M352 55 L376 55 L377 62 L353 62 Z')) +
+        // ayna ve kapı kolları
+        blackPart(d('M198 96 Q196 106 204 108 L220 106 Q224 100 220 92 L208 90 Q199 90 198 96 Z')) +
+        handle(m.X(32), m.Y(88), 22, false) + handle(m.X(140), m.Y(88), 22, false),
+      gleams: [d('M-30 137.5 L120 140'), d('M-98 94 Q120 100 370 80'), d('M242 91 Q310 90 370 80')],
+    });
+  };
+
+  CARS.mersedis_g63 = () => {
+    const m = rectMap({ rear: 82, wb: 289, fr: 1.0, ff: 1.0, h0: 0, hs: 0.953 }), d = m.d;
+    return draw({
+      L: m.X(357), top: m.Y(207.5), color: '#0D0E10', shoulder: m.Y(126), sill: m.Y(50),
+      rim: 'y', rimColor: '#0B0C0D', caliper: '#D81E28', trim: 'black', gap: 4,
+      wheels: [{ x: m.X(0), r: 39.75, rr: 28 }, { x: m.X(289), r: 39.75, rr: 28 }],
+      behind:
+        // arka kapıda stepne kılıfı
+        path(d('M-69 98 Q-80 102 -81.5 135 Q-80 168 -69 173 Z'), '#0C0D0F', ' stroke="#2A2C30" stroke-width="0.4"'),
+      body: d('M-62 58 L-80 61 L-81 84 L-71 87 L-70 192 Q-69 200 -62 203 L-55 207.5 L190 207.5 Q196 207 197 201 ' +
+        'L198 197 L224 137 L232 135 Q290 131.5 330 128.5 Q340 127 342 118 L343 76 L355 74 L357 62 Q356 47 350 43 L336 43 ' +
+        'L330 50 L240 50 L60 50 L-40 52 Z'),
+      glass: [
+        d('M-52 190 Q-52 194 -48 194 L23 194 Q27 194 27 190 L27 142 Q27 138 23 138 L-48 138 Q-52 138 -52 142 Z'),
+        d('M43 188 Q43 192 47 192 L106 192 Q110 192 110 188 L110 141 Q110 137 106 137 L47 137 Q43 137 43 141 Z'),
+        d('M129 188 Q129 192 133 192 L186 192 Q192 192 195 186 L210 150 L208 138 L133 138 Q129 138 129 142 Z'),
+        d('M-66 186 L-62 188 L-61 142 L-65 140 Z')],
+      paint2:
+        // siyah boya: üstte stüdyo ışığı, kapılarda beyaz duvarın yumuşak yansıması
+        path(d('M-70 124 L342 122 L342 127 L-70 129 Z'), '#fff', ' opacity="0.28" filter="url(#b1)"') +
+        path(d('M-60 96 L330 94 L330 104 L-60 106 Z'), '#B8BCC2', ' opacity="0.14" filter="url(#b2)"') +
+        path(d('M232 133 Q290 130 336 127 L338 124 Q290 127 232 130 Z'), '#fff', ' opacity="0.4" filter="url(#b1)"'),
+      lower:
+        // marşpiyel (siyah basamak, krom çıta), basamak altından çıkan çift egzoz
+        path(d('M55 41 L236 41 L238 50 L55 50 Z'), 'url(#trimBlack)') +
+        chromeLine(d('M58 44.5 L234 44.5'), 1.1) +
+        path(d('M66 36 L96 36 L96 41 L66 41 Z'), '#0A0A0B') +
+        `<ellipse cx="${f(m.X(70))}" cy="${f(m.Y(38.5))}" rx="4" ry="2.4" fill="url(#chrome)"/>` +
+        `<ellipse cx="${f(m.X(84))}" cy="${f(m.Y(38.5))}" rx="4" ry="2.4" fill="url(#chrome)"/>`,
+      seams: [
+        d('M30 196 L30 54'), d('M118 196 L118 52'), d('M122 196 L122 52'), d('M222 140 Q224 90 236 56'),
+        d('M-70 126 L342 124'), d('M-70 87 L-40 87'), d('M58 87 L238 86'), d('M-70 192 L196 196')],
+      details:
+        // kapı camı çerçeveleri, darbe çıtaları, kapı kolları, menteşeler
+        stroke(d('M-52 190 Q-52 194 -48 194 L23 194 Q27 194 27 190 L27 142 Q27 138 23 138 L-48 138 Q-52 138 -52 142 Z'), '#2E3034', 1.2) +
+        stroke(d('M43 188 Q43 192 47 192 L106 192 Q110 192 110 188 L110 141 Q110 137 106 137 L47 137 Q43 137 43 141 Z'), '#2E3034', 1.2) +
+        stroke(d('M129 188 Q129 192 133 192 L186 192 Q192 192 195 186 L210 150 L208 138 L133 138 Q129 138 129 142 Z'), '#2E3034', 1.2) +
+        blackPart(d('M-40 108 L26 108 L26 111.5 L-40 111.5 Z')) + blackPart(d('M60 108 L116 108 L116 111.5 L60 111.5 Z')) +
+        blackPart(d('M150 108 L218 108 L218 111.5 L150 111.5 Z')) + blackPart(d('M246 108 L334 107 L334 110.5 L246 111.5 Z')) +
+        path(d('M36 107 L54 107 L54 111 L36 111 Z'), '#0E0F11', ' stroke="#3A3C40" stroke-width="0.4"') +
+        path(d('M126 107 L144 107 L144 111 L126 111 Z'), '#0E0F11', ' stroke="#3A3C40" stroke-width="0.4"') +
+        // çamurluk üstü sinyal ve ön yüzün kenarı (ızgara), arka stop
+        path(d('M318 127.5 L336 126 Q339 128.5 336 131 L320 132 Z'), '#1E1F22', ' stroke="#888" stroke-width="0.4"') +
+        path(d('M330 127.8 L336 127.3 L336 129.5 L330 130 Z'), 'url(#amber)') +
+        blackPart(d('M342 80 L346 80 L346 117 L342 118 Z')) +
+        blackPart(d('M343 50 L356 50 L356 60 L343 62 Z')) +
+        tail(d('M-71.5 82 L-68.5 82 L-68.5 96 L-71.5 96 Z')) +
+        // çamurluk kabartmaları (gövde renginde, üstte ışık)
+        stroke(d('M-46 54 Q-42 100 0 102 Q44 100 56 54'), '#2C2E33', 3.2) +
+        stroke(d('M236 54 Q244 102 289 103 Q330 102 342 64'), '#2C2E33', 3.2) +
+        // siyah ayna
+        blackPart(d('M190 136 Q189 152 196 155 L208 154 Q214 148 212 138 Z')) +
+        handle(m.X(46), m.Y(117), 14, false) + handle(m.X(132), m.Y(117), 14, false),
+      gleams: [d('M-55 207 L190 207'), d('M-70 126.5 L340 124.5'), d('M-44 101 Q0 104 50 96'), d('M238 100 Q289 105 336 96')],
+    });
+  };
+
+  CARS.mersedis_s680 = () => {
+    const m = photoMap({ rw: 454, fw: 1688, wb: 339.6, x0: 66, stretch: 1.18, gy: 1000 }), d = m.d;
+    const split = 'L1830 712 L1800 705 L1700 695 L1600 682 L1500 668 L1450 660 L1400 651 L1300 648 L1100 645 L900 643 ' +
+      'L600 641 L450 645 L350 648 L250 652 L150 657 L80 658';
+    const splitLine = 'M80 658 L150 657 L250 652 L350 648 L450 645 L600 641 L900 643 L1100 645 L1300 648 L1400 651 ' +
+      'L1450 660 L1500 668 L1600 682 L1700 695 L1800 705 L1826 711';
+    const rearDoor = 'M607 513 Q700 501 800 497 L954 495 L961 624 L606 622 Z';
+    const frontDoor = 'M993 496 L1060 497 Q1130 500 1182 513 Q1250 536 1298 570 Q1330 596 1347 623 L1031 628 Z';
+    const quarter = 'M521 620 Q513 598 534 570 Q562 536 600 518 L600 620 Z';
+    return draw({
+      L: m.X(1934), top: m.Y(469), color: '#0D0E11', color2: '#B4A991', shoulder: m.Y(652), sill: m.Y(888),
+      rim: 'mono', rimColor: '#D9DCE0', caliper: '#2A2C30', trim: 'chrome', gap: 3.6,
+      wheels: [{ x: m.X(454), r: 34, rr: 27.4 }, { x: m.X(1688), r: 34, rr: 27.4 }],
+      body: d('M96 626 Q100 619 112 617 L200 604 L262 592 L272 589 Q300 581 350 563 Q420 538 470 520 Q540 494 620 484 ' +
+        'Q760 470 900 469 Q1040 470 1112 488 Q1180 506 1260 548 Q1330 588 1394 631 L1500 640 L1600 651 L1700 666 ' +
+        'Q1800 686 1880 704 Q1910 712 1918 724 L1926 770 L1932 836 Q1934 870 1928 900 Q1920 910 1900 912 L1800 916 ' +
+        'L1500 916 L1000 916 L600 914 L300 922 L200 908 Q120 896 90 882 Q74 870 70 850 L66 790 L72 760 L76 700 ' +
+        'L80 664 Q84 640 96 626 Z'),
+      glass: [d(quarter), d(rearDoor), d(frontDoor)],
+      paint2:
+        // üst renk (şampanya) iki renk sınırının üstünde, sınırda ince parlak kaplama çizgisi
+        path(d('M30 420 L1980 420 L1980 700 L1860 712 ' + split + ' L30 660 Z'), 'url(#paint2)') +
+        stroke(d(splitLine), '#E8DCC0', 0.55, ' stroke-opacity="0.9"') +
+        stroke(d(splitLine), '#000', 0.3, ' stroke-opacity="0.5" transform="translate(0 0.45)"') +
+        // siyah boyada caddenin ve binanın yumuşak yansıması, omuzda keskin ışık
+        path(d('M120 668 Q700 655 1420 666 L1420 690 Q700 678 120 690 Z'), '#8FA0B4', ' opacity="0.16" filter="url(#b2)"') +
+        path(d('M560 760 L1500 770 L1500 820 L560 812 Z'), '#7A8494', ' opacity="0.1" filter="url(#b2)"') +
+        path(d('M84 720 Q200 740 330 790 L330 806 Q200 760 82 742 Z'), '#9AA6B4', ' opacity="0.12" filter="url(#b2)"') +
+        // şampanya tavanda gök yansıması, bagajda ışık
+        path(d('M620 474 Q900 462 1110 484 L1108 492 Q900 470 620 482 Z'), '#fff', ' opacity="0.35" filter="url(#b1)"') +
+        path(d('M110 618 L270 593 L272 600 L112 624 Z'), '#fff', ' opacity="0.3" filter="url(#b1)"') +
+        path(d('M1440 640 Q1700 662 1880 706 L1878 712 Q1700 670 1440 648 Z'), '#fff', ' opacity="0.3" filter="url(#b1)"'),
+      lower:
+        // kapı altında iki parça krom çıta, arka tamponda krom şerit
+        chromeLine(d('M632 887 L1000 896'), 1.0) + chromeLine(d('M1008 897 L1504 905'), 1.0) +
+        chromeLine(d('M116 850 Q170 862 238 872'), 1.0) +
+        path(d('M600 905 L1500 909 L1500 916 L600 914 Z'), '#050506', ' opacity="0.6"'),
+      seams: [
+        d('M594 640 Q588 690 566 736'),
+        d('M1003 640 L1012 896'),
+        d('M1420 642 Q1433 700 1429 800 Q1426 860 1419 896'),
+        d('M1394 632 L1500 640 L1600 651'),
+        d('M94 628 Q180 640 270 600')],
+      details:
+        // C direği ile kapı camı arasında siyah bölme, gümüş B direği, krom cam çerçevesi ve bel çıtası
+        path(d('M600 518 L607 513 L606 622 L600 620 Z'), '#0A0B0C') +
+        chromePart(d('M954 496 L978 496 L1031 628 L961 627 Z')) +
+        path(d('M968 497 L978 497 L1028 626 L1016 626 Z'), '#1A1C20', ' opacity="0.6"') +
+        chromeLine(d('M491 624 Q496 596 520 566 Q556 524 612 506 Q700 495 800 492 L960 490 Q1060 490 1120 500 ' +
+          'Q1200 518 1270 556 Q1320 586 1356 626'), 1.1) +
+        chromeLine(d('M491 626 L1032 630 L1352 632'), 1.4) +
+        // C direğinde amblem (parodi: krom kalkan içinde yıldız)
+        path(d('M436 600 L468 600 L466 613 Q452 624 438 613 Z'), 'url(#chrome)', ' stroke="#555" stroke-width="0.25"') +
+        path(d('M452 603 L454 609 L460 609 L455 613 L457 619 L452 615 L447 619 L449 613 L444 609 L450 609 Z'), '#3A3C40') +
+        // depo kapağı (iki renk sınırına biner)
+        stroke(d('M318 642 Q312 642 312 652 L312 678 Q312 688 322 688 L392 688 Q402 688 402 678 L402 652 Q402 642 392 642 Z'), '#000', 0.4, ' stroke-opacity="0.55"') +
+        // ince stop (iki parça, bagajda devam eder)
+        tail(d('M76 662 L130 660 Q182 662 212 674 L206 684 Q160 692 110 694 L78 692 Z')) +
+        stroke(d('M84 671 L190 670'), '#FFB0A0', 0.7, ' stroke-opacity="0.85" filter="url(#b1)"') +
+        stroke(d('M80 684 L150 686'), '#FF6A55', 0.5, ' stroke-opacity="0.7"') +
+        // far: koyu yuva, iki krom halkalı mercek, altta ince gündüz farı
+        path(d('M1806 712 Q1860 712 1912 726 L1920 762 Q1880 772 1830 760 Q1812 740 1806 712 Z'), '#0B0D12', ' stroke="#000" stroke-width="0.3"') +
+        head(d('M1838 728 Q1858 726 1872 736 L1868 752 Q1850 754 1840 744 Z')) +
+        head(d('M1876 734 Q1894 732 1908 740 L1906 756 Q1890 758 1878 750 Z')) +
+        drl(d('M1816 722 Q1860 724 1914 738')) +
+        // ön tamponda krom dikey çıta ve hava girişi, çamurlukta krom yazı
+        chromeLine(d('M1912 836 Q1920 870 1914 904'), 1.1) +
+        path(d('M1872 806 Q1900 790 1926 786 L1930 834 Q1906 840 1884 846 Q1872 830 1872 806 Z'), '#060708', ' stroke="#2A2C30" stroke-width="0.3"') +
+        chromeLine(d('M1878 812 Q1902 800 1926 796'), 0.6) +
+        chromePart(d('M1458 694 L1528 696 Q1532 700 1528 704 L1458 704 Q1454 699 1458 694 Z')) +
+        path(d('M1466 697 L1520 698 L1520 702 L1466 702 Z'), '#1A1C20') +
+        // şampanya ayna kapağı, siyah ayna gövdesi
+        path(d('M1270 640 L1268 612 Q1272 594 1296 592 L1338 592 Q1362 596 1370 618 L1366 632 Q1330 644 1290 644 Z'), 'url(#paint2)', ' stroke="#000" stroke-opacity="0.4" stroke-width="0.3"') +
+        blackPart(d('M1276 622 L1366 624 L1362 636 Q1330 646 1290 644 Q1276 640 1276 622 Z')) +
+        // krom kapı kolları
+        handle(m.X(620), m.Y(682), 23, true) + handle(m.X(1046), m.Y(690), 23, true),
+      gleams: [d('M660 482 Q900 472 1090 490'), d('M120 664 Q700 650 1420 660'), d('M1450 645 Q1700 668 1870 706')],
+    });
+  };
 
   function car(id) { return CARS[id](); }
   Object.assign(Art, { car, CARS, carDraw: draw });
