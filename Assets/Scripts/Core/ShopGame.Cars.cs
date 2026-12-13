@@ -57,6 +57,9 @@ namespace SaatOyunu.Core
         {
             var car = Cars.Get(carId);
             if (car == null || !OwnsCar(carId)) return ActionResult.Fail("Bu vasıta sende yok.");
+            if (car.IsBoat && State.yachtStock.Count > 0) return ActionResult.Fail("Önce yattaki saatleri tezgâha indir.");
+            int parked = ParkedShopOf(car.Id);
+            if (parked >= 0) State.shops[parked].parkedCar = null;
             long price = car.ResalePrice;
             State.cars.Remove(car.Id);
             State.money += price;

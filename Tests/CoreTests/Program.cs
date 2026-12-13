@@ -262,6 +262,7 @@ namespace SaatOyunu.Tests
             TestCraftFameAndNormalize();
             TestUltraLuxury();
             TestCars();
+            TestVehicleJobs();
         }
 
         private static void TestMoney()

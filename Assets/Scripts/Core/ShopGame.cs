@@ -243,6 +243,7 @@ namespace SaatOyunu.Core
             double roll = (rng.NextDouble() + rng.NextDouble()) / 2.0;
             State.customersToday = Math.Max(MinCustomersPerDay, min + (int)Math.Floor(roll * (max - min + 1)));
             if (State.customersToday > max) State.customersToday = max;
+            if (PartyToday) State.customersToday += Vehicles.PartyExtraCustomers; // dünkü yat partisi dilden dile
             State.customerIndex = 0;
             var offered = OfferedOrder;
             if (offered != null) offered.status = (int)OrderStatus.Declined; // cevap vermeden dükkânı açtın: gitti
@@ -295,6 +296,7 @@ namespace SaatOyunu.Core
             long branch = RunBranches();
             ServiceEvening(); // başka dükkânlarda teslim günü gelen servis saatleri
             RunCraftSites();  // atölye ve fabrika gece saat yapar
+            YachtEvening();   // Bodrum sezonunda yattaki vitrin turistlere satar
             long rent = 0;
             if (Property.IsSunday(State.day))
                 foreach (var shop in State.shops)
@@ -832,7 +834,9 @@ namespace SaatOyunu.Core
             int tier = rng.WeightedIndex(district.TierWeights);
             double richChance = Furniture.Total(shop, FurnitureEffect.RichCustomers) + dayEvent.RichChance + Looks.RichBonus(shop)
                                 + Collection.RichChance(CollectionPrestige)  // koleksiyonunun ünü zenginleri çeker
-                                + CarRichChance;                              // kapının önündeki araba da
+                                + CarRichChance                               // garajdaki vasıtaların prestiji
+                                + ParkRichChance                              // kapının önüne park edilen araba
+                                + (PartyToday ? Vehicles.PartyRichChance : 0); // dünkü yat partisi
             if (tier < district.MaxTier && rng.Chance(richChance))
                 tier++;
             tier = Math.Min(tier, MaxTradeTier);
@@ -866,9 +870,10 @@ namespace SaatOyunu.Core
                 if (trade != null) return trade;
             }
 
-            return customer.Kind == CustomerKind.Seller
+            customer.Vehicle = RollVehicleRemark(index, shop); // kapıdaki arabayı görüp laf atar mı
+            return WithVehicleRemark(customer.Kind == CustomerKind.Seller
                 ? CreateSellerDeal(customer, rng, shop)
-                : CreateBuyerDeal(customer, rng, district, shop, dayEvent);
+                : CreateBuyerDeal(customer, rng, district, shop, dayEvent));
         }
 
         private Negotiation CreateSellerDeal(Customer customer, Rng rng, ShopState shop)
@@ -927,6 +932,13 @@ namespace SaatOyunu.Core
             {
                 ask = Money.RoundNice(ask * 1.06);
                 floor = Money.RoundNice(floor * 1.1);
+            }
+            // Kapıdaki Ferari'yi gören satıcı "paran çok" der: biraz pahalı ister.
+            if (customer.Vehicle != null)
+            {
+                double more = 1 + Vehicles.RemarkAsk(customer.Vehicle);
+                ask = Money.RoundNice(ask * more);
+                floor = Money.RoundNice(floor * more);
             }
             if (floor > ask) floor = ask;
             int patience = rng.NextInt(4, 8) + FurniturePatience(shop) + Calendar.WeatherPatience(TodayWeather) + RegularPatience(customer)
@@ -1118,6 +1130,7 @@ namespace SaatOyunu.Core
             customer.Gift = customer.Celebrity == null && (giftRoll || story != null && story.Gift);
             if (customer.LikesYou) willingness += Regulars.GoodWillingness;
             else if (customer.HatesYou) willingness += Regulars.BadWillingness;
+            willingness += Vehicles.RemarkWillingness(customer.Vehicle); // kapıdaki arabayı gördü: dükkâna güveni arttı
             if (customer.Celebrity != null)
             {
                 // Ünlü: cüzdan kalın, pazarlıkla uğraşmaz. Fiyatı fazla yüksek tutarsan basına konuşur!

@@ -1643,6 +1643,12 @@ namespace SaatOyunu.Views
                 UIKit.MakeWarning(panel, "Saat fuarı açık! Haritadan fuara gidip stant stant gez.", Theme.PositiveText, "tent");
             else if (g.FleaOpen)
                 UIKit.MakeWarning(panel, "Bit pazarı kuruldu! Haritadan git, belki bir hazine bulursun.", Theme.PositiveText, "search");
+            // Vasıtalar: dünkü yat partisi, Cenevre günü
+            if (g.PartyToday)
+                UIKit.MakeWarning(panel, "Dünkü yat partisi dilden dile: bugün +" + Vehicles.PartyExtraCustomers +
+                                         " müşteri, daha çok zengin müşteri ve bir ünlü gelecek.", Theme.PositiveText, "music");
+            else if (g.GenevaToday && !g.AtGeneva)
+                UIKit.MakeWarning(panel, "Cumartesi: helikopterle Cenevre fuarına uçabilirsin (Sarı Site › Vasıta).", Theme.PositiveText, "tent");
         }
 
         /// <summary>Usta-çırak sınavı teklifi.</summary>

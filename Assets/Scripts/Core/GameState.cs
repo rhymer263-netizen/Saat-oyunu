@@ -75,6 +75,7 @@ namespace SaatOyunu.Core
         public long hikeRent;       // ev sahibinin istediği yeni kira (0: istek yok)
         public int evictionDay;     // tahliye günü (0: ihtar yok)
         public int dirt;            // kirlilik 0..100
+        public string parkedCar;    // kapının önüne park edilen araba (CarDef.Id; yoksa boş)
 
         /// <summary>
         /// Bu dükkânın vitrinindeki saatler. Bugün çalıştığın dükkânın saatleri GameState.inventory'de durur (bu liste o
@@ -503,6 +504,11 @@ namespace SaatOyunu.Core
         // Sarı Site "Vasıta": garajdaki arabalar (CarDef.Id) ve ilk alışta itibarı alınmış arabalar
         public List<string> cars = new List<string>();
         public List<string> carHistory = new List<string>();
+        public int yachtPartyDay;                                     // yatta son parti verilen gün (etkisi ertesi gün)
+        public List<WatchItem> yachtStock = new List<WatchItem>();    // yattaki vitrin: Bodrum sezonunda turistlere satılır
+        public List<string> yachtLog = new List<string>();            // yattaki vitrinin son satışları
+        public int genevaDay;                                         // helikopterle Cenevre fuarına uçulan gün
+        public List<FairOffer> genevaOffers = new List<FairOffer>();  // Cenevre fuarındaki saatler (uçulan gün)
 
         // Koleksiyon (müze duvarı)
         public List<WatchItem> collection = new List<WatchItem>();
@@ -729,6 +735,24 @@ namespace SaatOyunu.Core
             var carHistSeen = new HashSet<string>();
             carHistory.RemoveAll(id => Cars.Get(id) == null || !carHistSeen.Add(id));
             foreach (var id in cars) if (carHistSeen.Add(id)) carHistory.Add(id);
+            // Park: sadece garajdaki (araba türü) bir araba, tek bir dükkânın önünde durabilir.
+            var parkSeen = new HashSet<string>();
+            foreach (var shop in shops)
+            {
+                if (string.IsNullOrEmpty(shop.parkedCar)) { shop.parkedCar = null; continue; }
+                var pc = Cars.Get(shop.parkedCar);
+                if (pc == null || pc.Kind != VehicleKind.Car || !cars.Contains(pc.Id) || !parkSeen.Add(pc.Id)) shop.parkedCar = null;
+            }
+            if (yachtStock == null) yachtStock = new List<WatchItem>();
+            if (yachtLog == null) yachtLog = new List<string>();
+            if (genevaOffers == null) genevaOffers = new List<FairOffer>();
+            yachtStock.RemoveAll(w => w == null || w.Model == null);
+            genevaOffers.RemoveAll(o => o == null || o.Model == null);
+            if (yachtStock.Count > 0 && !cars.Exists(id => Cars.Get(id) != null && Cars.Get(id).IsBoat))
+            {
+                inventory.AddRange(yachtStock); // yat yoksa saatler tezgâha döner
+                yachtStock.Clear();
+            }
 
             if (soldModels == null) soldModels = new List<string>();
             for (int i = 0; i < soldModels.Count; i++) soldModels[i] = Catalog.UpgradeId(soldModels[i]);
@@ -829,6 +853,7 @@ namespace SaatOyunu.Core
             foreach (var site in craftSites) foreach (var w in site.output) maxId = Math.Max(maxId, w.id);
             foreach (var shop in shops) foreach (var w in shop.stock) maxId = Math.Max(maxId, w.id);
             foreach (var w in collection) maxId = Math.Max(maxId, w.id);
+            foreach (var w in yachtStock) maxId = Math.Max(maxId, w.id);
             foreach (var j in serviceJobs) maxId = Math.Max(maxId, j.watch.id);
             if (heirloom != null) maxId = Math.Max(maxId, heirloom.id);
             if (nextWatchId <= maxId) nextWatchId = maxId + 1;

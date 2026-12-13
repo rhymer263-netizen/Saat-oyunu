@@ -191,6 +191,15 @@ namespace SaatOyunu.Views
 
             int index = g.IndexOfShop(d.Id);
             if (index < 0) return;
+            // Kapının önüne park edilen araba raptiyenin solunda durur.
+            var parked = ShopGame.ParkedCarAt(g.State.shops[index]);
+            if (parked != null)
+            {
+                var car = UIKit.MakeArt(map, "Cars/" + parked.Id, "ParkedCar");
+                car.preserveAspect = true;
+                car.raycastTarget = false;
+                At(car.rectTransform, new Vector2(p.x - 120f, p.y - 10f), new Vector2(168f, 70f), new Vector2(0.5f, 0f));
+            }
             if (index == g.State.activeShop)
             {
                 var here = UIKit.MakeTag(map, "Buradasın", Theme.Gold, Theme.OnGold, 28, 50f, "flag");

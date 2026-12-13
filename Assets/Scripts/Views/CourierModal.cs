@@ -76,7 +76,7 @@ namespace SaatOyunu.Views
             UIKit.MakeButton(modal.Body, "Kapat", ButtonStyle.Dark, modal.Close, "x", 96f, 34);
         }
 
-        private static void Grid(RectTransform parent, List<WatchItem> watches, System.Action<WatchItem> action)
+        internal static void Grid(RectTransform parent, List<WatchItem> watches, System.Action<WatchItem> action)
         {
             RectTransform row = null;
             for (int i = 0; i < watches.Count; i++)

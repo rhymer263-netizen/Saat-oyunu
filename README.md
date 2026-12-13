@@ -1148,6 +1148,21 @@ her birinden bir tane alabilirsin.
 - **Satmak**: kartındaki **SAT** düğmesi alış fiyatının %75'ini geri verir; arabanın prestiji gider.
 - Alış günlük raporda "yatırım", satış "diğer" satırına yazılır.
 
+**Vasıtaların işleri** (`Core/Vehicles.cs`, `Core/ShopGame.Vehicles.cs`, pencereler `Views/VehicleModals.cs`):
+
+- **Kapıya park et**: bir arabayı (yat ve helikopter olmaz) bir dükkânının kapısının önüne koyarsın. O dükkâna her prestij puanı
+  için %0,15 zengin müşteri şansı gelir (Ferari %4,8, Meybah %6,3). Her dükkânın önünde bir araba durur; haritada şubenin
+  raptiyesinin yanında görünür. Satılan araba kapıdan kalkar.
+- **Müşteri yorumu**: kapıda araba varken müşterilerin %35'i ona laf atar ("Kapıdaki Ferari sizin mi?!"); kapıda araba yokken
+  yat ya da helikopter sahibiysen %10'u onu konuşur. Ucuz arabaya takılırlar, lüks arabaya hayran kalırlar. Laf atan alıcı daha
+  istekli olur (prestij × %0,15, en çok %8), satıcı ise "paran çok" diye biraz pahalı ister (prestij × %0,08, en çok %5).
+- **Yat partisi**: haftada bir, 400.000 TL. İtibar +10; ertesi gün dükkâna +2 müşteri, zengin müşteri şansı +%20 ve bir ünlü gelir.
+- **Yattaki vitrin (Bodrum)**: yata 4 saat koyabilirsin. Bodrum sezonunda (Haziran-Eylül) her akşam her saat %35 olasılıkla bir
+  turiste piyasa değerinin %10-30 üstüne satılır (bozuk ve sahte saat satılmaz). Satış günlük rapora yazılır. Yatta saat varken
+  yat satılmaz.
+- **Cenevre fuarı (helikopter)**: cumartesileri 150.000 TL yakıtla Cenevre'ye uçarsın. Fuarda 4 lüks/ultra lüks saat piyasanın
+  %78-90'ına (o günün kuruyla) satılır. Fuar o gün biter.
+
 Ayarlar `Core/Cars.cs`'te, eylemler `Core/ShopGame.Cars.cs`'te, çizimler `Tools/ArtGen/car-art.js`'te (`Art/Cars/`).
 Şahin, Klio, 520i, Kayen, Z4, Reync Rovır, Ferari, RS6, G 63 ve S 680 gerçek ilan fotoğraflarından ölçülerek çizildi (`photoMap`: fotoğraf pikselini cm'ye çevirir, geniş açıda kısa
 görünen ön/arka çıkıntıları gerçek ölçüye uzatır). Kayen'in ve Reync Rovır'ın fotoğrafları açılı çekildiği

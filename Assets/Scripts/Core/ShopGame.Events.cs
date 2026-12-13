@@ -471,6 +471,7 @@ namespace SaatOyunu.Core
 
         /// <summary>Bugün ünlünün kaçıncı müşteri olacağı (-1: gelmez).</summary>
         private int CelebritySlotToday =>
+            PartyToday && State.customersToday > 1 ? 1 : // partide tanıştığın ünlü bugün uğrar
             Regulars.CelebritySlot(Rng.For(State.seed, State.day, SaltCelebrity), State.day, State.reputation,
                 State.lastCelebrityDay == State.day ? 0 : State.lastCelebrityDay, State.customersToday);
 

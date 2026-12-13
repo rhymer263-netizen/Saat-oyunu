@@ -41,6 +41,7 @@ namespace SaatOyunu.Core
         public bool Gift;                 // hediye arıyor (paket yaptırabilir)
         public RegularCustomer Regular;   // daha önce gelmiş, seni hatırlayan müşteri (yoksa null)
         public Celebrity Celebrity;       // ünlü müşteri (yoksa null)
+        public CarDef Vehicle;            // kapıdaki arabaya (ya da yata, helikoptere) laf atan müşteri (yoksa null)
 
         /// <summary>Müşterinin tipi (öğrenci, emekli, turist...): konuşması, zevki ve görünüşü buna göre.</summary>
         public Persona Persona;
