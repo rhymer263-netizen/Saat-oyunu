@@ -78,6 +78,7 @@ namespace SaatOyunu.Views
             {
                 case DayPhase.Morning:
                     BuildMorning(host);
+                    OpenFootageIfPending();
                     Tutorial.Offer("open_shop", TutorialStep.Tap("shop.open",
                         "Hazırsan dükkânı aç: müşteriler tek tek gelir. Kimi saat alır, kimi satar, kimi pazarlık eder."));
                     break;
@@ -1467,6 +1468,10 @@ namespace SaatOyunu.Views
                 return;
             }
             TodayLine(panel, g);
+            var robbery = g.TodayRobbery;
+            if (robbery != null)
+                UIKit.MakeButton(panel, "KAMERA KAYDINI İZLE", ButtonStyle.Dark, () => OpenFootage(robbery), "camera", 96f, 34,
+                    robbery.EmptyHanded ? "gece hırsız girdi, eli boş gitti" : "gece hırsız girdi: " + robbery.taken.Count + " saat gitti");
             LoanWarning(panel, g);
             if (g.ShortTonight)
                 UIKit.MakeWarning(panel, "Bu akşam " + Money.Format(g.DueTonight) + " ödenecek (kira, maaş); kasan ve hesabın yetmiyor! " +

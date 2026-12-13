@@ -82,6 +82,17 @@ namespace SaatOyunu.Core
         public static long Premium(long marketValue) =>
             marketValue <= 0 ? 0 : Math.Max(InsuranceMinPremium, Money.RoundNice(marketValue * InsuranceRate));
 
+        /// <summary>Güvenlik kamerası kaydında hırsız hakkında görülen ayrıntı.</summary>
+        public static readonly string[] FootageClues =
+        {
+            "Beyaz spor ayakkabısında kırmızı bir çizgi var.",
+            "Sırtında kahverengi bir çuval taşıyor.",
+            "Kilidi on saniyede açtı: bu işin acemisi değil.",
+            "Sol eldiveni yırtık, parmağı görünüyor.",
+            "Kapıda bir an durup kameraya baktı.",
+            "Fenerini hep yere tuttu, yüzünü saklıyor.",
+        };
+
         /// <summary>Yankesicinin ve bazen dürüst müşterinin hareketleri.</summary>
         public static readonly string[] Tells =
         {

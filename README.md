@@ -741,6 +741,14 @@ Hırsıza karşı üç silahın var: dikkat (yankesicinin hareketleri), kasa ve 
 - **Gece soygunu** (8. günden sonra): vitrinindeki saatler ne kadar değerliyse, semt ne kadar tehlikeliyse ve
   güvenlik seviyen ne kadar düşükse o kadar olası. Hırsız genelde en pahalı 1-2 saati götürür. Sabah haberlerde ve
   gün sonu fişinde ne çalındığı yazar.
+- **Güvenlik kamerası kaydı:** soygunun ertesi sabahı dükkân ekranı açılınca kayıt kendiliğinden oynar. Gece kamerası
+  görüntüsünde (yeşilimsi, karıncalı, REC ışığı, saat damgası, semt adı) maskeli hırsız içeri girer, feneriyle
+  tezgâhtaki saatleri bulur, çaldıklarını tek tek alır (altyazıda adı ve değeri yazar), kasayı zorlar ama açamaz ve
+  kaçar. Sonra özet çıkar: çalınan saatler ve değerleri, sigortanın ödediği, kasada kurtulan saatler, kayıtta görülen
+  bir ipucu (ör. "Beyaz spor ayakkabısında kırmızı bir çizgi var.") ve ne yapman gerektiğine dair bir öneri (kamera,
+  sigorta ya da kasa). Hırsız eli boş gittiyse de kayıt oynar. Güvenlik yoksa görüntü karşıdaki bakkalın kamerasından
+  gelir ve daha bulanıktır. Kayıt **ATLA** ile geçilebilir, o gün sabah panelindeki **KAMERA KAYDINI İZLE** ile ya da
+  özetteki **TEKRAR İZLE** ile yeniden izlenir.
 - **Kasa** (Mobilyacı): her semtin mobilyacısı kendi kasasını satar ve her gece en değerli saatleri kilitler:
   mahallede **Çelik Kasa** (2 saat), çarşıda **Demir Kuşaklı Sandık** (3), Kadıköy'de duvara gömülü **Şifreli Duvar
   Kasası** (4), Bağdat'ta **Parmak İzli Kasa** (6), Nişantaşı'nda **Kombinasyonlu Büyük Kasa** (8). Kasadaki saat

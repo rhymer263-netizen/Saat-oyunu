@@ -259,6 +259,24 @@ namespace SaatOyunu.Tests
                 "Sigorta %70 öder");
             Check(g.State.today.moneyStart + g.State.today.other == g.State.money, "Ödeme kasaya");
 
+            // Güvenlik kamerası kaydı: sabah izlenir, ne gittiğini ve sigortayı gösterir
+            var rec = g.TodayRobbery;
+            Check(rec != null && g.PendingFootage == rec && rec.shop == g.ActiveShop.districtId, "Soygunun kamera kaydı var");
+            Check(rec != null && rec.taken.Count == stolen.Count && rec.value == value && rec.insurance == g.State.today.other,
+                "Kayıtta çalınanlar ve sigorta doğru");
+            Check(rec != null && rec.minute >= 60 && rec.minute < 300 && rec.TimeText.Length == 5, "Kayıt gece 01:00-04:59 arası");
+            Check(rec != null && rec.clue >= 0 && rec.clue < Security.FootageClues.Length, "Kayıtta bir ipucu var");
+            var show = g.FootageShowcase(rec);
+            Check(show.Count == 6 && show.Take(stolen.Count).All(w => stolen.Any(s => s.watch == w)), "Tezgâhta önce çalınanlar, sonra kalanlar");
+            g.MarkFootageSeen();
+            Check(g.PendingFootage == null && g.TodayRobbery == rec, "İzlenince tekrar kendiliğinden açılmaz ama tekrar izlenebilir");
+            g.State.robbery.taken.Add(null);
+            g.State.Normalize();
+            Check(g.TodayRobbery != null && g.TodayRobbery.taken.Count == stolen.Count && g.PendingFootage == null, "Yüklemede kayıt düzgün kalır");
+            g.State.phase = (int)DayPhase.Evening;
+            g.AdvanceToNextDay();
+            Check(g.TodayRobbery == null, "Ertesi gün kayıt bitmiş olur");
+
             var safe = RobbedGame(false, 2);
             Check(safe != null, "Kasalı dükkânda da hırsız girer");
             if (safe != null)
@@ -270,6 +288,8 @@ namespace SaatOyunu.Tests
             }
             var allSafe = RobbedGame(false, 6, 6);
             Check(allSafe != null && allSafe.State.inventory.Count == 6 && allSafe.TodayNews.Any(n => !n.bad), "Hepsi kasadaysa hırsız eli boş");
+            Check(allSafe != null && allSafe.TodayRobbery != null && allSafe.TodayRobbery.EmptyHanded && allSafe.TodayRobbery.safeSaved == 6,
+                "Eli boş soygunun da kaydı var, kasa 6 saati kurtardı");
 
             // Saatler tek tek sigortalanır: prim piyasa değerinin %10'u, bir kerelik
             var p = ShopGame.NewGame(3);

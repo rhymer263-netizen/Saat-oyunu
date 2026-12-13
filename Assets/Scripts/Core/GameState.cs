@@ -336,6 +336,26 @@ namespace SaatOyunu.Core
         public int result;        // 0: kayıp, 1: geri alındı, 2: başkası aldı
     }
 
+    /// <summary>Sabah izlenen güvenlik kamerası kaydı: gece hırsızın girdiği an ve neler aldığı.</summary>
+    [Serializable]
+    public class RobberyReport
+    {
+        public int day;
+        public string shop;                                       // soyulan dükkânın semti
+        public int minute;                                        // gece yarısından sonra kaçıncı dakika (01:00-04:59)
+        public List<WatchItem> taken = new List<WatchItem>();     // çalınan saatler
+        public List<int> leftIds = new List<int>();               // tezgâhta kalan (dokunulmayan) saatler
+        public long value;
+        public long insurance;
+        public int safeSaved;                                     // kasada kurtulan saat sayısı
+        public int camera;                                        // o geceki güvenlik seviyesi (0: kamera yok)
+        public int clue;                                          // kayıtta görülen ipucu (Security.FootageClues)
+        public bool seen;                                         // oyuncu kaydı izledi mi
+
+        public string TimeText => (minute / 60).ToString("00") + ":" + (minute % 60).ToString("00");
+        public bool EmptyHanded => taken == null || taken.Count == 0;
+    }
+
     /// <summary>Sabah duvardaki notta / telefonda gösterilen haber (gece soygunu, polis baskını, basın...).</summary>
     [Serializable]
     public class NewsItem
@@ -447,6 +467,7 @@ namespace SaatOyunu.Core
         public List<StolenWatch> stolen = new List<StolenWatch>();
         public WatchItem chaseWatch;     // yankesicinin kaçırdığı, peşinden koşulan saat (null: kovalamaca yok)
         public List<NewsItem> news = new List<NewsItem>();
+        public RobberyReport robbery;    // son gece soygununun kamera kaydı
 
         // Müşteriler
         public List<RegularCustomer> regulars = new List<RegularCustomer>();
@@ -746,6 +767,12 @@ namespace SaatOyunu.Core
             if (yachtStock == null) yachtStock = new List<WatchItem>();
             if (yachtLog == null) yachtLog = new List<string>();
             if (genevaOffers == null) genevaOffers = new List<FairOffer>();
+            if (robbery != null)
+            {
+                if (robbery.taken == null) robbery.taken = new List<WatchItem>();
+                if (robbery.leftIds == null) robbery.leftIds = new List<int>();
+                robbery.taken.RemoveAll(w => w == null || w.Model == null);
+            }
             yachtStock.RemoveAll(w => w == null || w.Model == null);
             genevaOffers.RemoveAll(o => o == null || o.Model == null);
             if (yachtStock.Count > 0 && !cars.Exists(id => Cars.Get(id) != null && Cars.Get(id).IsBoat))

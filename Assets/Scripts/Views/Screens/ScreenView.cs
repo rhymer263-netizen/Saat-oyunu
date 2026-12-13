@@ -384,11 +384,11 @@ namespace SaatOyunu.Views
         /// <summary>Tezgâh camının rengi (mobilyacıdan seçilen cam).</summary>
         // Tezgâh çiziminin (Shop/counter, 1080 x 260) camlı bölmesi: x 36..1044, üstten 74..224
         protected const float CounterArtHeight = 260f;
-        private const float GlassLeft = 36f;
-        private const float GlassWidth = 1008f;
-        private const float GlassFromTop = 224f;
-        private const float GlassHeight = 150f;
-        private const int GlassSlots = 8;
+        protected const float GlassLeft = 36f;
+        protected const float GlassWidth = 1008f;
+        protected const float GlassFromTop = 224f;
+        protected const float GlassHeight = 150f;
+        protected const int GlassSlots = 8;
 
         /// <summary>
         /// Tezgâh (camı hariç) ve camlı bölmesinde vitrindeki saatlerimizden en çok sekizi (hiddenId'ler hariç).

@@ -394,6 +394,55 @@
     return b;
   }
 
+
+  // ---------------- Güvenlik kamerası: önden görünen maskeli hırsız (300 x 440, ayaklar altta) ----------------
+  /** pose: walk1 / walk2 (kameraya yürür), grab (tezgâha uzanır), look (kasaya bakar, eli boş). */
+  function burglar(pose) {
+    const top = '#2E3138', dark = '#1C1E23', pants = '#262C3A', skin = '#C98E68';
+    let b = `<ellipse cx="150" cy="430" rx="92" ry="10" fill="#000" opacity="0.35"/>`;
+    // Bacaklar
+    const step = pose === 'walk1' ? 1 : pose === 'walk2' ? -1 : 0;
+    b += limb([[124, 262], [120 - step * 6, 344], [118 - step * 4, 412 - Math.max(0, step) * 12]], pants, 44);
+    b += limb([[176, 262], [180 - step * 6, 344], [182 - step * 4, 412 - Math.max(0, -step) * 12]], shade(pants, -0.12), 44);
+    b += `<ellipse cx="${118 - step * 4}" cy="${420 - Math.max(0, step) * 12}" rx="28" ry="13" fill="#E9E9E9"/>`;
+    b += `<ellipse cx="${182 - step * 4}" cy="${420 - Math.max(0, -step) * 12}" rx="28" ry="13" fill="#DADADA"/>`;
+    // Sırtta çuval (omzun arkasından görünür)
+    b += `<path d="M196 70 Q262 64 266 150 Q270 236 214 246 L200 150 Z" fill="#5A4A36"/>`;
+    b += `<path d="M206 80 Q250 84 252 140" stroke="#3E3224" stroke-width="5" fill="none"/>`;
+    // Kollar
+    let armL, armR, handL, handR;
+    if (pose === 'grab') {
+      armL = [[98, 136], [70, 204], [96, 262]]; handL = [100, 270];
+      armR = [[202, 136], [232, 204], [206, 262]]; handR = [202, 270];
+    } else if (pose === 'look') {
+      armL = [[98, 136], [74, 208], [82, 266]]; handL = [82, 274];
+      armR = [[202, 136], [236, 170], [212, 108]]; handR = [208, 102];
+    } else {
+      armL = [[98, 136], [80 + step * 6, 206], [78 + step * 8, 262]]; handL = [78 + step * 8, 270];
+      armR = [[202, 136], [220 - step * 6, 206], [222 - step * 8, 262]]; handR = [222 - step * 8, 270];
+    }
+    // Gövde (kapüşonlu)
+    b += `<path d="M96 118 Q150 102 204 118 Q220 126 214 162 L200 270 Q150 284 100 270 L86 162 Q80 126 96 118 Z" fill="${top}"/>`;
+    b += `<path d="M112 210 L188 210 L184 250 L116 250 Z" fill="${shade(top, -0.2)}"/>`; // kanguru cebi
+    b += `<path d="M150 118 L150 206" stroke="${dark}" stroke-width="4"/>`;              // fermuar
+    b += `<path d="M140 124 L136 168 M160 124 L164 168" stroke="#BBB" stroke-width="3"/>`; // kapüşon ipleri
+    b += limb(armL, top, 34) + limb(armR, top, 34);
+    b += `<circle cx="${handL[0]}" cy="${handL[1]}" r="16" fill="${dark}"/><circle cx="${handR[0]}" cy="${handR[1]}" r="16" fill="${dark}"/>`; // eldiven
+    // El feneri (sağ elde; bakarken yukarıda)
+    const fx = handR[0], fy = handR[1];
+    b += `<rect x="${fx - 9}" y="${fy - 30}" width="18" height="34" rx="5" fill="#555B66"/><ellipse cx="${fx}" cy="${fy - 30}" rx="12" ry="6" fill="#FFF3B0"/>`;
+    // Baş: kar maskesi, göz yarığı
+    b += `<path d="M104 96 Q98 28 150 24 Q202 28 196 96 Q192 126 150 128 Q108 126 104 96 Z" fill="${top}"/>`; // kapüşon
+    b += `<ellipse cx="150" cy="80" rx="38" ry="44" fill="${dark}"/>`;                                       // maske
+    b += `<rect x="120" y="64" width="60" height="20" rx="10" fill="${skin}"/>`;                                // göz yarığı
+    const look = pose === 'look' ? 6 : 0;
+    b += `<circle cx="${136 + look}" cy="74" r="5" fill="#111"/><circle cx="${164 + look}" cy="74" r="5" fill="#111"/>`;
+    b += `<circle cx="${137 + look}" cy="72" r="1.6" fill="#FFF"/><circle cx="${165 + look}" cy="72" r="1.6" fill="#FFF"/>`;
+    b += `<path d="M126 62 L144 66 M174 62 L156 66" stroke="${dark}" stroke-width="5" stroke-linecap="round"/>`; // kaşlar
+    b += `<rect x="138" y="100" width="24" height="6" rx="3" fill="#3A3D44"/>`;                                    // ağız yarığı (örgü)
+    return svg(300, 440, b);
+  }
+
   // ---------------- Engeller ----------------
   /** Simit arabası (önden): zıplanmaz, şerit değiştir. 360 x 420 */
   function obCart() {
@@ -476,6 +525,7 @@
     add('chase_street', 'chaseStreet', [], 1080, 1600);
     for (const k of Object.keys(RUNNERS))
       for (const p of ['run1', 'run2', 'slide']) add('runner_' + k + '_' + p, 'runner', [k, p], 300, 440);
+    for (const p of ['walk1', 'walk2', 'grab', 'look']) add('burglar_' + p, 'burglar', [p], 300, 440);
     add('ob_cart', 'obCart', [], 360, 420);
     add('ob_crate', 'obCrate', [], 300, 220);
     add('ob_banner', 'obBanner', [], 1000, 440);
@@ -486,7 +536,7 @@
 
   Object.assign(Art, {
     cleanCounter, cleanGlass, smudgeFinger, smudgeRing, cloth, cleanFloor, broom, dustpan, trash, dustPile,
-    chaseStreet, runner, obCart, obCrate, obBanner, pickupTea, lamp,
+    chaseStreet, runner, burglar, obCart, obCrate, obBanner, pickupTea, lamp,
   });
   const baseJobs = Art.jobs;
   Art.jobs = catalog => baseJobs(catalog).concat(minigameJobs());

@@ -11,6 +11,7 @@ namespace SaatOyunu.Core
     public sealed partial class ShopGame
     {
         private const int SaltNight = 40;
+        private const int SaltFootage = 17800;
         private const int SaltRaid = 41;
         private const int SaltCelebrity = 42;
         private const int SaltFair = 43;
@@ -259,6 +260,7 @@ namespace SaatOyunu.Core
             var exposed = State.inventory.FindAll(w => !locked.Contains(w));
             if (exposed.Count == 0)
             {
+                RecordFootage(new List<WatchItem>(), exposed, 0, 0, locked.Count);
                 AddNews("GECE HIRSIZ GİRDİ!", "Kilidi kırıp içeri girmiş ama saatlerin hepsi kasadaydı. Eli boş kaçtı! Kasa kendini amorti etti.",
                     false, "safe");
                 return;
@@ -277,11 +279,57 @@ namespace SaatOyunu.Core
                 names.Add(w.Model.FullName);
             }
             long pay = InsurancePayout(taken);
+            RecordFootage(taken, exposed.GetRange(count, exposed.Count - count), value, pay, locked.Count);
             string body = string.Join(" ve ", names) + " çalındı (değeri " + Money.Format(value) + "). ";
             body += pay > 0 ? "Sigorta " + Money.Format(pay) + " ödedi. " : "Saatler sigortasızdı, zarar sana kaldı. ";
             if (locked.Count > 0) body += "Kasadaki " + locked.Count + " saat kurtuldu. ";
             body += "Belki birkaç gün içinde mezatta çıkar...";
             AddNews("DÜKKÂNA HIRSIZ GİRDİ!", body, true, "mask");
+        }
+
+        /// <summary>Gece soygununu güvenlik kamerası kaydı olarak saklar (sabah izlenir).</summary>
+        private void RecordFootage(List<WatchItem> taken, List<WatchItem> left, long value, long insurance, int safeSaved)
+        {
+            var rng = Rng.For(State.seed, State.day, SaltFootage);
+            var r = new RobberyReport
+            {
+                day = State.day,
+                shop = ActiveShop.districtId,
+                minute = rng.NextInt(60, 300),
+                value = value,
+                insurance = insurance,
+                safeSaved = safeSaved,
+                camera = SecurityLevel,
+                clue = rng.NextInt(0, Security.FootageClues.Length),
+            };
+            r.taken.AddRange(taken);
+            foreach (var w in left) r.leftIds.Add(w.id);
+            State.robbery = r;
+        }
+
+        /// <summary>Bugün sabah izlenecek kamera kaydı (bu gece soygun olduysa).</summary>
+        public RobberyReport TodayRobbery => State.robbery != null && State.robbery.day == State.day ? State.robbery : null;
+
+        /// <summary>Henüz izlenmemiş kamera kaydı: dükkân sabahı açılınca kendiliğinden oynar.</summary>
+        public RobberyReport PendingFootage => TodayRobbery != null && !TodayRobbery.seen ? TodayRobbery : null;
+
+        public void MarkFootageSeen()
+        {
+            if (State.robbery != null) State.robbery.seen = true;
+        }
+
+        /// <summary>Kayıtta tezgâhta görünen saatler: önce çalınanlar, sonra dokunulmayanlar (hâlâ vitrindeyse).</summary>
+        public List<WatchItem> FootageShowcase(RobberyReport r)
+        {
+            var list = new List<WatchItem>();
+            if (r == null) return list;
+            list.AddRange(r.taken);
+            foreach (int id in r.leftIds)
+            {
+                var w = FindWatch(id);
+                if (w != null) list.Add(w);
+            }
+            return list;
         }
 
         /// <summary>Mezata çıkan çalıntı saatlerini lot olarak ekler.</summary>
