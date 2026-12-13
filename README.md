@@ -1128,22 +1128,22 @@ her birinden bir tane alabilirsin.
 
 | Araba | Fiyat | Prestij | İlk alışta itibar |
 |---|---:|---:|---:|
-| Tofuş Şahin 1.6 (2001) | 380.000 TL | 2 | +4 |
-| Renol Klio 1.0 TCe (2024) | 1.350.000 TL | 3 | +6 |
-| Folksvagen Pasat (2019) | 2.200.000 TL | 4 | +8 |
-| BMV 520i M Sport (2024) | 4.400.000 TL | 6 | +12 |
-| Porşe Kayen Dizel (2016) | 5.250.000 TL | 7 | +14 |
-| BMV Z4 sDrive20i (2025) | 6.400.000 TL | 8 | +16 |
-| Reync Rovır Sport Dynamic SE (2023) | 9.800.000 TL | 10 | +20 |
-| Avdi RS6 Avant (2023) | 13.500.000 TL | 12 | +24 |
-| Ferari F12 Berlineta (2013) | 16.900.000 TL | 14 | +28 |
-| Mersedis G 63 (2024) | 18.500.000 TL | 15 | +30 |
-| Mersedis-Meybah S 680 (2025) | 32.500.000 TL | 18 | +36 |
-| Sansiker 75 Flybridge Yat (2016) | 48.000.000 TL | 22 | +44 |
-| Ağustos AV109 Helikopter (2008) | 62.000.000 TL | 26 | +52 |
+| Tofuş Şahin 1.6 (2001) | 380.000 TL | 3 | +6 |
+| Renol Klio 1.0 TCe (2024) | 1.350.000 TL | 5 | +10 |
+| Folksvagen Pasat (2019) | 2.200.000 TL | 7 | +14 |
+| BMV 520i M Sport (2024) | 4.400.000 TL | 12 | +24 |
+| Porşe Kayen Dizel (2016) | 5.250.000 TL | 14 | +28 |
+| BMV Z4 sDrive20i (2025) | 6.400.000 TL | 16 | +32 |
+| Reync Rovır Sport Dynamic SE (2023) | 9.800.000 TL | 22 | +44 |
+| Avdi RS6 Avant (2023) | 13.500.000 TL | 26 | +52 |
+| Ferari F12 Berlineta (2013) | 16.900.000 TL | 32 | +64 |
+| Mersedis G 63 (2024) | 18.500.000 TL | 35 | +70 |
+| Mersedis-Meybah S 680 (2025) | 32.500.000 TL | 42 | +84 |
+| Sansiker 75 Flybridge Yat (2016) | 48.000.000 TL | 55 | +110 |
+| Ağustos AV109 Helikopter (2008) | 62.000.000 TL | 65 | +130 |
 
 - **Prestij**: garajdaki arabaların prestiji toplanır. Her prestij puanı, bütün dükkânlarına bir üst sınıftan müşteri gelme
-  şansını %0,07 artırır (en çok %15; koleksiyonun prestijinden ayrı, onunla toplanır). Hepsi (on bir araba, yat ve helikopter) 147 prestij eder (%10,29).
+  şansını %0,07 artırır (en çok %25; koleksiyonun prestijinden ayrı, onunla toplanır). Hepsi (on bir araba, yat ve helikopter) 334 prestij eder (%23,38). Vasıtaların başka işi olmadığı için prestijleri yüksek tutuldu.
 - **İtibar**: bir arabayı ilk kez alınca prestijinin 2 katı itibar kazanırsın. Satıp yeniden alınca itibar tekrar gelmez.
 - **Satmak**: kartındaki **SAT** düğmesi alış fiyatının %75'ini geri verir; arabanın prestiji gider.
 - Alış günlük raporda "yatırım", satış "diğer" satırına yazılır.
