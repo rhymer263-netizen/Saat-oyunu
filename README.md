@@ -1019,7 +1019,9 @@ Her gün aynı sayıda müşteri gelmez. Müşteri sayısı ortalamanın ±%25'i
 
 ### Dükkân adı
 
-Mobilyacıda **Dükkânın adı** kartından (ya da telefonda Sarı Site > dükkânlarım > **AD**) dükkânına ad verirsin. Ad en çok
+Yeni oyuna başlayınca ilk sabah **"Dükkânına bir ad ver"** penceresi açılır: yazıp **Tabelaya yaz**'a basarsın ya da
+**SAATÇİ kalsın** dersin (öğretici bundan sonra başlar). Sonradan değiştirmek için Mobilyacıdaki **Dükkânın adı**
+kartını kullanırsın (yeni açtığın şubelerin adı da oradan, o şubedeyken verilir). Ad en çok
 20 harf olur ve tabelada büyük harfle yazar. Boş bırakırsan tabela yine "SAATÇİ" olur. Ücretsizdir.
 (`ShopGame.RenameShop`, `ShopNames`)
 

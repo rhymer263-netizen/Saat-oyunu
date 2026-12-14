@@ -139,6 +139,17 @@ namespace SaatOyunu.Core
         // =====================================================================
 
         /// <summary>Dükkâna ad verir (tabelada yazar). Boş ad verilirse eski "SAATÇİ" tabelasına döner.</summary>
+        /// <summary>Yeni oyunun ilk sabahı: dükkânın adı henüz sorulmadı.</summary>
+        public bool NeedsShopName => !State.namePrompted;
+
+        /// <summary>Ad soruldu (verildi ya da "SAATÇİ" kalsın denildi): bir daha sorulmaz.</summary>
+        public void MarkNamePrompted()
+        {
+            if (State.namePrompted) return;
+            State.namePrompted = true;
+            NotifyChanged();
+        }
+
         public ActionResult RenameShop(int shopIndex, string name)
         {
             if (shopIndex < 0 || shopIndex >= State.shops.Count) return ActionResult.Fail("Böyle bir dükkân yok.");

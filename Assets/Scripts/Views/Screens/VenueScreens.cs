@@ -92,28 +92,41 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>Dükkân adı penceresi (başka ekranlardan da açılır).</summary>
-        public static void AskShopName(GameUI ui, int shopIndex)
+        public static void AskShopName(GameUI ui, int shopIndex, bool first = false)
         {
             var g = ui.Game;
             if (shopIndex < 0 || shopIndex >= g.State.shops.Count) return;
+            if (first && _firstNameInput != null) return; // pencere zaten açık (yok edildiyse Unity null sayar)
             var shop = g.State.shops[shopIndex];
-            var modal = Modal.Open(ui.OverlayLayer, shop.District.Name + " dükkânının adı", "tag");
-            var hint = UIKit.MakeLabel(modal.Body, "Tabelaya ne yazalım? En çok " + ShopNames.MaxLength + " harf. Boş bırakırsan \"" +
-                ShopNames.Default + "\" yazar.", 30, Theme.TextSoft);
+            var modal = Modal.Open(ui.OverlayLayer, first ? "Dükkânına bir ad ver" : shop.District.Name + " dükkânının adı", "tag", !first);
+            string text = first
+                ? "Hayırlı olsun, ilk dükkânın " + shop.District.Name + "'nda! Tabelaya ne yazalım? En çok " + ShopNames.MaxLength +
+                  " harf. Sonra Mobilyacı'dan değiştirebilirsin."
+                : "Tabelaya ne yazalım? En çok " + ShopNames.MaxLength + " harf. Boş bırakırsan \"" + ShopNames.Default + "\" yazar.";
+            var hint = UIKit.MakeLabel(modal.Body, text, 30, Theme.TextSoft);
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             var input = UIKit.MakeInput(modal.Body, shop.name, "Örn: Zaman Ustası", ShopNames.MaxLength);
             var row = UIKit.MakeRow(modal.Body, 20f, true);
-            var cancel = UIKit.MakeButton(row, "Vazgeç", ButtonStyle.Dark, modal.Close, null, 110f, 34);
+            if (first) _firstNameInput = input.gameObject;
+            System.Action done = () =>
+            {
+                if (first) _firstNameInput = null;
+                modal.Close();
+                if (first) g.MarkNamePrompted();
+                ui.RefreshNow();
+            };
+            var cancel = UIKit.MakeButton(row, first ? ShopNames.Default + " kalsın" : "Vazgeç", ButtonStyle.Dark, done, null, 110f, 34);
             UIKit.EqualWidth(cancel);
             var ok = UIKit.MakeButton(row, "Tabelaya yaz", ButtonStyle.Gold, () =>
             {
                 var r = g.RenameShop(shopIndex, input.text);
-                modal.Close();
                 if (r.Ok) ui.Report(r);
-                ui.RefreshNow();
+                done();
             }, "check", 110f, 34);
             UIKit.EqualWidth(ok);
         }
+
+        private static GameObject _firstNameInput;
 
         /// <summary>Duvar / cam / tabela seçenekleri: renk örneği, fiyat; şık seçenekler zengin müşteri çeker.</summary>
         private void LooksCard(RectTransform list, LookPart part, string title)

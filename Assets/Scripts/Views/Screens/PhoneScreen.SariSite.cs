@@ -115,8 +115,6 @@ namespace SaatOyunu.Views
                 UIKit.MakeBold(col, ShopNames.Label(shop) + (active ? "  (bugün buradasın)" : ""), 32, Theme.Text);
                 UIKit.MakeLabel(col, shop.owned ? "Tapusu sende: kira yok" : "Ev sahibi: " + shop.landlord, 24,
                     shop.owned ? Theme.PositiveText : Theme.TextMuted);
-                var rename = UIKit.MakeButton(row, "AD", ButtonStyle.Dark, () => FurnitureStoreScreen.AskShopName(Ui, index), "tag", 72f, 24);
-                UIKit.SetLayout(rename.gameObject, 140f, 72f, 0f, -1f);
 
                 if (!shop.owned)
                 {

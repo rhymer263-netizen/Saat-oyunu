@@ -468,6 +468,7 @@ namespace SaatOyunu.Core
         public WatchItem chaseWatch;     // yankesicinin kaçırdığı, peşinden koşulan saat (null: kovalamaca yok)
         public List<NewsItem> news = new List<NewsItem>();
         public RobberyReport robbery;    // son gece soygununun kamera kaydı
+        public bool namePrompted;        // yeni oyunda dükkân adı soruldu mu (ilk sabah bir kez)
 
         // Müşteriler
         public List<RegularCustomer> regulars = new List<RegularCustomer>();
@@ -767,6 +768,8 @@ namespace SaatOyunu.Core
             if (yachtStock == null) yachtStock = new List<WatchItem>();
             if (yachtLog == null) yachtLog = new List<string>();
             if (genevaOffers == null) genevaOffers = new List<FairOffer>();
+            // Eski kayıtlar: oyuna çoktan başlanmışsa ya da dükkânın adı varsa ad sorulmaz
+            if (day > 1 || shops.Exists(s => !string.IsNullOrEmpty(s.name))) namePrompted = true;
             if (robbery != null)
             {
                 if (robbery.taken == null) robbery.taken = new List<WatchItem>();

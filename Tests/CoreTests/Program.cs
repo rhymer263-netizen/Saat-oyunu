@@ -1234,6 +1234,15 @@ namespace SaatOyunu.Tests
             Check(g.RenameShop(g.State.activeShop, "   ").Ok && g.ActiveShop.name == null && ShopNames.Title(g.ActiveShop) == ShopNames.Default,
                 "Boş ad tabelayı SAATÇİ yapar");
             Check(!g.RenameShop(99, "x").Ok, "Olmayan dükkâna ad verilmez");
+
+            // Yeni oyunda ilk sabah ad sorulur, bir kez
+            var fresh = ShopGame.NewGame(5);
+            Check(fresh.NeedsShopName, "Yeni oyunda dükkân adı sorulur");
+            fresh.MarkNamePrompted();
+            Check(!fresh.NeedsShopName && !Reload(fresh).NeedsShopName, "Ad bir kez sorulur, kayıttan sonra da sorulmaz");
+            var old = ShopGame.NewGame(6);
+            old.State.day = 9;
+            Check(!Reload(old).NeedsShopName, "Eski kayıtlarda ad sorulmaz");
         }
 
         /// <summary>Her dükkânın kendi vitrini: saatler dükkânla gezmez, kuryeyle gider gelir, şubede tezgâhtar alıp satar.</summary>

@@ -78,6 +78,12 @@ namespace SaatOyunu.Views
             {
                 case DayPhase.Morning:
                     BuildMorning(host);
+                    if (Game.NeedsShopName)
+                    {
+                        // Yeni oyun: önce dükkânın adı (öğretici, ad verilip pencere kapanınca başlar)
+                        FurnitureStoreScreen.AskShopName(Ui, Game.State.activeShop, true);
+                        break;
+                    }
                     OpenFootageIfPending();
                     Tutorial.Offer("open_shop", TutorialStep.Tap("shop.open",
                         "Hazırsan dükkânı aç: müşteriler tek tek gelir. Kimi saat alır, kimi satar, kimi pazarlık eder."));
