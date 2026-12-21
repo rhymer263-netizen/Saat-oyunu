@@ -1,5 +1,5 @@
 // Cam arka kapaktan görünen makineler (320 x 320, merkez 160,160; arkadan bakış, 12 yukarıda).
-//   celik: sade rodyumlu otomatik · altin: Cenevre çizgili, altın rotorlu · siyah: karartılmış, altın pahlı · pilli: devre + pil
+//   celik: sade rodyumlu otomatik · altin: Cenevre çizgili, altın rotorlu · siyah: karartılmış, altın pahlı
 // Katmanlar: plate (zemin, jpg), bridge (köprüler), balance (denge çarkı, kendi 100x100 hücresinde), rotor.
 // Core/WatchShape.cs bunları üst üste, kalınlıklı plakalar olarak dizer. Hepsi bu proje için elle tasarlandı.
 (function (global) {
@@ -121,42 +121,12 @@
     return svg(320, s, defs);
   }
 
-  // Pilli makine: yeşil devre, bakır bobin, düğme pil, plastik köprü
-  function quartzPlate() {
-    let s = `<rect width="320" height="320" fill="#9BA1A8"/><circle cx="160" cy="160" r="158" fill="#A9AFB6"/>`;
-    for (let i = 0; i < 60; i++) s += `<rect x="0" y="${i * 5.4}" width="320" height="1" fill="#FFF" opacity="0.08"/>`;
-    s += `<path d="M14 170 A148 148 0 0 0 240 284 L232 214 L150 200 L128 160 Z" fill="#14603E" stroke="#0B3B26" stroke-width="2"/>`;
-    for (const d of ['M40 196 L96 196 L112 212 L112 262', 'M54 226 L88 226 L98 238 L98 270', 'M130 214 L150 232 L150 286', 'M168 222 L168 292', 'M186 226 L204 244 L204 288', 'M44 180 L118 180'])
-      s += `<path d="${d}" stroke="#D9B45A" stroke-width="2.6" fill="none"/>`;
-    for (const [x, y] of [[40, 196], [54, 226], [112, 262], [150, 286], [204, 288], [118, 180], [98, 270]]) s += `<circle cx="${x}" cy="${y}" r="4.4" fill="#E6C873"/><circle cx="${x}" cy="${y}" r="1.8" fill="#333"/>`;
-    s += gear(206, 176, 25, 36, '#E8E6DC') + gear(252, 196, 19, 28, '#C9A85C');
-    return svg(320, s);
-  }
-  function quartzBridge() {
-    const defs = `<radialGradient id="bat" cx="0.38" cy="0.32" r="0.8"><stop offset="0" stop-color="#FBFCFD"/><stop offset="0.55" stop-color="#C4C9CF"/><stop offset="1" stop-color="#8B9199"/></radialGradient>`;
-    let s = `<circle cx="112" cy="104" r="66" fill="#6F757D"/><circle cx="112" cy="104" r="63" fill="url(#bat)" stroke="#7B8189" stroke-width="1.5"/><circle cx="112" cy="104" r="53" fill="none" stroke="#9AA0A8" stroke-width="1.6"/>`;
-    s += `<text x="112" y="88" ${FONT} font-size="26" font-weight="bold" fill="#4B5058" text-anchor="middle">+</text><text x="112" y="110" ${FONT} font-size="15" font-weight="bold" fill="#4B5058" text-anchor="middle">SR626</text><text x="112" y="127" ${FONT} font-size="11" fill="#4B5058" text-anchor="middle">1.55 V PİL</text>`;
-    // Pil tutucu yay
-    s += `<path d="M168 66 L214 50 L222 66 L180 92 Z" fill="#C7A24A" stroke="#7A5A1E" stroke-width="1.5"/>` + screw(206, 62, 6, '#D9DDE2', 30);
-    // Bakır bobin
-    s += `<g transform="rotate(-24 224 250)"><rect x="176" y="236" width="96" height="28" rx="4" fill="#2A2C30"/>`;
-    for (let i = 0; i < 26; i++) s += `<rect x="${186 + i * 2.95}" y="238" width="2.3" height="24" rx="1" fill="${i % 2 ? '#C46A2E' : '#E08A4A'}"/>`;
-    s += `</g>`;
-    // Çip ve kuvars kristali
-    s += `<rect x="122" y="222" width="36" height="28" rx="2" fill="#17181B"/><circle cx="129" cy="229" r="2" fill="#777"/><text x="141" y="242" ${FONT} font-size="8" fill="#BBB" text-anchor="middle">32768</text>`;
-    s += `<rect x="60" y="238" width="44" height="13" rx="6.5" fill="#D5D9DE" stroke="#7B8189" stroke-width="1.2" transform="rotate(28 82 244)"/>`;
-    // Metal köprü
-    s += `<path d="M196 118 L290 104 Q312 150 300 196 L262 170 L232 158 L200 150 Z" fill="#B9BEC5" stroke="#F1F3F5" stroke-width="2.4"/>` + screw(278, 128, 7, '#D9DDE2', 70) + screw(214, 134, 6, '#D9DDE2', 15);
-    s += `<text x="248" y="140" ${FONT} font-size="10" font-weight="bold" fill="#4B5058" text-anchor="middle" transform="rotate(-8 248 140)">QUARTZ</text>`;
-    return svg(320, s, defs);
-  }
-
-  Art.caliber = (kind, layer) => kind === 'pilli' ? (layer === 'plate' ? quartzPlate() : quartzBridge()) : { plate, bridge, balance, rotor }[layer](kind);
+  Art.caliber = (kind, layer) => ({ plate, bridge, balance, rotor })[layer](kind);
   const baseJobs = Art.jobs;
   Art.jobs = function (catalog) {
     const J = baseJobs(catalog);
-    for (const k of ['celik', 'altin', 'siyah', 'pilli'])
-      for (const l of k === 'pilli' ? ['plate', 'bridge'] : ['plate', 'bridge', 'balance', 'rotor']) {
+    for (const k of ['celik', 'altin', 'siyah'])
+      for (const l of ['plate', 'bridge', 'balance', 'rotor']) {
         const w = l === 'balance' ? 100 : 320;
         const o = { file: `Watch3D/cal_${k}_${l}`, fn: 'caliber', args: [k, l], w, h: w, scale: l === 'balance' ? 3.2 : 2.4, trim: false, tex3d: true };
         if (l === 'plate') { o.format = 'jpg'; o.bg = '#777777'; }

@@ -96,7 +96,7 @@ namespace SaatOyunu.Views
             // Kusur açıklaması
             string hint = defects != 0
                 ? "Kusurlar: " + Repairs.Names(defects) + DefectHint(defects)
-                : "Kaydırarak çevir: kadran yazısına, saniyenin hareketine, arkadaki camdan makineye ve seri numarasına bak.";
+                : "Kaydırarak çevir: kadran yazısına, saniyenin hareketine, arka kapağa ve seri numarasına bak.";
             var h = UIKit.MakeLabel(root, hint, 28, defects != 0 ? Theme.NegativeText : Theme.TextSoft, TextAnchor.MiddleCenter);
             h.horizontalOverflow = HorizontalWrapMode.Wrap;
             UIKit.PlaceBottom(h.rectTransform, 0f, 330f, 980f, 90f);

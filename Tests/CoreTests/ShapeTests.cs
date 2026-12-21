@@ -23,8 +23,8 @@ namespace SaatOyunu.Tests
             Check(fakeShape.Labels.Any(l => l.Back && l.Text == "SN RO19-123456"), "Arka kapakta seri numarası");
             Check(fakeShape.Mechanical && fakeShape.Pivots.Any(p => p.Name == WatchShape.RotorPivot), "Otomatik saatin camından rotor görünmeli");
             var pil = WatchShape.Build(roler, 0, 3, null, "X", true, false);
-            Check(!pil.Mechanical && pil.CaliberTexture.EndsWith("cal_pilli") && pil.Pivots.All(p => p.Name != WatchShape.RotorPivot),
-                "Pilli taklidin camından pil görünmeli, rotor görünmemeli");
+            Check(!pil.Mechanical && pil.CaliberTexture == null && pil.Pivots.All(p => p.Name != WatchShape.RotorPivot),
+                "Pilli taklidin arka kapağı kapalı olmalı");
             int[] defectSets = { 0, 1 | 2 | 4 | 8 };
             foreach (var m in Catalog.Models)
             {
@@ -82,8 +82,10 @@ namespace SaatOyunu.Tests
                 else Check(l.Position.Y >= s.DialY && l.Position.Y < s.CrystalY + 0.06f, id + ": " + l.Kind + " yazısı yüksekliği " + l.Position.Y);
             }
             bool digital = m.Style.Digital;
-            // Arka cam: ibreli her saatte var, makinesi camın içinde; dijitalde düz kapak
-            Check(digital == (s.CaliberTexture == null), id + ": cam arka kapak");
+            // Arka cam yalnızca otomatik saatte; pillinin, dijitalin ve dalgıcın kapağı kapalı
+            bool glass = Fakes.IsAutomatic(m) && !Trends.Matches(m, WatchCategory.Dalgic);
+            Check(glass == (s.CaliberTexture != null), id + ": cam arka kapak");
+            Check(glass == s.Pivots.Any(p => p.Name == WatchShape.RotorPivot), id + ": rotor yalnızca camlı kapakta");
             foreach (var l in s.Labels.Where(x => x.Back)) Check(l.Glyphs != null && l.Glyphs.Count > 0, id + ": arka halka yazısı");
             // Ortada akrep: dijitalde ve saati küçük bir yan kadranda gösteren saatte (ör. Opera) yok
             var face = WatchFaces.Get(m.Id);

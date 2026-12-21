@@ -191,7 +191,7 @@ namespace SaatOyunu.Core
         public string FaceTexture, HandsTexture, StrapTexture, MarksTexture;
         /// <summary>Cam arka kapaktan görünen makinenin dokuları (ör. Art/Watch3D/cal_altin); kapağı kapalı saatte null.</summary>
         public string CaliberTexture;
-        /// <summary>Camın arkasındaki makine mekanik mi (rotor ve denge çarkı döner), pilli mi?</summary>
+        /// <summary>İçindeki makine mekanik mi, pilli mi? Yalnızca mekanik olan camdan görünür.</summary>
         public bool Mechanical;
         public const string DirtTexture = "Art/Watches/fx_dirt", ScratchTexture = "Art/Watches/fx_scratch", CrackTexture = "Art/Watches/fx_crack";
 
@@ -219,8 +219,8 @@ namespace SaatOyunu.Core
 
         /// <summary>
         /// dialText: kadrandaki marka yazısı (taklitte harf hatası olabilir; boşsa model markası),
-        /// serial: arka kapaktaki seri numarası, automatic: arka kapakta OTOMATİK mi yazsın, mechanical: camın arkasında
-        /// gerçekten mekanik makine mi var (taklitte kapakta OTOMATİK yazar ama içinden pil çıkabilir).
+        /// serial: arka kapaktaki seri numarası, automatic: arka kapakta OTOMATİK mi yazsın, mechanical: içinde
+        /// gerçekten mekanik makine mi var (pilli taklidin kapağında OTOMATİK yazar ama kapağı kapalıdır).
         /// </summary>
         public static WatchShape Build(WatchModel model, int defects, int seed, string dialText = null, string serial = null, bool? automatic = null,
             bool? mechanical = null)
@@ -247,7 +247,7 @@ namespace SaatOyunu.Core
                 StrapTexture = "Art/Watch3D/" + model.Id + "_strap";
                 if (face.Marks) MarksTexture = "Art/Watch3D/" + model.Id + "_marks";
             }
-            if (!face.Digital) CaliberTexture = "Art/Watch3D/cal_" + CaliberName(model, Mechanical);
+            if (!face.Digital && HasGlassBack(model, Mechanical)) CaliberTexture = "Art/Watch3D/cal_" + CaliberName(model);
 
             _n = Segments;
             _sin = new float[_n + 1];
@@ -287,10 +287,18 @@ namespace SaatOyunu.Core
             BuildLabels(model, face, dialText, serial, automatic);
         }
 
+        /// <summary>
+        /// Arkası cam mı? Yalnızca mekanik makine camdan görünür: pilli saatin kapağı düz çeliktir, dalgıç saatininki de
+        /// suya dayansın diye vidalı ve kapalıdır.
+        /// </summary>
+        public static bool HasGlassBack(WatchModel model, bool mechanical)
+            => mechanical && !model.Style.Digital && !IsDiver(model);
+
+        private static bool IsDiver(WatchModel model) => ("," + (model.Style.Features ?? "") + ",").Contains(",diver,");
+
         /// <summary>Makinenin görünüşü: sınıf yükseldikçe süslenir.</summary>
-        private static string CaliberName(WatchModel model, bool mechanical)
+        private static string CaliberName(WatchModel model)
         {
-            if (!mechanical) return "pilli";
             if (model.Tier >= WatchTier.UltraLuks) return "siyah";
             return model.Tier >= WatchTier.Premium ? "altin" : "celik";
         }
@@ -380,16 +388,14 @@ namespace SaatOyunu.Core
             Mat("link", Mix(linkColor, 0x000000, 0.05f), metal, worn ? 0.35f : 0.62f);
             Mat("linkShine", Mix(linkColor, 0xFFFFFF, 0.06f), metal, worn ? 0.45f : 0.86f);
             Mat("marks", 0xFFFFFF, 0.45f, 0.75f, ShapeTexture.Marks, ShapeBlend.Cutout);
-            Mat("screw", Mechanical && model.Tier >= WatchTier.Premium ? 0x2F4FA8u : 0xB9BEC5u, 0.85f, 0.85f);
+            Mat("engraving", Mix(st.CaseColor, 0x000000, 0.72f), 0.2f, 0.3f);
+            Mat("screw", CaliberTexture != null && model.Tier >= WatchTier.Premium ? 0x2F4FA8u : 0xB9BEC5u, 0.85f, 0.85f);
             if (CaliberTexture != null)
             {
                 Mat("calPlate", 0xFFFFFF, 0.45f, 0.6f, ShapeTexture.CalPlate);
-                Mat("calBridge", 0xFFFFFF, Mechanical ? 0.55f : 0.1f, Mechanical ? 0.7f : 0.45f, ShapeTexture.CalBridge, ShapeBlend.Cutout);
-                if (Mechanical)
-                {
-                    Mat("calBalance", 0xFFFFFF, 0.6f, 0.75f, ShapeTexture.CalBalance, ShapeBlend.Cutout);
-                    Mat("calRotor", 0xFFFFFF, 0.6f, 0.78f, ShapeTexture.CalRotor, ShapeBlend.Cutout);
-                }
+                Mat("calBridge", 0xFFFFFF, 0.55f, 0.7f, ShapeTexture.CalBridge, ShapeBlend.Cutout);
+                Mat("calBalance", 0xFFFFFF, 0.6f, 0.75f, ShapeTexture.CalBalance, ShapeBlend.Cutout);
+                Mat("calRotor", 0xFFFFFF, 0.6f, 0.78f, ShapeTexture.CalRotor, ShapeBlend.Cutout);
             }
             Mat("glass", 0xFFFFFF, 0f, 0.96f, ShapeTexture.None, ShapeBlend.Fade, 0.045f);
             Mat("lens", 0xFFFFFF, 0f, 0.98f, ShapeTexture.None, ShapeBlend.Fade, 0.12f);
@@ -552,7 +558,7 @@ namespace SaatOyunu.Core
         }
 
         // ------------------------------------------------------------------
-        //  Arka kapak: vidalı halka, safir cam ve arkasında çalışan makine (dijitalde düz kapak)
+        //  Arka kapak: vidalı halka, safir cam ve arkasında çalışan makine (pilli ve dalgıçta kapalı)
         // ------------------------------------------------------------------
 
         private const float BackLevel = -0.272f;
@@ -567,12 +573,11 @@ namespace SaatOyunu.Core
             _ringR = min * 0.83f;
             _windowR = Math.Max(_ringR * 0.6f, _ringR - 0.17f);
             float w = _windowR;
-            var zero = new float[_n];
             Band("back", At(Flat(_ringR + 0.008f), BackLevel), At(Scale(c, 0.86f), BackLevel));
             Band("case", At(Flat(_ringR - 0.012f), CaseBottom), At(Flat(_ringR + 0.008f), BackLevel));
             if (CaliberTexture == null)
             {
-                Band("back", At(zero, CaseBottom), At(Flat(_ringR - 0.012f), CaseBottom));
+                BuildClosedBack(w);
             }
             else
             {
@@ -581,6 +586,13 @@ namespace SaatOyunu.Core
                 Band("dark", At(Flat(w), PlateLevel), At(Flat(w), CaseBottom + 0.014f));
                 BuildCaliber(w);
                 BackPlate("glass", "", w, CaseBottom + 0.012f, 1, 0f, true);
+            }
+            if (IsDiver(_model))
+            {
+                // Dalgıçta kapak vida gibi çevrilerek kapanır: çevresinde anahtar yuvaları
+                foreach (float deg in new[] { 50f, 77f, 103f, 130f, 230f, 257f, 283f, 310f })
+                    Box("dark", new Vec3(0f, CaseBottom + 0.004f, _ringR - 0.012f).Yaw(deg), new Vec3(0.075f, 0.012f, 0.036f), deg, 0f);
+                return;
             }
             // Kapağın vidaları
             float mid = (_ringR + w) / 2f;
@@ -593,6 +605,33 @@ namespace SaatOyunu.Core
             }
         }
 
+        /// <summary>Kapalı kapağın hafif çukur ortası.</summary>
+        private const float ClosedLevel = CaseBottom + 0.012f;
+
+        private void BuildClosedBack(float w)
+        {
+            float r = w - 0.012f;
+            Band("back", At(new float[_n], ClosedLevel), At(Flat(r - 0.014f), ClosedLevel));
+            Band("case", At(Flat(r - 0.014f), ClosedLevel), At(Flat(r), CaseBottom));
+            Band("back", At(Flat(r), CaseBottom), At(Flat(_ringR - 0.012f), CaseBottom));
+            if (!IsDiver(_model)) return;
+            // Dalgıç: ortada kazınmış üç dalga
+            var mesh = MeshFor("engraving", "", false);
+            const int steps = 72;
+            for (int row = 0; row < 3; row++)
+            {
+                float z0 = r * (0.40f - row * 0.23f), half = (float)Math.Sqrt(0.62f * r * r - z0 * z0);
+                Vec3 P(int i, float side)
+                {
+                    float t = i / (float)steps * 2f - 1f;
+                    // Çizgi uçlara doğru incelir
+                    float thick = r * 0.026f * (float)Math.Sqrt(Math.Max(0f, 1f - t * t));
+                    return new Vec3(t * half, ClosedLevel - 0.004f, z0 + (float)Math.Sin(t * half / r * 13f + row * 1.4f) * r * 0.062f + side * thick);
+                }
+                for (int i = 0; i < steps; i++) Quad(mesh, P(i, -1f), P(i + 1, -1f), P(i, 1f), P(i + 1, 1f), -Vec3.Up);
+            }
+        }
+
         private const float PlateLevel = -0.150f;
 
         private void BuildCaliber(float w)
@@ -601,7 +640,6 @@ namespace SaatOyunu.Core
             float r = w * 1.02f;
             BackPlate("calPlate", "", w, PlateLevel, 1, 0f, true);
             BackPlate("calBridge", "", r, PlateLevel - 0.052f, 7, 0.0062f, false);
-            if (!Mechanical) return;
             // Denge çarkı: saniyede birkaç kez ileri geri salınır
             var bal = new Vec3(-(BalanceX - 160f) / 160f * r, PlateLevel - 0.030f, (160f - BalanceY) / 160f * r);
             Pivots.Add(new ShapePivot { Name = BalancePivot, Position = bal });
@@ -1329,6 +1367,35 @@ namespace SaatOyunu.Core
             string kind = automatic ? "OTOMATİK" : "QUARTZ";
             Labels.Add(Arc(string.IsNullOrEmpty(dialText) ? kind : dialText + " · " + kind, mid, size, engrave, true));
             if (!string.IsNullOrEmpty(serial)) Labels.Add(Arc("SN " + serial, mid, size, engrave, false));
+            if (CaliberTexture != null) return;
+            if (IsDiver(model)) Labels.Add(Line(model.Tier >= WatchTier.Premium ? "300 METRE" : "200 METRE", -_windowR * 0.42f, size * 1.15f, engrave));
+            else
+            {
+                Labels.Add(Line("PASLANMAZ", size * 0.8f, size, engrave));
+                Labels.Add(Line("ÇELİK KAPAK", -size * 0.8f, size, engrave));
+            }
+        }
+
+        private static float GlyphWidth(char ch)
+            => ch == 'I' || ch == 'İ' || ch == ' ' || ch == '·' || ch == '-' ? 0.42f : ch == 'M' || ch == 'O' || ch == 'Q' || ch == '&' ? 0.86f : 0.72f;
+
+        /// <summary>Kapalı kapağın ortasında düz satır (z: ortadan yukarı uzaklık).</summary>
+        private static ShapeLabel Line(string text, float z, float height, uint color)
+        {
+            var label = new ShapeLabel
+            {
+                Kind = ShapeLabelKind.Engraving, Text = text, Position = new Vec3(0f, ClosedLevel - 0.003f, z),
+                Height = height, Color = color, Bold = true, Back = true, Glyphs = new List<ShapeGlyph>(),
+            };
+            float at = 0f;
+            foreach (char ch in text) at -= GlyphWidth(ch) * height / 2f;
+            foreach (char ch in text)
+            {
+                float w = GlyphWidth(ch) * height;
+                if (ch != ' ') label.Glyphs.Add(new ShapeGlyph { Text = ch.ToString(), Position = new Vec3(-(at + w / 2f), label.Position.Y, z) });
+                at += w;
+            }
+            return label;
         }
 
         /// <summary>Arka halkada yay yazısı. upper: 12 yönünde (dışarı okunur), değilse 6 yönünde (düz okunur).</summary>
@@ -1339,16 +1406,15 @@ namespace SaatOyunu.Core
                 Kind = ShapeLabelKind.Engraving, Text = text, Position = new Vec3(0f, CaseBottom - 0.003f, upper ? radius : -radius),
                 Height = height, Color = color, Bold = true, Back = true, Glyphs = new List<ShapeGlyph>(),
             };
-            float Width(char ch) => ch == 'I' || ch == 'İ' || ch == ' ' || ch == '·' || ch == '-' ? 0.42f : ch == 'M' || ch == 'O' || ch == 'Q' || ch == '&' ? 0.86f : 0.72f;
             float total = 0f;
-            foreach (char ch in text) total += Width(ch) * height;
+            foreach (char ch in text) total += GlyphWidth(ch) * height;
             // Uzun yazı vidalara değmesin
             float k = Math.Min(1f, 1.75f * radius / Math.Max(0.01f, total));
             label.Height = height * k;
             float at = -total * k / 2f;
             foreach (char ch in text)
             {
-                float w = Width(ch) * label.Height;
+                float w = GlyphWidth(ch) * label.Height;
                 float deg = (at + w / 2f) / radius * 180f / (float)Math.PI;
                 at += w;
                 if (ch == ' ') continue;
