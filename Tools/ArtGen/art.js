@@ -655,6 +655,7 @@
     if (!f.roman) for (let h = 0; h < 12; h++) {
       const quarter = h % 3 === 0;
       // Kabarık indeks dokusunda alt kadranların altında kalanlar yok
+      if (mode === 'marks' && !h && f.octagon) continue; // marka plakası
       if (mode === 'marks' && h && ((f.chrono && quarter) || ((f.tourbillon || f.moon) && h === 6))) continue;
       if (f.pilot && quarter) {
         const a = h * Math.PI / 6, r = dr - 26;
