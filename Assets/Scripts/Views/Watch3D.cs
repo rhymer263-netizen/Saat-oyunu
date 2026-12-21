@@ -349,6 +349,7 @@ namespace SaatOyunu.Views
                 case ShapeTexture.Hands: path = Shape.HandsTexture; break;
                 case ShapeTexture.Strap: path = Shape.StrapTexture; break;
                 case ShapeTexture.Marks: path = Shape.MarksTexture; break;
+                case ShapeTexture.Brushed: path = WatchShape.BrushedTexture; break;
                 case ShapeTexture.CalPlate: path = Shape.CaliberTexture + "_plate"; break;
                 case ShapeTexture.CalBridge: path = Shape.CaliberTexture + "_bridge"; break;
                 case ShapeTexture.CalBalance: path = Shape.CaliberTexture + "_balance"; break;

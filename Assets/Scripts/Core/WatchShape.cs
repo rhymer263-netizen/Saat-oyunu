@@ -64,6 +64,7 @@ namespace SaatOyunu.Core
         FxScratch,
         FxCrack,
         Marks,
+        Brushed,
         CalPlate,
         CalBridge,
         CalBalance,
@@ -173,7 +174,7 @@ namespace SaatOyunu.Core
     /// dokusu ve kayış deseni de aynı çizimden üretildiği için 3D model resimle birebir aynı karakteri taşır.
     /// Koordinatlar: +Y kadranın baktığı yön, +Z saat 12, +X saat 3; 1 birim = yuvarlak kasanın yarıçapı.
     /// </summary>
-    public sealed class WatchShape
+    public sealed partial class WatchShape
     {
         public const float K = 1f / WatchFace.Unit;
         /// <summary>Üstten görünüş dokusunun kapsadığı kare (SVG): (40,120) - (360,440).</summary>
@@ -193,6 +194,7 @@ namespace SaatOyunu.Core
         public string CaliberTexture;
         /// <summary>İçindeki makine mekanik mi, pilli mi? Yalnızca mekanik olan camdan görünür.</summary>
         public bool Mechanical;
+        public const string BrushedTexture = "Art/Watch3D/metal_brushed";
         public const string DirtTexture = "Art/Watches/fx_dirt", ScratchTexture = "Art/Watches/fx_scratch", CrackTexture = "Art/Watches/fx_crack";
 
         public WatchFace Face { get; private set; }
@@ -244,7 +246,7 @@ namespace SaatOyunu.Core
             {
                 FaceTexture = "Art/Watch3D/" + model.Id + "_face";
                 if (face.Hands) HandsTexture = "Art/Watch3D/" + model.Id + "_hands";
-                StrapTexture = "Art/Watch3D/" + model.Id + "_strap";
+                if (face.Strap.Kind != WatchFaceStrapKind.Bracelet) StrapTexture = "Art/Watch3D/" + model.Id + "_strap";
                 if (face.Marks) MarksTexture = "Art/Watch3D/" + model.Id + "_marks";
             }
             if (!face.Digital && HasGlassBack(model, Mechanical)) CaliberTexture = "Art/Watch3D/cal_" + CaliberName(model);
@@ -376,16 +378,23 @@ namespace SaatOyunu.Core
             {
                 strapGloss *= 0.3f;
             }
-            uint strapTint = worn ? 0xB0A08A : 0xFFFFFFu;
+            uint strapTint = worn ? 0xB0A08A : strap.Kind == WatchFaceStrapKind.Leather || ((st.StrapColor >> 8) & 255) > 0xD0 ? 0xD6D2CEu : 0xFFFFFFu;
             uint strapColor = st.StrapColor;
             if (worn) strapColor = Mix(strapColor, 0x73664F, 0.45f);
             if (textured && StrapTexture != null) Mat("strapTop", strapTint, strapMetal, strapGloss, ShapeTexture.Strap);
             else Mat("strapTop", strapColor, strapMetal, strapGloss);
-            Mat("strapSide", Mix(strapColor, 0x000000, 0.3f), strapMetal, strapGloss * 0.8f);
-            Mat("buckle", 0xC9CCD1, 0.9f, 0.8f);
+            bool leather = strap.Kind == WatchFaceStrapKind.Leather;
+            Mat("strapSide", Mix(strapColor, 0x000000, leather ? 0.45f : 0.2f), strapMetal, strapGloss * 0.8f);
+            Mat("lining", leather ? Mix(0x86684C, strapColor, worn ? 0.5f : 0.2f) : Mix(strapColor, 0x000000, 0.15f), strapMetal, 0.15f);
+            Mat("keeper", strapColor, strapMetal, strapGloss);
+            Mat("stitch", Mix(StitchColor(strapColor, feat), 0x73664F, worn ? 0.5f : 0f), 0f, 0.2f);
+            // Toka kasanın renginde; safir ve plastik kasada çelik
+            bool steelBuckle = plastic || feat.Contains(",sapphire,");
+            Mat("buckle", steelBuckle ? 0xC9CCD1 : Mix(st.CaseColor, 0xFFFFFF, 0.1f), 0.9f, worn ? 0.6f : 0.82f);
             Mat("hole", 0x0D0B09, 0f, 0.1f);
             uint linkColor = worn ? Mix(st.CaseColor, 0x8A7A5C, 0.35f) : dirty ? Mix(st.CaseColor, 0x594733, 0.2f) : st.CaseColor;
-            Mat("link", Mix(linkColor, 0x000000, 0.05f), metal, worn ? 0.35f : 0.62f);
+            Mat("link", linkColor, metal, worn ? 0.35f : 0.6f, ShapeTexture.Brushed);
+            Mat("linkGap", Mix(linkColor, 0x000000, 0.78f), 0.4f, 0.2f);
             Mat("linkShine", Mix(linkColor, 0xFFFFFF, 0.06f), metal, worn ? 0.45f : 0.86f);
             Mat("marks", 0xFFFFFF, 0.45f, 0.75f, ShapeTexture.Marks, ShapeBlend.Cutout);
             Mat("engraving", Mix(st.CaseColor, 0x000000, 0.72f), 0.2f, 0.3f);
@@ -889,338 +898,6 @@ namespace SaatOyunu.Core
                             Sphere("gem", crownStart + dir * (len + 0.02f), 0.055f, 12);
                         break;
                     }
-                }
-            }
-        }
-
-        // ------------------------------------------------------------------
-        //  Kayış / bilezik: kasadan çıkıp bileğe doğru kıvrılan şerit
-        // ------------------------------------------------------------------
-
-        private void BuildStraps(WatchFace face, bool worn)
-        {
-            // Tokanın gölgesi arka kapağa düşmesin
-            MeshFor("buckle", "", false);
-            var s = face.Strap;
-            float lugEnd = 0f, lugBottom = 0f;
-            if (face.Blocks != null)
-                foreach (var b in face.Blocks)
-                {
-                    if (b.Kind != WatchFaceBlockKind.Lug) continue;
-                    lugEnd = Math.Max(lugEnd, (WatchFace.CenterY - b.Y) * K);
-                    lugBottom = Math.Max(lugBottom, (b.Y + b.H - WatchFace.CenterY) * K);
-                }
-            for (int side = 0; side < 2; side++)
-            {
-                bool top = side == 0;
-                float sz = top ? 1f : -1f;
-                float tip = top ? lugEnd : lugBottom;
-                float start = Math.Min(WatchFace.RadiusAt(face.CaseR, top ? 0f : 180f) * 0.9f, CaseCover(face.CaseR, s, top) * 0.96f) * K;
-                if (tip > 0f) tip += 0.05f;
-                Strap(s, sz, start, Math.Max(tip - start, 0.1f), worn && !top ? 0.6f : 0f, !top);
-            }
-        }
-
-        /// <summary>
-        /// Kayış genişliği boyunca kasa hattının merkeze en yakın olduğu mesafe (SVG birimi): kenarı eğik kasada
-        /// (ör. üçgen Ventura) kayış kasanın altından başlasın, kenarla kayış arasında boşluk kalmasın.
-        /// </summary>
-        private static float CaseCover(float[] caseR, WatchFaceStrap s, bool top)
-        {
-            if (caseR == null || caseR.Length == 0) return float.MaxValue;
-            int n = caseR.Length;
-            float best = float.MaxValue;
-            for (int k = 0; k <= 8; k++)
-            {
-                float x = s.X0 + (s.X1 - s.X0) * k / 8f - WatchFace.CenterX, reach = 0f;
-                for (int i = 0; i < n; i++)
-                {
-                    // Kutupsal tablo: 0 = saat 12, saat yönünde; burada x sağa, y yukarı
-                    double a0 = 2 * Math.PI * i / n, a1 = 2 * Math.PI * (i + 1) / n;
-                    float r0 = caseR[i], r1 = caseR[(i + 1) % n];
-                    float x0 = r0 * (float)Math.Sin(a0), y0 = r0 * (float)Math.Cos(a0);
-                    float x1 = r1 * (float)Math.Sin(a1), y1 = r1 * (float)Math.Cos(a1);
-                    if ((x0 - x) * (x1 - x) > 0f || x0 == x1) continue;
-                    float y = y0 + (y1 - y0) * (x - x0) / (x1 - x0);
-                    reach = Math.Max(reach, top ? y : -y);
-                }
-                if (reach > 0f) best = Math.Min(best, reach);
-            }
-            return best;
-        }
-
-        /// <summary>Kayışın orta çizgisi: kulpların arasında düz çıkar, sonra bileğe doğru kıvrılır.</summary>
-        private sealed class StrapPath
-        {
-            public readonly List<Vec3> P = new List<Vec3>();
-            public readonly List<float> A = new List<float>();
-            public const float Step = 0.02f;
-            private readonly float _sz;
-
-            public StrapPath(float sz, float startZ, float lead, float length)
-            {
-                _sz = sz;
-                var p = new Vec3(0f, -0.055f, sz * startZ);
-                float angle = 0f, dist = 0f;
-                while (dist <= length + Step)
-                {
-                    P.Add(p);
-                    A.Add(angle);
-                    double a = angle * Math.PI / 180.0;
-                    p = p + new Vec3(0f, -(float)Math.Sin(a), sz * (float)Math.Cos(a)) * Step;
-                    dist += Step;
-                    // Kulpun içinde hafif eğim, ucundan sonra yumuşakça artan kıvrım
-                    float t = dist - lead;
-                    angle += (t < 0f ? 26f : t < 0.35f ? 34f + 74f * t : 60f) * Step;
-                }
-            }
-
-            public Vec3 At(float s, out Vec3 up, out Vec3 dir)
-            {
-                float f = Math.Max(0f, Math.Min(P.Count - 1.001f, s / Step));
-                int i = (int)f;
-                float t = f - i;
-                double a = (A[i] + (A[i + 1] - A[i]) * t) * Math.PI / 180.0;
-                up = new Vec3(0f, (float)Math.Cos(a), _sz * (float)Math.Sin(a));
-                dir = new Vec3(0f, -(float)Math.Sin(a), _sz * (float)Math.Cos(a));
-                return P[i] + (P[i + 1] - P[i]) * t;
-            }
-        }
-
-        private void Strap(WatchFaceStrap s, float sz, float startZ, float lead, float missing, bool lower)
-        {
-            float length = lead + 2.7f - missing;
-            var path = new StrapPath(sz, startZ, lead, length);
-            float w = (s.X1 - s.X0) * K, xc = ((s.X0 + s.X1) / 2f - WatchFace.CenterX) * K;
-            if (s.Kind == WatchFaceStrapKind.Bracelet) Bracelet(path, xc, w, lead, length, lower && missing <= 0f);
-            else Band(path, s, xc, w, lead, length, lower);
-            Vec3 up, dir;
-            float extent = Math.Abs(path.At(length / 2f, out up, out dir).Z) + 0.3f;
-            if (extent > Extent) Extent = extent;
-        }
-
-        // ---- Metal bilezik: her bakla ayrı bir parça ----
-
-        private void Bracelet(StrapPath path, float xc, float w, float lead, float length, bool clasp)
-        {
-            bool jubilee = Has("jubilee"), president = Has("president"), half = Has("halfmoon"), wide = Has("integrated");
-            float pitch = president ? 0.155f : jubilee ? 0.185f : 0.19f;
-            const float thick = 0.105f, gap = 0.011f;
-            // Kasaya oturan ara bakla
-            float first = Math.Max(lead, 0.12f);
-            Link("link", path, 0f, first - gap, xc, w * (wide ? 1.22f : 1f), thick, 0.014f, false);
-            float s = first;
-            int row = 0;
-            float end = clasp ? length - 0.62f : length;
-            while (s + pitch <= end + 0.001f)
-            {
-                // Bilezik tokaya doğru incelir
-                float width = w * ((wide ? 1.13f : 1f) - (wide ? 0.33f : 0.2f) * Math.Min(1f, s / length));
-                float a = s, b = s + pitch - gap;
-                if (jubilee)
-                {
-                    float side = width * 0.27f, mid = (width - 2f * side) / 3f;
-                    Link("link", path, a, b, xc - (width - side) / 2f, side - gap * 0.6f, thick, 0.018f, false);
-                    Link("link", path, a, b, xc + (width - side) / 2f, side - gap * 0.6f, thick, 0.018f, false);
-                    for (int h = 0; h < 2; h++)
-                        for (int m = -1; m <= 1; m++)
-                            Link("linkShine", path, a + h * pitch / 2f, a + (h + 1) * pitch / 2f - gap * 0.8f, xc + m * mid, mid - gap * 0.6f, thick, 0.012f, true);
-                }
-                else if (half)
-                {
-                    Link(row % 2 == 0 ? "linkShine" : "link", path, a, b, xc, width, thick, 0.02f, false);
-                }
-                else
-                {
-                    float side = width * (president ? 0.31f : 0.28f), mid = width - 2f * side;
-                    Link("link", path, a, b, xc - (width - side) / 2f, side - gap * 0.6f, thick, 0.018f, president);
-                    Link("link", path, a, b, xc + (width - side) / 2f, side - gap * 0.6f, thick, 0.018f, president);
-                    // Orta bakla yarım adım kayık durur, parlaktır
-                    float shift = president || wide ? 0f : pitch * 0.12f;
-                    Link("linkShine", path, a + shift, b + shift, xc, mid - gap * 0.6f, thick * 1.04f, 0.018f, president);
-                }
-                s += pitch;
-                row++;
-            }
-            if (!clasp) return;
-            // Katlanır toka
-            float cw = w * 0.86f;
-            for (int i = 0; i < 4; i++) Link("link", path, s + i * 0.15f, s + (i + 1) * 0.15f + 0.002f, xc, cw, thick * 1.25f, 0.012f, false);
-            Link("linkShine", path, s + 0.60f, s + 0.64f, xc, cw * 0.5f, thick * 1.5f, 0.012f, false);
-        }
-
-        /// <summary>
-        /// Tek bakla: s0-s1 arasında, kenarları pahlı kutu. round: üstü yay kesitli (başkan ve jübile baklaları).
-        /// </summary>
-        private void Link(string material, StrapPath path, float s0, float s1, float x, float width, float thick, float bevel, bool round)
-        {
-            Vec3 up, dir;
-            var c = path.At((s0 + s1) / 2f, out up, out dir);
-            var right = new Vec3(1f, 0f, 0f);
-            float hl = (s1 - s0) / 2f, hw = width / 2f, ht = thick / 2f;
-            var mesh = MeshFor(material);
-            Vec3 P(float px, float pl, float ph) => new Vec3(x + px, c.Y, c.Z) + dir * pl + up * ph;
-            // Boyuna profil: uçta alçak, ortada yüksek
-            var prof = new List<float[]>();
-            if (round)
-            {
-                const int n = 6;
-                for (int i = 0; i <= n; i++)
-                {
-                    double t = Math.PI * i / n;
-                    prof.Add(new[] { -hl * (float)Math.Cos(t), ht - hl * 0.62f * (1f - (float)Math.Sin(t)) });
-                }
-            }
-            else
-            {
-                prof.Add(new[] { -hl, ht - bevel });
-                prof.Add(new[] { -hl + bevel, ht });
-                prof.Add(new[] { hl - bevel, ht });
-                prof.Add(new[] { hl, ht - bevel });
-            }
-            float ix = hw - bevel;
-            for (int i = 0; i < prof.Count - 1; i++)
-            {
-                float l0 = prof[i][0], h0 = prof[i][1], l1 = prof[i + 1][0], h1 = prof[i + 1][1];
-                if (round)
-                {
-                    // Yay boyunca yumuşak ışık
-                    int b = mesh.VertexCount;
-                    for (int e = 0; e < 2; e++)
-                    {
-                        float l = e == 0 ? l0 : l1, h = e == 0 ? h0 : h1;
-                        var n = up + dir * (l / hl * 0.85f);
-                        mesh.Add(P(-ix, l, h), n, 0f, 0f);
-                        mesh.Add(P(ix, l, h), n, 0f, 0f);
-                    }
-                    mesh.Tri(b, b + 1, b + 2, up);
-                    mesh.Tri(b + 1, b + 3, b + 2, up);
-                }
-                else Quad(mesh, P(-ix, l0, h0), P(ix, l0, h0), P(-ix, l1, h1), P(ix, l1, h1), up + dir * (i == 0 ? -0.5f : i == 2 ? 0.5f : 0f));
-                for (int sx = -1; sx <= 1; sx += 2)
-                {
-                    Quad(mesh, P(sx * ix, l0, h0), P(sx * ix, l1, h1), P(sx * hw, l0, h0 - bevel), P(sx * hw, l1, h1 - bevel), up + right * sx);
-                    Quad(mesh, P(sx * hw, l0, h0 - bevel), P(sx * hw, l1, h1 - bevel), P(sx * hw, l0, -ht), P(sx * hw, l1, -ht), right * sx);
-                }
-            }
-            float he = prof[0][1];
-            Quad(mesh, P(-hw, -hl, -ht), P(hw, -hl, -ht), P(-ix, -hl, he), P(ix, -hl, he), -dir);
-            Quad(mesh, P(-hw, hl, -ht), P(hw, hl, -ht), P(-ix, hl, he), P(ix, hl, he), dir);
-            Quad(mesh, P(-hw, -hl, -ht), P(hw, -hl, -ht), P(-hw, hl, -ht), P(hw, hl, -ht), -up);
-        }
-
-        // ---- Deri, kauçuk, kumaş, hasır: tek parça şerit ----
-
-        private void Band(StrapPath path, WatchFaceStrap s, float xc, float w, float lead, float length, bool lower)
-        {
-            float tile = Math.Max(0.05f, (s.Y1 - s.Y0) * K);
-            bool soft = s.Kind == WatchFaceStrapKind.Leather || s.Kind == WatchFaceStrapKind.Rubber;
-            float thick = s.Kind == WatchFaceStrapKind.Nato ? 0.045f : s.Kind == WatchFaceStrapKind.Mesh ? 0.055f : 0.12f;
-            const int across = 10;
-            int count = (int)(length / 0.055f);
-            var top = MeshFor("strapTop");
-            var side = MeshFor("strapSide");
-            float Thick(float d) => soft ? thick - (thick - 0.065f) * Math.Min(1f, Math.Max(0f, d - lead) / 1.1f) : thick;
-            float Half(float d)
-            {
-                float taper = soft ? 0.16f * Math.Min(1f, Math.Max(0f, d - lead) / 2.2f) : 0f;
-                float hw = w / 2f * (1f - taper);
-                // Alt kayışın sivri dili
-                if (lower && soft && d > length - 0.24f)
-                {
-                    float t = (d - (length - 0.24f)) / 0.24f;
-                    hw *= (float)Math.Sqrt(Math.Max(0.06f, 1f - t * t * 0.94f));
-                }
-                return hw;
-            }
-            // Kesit: ortası dolgulu, kenara doğru incelir
-            float Pad(float u, float th) => soft ? th * 0.42f * (float)Math.Pow(Math.Abs(u), 3.2) : 0f;
-            int baseTop = top.VertexCount, baseSide = side.VertexCount;
-            for (int i = 0; i <= count; i++)
-            {
-                float d = length * i / count;
-                Vec3 up, dir;
-                var c = path.At(d, out up, out dir);
-                float hw = Half(d), th = Thick(d);
-                for (int j = 0; j <= across; j++)
-                {
-                    float u = 2f * j / across - 1f;
-                    float slope = soft ? th * 0.42f * 3.2f * (float)Math.Pow(Math.Abs(u), 2.2) * Math.Sign(u) / Math.Max(0.05f, hw) : 0f;
-                    var p = new Vec3(xc + u * hw, c.Y, c.Z) + up * (th / 2f - Pad(u, th));
-                    top.Add(p, up + new Vec3(slope, 0f, 0f), 0.5f + u * 0.5f, d / tile);
-                }
-                var bl = new Vec3(xc - hw, c.Y, c.Z) - up * (th / 2f);
-                var br = new Vec3(xc + hw, c.Y, c.Z) - up * (th / 2f);
-                float edge = th / 2f - Pad(1f, th);
-                side.Add(bl, -up, 0f, 0f);
-                side.Add(br, -up, 0f, 0f);
-                for (int e = -1; e <= 1; e += 2)
-                {
-                    var n = new Vec3(e, 0f, 0f);
-                    side.Add(e < 0 ? bl : br, n, 0f, 0f);
-                    side.Add(new Vec3(xc + e * hw, c.Y, c.Z) + up * edge, n, 0f, 0f);
-                }
-            }
-            for (int i = 0; i < count; i++)
-            {
-                Vec3 up, dir;
-                path.At(length * (i + 0.5f) / count, out up, out dir);
-                for (int j = 0; j < across; j++)
-                {
-                    int a = baseTop + i * (across + 1) + j, b = a + across + 1;
-                    top.Tri(a, a + 1, b, up);
-                    top.Tri(a + 1, b + 1, b, up);
-                }
-                int q = baseSide + i * 6;
-                for (int f = 0; f < 3; f++)
-                {
-                    var n = f == 0 ? -up : new Vec3(f == 1 ? -1f : 1f, 0f, 0f);
-                    side.Tri(q + f * 2, q + f * 2 + 1, q + f * 2 + 6, n);
-                    side.Tri(q + f * 2 + 1, q + f * 2 + 7, q + f * 2 + 6, n);
-                }
-            }
-            {
-                Vec3 up, dir;
-                var c = path.At(length, out up, out dir);
-                float hw = Half(length), th = Thick(length);
-                var l = new Vec3(xc - hw, c.Y, c.Z);
-                var r = new Vec3(xc + hw, c.Y, c.Z);
-                Quad(side, l - up * (th / 2f), r - up * (th / 2f), l + up * (th / 2f), r + up * (th / 2f), dir);
-            }
-
-            if (s.Kind == WatchFaceStrapKind.Mesh) return;
-            if (lower)
-            {
-                for (int k = 0; k < 6; k++)
-                {
-                    float d = length - 0.5f - k * 0.19f;
-                    if (d < lead + 0.4f) break;
-                    Vec3 up, dir;
-                    var c = path.At(d, out up, out dir);
-                    Disc("hole", new Vec3(xc, c.Y, c.Z) + up * (Thick(d) / 2f + 0.003f), up, 0.026f, 14);
-                }
-                return;
-            }
-            // Üst kayışın ucunda çerçeve toka, iğnesi ve iki halka
-            {
-                Vec3 up, dir;
-                var c = path.At(length, out up, out dir);
-                float hw = Half(length) + 0.05f;
-                // Kutular yalnız X ekseninde döner: açı, kutunun +Z ekseni 'dir' olacak şekilde
-                float pitch = (float)(Math.Atan2(-dir.Y, dir.Z) * 180.0 / Math.PI);
-                var o = new Vec3(xc, c.Y, c.Z);
-                Box("buckle", o, new Vec3(hw * 2f, 0.05f, 0.045f), 0f, pitch);
-                Box("buckle", o + dir * 0.23f, new Vec3(hw * 2f + 0.05f, 0.05f, 0.05f), 0f, pitch);
-                foreach (float sx in new[] { -1f, 1f })
-                    Box("buckle", o + new Vec3(sx * hw, 0f, 0f) + dir * 0.115f, new Vec3(0.045f, 0.05f, 0.27f), 0f, pitch);
-                Box("buckle", o + dir * 0.12f + up * 0.03f, new Vec3(0.035f, 0.025f, 0.26f), 0f, pitch);
-                foreach (float back in new[] { 0.16f, 0.42f })
-                {
-                    Vec3 u2, d2;
-                    var k = path.At(length - back, out u2, out d2);
-                    float h2 = Half(length - back);
-                    float p2 = (float)(Math.Atan2(-d2.Y, d2.Z) * 180.0 / Math.PI);
-                    Box("strapSide", new Vec3(xc, k.Y, k.Z), new Vec3(h2 * 2f + 0.035f, Thick(length - back) + 0.05f, 0.07f), 0f, p2);
                 }
             }
         }

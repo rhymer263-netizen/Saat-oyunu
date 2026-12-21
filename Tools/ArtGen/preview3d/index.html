@@ -64,7 +64,7 @@ function tex(path, kind) {
   const t = loader.load('/art/' + path.replace(/^Art\//, '') + ext);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
-  if (kind === 'strap') { t.wrapT = THREE.RepeatWrapping; }
+  if (kind === 'strap') { t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
   texCache[key] = t;
   return t;
 }
@@ -79,6 +79,7 @@ function material(m, shape, key) {
   else if (m.texture === 'Hands') t = tex(shape.hands, 'hands');
   else if (m.texture === 'Strap') t = tex(shape.strap, 'strap');
   else if (m.texture === 'Marks') t = tex(shape.marks, 'png');
+  else if (m.texture === 'Brushed') t = tex('Art/Watch3D/metal_brushed', 'strap');
   else if (m.texture === 'CalPlate') t = tex(shape.caliber + '_plate', 'face');
   else if (m.texture.startsWith('Cal')) t = tex(shape.caliber + '_' + m.texture.slice(3).toLowerCase(), 'png');
   else if (m.texture === 'FxDirt') t = tex('Art/Watches/fx_dirt', 'fx');

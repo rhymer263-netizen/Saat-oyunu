@@ -373,6 +373,7 @@ function listPngs(dirRel) {
   await page.addScriptTag({ path: path.join(__dirname, 'minigame-art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'watch-art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'caliber-art.js') });
+  await page.addScriptTag({ path: path.join(__dirname, 'strap-art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'furniture-art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'title-art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'saatgram-art.js') });
