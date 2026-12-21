@@ -127,7 +127,7 @@ namespace SaatOyunu.Views
         {
             if (t.Learned("rotate")) return null;
             if (_tRotate == null)
-                _tRotate = TutorialMove.Drag("rotate", "Saati parmağınla kaydırarak çevir: önüne, yanına, arkasına bak.", 1.1f);
+                _tRotate = TutorialMove.Drag("rotate", "Kaydır, saati çevir", 1.1f);
             return _tRotate.At((RectTransform)transform, new Vector2(-200f, -40f), new Vector2(200f, 40f));
         }
 

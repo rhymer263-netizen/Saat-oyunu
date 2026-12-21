@@ -75,9 +75,8 @@ namespace SaatOyunu.Views
             {
                 Tutorial.Tag(design, "craft.design");
                 Tutorial.Offer("craft",
-                    TutorialStep.Tap("craft.design", "Kendi saatini yap: YENİ SAAT TASARLA'ya dokun."),
-                    TutorialStep.Tap("craft.go", "Kasa, bezel, kadran, akrep-yelkovan, kayış: her parçayı Değiştir ile başka saatten seç. " +
-                                                 "Hazırsa ÜRETİME VER, bitince saat burada çıkar."));
+                    TutorialStep.Tap("craft.design", "Kendi saatini tasarla"),
+                    TutorialStep.Tap("craft.go", "Parçaları seç, üretime ver"));
             }
             OutputSection(list);
             QueueSection(list);

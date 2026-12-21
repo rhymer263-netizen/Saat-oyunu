@@ -127,8 +127,18 @@ namespace SaatOyunu.Views
             if (app != App.Social) _freshPosts.Clear();
             if (app != App.Calendar) _calendarOffset = 0;
             _app = app;
+            if (app == App.Bank) Game.GuideVisit(Onboarding.Bank);
+            else if (app == App.Auction) Game.GuideVisit(Onboarding.Auction);
+            else if (app == App.Calendar) Game.GuideVisit(Onboarding.Calendar);
+            else if (app == App.SariSite) Game.GuideVisit(Onboarding.SariSite);
             Ui.RefreshNow();
         }
+
+        /// <summary>Telefonun ana ekranında mıyız?</summary>
+        public bool AtHome => _app == App.Home;
+
+        /// <summary>Açık uygulamayı kapatıp ana ekrana döner (Telefon sekmesine yeniden dokununca).</summary>
+        public void Home() => Open(App.Home);
 
         // ------------------------------------------------------------------
         //  Telefonun gövdesi
@@ -338,7 +348,7 @@ namespace SaatOyunu.Views
             var icon = UIKit.MakeArt(cell, "Phone/app_" + AppIds[(int)app], "Icon");
             UIKit.PlaceTop(icon.rectTransform, 0f, 22f, 112f, 112f);
             icon.raycastTarget = true;
-            UIKit.AddButton(icon, () => Open(app));
+            Tutorial.Tag(UIKit.AddButton(icon, () => Open(app)), "phone." + AppIds[(int)app]);
             int badge = app == App.Social ? Game.UnseenPostResults.Count + Game.UnseenTrends
                 : app == App.Badges ? Game.UnclaimedAchievements
                 : app == App.Calendar ? Game.TodayNews.Count
@@ -502,6 +512,8 @@ namespace SaatOyunu.Views
             // Gönderilerin: profilde küçük fotoğraflar (en yenisi başta)
             if (g.State.posts.Count > 0) ProfileGrid(profile);
 
+            Tutorial.Offer("saatgram"); // kısa film: paylaş, beğeni topla, müşteri gelsin
+
             // Bugünün paylaşımı
             Section(list, "Bugün paylaş");
             if (g.PostedToday)
@@ -523,7 +535,7 @@ namespace SaatOyunu.Views
                                                  ". Bir saate dokun, fotoğrafın yerini seç. Saate yakışan yer daha çok beğeni getirir.",
                     26, Theme.TextMuted);
                 hint.horizontalOverflow = HorizontalWrapMode.Wrap;
-                WatchGrid(list, g.State.inventory, AskPostScene, "camera");
+                WatchGrid(list, g.State.inventory, AskPostScene, "camera", "post.watch");
             }
 
             // Akış: başkalarının bugünkü ve dünkü gönderileri; senin gönderin de aralarında
@@ -891,11 +903,12 @@ namespace SaatOyunu.Views
                 var why = UIKit.MakeLabel(tile, FitNote(scene, fit, watch), 22, color, TextAnchor.MiddleCenter);
                 why.horizontalOverflow = HorizontalWrapMode.Wrap;
                 var chosen = scene;
-                UIKit.AddButton(tile.GetComponent<Image>(), () =>
+                var pick = UIKit.AddButton(tile.GetComponent<Image>(), () =>
                 {
                     modal.Close();
                     Ui.Report(g.PostWatch(watch.id, (int)chosen));
                 });
+                if (i == 0) Tutorial.Tag(pick, "post.scene");
             }
             if (row != null && scenes.Count % 2 == 1)
             {
@@ -1522,7 +1535,7 @@ namespace SaatOyunu.Views
                         tagged = true;
                         Tutorial.Tag(b, "auc.join");
                         Tutorial.Offer("auction_join", TutorialStep.Tap("auc.join",
-                            "Canlı mezat: bir lota katıl, rakiplerle fiyatı artırırsın. Süre bitince son teklif kimdeyse saat onun."));
+                            "Buradan katıl"));
                     }
                 }
             }
@@ -1744,7 +1757,7 @@ namespace SaatOyunu.Views
                 Tutorial.Offer("auction", new TutorialStep
                 {
                     Target = "auc.bid", Optional = true,
-                    Caption = "Her basışta fiyat bir adım artar. Rakipler de artırır: sona doğru son anda teklif vermek kazandırır!",
+                    Caption = "Teklif ver, sonunu bekle",
                 });
                 var quit = UIKit.MakeButton(buttons, "Çekil", ButtonStyle.Dark, () =>
                 {
@@ -2269,7 +2282,7 @@ namespace SaatOyunu.Views
             {
                 UIKit.MakeButton(list, "HEPSİNİ AÇ", ButtonStyle.Gold, () => RevealNext(true), "box", 100f, 34);
                 Tutorial.Offer("box_open", TutorialStep.Tap("box.card",
-                    "Kutu senin! Kartlara tek tek dokun: saat vitrine, malzeme atölyeye gider. En değerlisi en sonda."));
+                    "Karta dokun, aç"));
                 return;
             }
 
@@ -2399,7 +2412,7 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>Vitrindeki saatlerin küçük resimleri (4 sütun); dokununca action çalışır.</summary>
-        private static void WatchGrid(RectTransform list, List<WatchItem> watches, Action<WatchItem> action, string icon)
+        private static void WatchGrid(RectTransform list, List<WatchItem> watches, Action<WatchItem> action, string icon, string tag = null)
         {
             const int columns = 4;
             RectTransform row = null;
@@ -2422,7 +2435,8 @@ namespace SaatOyunu.Views
                 var ic = UIKit.MakeIcon(badge.transform, icon, 34f, Theme.Text);
                 UIKit.Place(ic.rectTransform, 34f, 34f);
                 var item = w;
-                UIKit.AddButton(tile, () => action(item));
+                var pick = UIKit.AddButton(tile, () => action(item));
+                if (tag != null && i == 0) Tutorial.Tag(pick, tag); // öğreticinin eli ilk saati gösterir
             }
             // Son satırı boş hücrelerle doldur (resimler aynı boyda kalsın)
             if (row != null)

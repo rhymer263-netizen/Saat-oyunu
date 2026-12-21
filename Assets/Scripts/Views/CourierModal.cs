@@ -62,8 +62,8 @@ namespace SaatOyunu.Views
                     if (r.Ok) Open(ui, shopIndex, bring);
                 });
                 Tutorial.Offer("courier", TutorialStep.Tap("courier.tile", bring
-                    ? "Kurye: şubedeki bir saate dokun, bugünkü dükkânının tezgâhına gelir."
-                    : "Kurye: tezgâhındaki bir saate dokun, şubenin vitrinine gider. Üstteki sekmeden yönü değiştirirsin."));
+                    ? "Dokun, saat buraya gelsin"
+                    : "Dokun, saat şubeye gitsin"));
             }
 
             if (g.TellerOf(shop) == null)

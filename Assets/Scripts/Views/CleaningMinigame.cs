@@ -534,7 +534,7 @@ namespace SaatOyunu.Views
                     if (_spot == null) return TutorialMove.Wait;
                     if (_wipe == null)
                     {
-                        _wipe = TutorialMove.Scrub("wipe", "Bezi lekenin üstünde ileri geri sürt, cam silinsin.", 1.6f);
+                        _wipe = TutorialMove.Scrub("wipe", "Lekeyi ovala", 1.6f);
                         _wipe.Begin = () => _base = _g.WipeProgress;
                         _wipe.Done = () => _g.WipeProgress >= _base + 0.04f;
                     }
@@ -549,7 +549,7 @@ namespace SaatOyunu.Views
                     if (_target == null) return null;
                     if (_sweep == null)
                     {
-                        _sweep = TutorialMove.Drag("sweep", "Süpürgeyi çöpün arkasından faraşa doğru çek, çöpü içine it.", 1f);
+                        _sweep = TutorialMove.Drag("sweep", "Çöpü faraşa it", 1f);
                         _sweep.Begin = () => _collected = Collected;
                         _sweep.Done = () => Collected > _collected;
                     }

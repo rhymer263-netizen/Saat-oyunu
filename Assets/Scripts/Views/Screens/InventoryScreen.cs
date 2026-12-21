@@ -110,13 +110,13 @@ namespace SaatOyunu.Views
             if (selected != null) Sheet(host.Root, selected, animate);
             else if (watches.Count > 0)
                 Tutorial.Offer("cabinet",
-                    TutorialStep.Tap("cab.slot", "Burası vitrinin. Bir saatin etiket fiyatını değiştirmek için saate dokun."),
+                    TutorialStep.Tap("cab.slot", "Bir saate dokun"),
                     new TutorialStep
                     {
                         Target = "cab.plus", Or = "cab.minus",
-                        Caption = "Artı ve eksiyle etiket fiyatını ayarla. Yüksek etiket çok kâr getirir ama müşteri zor alır.",
+                        Caption = "Fiyatı ayarla",
                     },
-                    TutorialStep.Tap("cab.done", "Bitince Tamam'a bas."));
+                    TutorialStep.Tap("cab.done", "Tamam'a bas"));
         }
 
         private bool _tagSlot;
@@ -418,6 +418,7 @@ namespace SaatOyunu.Views
                 _tagSlot = false;
                 Tutorial.Tag(pick, "cab.slot");
             }
+            if (Repairs.Has(watch.defects, WatchDefect.Kirli)) Tutorial.Tag(pick, "cab.dirty");
         }
 
         /// <summary>Kusurlu saatin rafındaki küçük anahtar rozeti (bozuksa kırmızı).</summary>
@@ -653,6 +654,7 @@ namespace SaatOyunu.Views
             UIKit.FitTextHeight(text, 30);
             int id = watch.id;
             var button = UIKit.MakeButton(box.transform, "BAKIM", ButtonStyle.Gold, () => OpenRepairs(id), "wrench", 72f, 30);
+            if (Repairs.Has(watch.defects, WatchDefect.Kirli)) Tutorial.Tag(button, "cab.repair");
             UIKit.SetLayout(button.gameObject, minWidth: 250f, preferredWidth: 250f, minHeight: 72f, preferredHeight: 72f);
         }
 

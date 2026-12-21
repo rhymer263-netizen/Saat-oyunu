@@ -71,6 +71,7 @@ namespace SaatOyunu.Core
                 money = StartingMoney,
                 reputation = 0,
                 phase = (int)DayPhase.Morning,
+                guideOn = true,
                 supplies = new int[Repairs.SupplySlots],
             };
             Repairs.GiveStarterSupplies(state.supplies);
@@ -1459,6 +1460,7 @@ namespace SaatOyunu.Core
             if (price == watch.listPrice) return ActionResult.Success();
 
             watch.listPrice = price;
+            MarkGuide(Onboarding.Price);
             NotifyChanged();
             return ActionResult.Success();
         }
@@ -1470,6 +1472,7 @@ namespace SaatOyunu.Core
             foreach (var watch in State.inventory)
                 watch.listPrice = Math.Max(PriceStep(watch),
                     Money.RoundNice(watch.MarketValue * (watch.KnownFake ? 1.0 : FxMultiplier(watch.Model)) * markup));
+            MarkGuide(Onboarding.Price);
             NotifyChanged();
             return ActionResult.Success("Tüm etiketler güncellendi.");
         }

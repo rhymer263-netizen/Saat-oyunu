@@ -470,6 +470,11 @@ namespace SaatOyunu.Core
         public RobberyReport robbery;    // son gece soygununun kamera kaydı
         public bool namePrompted;        // yeni oyunda dükkân adı soruldu mu (ilk sabah bir kez)
 
+        // İlk günler rehberi (Onboarding): yalnız yeni oyunda açılır
+        public bool guideOn;
+        public List<string> guideDone = new List<string>();  // harçlığı alınan görevler
+        public List<string> guideMarks = new List<string>(); // uğranan yerler / ilk kez yapılanlar
+
         // Müşteriler
         public List<RegularCustomer> regulars = new List<RegularCustomer>();
         public int lastCelebrityDay;
@@ -743,6 +748,8 @@ namespace SaatOyunu.Core
                 news.Add(new NewsItem { day = day, title = "ŞUBELER ELEMAN İSTİYOR", icon = "phone", bad = true,
                     body = "Artık şubeler elemansız çalışmıyor! Telefondaki Sarı Site'den tezgâhtar tut, yoksa şube kapalı kalır." });
 
+            if (guideDone == null) guideDone = new List<string>();
+            if (guideMarks == null) guideMarks = new List<string>();
             if (today == null) today = new DayReport { day = day, moneyStart = money, reputationStart = reputation };
             if (lastReport == null) lastReport = new DayReport();
             if (stats == null) stats = new LifetimeStats();

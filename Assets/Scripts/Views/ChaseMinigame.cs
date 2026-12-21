@@ -686,7 +686,7 @@ namespace SaatOyunu.Views
             {
                 if (_tSteer == null)
                 {
-                    _tSteer = TutorialMove.Swipe("steer", "Şerit değiştirmek için parmağını sağa ya da sola kaydır.");
+                    _tSteer = TutorialMove.Swipe("steer", "Yana kaydır");
                     _tSteer.Begin = () => _base = _steers;
                     _tSteer.Done = () => _steers > _base;
                 }
@@ -697,7 +697,7 @@ namespace SaatOyunu.Views
             {
                 if (_tJump == null)
                 {
-                    _tJump = TutorialMove.Swipe("jump", "Küfelerin üstünden atlamak için YUKARI kaydır.");
+                    _tJump = TutorialMove.Swipe("jump", "Yukarı kaydır: zıpla");
                     _tJump.Begin = () => _base = _jumps;
                     _tJump.Done = () => _jumps > _base;
                 }
@@ -707,7 +707,7 @@ namespace SaatOyunu.Views
             {
                 if (_tSlide == null)
                 {
-                    _tSlide = TutorialMove.Swipe("slide", "Pankartın altından geçmek için AŞAĞI kaydır. Simit arabasından ise şerit değiştirerek kaç!");
+                    _tSlide = TutorialMove.Swipe("slide", "Aşağı kaydır: kay");
                     _tSlide.Begin = () => _base = _slides;
                     _tSlide.Done = () => _slides > _base;
                 }

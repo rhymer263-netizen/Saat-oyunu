@@ -44,6 +44,19 @@ namespace SaatOyunu.Views
 
         protected override void BuildList(RectTransform list)
         {
+            Tutorial.Offer("furniture"); // kısa film: eşya al, dükkân güzelleşsin, müşteri gelsin
+            var quest = Game.CurrentGuide;
+            _tagBuy = true;
+            if (quest != null && quest.Id == "furniture")
+            {
+                // Rehber buraya getirdi: alabileceği eşyalar en üstte dursun
+                Section(list, Game.ActiveShop.District.Name + " eşyaları");
+                foreach (var def in Game.FurnitureForSale) Item(list, def);
+                Section(list, "Vitrin dolabı");
+                UpgradeCard(list, UpgradeType.Vitrin, "cabinet");
+                return;
+            }
+
             Section(list, "Vitrin dolabı");
             UpgradeCard(list, UpgradeType.Vitrin, "cabinet");
 
@@ -202,9 +215,13 @@ namespace SaatOyunu.Views
             var card = ProductCard(list, "Furniture/" + def.Id, FurnitureSize(def.Id), null, def.Name,
                 Furniture.EffectText(def), def.Description);
             string id = def.Id;
+            bool tag = _tagBuy && !g.ActiveShop.HasFurniture(id) && g.State.money >= g.FurnitureCost(def);
+            if (tag) _tagBuy = false;
             BuyButton(card, g.ActiveShop.HasFurniture(id), "DÜKKÂNINDA", g.FurnitureCost(def), true,
-                () => g.BuyFurniture(id));
+                () => g.BuyFurniture(id), null, tag ? "shop.buyitem" : null);
         }
+
+        private bool _tagBuy; // öğreticinin eli ilk alınabilen eşyayı gösterir
     }
 
     /// <summary>Reklam ajansı: kalıcı reklam (her gün +müşteri) ve sabahları o güne özel kampanyalar.</summary>

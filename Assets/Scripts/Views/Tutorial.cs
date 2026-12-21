@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SaatOyunu.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -18,7 +19,7 @@ namespace SaatOyunu.Views
     /// <summary>
     /// Öğreticinin tek hamlesi: elin nerede ne yapacağı. Konumlar Space'in yerel koordinatlarıdır
     /// (mini oyunun tahtası, oyun alanı ya da hedef butonun kendisi).
-    /// Aynı Key ile dönen hamle aynı adımdır: el bir kez gösterir (gerçek dokunma gönderir), sonra sıra oyuncuya geçer.
+    /// Aynı Key ile dönen hamle aynı adımdır: oyuncu yapana kadar yarı saydam el hareketi tekrarlar.
     /// </summary>
     public sealed class TutorialMove
     {
@@ -36,14 +37,8 @@ namespace SaatOyunu.Views
         public Vector2 To;
         public float Duration = 1f;
 
-        /// <summary>Gösterirken gerçek dokunma gönderilsin mi (sürüklemelerde evet: oyuncu etkisini görür).</summary>
-        public bool Real;
-
-        /// <summary>El göstermeden doğrudan "sıra sende".</summary>
-        public bool NoDemo;
-
-        /// <summary>Ekranı karart, sadece hedefi açık bırak (menü/buton öğreticileri).</summary>
-        public bool Spotlight;
+        /// <summary>Hedefin etrafında parlayan çerçeve (düğmeler).</summary>
+        public bool Ring;
 
         /// <summary>Oyuncu bu kadar kez yapınca öğrenilmiş sayılır (0: oyunun durumu değişince).</summary>
         public int Reps;
@@ -70,17 +65,17 @@ namespace SaatOyunu.Views
 
         public static TutorialMove Drag(string key, string caption, float duration = 1f)
         {
-            return new TutorialMove(key, caption) { Gesture = TutGesture.Drag, Duration = duration, Real = true, Reps = 1 };
+            return new TutorialMove(key, caption) { Gesture = TutGesture.Drag, Duration = duration, Reps = 1 };
         }
 
         public static TutorialMove Scrub(string key, string caption, float duration = 1.6f)
         {
-            return new TutorialMove(key, caption) { Gesture = TutGesture.Scrub, Duration = duration, Real = true, Reps = 1 };
+            return new TutorialMove(key, caption) { Gesture = TutGesture.Scrub, Duration = duration, Reps = 1 };
         }
 
         public static TutorialMove Swipe(string key, string caption)
         {
-            return new TutorialMove(key, caption) { Gesture = TutGesture.Swipe, Duration = 0.26f, Real = true, Reps = 1 };
+            return new TutorialMove(key, caption) { Gesture = TutGesture.Swipe, Duration = 0.26f, Reps = 1 };
         }
 
         /// <summary>Konumu günceller (rehberler her karede hedefin son yerini verir).</summary>
@@ -140,26 +135,22 @@ namespace SaatOyunu.Views
     }
 
     /// <summary>
-    /// Göstererek öğreten öğretici. Oyuncu bir mekaniği ilk kez denediğinde:
-    ///   1) "İZLE": çizilmiş bir el ekrana gelir ve hareketi kendisi yapar. Sürüklemelerde oyuna gerçek dokunma
-    ///      olayları gönderir: bez camı gerçekten siler, süpürge çöpü gerçekten iter (oyuncu etkisini görür).
-    ///      Bu sırada oyuncunun dokunuşları engellenir.
-    ///   2) "SIRA SENDE": el yarı saydam olarak hareketi tekrar tekrar gösterir, oyuncu yapınca geçer.
-    ///      Mini oyunların süresi bu sırada işlemez (HoldsClock).
-    /// Menü ve buton adımlarında ekran kararır, sadece dokunulacak yer açık kalır (spot ışığı).
+    /// Göstererek öğreten öğretici. Oyuncu bir şeyi ilk kez yaparken:
+    ///   1) Varsa birkaç saniyelik çizgi film çıkar (ClipCard): ne yapılacağı birkaç kelimeyle, tek düğme.
+    ///   2) Oyunda yarı saydam bir el hareketi tekrar tekrar gösterir, yanında kısacık bir yazı durur. Hiçbir dokunuş
+    ///      engellenmez; oyuncu yapınca el kaybolur. Mini oyunların süresi bu sırada işlemez (HoldsClock).
     /// Her öğretici bir kez gösterilir (cihazda saklanır); Ayarlar'dan kapatılabilir ya da baştan gösterilebilir.
+    /// Öğretici yokken el, ilk günler rehberinin yolunu da gösterir (SetLead).
     /// </summary>
     public sealed class Tutorial : MonoBehaviour
     {
-        private const int GhostId = -77;
-        private const string SeenKey = "tut_seen";
+        private const string SeenKey = "tut_seen2"; // eski öğreticiyi görmüş olanlar da yeni filmleri bir kez görsün
         private const string EnabledKey = "tut_on";
         private const float HandSize = 190f;
         private static readonly Vector2 HandPivot = new Vector2(0.406f, 0.94f);
-        private static readonly Color Dim = new Color(0.02f, 0.015f, 0.01f, 0.66f);
-        private static readonly Color WatchColor = Theme.Info;
+        private const float PillHeight = 84f;
 
-        private enum Phase { Off, Delay, Idle, Demo, Player, Bravo }
+        private enum Phase { Off, Delay, Card, Idle, Player }
 
         private static Tutorial _i;
         private static HashSet<string> _seen;
@@ -175,8 +166,6 @@ namespace SaatOyunu.Views
         // Görseller
         private RectTransform _root;
         private Canvas _canvas;
-        private GameObject _blocker;
-        private readonly Image[] _dims = new Image[4];
         private Image _ring;
         private RectTransform _hand;
         private Image _handImage;
@@ -184,17 +173,15 @@ namespace SaatOyunu.Views
         private Image _rippleImage;
         private float _rippleT = 9f;
         private readonly List<Image> _dots = new List<Image>();
-        private RectTransform _bubble;
-        private Image _badge;
-        private Text _badgeText;
+        private RectTransform _pill;
         private Text _caption;
-        private GameObject _skip;
+        private ClipCard _card;
 
         private Transform _overlay;   // pencereler ve mini oyunlar (hedefin önünü kapatıyorlar mı?)
 
         // Sırada bekleyen ekran öğreticileri (biri bitince sıradaki başlar)
         private readonly List<KeyValuePair<string, TutorialStep[]>> _queue = new List<KeyValuePair<string, TutorialStep[]>>();
-        private bool _bravo;
+        private bool _cheer; // bitince küçük bir ses
 
         // Çalışan öğretici
         private string _id;
@@ -206,7 +193,6 @@ namespace SaatOyunu.Views
         private float _delay;
         private TutorialMove _move;
         private readonly HashSet<string> _learned = new HashSet<string>();
-        private readonly HashSet<string> _demoed = new HashSet<string>();
         private bool _learnedAny;
         private readonly Dictionary<string, float> _hits = new Dictionary<string, float>();
 
@@ -219,8 +205,15 @@ namespace SaatOyunu.Views
         // El animasyonu: 0 gel, 1 bekle (zamanlı), 2 bas, 3 hareket, 4 bırak, 5 dur
         private int _stage;
         private float _st;
-        private PointerEventData _ghost;
-        private bool _ghostDown;
+
+        // İlk günler rehberinin yolu: hedefe en yakın, ekranda olan işaret
+        private string[] _lead;
+        private Func<string, bool> _leadSkip;
+        private float _leadScan;
+        private string _leadTag;
+        private readonly HashSet<string> _revealed = new HashSet<string>();
+        private ScrollRect _scroll;
+        private float _scrollTo;
 
         // ------------------------------------------------------------------
         //  Ayarlar ve kayıt
@@ -266,13 +259,13 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>Bu öğretici şimdi başlatılabilir mi (açık, görülmemiş, başka öğretici çalışmıyor).</summary>
-        public static bool Wants(string id) => _i != null && Enabled && !IsSeen(id) && (_i._guide == null || _i._phase == Phase.Bravo);
+        public static bool Wants(string id) => _i != null && Enabled && !IsSeen(id) && _i._guide == null;
 
         /// <summary>
         /// Mini oyun öğreticisi çalışıyor: oyunun süresi işlemesin (oyuncu acele etmeden izleyip denesin).
         /// </summary>
         public static bool HoldsClock => _i != null && _i._guide != null && _i._owned &&
-                                         (_i._phase == Phase.Delay || _i._phase == Phase.Demo || _i._phase == Phase.Player);
+                                         (_i._phase == Phase.Delay || _i._phase == Phase.Card || _i._phase == Phase.Player);
 
         /// <summary>Herhangi bir öğretici ekranda mı.</summary>
         public static bool Busy => _i != null && _i._guide != null;
@@ -287,9 +280,9 @@ namespace SaatOyunu.Views
         public static bool Run(string id, ITutorialGuide guide, Component owner, float delay = 0.5f)
         {
             if (_i == null || guide == null || !Enabled || IsSeen(id)) return false;
-            if (_i._guide != null && _i._phase != Phase.Bravo)
+            if (_i._guide != null)
             {
-                if (_i._id == id || _i._owned) return false;
+                if (_i._id == id || _i._owned || _i._phase == Phase.Card) return false;
                 // Mini oyun, ekran öğreticisinin önüne geçer; o sonra yeniden sunulur
                 _i._guide = null;
                 _i._id = null;
@@ -301,7 +294,7 @@ namespace SaatOyunu.Views
         /// <summary>Ekran öğreticisi: işaretli butonlara sırayla dokundurur. Ekran her çizildiğinde çağrılabilir.</summary>
         public static void Offer(string id, params TutorialStep[] steps)
         {
-            if (_i == null || !Enabled || IsSeen(id) || steps == null || steps.Length == 0) return;
+            if (_i == null || !Enabled || IsSeen(id) || steps == null || (steps.Length == 0 && ClipFor(id) == null)) return;
             if (_i._id == id) return;
             if (!Wants(id))
             {
@@ -332,7 +325,7 @@ namespace SaatOyunu.Views
         /// <summary>İşaretli bir şey kullanıldı (Tag'li butonlar kendiliğinden bildirir).</summary>
         public static void Hit(string id)
         {
-            if (_i == null || _i._guide == null || _i._phase == Phase.Demo) return;
+            if (_i == null || _i._guide == null) return;
             _i._hits[id] = Time.unscaledTime;
             // Son adımın düğmesi basıldı: hemen görülmüş say (düğme bir mini oyun açıp bu öğreticiyi kesebilir)
             var steps = _i._guide as StepGuide;
@@ -340,12 +333,19 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>İşaretli hedef ekranda, kullanılabilir ve önü açıksa (üstünde pencere yoksa) döner.</summary>
-        public static RectTransform Find(string id)
+        public static RectTransform Find(string id, bool reveal = false)
         {
             Entry e;
             if (!Tags.TryGetValue(id, out e) || e.Rect == null || !e.Rect.gameObject.activeInHierarchy) return null;
             if (e.Control != null && !e.Control.IsInteractable()) return null;
             Vector3 c = e.Rect.TransformPoint(e.Rect.rect.center);
+            // Listenin görünmeyen yerindeyse (istenirse) bir kez oraya kaydır
+            var scroll = e.Rect.GetComponentInParent<ScrollRect>();
+            if (scroll != null && scroll.viewport != null && !scroll.viewport.rect.Contains(scroll.viewport.InverseTransformPoint(c)))
+            {
+                if (reveal && _i != null && _i._revealed.Add(id)) _i.ScrollTo(scroll, c);
+                return null;
+            }
             if (c.x < 0f || c.y < 0f || c.x > UnityEngine.Screen.width || c.y > UnityEngine.Screen.height) return null;
             if (_i != null && !_i.Reachable(e.Rect, c)) return null;
             return e.Rect;
@@ -379,7 +379,7 @@ namespace SaatOyunu.Views
 
         public static void Press(PointerEventData e)
         {
-            if (_i == null || e == null || e.pointerId == GhostId) return;
+            if (_i == null || e == null) return;
             _i._fingerDown = true;
             _i._path = 0f;
             if (_i._phase == Phase.Player) _i._pressedThisTurn = true;
@@ -387,14 +387,14 @@ namespace SaatOyunu.Views
 
         public static void Drag(PointerEventData e)
         {
-            if (_i == null || e == null || e.pointerId == GhostId) return;
+            if (_i == null || e == null) return;
             float scale = _i._canvas != null ? Mathf.Max(0.01f, _i._canvas.scaleFactor) : 1f;
             _i._path += e.delta.magnitude / scale;
         }
 
         public static void Release(PointerEventData e)
         {
-            if (_i == null || e == null || e.pointerId == GhostId) return;
+            if (_i == null || e == null) return;
             _i._fingerDown = false;
             if (_i._phase != Phase.Player || _i._move == null) return;
             if (_i._move.Gesture == TutGesture.Tap || _i._path >= 50f) _i._reps++;
@@ -424,20 +424,7 @@ namespace SaatOyunu.Views
 
         private void Build()
         {
-            // Gösterirken oyuncunun dokunuşlarını tutan saydam perde
-            var blocker = UIKit.MakeImage(_root, null, new Color(0f, 0f, 0f, 0.001f), "Blocker");
-            blocker.raycastTarget = true;
-            UIKit.Stretch(blocker.rectTransform);
-            _blocker = blocker.gameObject;
-
-            // Spot ışığı: deliğin etrafında dört koyu dikdörtgen + parlayan çerçeve
-            for (int k = 0; k < 4; k++)
-            {
-                var d = UIKit.MakeImage(_root, null, Dim, "Dim");
-                d.raycastTarget = true;
-                d.rectTransform.anchorMin = d.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                _dims[k] = d;
-            }
+            // Hedef düğmenin etrafında parlayan çerçeve
             _ring = UIKit.MakeImage(_root, Sprites.OutlineThick, Theme.GoldLight, "Ring");
             _ring.type = Image.Type.Sliced;
             _ring.pixelsPerUnitMultiplier = Sprites.RoundedRadius / 30f;
@@ -468,50 +455,34 @@ namespace SaatOyunu.Views
             _hand.pivot = HandPivot;
             _hand.sizeDelta = new Vector2(HandSize, HandSize);
 
-            // Konuşma balonu: rozet (İZLE / SIRA SENDE) + kısa yazı + Geç
-            var bubble = UIKit.MakePanel(_root, new Color(0.075f, 0.055f, 0.04f, 0.96f), 34f, "Bubble");
-            bubble.raycastTarget = false;
-            _bubble = bubble.rectTransform;
-            _bubble.anchorMin = _bubble.anchorMax = new Vector2(0.5f, 1f);
-            _bubble.pivot = new Vector2(0.5f, 1f);
-            _bubble.sizeDelta = new Vector2(1000f, 178f);
-            var border = UIKit.MakeOutline(bubble.transform, Theme.Brass, 34f);
-            border.raycastTarget = false;
-
-            _badge = UIKit.MakePanel(bubble.transform, WatchColor, 24f, "Badge");
-            _badge.raycastTarget = false;
-            UIKit.PlaceTL(_badge.rectTransform, 26f, 20f, 250f, 50f);
-            _badgeText = UIKit.MakeBold(_badge.transform, "İZLE", 28, Theme.Text, TextAnchor.MiddleCenter);
-            _badgeText.raycastTarget = false;
-            UIKit.Stretch(_badgeText.rectTransform);
-
-            _caption = UIKit.MakeLabel(bubble.transform, "", 34, Theme.TextWarm, TextAnchor.UpperLeft, FontStyle.Bold);
+            // Kısa yazı (hap): hedefin yanında; sağdaki çarpı ipucunu kapatır
+            var pill = UIKit.MakePanel(_root, new Color(0.075f, 0.055f, 0.04f, 0.94f), PillHeight * 0.5f, "Pill");
+            pill.raycastTarget = false;
+            _pill = pill.rectTransform;
+            _pill.anchorMin = _pill.anchorMax = _pill.pivot = new Vector2(0.5f, 0.5f);
+            UIKit.MakeOutline(pill.transform, Theme.Brass, PillHeight * 0.5f).raycastTarget = false;
+            _caption = UIKit.MakeBold(pill.transform, "", 38, Theme.TextWarm, TextAnchor.MiddleLeft);
             _caption.raycastTarget = false;
-            _caption.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _caption.verticalOverflow = VerticalWrapMode.Truncate;
-            _caption.lineSpacing = 0.95f;
-            UIKit.PlaceTL(_caption.rectTransform, 30f, 80f, 940f, 92f);
-
-            var skip = UIKit.MakePanel(bubble.transform, new Color(1f, 1f, 1f, 0.1f), 24f, "Skip");
-            UIKit.PlaceTL(skip.rectTransform, 1000f - 26f - 190f, 20f, 190f, 50f);
-            var skipText = UIKit.MakeBold(skip.transform, "Geç  ›", 26, Theme.TextSoft, TextAnchor.MiddleCenter);
-            skipText.raycastTarget = false;
-            UIKit.Stretch(skipText.rectTransform);
+            _caption.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UIKit.Stretch(_caption.rectTransform, 36f, 80f, 0f, 0f);
+            var skip = UIKit.MakeCircle(pill.transform, new Color(1f, 1f, 1f, 0.12f), "Skip");
+            skip.rectTransform.anchorMin = skip.rectTransform.anchorMax = skip.rectTransform.pivot = new Vector2(1f, 0.5f);
+            skip.rectTransform.anchoredPosition = new Vector2(-12f, 0f);
+            skip.rectTransform.sizeDelta = new Vector2(60f, 60f);
+            var x = UIKit.MakeIcon(skip.transform, "x", 30f, Theme.TextMuted);
+            UIKit.Place(x.rectTransform, 30f, 30f);
             UIKit.AddButton(skip, SkipPressed);
-            _skip = skip.gameObject;
 
             HideAll();
         }
 
         private void HideAll()
         {
-            _blocker.SetActive(false);
-            foreach (var d in _dims) d.gameObject.SetActive(false);
             _ring.gameObject.SetActive(false);
             foreach (var d in _dots) d.gameObject.SetActive(false);
             _hand.gameObject.SetActive(false);
             _ripple.gameObject.SetActive(false);
-            _bubble.gameObject.SetActive(false);
+            _pill.gameObject.SetActive(false);
         }
 
         private void OnDestroy()
@@ -522,11 +493,10 @@ namespace SaatOyunu.Views
         // ------------------------------------------------------------------
         //  Akış
 
-        private void Begin(string id, ITutorialGuide guide, UnityEngine.Object owner, float delay, bool bravo)
+        private void Begin(string id, ITutorialGuide guide, UnityEngine.Object owner, float delay, bool cheer)
         {
-            if (_ghostDown) GhostUp(false);
             _queue.RemoveAll(q => q.Key == id);
-            _bravo = bravo;
+            _cheer = cheer;
             _id = id;
             _guide = guide;
             _owner = owner;
@@ -536,8 +506,9 @@ namespace SaatOyunu.Views
             _delay = delay;
             _move = null;
             _learned.Clear();
-            _demoed.Clear();
             _hits.Clear();
+            _revealed.Clear();
+            _leadTag = null;
             _learnedAny = false;
             _fingerDown = false;
             _root.SetAsLastSibling();
@@ -552,7 +523,8 @@ namespace SaatOyunu.Views
 
         private void Stop(bool markSeen)
         {
-            if (_ghostDown) GhostUp(false);
+            if (_card != null) Destroy(_card.gameObject);
+            _card = null;
             if (markSeen && !string.IsNullOrEmpty(_id)) MarkSeen(_id);
             _guide = null;
             _owner = null;
@@ -566,7 +538,7 @@ namespace SaatOyunu.Views
             if (_queue.Count == 0 || !Enabled) return;
             int pick = 0;
             for (int k = 0; k < _queue.Count; k++)
-                if (Find(_queue[k].Value[0].Target) != null)
+                if (_queue[k].Value.Length > 0 && Find(_queue[k].Value[0].Target) != null)
                 {
                     pick = k;
                     break;
@@ -578,8 +550,14 @@ namespace SaatOyunu.Views
 
         private void Update()
         {
-            if (_guide == null) return;
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            TickScroll(dt);
+            if (_guide == null)
+            {
+                TickRipple(dt);
+                TickLead(dt);
+                return;
+            }
             if (_owned && _owner == null)
             {
                 // Mini oyun kapandı: oyuncu en az bir adımı yaptıysa öğretici görülmüş sayılır
@@ -591,19 +569,12 @@ namespace SaatOyunu.Views
             {
                 case Phase.Delay:
                     _t += dt;
-                    if (_t >= _delay) _phase = Phase.Idle;
-                    break;
-                case Phase.Demo:
-                    TickDemo(dt);
+                    if (_t >= _delay) StartCard();
                     break;
                 case Phase.Idle:
                 case Phase.Player:
                     Pick();
                     if (_phase == Phase.Player) TickPlayer(dt);
-                    break;
-                case Phase.Bravo:
-                    _t += dt;
-                    if (_t > 1.5f) Stop(false);
                     break;
             }
         }
@@ -625,7 +596,8 @@ namespace SaatOyunu.Views
             if (_guide == null) return;
             if (m == null)
             {
-                StartBravo();
+                if (_cheer) Sfx.Play(Sfx.Kind.Star, 0.6f, 1.1f);
+                Stop(true);
                 return;
             }
             if (ReferenceEquals(m, TutorialMove.Abort))
@@ -644,14 +616,13 @@ namespace SaatOyunu.Views
             if (_move != null && m.Key == _move.Key)
             {
                 _move = m; // aynı adım: hedefin yeni yeri
-                if (m.Caption != null && _caption.text != m.Caption) _caption.text = m.Caption;
+                if (m.Caption != null && _caption.text != m.Caption) ShowPill(m.Caption);
                 return;
             }
             // Yeni adım. Oyuncu bir önceki adımda dokunduysa ve oyun ilerlediyse o adımı öğrendi.
             if (_move != null && _phase == Phase.Player && _pressedThisTurn) Learn(_move.Key);
             _move = m;
-            if (m.NoDemo || _demoed.Contains(m.Key)) StartPlayer();
-            else StartDemo();
+            StartPlayer();
         }
 
         private void Learn(string key)
@@ -660,16 +631,56 @@ namespace SaatOyunu.Views
             _learnedAny = true;
         }
 
-        private void StartDemo()
+        /// <summary>Bu öğreticinin filmi (yoksa null).</summary>
+        private static Clip ClipFor(string id) => id == "auction_join" ? Clips.Get("auction") : id == "auction" ? null : Clips.Get(id);
+
+        /// <summary>Önce kısa film; daha önce izlendiyse ya da yoksa doğrudan ipucu.</summary>
+        private void StartCard()
         {
-            _phase = Phase.Demo;
-            _demoed.Add(_move.Key);
-            _stage = 0;
-            _st = 0f;
-            HideAll();
-            _blocker.SetActive(true);
-            ShowBubble(_move.Caption, false);
-            Sfx.Play(Sfx.Kind.Whoosh, 0.35f, 1.3f);
+            string id = _id;
+            var clip = ClipFor(id);
+            if (clip == null || IsSeen("film_" + id))
+            {
+                _phase = Phase.Idle;
+                return;
+            }
+            // Üstte başka pencere varken film açma (mini oyunun kendi filmi hariç)
+            if (!_owned && OverlayBusy) return;
+            // Sırada beklemiş öğretici: hedefi artık ekranda değilse film boşuna çıkmasın
+            var steps = _guide as StepGuide;
+            if (steps != null && steps.First != null && Find(steps.First, true) == null)
+            {
+                if (_t > _delay + 6f) Stop(false);
+                return;
+            }
+            _phase = Phase.Card;
+            _card = ClipCard.Open(_root, clip, _owned ? "HADİ BAŞLA" : "ANLADIM", () =>
+            {
+                _card = null;
+                MarkSeen("film_" + id);
+                if (_id == id) _phase = Phase.Idle;
+            });
+        }
+
+        /// <summary>Filmi yeniden izletir (Ayarlar > Nasıl oynanır).</summary>
+        public static void Replay(string id)
+        {
+            var clip = Clips.Get(id);
+            if (_i != null && clip != null && _i._guide == null) ClipCard.Open(_i._root, clip, "ANLADIM", null);
+        }
+
+        private bool OverlayBusy
+        {
+            get
+            {
+                if (_overlay == null) return false;
+                for (int k = 0; k < _overlay.childCount; k++)
+                {
+                    var c = _overlay.GetChild(k);
+                    if (c.gameObject.activeSelf && c.GetComponent<Toast>() == null) return true;
+                }
+                return false;
+            }
         }
 
         private void StartPlayer()
@@ -680,50 +691,8 @@ namespace SaatOyunu.Views
             _stage = 0;
             _st = 0f;
             HideAll();
-            ShowBubble(_move.Caption, true);
+            ShowPill(_move.Caption);
             _move.Begin?.Invoke();
-        }
-
-        private void StartBravo()
-        {
-            if (_ghostDown) GhostUp(false);
-            if (!_bravo)
-            {
-                Stop(true); // tek adımlık ekran öğreticisi: "Harika!" demeden bitir
-                return;
-            }
-            if (!string.IsNullOrEmpty(_id)) MarkSeen(_id);
-            _phase = Phase.Bravo;
-            _t = 0f;
-            _move = null;
-            HideAll();
-            _bubble.gameObject.SetActive(true);
-            _skip.SetActive(false);
-            _badge.color = Theme.Positive;
-            _badgeText.text = "HARİKA!";
-            _caption.text = "Tamamdır, artık sen devam et.";
-            PlaceBubble(false);
-            Sfx.Play(Sfx.Kind.Star, 0.6f, 1.1f);
-        }
-
-        private void TickDemo(float dt)
-        {
-            if (_move == null || _move.Space == null)
-            {
-                if (_ghostDown) GhostUp(false);
-                _phase = Phase.Idle;
-                HideAll();
-                return;
-            }
-            UpdateSpotlight();
-            if (Animate(dt, true, 1f))
-            {
-                // Gösterdi; şimdi sıra oyuncuda. Gösterim oyunu ilerlettiyse (alet seçildi, pasta sürüldü)
-                // rehber zaten bir sonraki adımı söyler.
-                _move = null;
-                _phase = Phase.Idle;
-                Pick();
-            }
         }
 
         private void TickPlayer(float dt)
@@ -738,7 +707,7 @@ namespace SaatOyunu.Views
                 HideAll();
                 return;
             }
-            UpdateSpotlight();
+            UpdateRing();
             if (_fingerDown)
             {
                 // Oyuncu dokunurken el çekilir, yol işareti kalır
@@ -747,7 +716,7 @@ namespace SaatOyunu.Views
                 _st = -0.35f;
                 return;
             }
-            if (Animate(dt, false, 0.62f))
+            if (Animate(dt, 0.8f))
             {
                 _stage = 0;
                 _st = -0.6f; // iki gösterim arasında kısa ara
@@ -816,11 +785,10 @@ namespace SaatOyunu.Views
             }
         }
 
-        /// <summary>El bir tur gösterir; tur bittiğinde true döner. real: oyuna gerçek dokunma gönder.</summary>
-        private bool Animate(float dt, bool real, float alpha)
+        /// <summary>El bir tur gösterir; tur bittiğinde true döner.</summary>
+        private bool Animate(float dt, float alpha)
         {
             const float approach = 0.45f, press = 0.14f, release = 0.16f, hold = 0.45f;
-            real &= _move.Real;
             _st += dt;
             var start = _move.From;
             Vector2 local = start;
@@ -838,7 +806,7 @@ namespace SaatOyunu.Views
                     }
                     float u = Mathf.Clamp01(_st / approach);
                     float e = 1f - (1f - u) * (1f - u);
-                    var pos = Vector2.Lerp(Root(ToScreen(start)) + new Vector2(110f, -150f), Root(ToScreen(start)), e);
+                    var pos = Vector2.Lerp(Root(ToScreen(start)) + new Vector2(110f, FromAbove ? 150f : -150f), Root(ToScreen(start)), e);
                     PlaceHand(pos, 1.08f - 0.08f * e, alpha * e);
                     ShowDots(alpha * 0.6f);
                     if (u >= 1f) Next(1);
@@ -850,9 +818,7 @@ namespace SaatOyunu.Views
                     if (_move.When == null || SafeWhen() || _st > 6f)
                     {
                         Next(2);
-                        if (real) GhostDown(ToScreen(start));
                         Ripple(Root(ToScreen(start)));
-                        if (real || _phase == Phase.Demo) Sfx.Play(Sfx.Kind.Tick, 0.5f, 1.4f);
                     }
                     return false;
                 case 2: // bas
@@ -866,20 +832,14 @@ namespace SaatOyunu.Views
                     float u = Mathf.Clamp01(_st / MoveTime);
                     local = PathAt(u);
                     var sp = ToScreen(local);
-                    if (real) GhostMove(sp);
                     PlaceHand(Root(sp), 0.86f, a);
                     ShowDots(alpha * 0.6f);
-                    if (u >= 1f)
-                    {
-                        Next(4);
-                        if (real) GhostUp(false);
-                    }
+                    if (u >= 1f) Next(4);
                     return false;
                 }
                 case 4: // bırak
                 {
                     var end = MoveTime > 0f ? PathAt(1f) : start;
-                    if (_st <= dt && real && _ghostDown) GhostUp(_move.Gesture == TutGesture.Tap);
                     scale = Mathf.Lerp(0.86f, 1f, Mathf.Clamp01(_st / release));
                     PlaceHand(Root(ToScreen(end)), scale, a);
                     ShowDots(alpha * 0.6f);
@@ -915,15 +875,19 @@ namespace SaatOyunu.Views
             _st = 0f;
         }
 
+        /// <summary>Hedef ekranın en altındaysa (sekmeler) el aşağıdan taşar: yukarıdan aşağı doğru gösterir.</summary>
+        private bool FromAbove => _move != null && _move.Space != null &&
+                                  Root(ToScreen(_move.From)).y < _root.rect.yMin + 210f;
+
         private void PlaceHand(Vector2 pos, float scale, float alpha)
         {
             _hand.gameObject.SetActive(alpha > 0.01f);
             _hand.anchoredPosition = pos;
             _hand.localScale = Vector3.one * scale;
-            _hand.localRotation = Quaternion.Euler(0f, 0f, 12f);
+            _hand.localRotation = Quaternion.Euler(0f, 0f, FromAbove ? 168f : 12f);
             _handImage.color = new Color(1f, 1f, 1f, alpha);
             _hand.SetAsLastSibling();
-            _bubble.SetAsLastSibling();
+            _pill.SetAsLastSibling();
         }
 
         /// <summary>Sürükleme hamlelerinde başlangıçtan bitişe noktalı yol.</summary>
@@ -969,148 +933,145 @@ namespace SaatOyunu.Views
         }
 
         // ------------------------------------------------------------------
-        //  Balon ve spot ışığı
+        //  Kısa yazı ve çerçeve
 
-        private void ShowBubble(string caption, bool player)
+        private void ShowPill(string caption)
         {
-            _bubble.gameObject.SetActive(!string.IsNullOrEmpty(caption));
-            _skip.SetActive(true);
-            _badge.color = player ? Theme.Gold : WatchColor;
-            _badgeText.color = player ? Theme.OnGold : Theme.Text;
-            _badgeText.text = player ? "SIRA SENDE" : "İZLE";
-            _caption.text = caption ?? "";
-            bool bottom = false;
-            if (_move != null && _move.Spotlight && _move.Space != null)
+            _pill.gameObject.SetActive(!string.IsNullOrEmpty(caption));
+            if (string.IsNullOrEmpty(caption)) return;
+            _caption.text = caption;
+            float width = Mathf.Min(1040f, _caption.preferredWidth + 124f);
+            _pill.sizeDelta = new Vector2(width, PillHeight);
+            var r = _root.rect;
+            if (_move == null || !_move.Ring || _move.Space == null)
             {
-                // Hedef ekranın üst yarısındaysa balon alta
-                var p = Root(ToScreen(_move.From));
-                bottom = p.y > _root.rect.height * 0.05f;
-            }
-            PlaceBubble(bottom);
-        }
-
-        private void PlaceBubble(bool bottom)
-        {
-            float scale = _canvas != null ? Mathf.Max(0.01f, _canvas.scaleFactor) : 1f;
-            var safe = UnityEngine.Screen.safeArea;
-            float top = (UnityEngine.Screen.height - safe.yMax) / scale;
-            float low = safe.yMin / scale;
-            if (bottom)
-            {
-                _bubble.anchorMin = _bubble.anchorMax = new Vector2(0.5f, 0f);
-                _bubble.pivot = new Vector2(0.5f, 0f);
-                _bubble.anchoredPosition = new Vector2(0f, low + GameUI.TabBarHeight + 40f);
+                // Mini oyun: üstte, ortada
+                float scale = _canvas != null ? Mathf.Max(0.01f, _canvas.scaleFactor) : 1f;
+                float top = (UnityEngine.Screen.height - UnityEngine.Screen.safeArea.yMax) / scale;
+                _pill.anchoredPosition = new Vector2(0f, r.yMax - top - 150f);
             }
             else
             {
-                _bubble.anchorMin = _bubble.anchorMax = new Vector2(0.5f, 1f);
-                _bubble.pivot = new Vector2(0.5f, 1f);
-                _bubble.anchoredPosition = new Vector2(0f, -(top + 96f));
+                // Düğme: üstünde; yer yoksa (ekranın tepesi) altında, elin sağından uzakta
+                var box = Bounds(_move.Space);
+                float y = box.yMax + PillHeight * 0.5f + 34f;
+                if (y > r.yMax - 260f) y = box.yMin - PillHeight * 0.5f - 200f;
+                float x = Mathf.Clamp(box.center.x, r.xMin + width * 0.5f + 20f, r.xMax - width * 0.5f - 20f);
+                _pill.anchoredPosition = new Vector2(x, y);
             }
-            _bubble.SetAsLastSibling();
+            _pill.SetAsLastSibling();
         }
 
-        private void UpdateSpotlight()
+        private readonly Vector3[] _corners = new Vector3[4];
+
+        private Rect Bounds(RectTransform rt)
         {
-            bool on = _move != null && _move.Spotlight && _move.Space != null;
-            foreach (var d in _dims) d.gameObject.SetActive(on);
+            rt.GetWorldCorners(_corners);
+            var a = Root(RectTransformUtility.WorldToScreenPoint(null, _corners[0]));
+            var b = Root(RectTransformUtility.WorldToScreenPoint(null, _corners[2]));
+            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+        }
+
+        private void UpdateRing()
+        {
+            bool on = _move != null && _move.Ring && _move.Space != null;
             _ring.gameObject.SetActive(on);
             if (!on) return;
-
-            var corners = new Vector3[4];
-            _move.Space.GetWorldCorners(corners);
-            var a = Root(RectTransformUtility.WorldToScreenPoint(null, corners[0]));
-            var b = Root(RectTransformUtility.WorldToScreenPoint(null, corners[2]));
-            const float pad = 18f;
-            var hole = Rect.MinMaxRect(Mathf.Min(a.x, b.x) - pad, Mathf.Min(a.y, b.y) - pad,
-                Mathf.Max(a.x, b.x) + pad, Mathf.Max(a.y, b.y) + pad);
-            var r = _root.rect;
-            hole.xMin = Mathf.Max(hole.xMin, r.xMin);
-            hole.xMax = Mathf.Min(hole.xMax, r.xMax);
-            hole.yMin = Mathf.Max(hole.yMin, r.yMin);
-            hole.yMax = Mathf.Min(hole.yMax, r.yMax);
-
-            SetDim(_dims[0], new Vector2(r.xMin, r.yMin), new Vector2(hole.xMin, r.yMax));       // sol
-            SetDim(_dims[1], new Vector2(hole.xMax, r.yMin), new Vector2(r.xMax, r.yMax));       // sağ
-            SetDim(_dims[2], new Vector2(hole.xMin, r.yMin), new Vector2(hole.xMax, hole.yMin)); // alt
-            SetDim(_dims[3], new Vector2(hole.xMin, hole.yMax), new Vector2(hole.xMax, r.yMax)); // üst
-
-            float grow = 6f + 6f * Mathf.Sin(Time.unscaledTime * 5f);
+            var hole = Bounds(_move.Space);
+            float grow = 14f + 6f * Mathf.Sin(Time.unscaledTime * 5f);
             _ring.rectTransform.offsetMin = hole.min - Vector2.one * grow;
             _ring.rectTransform.offsetMax = hole.max + Vector2.one * grow;
             _ring.color = Theme.WithAlpha(Theme.GoldLight, 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 5f));
         }
 
-        private static void SetDim(Image dim, Vector2 min, Vector2 max)
+        // ------------------------------------------------------------------
+        //  İlk günler rehberi: el, göreve giden yolu gösterir
+
+        /// <summary>
+        /// El bu işaretlerden ekranda olan ilkini gösterir (path: hedefe en yakından en uzağa). skip: zaten orada
+        /// olduğumuz sekme gibi atlanacak işaretler. null: göstermeyi bırak.
+        /// </summary>
+        public static void SetLead(string[] path, Func<string, bool> skip)
         {
-            dim.rectTransform.offsetMin = min;
-            dim.rectTransform.offsetMax = new Vector2(Mathf.Max(min.x, max.x), Mathf.Max(min.y, max.y));
+            if (_i == null) return;
+            if (path == null || !Enabled) path = null;
+            if (ReferenceEquals(_i._lead, path)) return;
+            _i._lead = path;
+            _i._leadSkip = skip;
+            _i._leadScan = 0f;
+            _i._revealed.Clear();
+            if (path == null && _i._guide == null) _i.EndLead();
+        }
+
+        private void EndLead()
+        {
+            _leadTag = null;
+            _move = null;
+            HideAll();
+        }
+
+        private void TickLead(float dt)
+        {
+            if (_lead == null) return;
+            _leadScan -= dt;
+            if (_leadScan <= 0f)
+            {
+                _leadScan = 0.2f;
+                string tag = null;
+                RectTransform rt = null;
+                foreach (var id in _lead)
+                {
+                    if (_leadSkip != null && _leadSkip(id)) continue;
+                    rt = Find(id, true);
+                    if (rt == null) continue;
+                    tag = id;
+                    break;
+                }
+                if (tag == null)
+                {
+                    if (_leadTag != null) EndLead();
+                    return;
+                }
+                if (tag != _leadTag)
+                {
+                    HideAll();
+                    _leadTag = tag;
+                    _move = TutorialMove.Tap(tag, null);
+                    _move.Ring = true;
+                    _stage = 0;
+                    _st = -0.4f;
+                }
+                _move.At(rt, rt.rect.center);
+            }
+            if (_leadTag == null || _move == null || _move.Space == null) return;
+            UpdateRing();
+            if (Animate(dt, 0.9f))
+            {
+                _stage = 0;
+                _st = -0.8f;
+            }
+        }
+
+        private void ScrollTo(ScrollRect scroll, Vector3 world)
+        {
+            var view = scroll.viewport;
+            var p = view.InverseTransformPoint(world);
+            float max = Mathf.Max(0f, scroll.content.rect.height - view.rect.height);
+            _scroll = scroll;
+            _scrollTo = Mathf.Clamp(scroll.content.anchoredPosition.y + (view.rect.center.y - p.y), 0f, max);
+        }
+
+        private void TickScroll(float dt)
+        {
+            if (_scroll == null) return;
+            var c = _scroll.content;
+            float y = Mathf.Lerp(c.anchoredPosition.y, _scrollTo, 1f - Mathf.Exp(-10f * dt));
+            bool there = Mathf.Abs(y - _scrollTo) < 2f;
+            c.anchoredPosition = new Vector2(c.anchoredPosition.x, there ? _scrollTo : y);
+            if (there) _scroll = null;
         }
 
         // ------------------------------------------------------------------
-        //  Hayalet parmak: oyuna gerçek dokunma olayları gönderir
-
-        private void GhostDown(Vector2 screen)
-        {
-            var es = EventSystem.current;
-            if (es == null) return;
-            _ghost = new PointerEventData(es)
-            {
-                pointerId = GhostId,
-                position = screen,
-                pressPosition = screen,
-                button = PointerEventData.InputButton.Left,
-                clickCount = 1,
-                clickTime = Time.unscaledTime,
-                eligibleForClick = true,
-                useDragThreshold = false,
-            };
-            var hit = RaycastBelow(es, _ghost);
-            _ghost.pointerCurrentRaycast = hit;
-            _ghost.pointerPressRaycast = hit;
-            var go = hit.gameObject;
-            if (go == null) return;
-            var press = ExecuteEvents.ExecuteHierarchy(go, _ghost, ExecuteEvents.pointerDownHandler);
-            if (press == null) press = ExecuteEvents.GetEventHandler<IPointerClickHandler>(go);
-            _ghost.pointerPress = press;
-            _ghost.rawPointerPress = go;
-            _ghost.pointerDrag = ExecuteEvents.GetEventHandler<IDragHandler>(go);
-            if (_ghost.pointerDrag != null)
-                ExecuteEvents.Execute(_ghost.pointerDrag, _ghost, ExecuteEvents.initializePotentialDrag);
-            _ghostDown = true;
-        }
-
-        private void GhostMove(Vector2 screen)
-        {
-            if (!_ghostDown || _ghost == null) return;
-            _ghost.delta = screen - _ghost.position;
-            _ghost.position = screen;
-            if (_ghost.pointerDrag == null || _ghost.delta.sqrMagnitude < 0.0001f) return;
-            if (!_ghost.dragging)
-            {
-                ExecuteEvents.Execute(_ghost.pointerDrag, _ghost, ExecuteEvents.beginDragHandler);
-                _ghost.dragging = true;
-            }
-            ExecuteEvents.Execute(_ghost.pointerDrag, _ghost, ExecuteEvents.dragHandler);
-        }
-
-        private void GhostUp(bool click)
-        {
-            if (!_ghostDown || _ghost == null) return;
-            _ghostDown = false;
-            if (_ghost.pointerPress != null)
-                ExecuteEvents.Execute(_ghost.pointerPress, _ghost, ExecuteEvents.pointerUpHandler);
-            if (click && !_ghost.dragging && _ghost.rawPointerPress != null)
-            {
-                var handler = ExecuteEvents.GetEventHandler<IPointerClickHandler>(_ghost.rawPointerPress);
-                if (handler != null) ExecuteEvents.Execute(handler, _ghost, ExecuteEvents.pointerClickHandler);
-            }
-            if (_ghost.dragging && _ghost.pointerDrag != null)
-                ExecuteEvents.Execute(_ghost.pointerDrag, _ghost, ExecuteEvents.endDragHandler);
-            _ghost.dragging = false;
-            _ghost.pointerPress = null;
-            _ghost.pointerDrag = null;
-        }
 
         private readonly List<RaycastResult> _hitsBuffer = new List<RaycastResult>();
 
@@ -1168,7 +1129,7 @@ namespace SaatOyunu.Views
                         Advance();
                         continue;
                     }
-                    var rt = Find(s.Target);
+                    var rt = Find(s.Target, true);
                     if (rt == null)
                     {
                         _missing += Time.unscaledDeltaTime;
@@ -1187,7 +1148,7 @@ namespace SaatOyunu.Views
                         m = s.Gesture == TutGesture.Tap
                             ? TutorialMove.Tap("step" + _index, s.Caption)
                             : TutorialMove.Drag("step" + _index, s.Caption, 0.9f);
-                        m.Spotlight = true;
+                        m.Ring = true;
                         m.Reps = 0;
                         _moves[_index] = m;
                     }
@@ -1197,6 +1158,9 @@ namespace SaatOyunu.Views
                 }
                 return null;
             }
+
+            /// <summary>İlk adımın hedefi (yalnız filmden oluşan öğreticide null).</summary>
+            public string First => _steps.Length > 0 ? _steps[0].Target : null;
 
             /// <summary>Bu dokunuş son adımı bitirir mi?</summary>
             public bool IsLast(string id)

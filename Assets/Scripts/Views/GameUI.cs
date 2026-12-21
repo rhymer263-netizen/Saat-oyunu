@@ -72,6 +72,8 @@ namespace SaatOyunu.Views
         private string _lastScreenKey;
         private bool _refreshQueued;
         private Toast _toast;
+        private GuideStrip _guide; // ilk günlerin görev şeridi
+        private bool _guideShown;
 
         private Text _dayText;
         private Text _moneyText;
@@ -150,6 +152,8 @@ namespace SaatOyunu.Views
 
             BuildHud(_column);
             BuildTabBar(_column);
+
+            _guide = GuideStrip.Create(_column, this);
 
             _overlay = UIKit.MakeRect("Overlay", canvasRect);
             UIKit.Stretch(_overlay);
@@ -254,7 +258,7 @@ namespace SaatOyunu.Views
                 var icon = UIKit.MakeIcon(bg.transform, TabIcons[i], 66f, Theme.TabIdle);
                 var label = UIKit.MakeBold(bg.transform, TabNames[i], 26, Theme.TabIdle, TextAnchor.MiddleCenter);
                 UIKit.FitTextHeight(label, 26);
-                UIKit.AddButton(bg, () => SelectTab(tab));
+                Tutorial.Tag(UIKit.AddButton(bg, () => SelectTab(tab)), "tab." + i);
 
                 _tabBackgrounds.Add(bg);
                 _tabIcons.Add(icon);
@@ -270,6 +274,7 @@ namespace SaatOyunu.Views
             UIKit.DockTop(_hudShade, top + 260f);
             UIKit.DockTop(_hudRow, HudChipHeight, top + HudTop);
             UIKit.DockBottom(_tabBar, TabBarHeight + bottom);
+            UIKit.DockBottom((RectTransform)_guide.transform, GuideStrip.Height, TabBarHeight + bottom);
 
             _toast.SetTop(top + HudTop + HudChipHeight + 24f);
             _refreshQueued = true; // ekranlar üst payı kullanır: yeniden çiz
@@ -286,7 +291,7 @@ namespace SaatOyunu.Views
             _hudRow.gameObject.SetActive(!menu);
             _tabBar.gameObject.SetActive(!menu);
             float bottom = _fitter != null ? _fitter.BottomInset : 0f;
-            _content.offsetMin = new Vector2(0f, menu ? 0f : bottom + TabBarHeight);
+            _content.offsetMin = new Vector2(0f, menu ? 0f : bottom + TabBarHeight + (_guideShown ? GuideStrip.Height : 0f));
             _content.offsetMax = Vector2.zero;
         }
 
@@ -344,6 +349,29 @@ namespace SaatOyunu.Views
         private void Update()
         {
             if (KeyInput.Back) HandleBack();
+            _guide.Tick(OverlayBusy);
+        }
+
+        /// <summary>Açık pencere ya da mini oyun var mı (bildirimler sayılmaz)?</summary>
+        private bool OverlayBusy
+        {
+            get
+            {
+                for (int i = 0; i < _overlay.childCount; i++)
+                {
+                    var child = _overlay.GetChild(i);
+                    if (child.gameObject.activeSelf && child != _toast.transform) return true;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>İşaret ("tab.1") zaten içinde olduğumuz sekme mi? Rehberin eli orayı göstermesin.</summary>
+        public bool AtTab(string tag)
+        {
+            if (tag == "tab.0") return _place == Place.Shop;
+            if (tag == "tab.1") return _place == Place.Map;
+            return tag == "tab.2" && _place == Place.Phone && ((PhoneScreen)_screens[(int)Place.Phone]).AtHome;
         }
 
         /// <summary>
@@ -352,11 +380,7 @@ namespace SaatOyunu.Views
         /// </summary>
         private void HandleBack()
         {
-            for (int i = 0; i < _overlay.childCount; i++)
-            {
-                var child = _overlay.GetChild(i);
-                if (child.gameObject.activeSelf && child != _toast.transform) return;
-            }
+            if (OverlayBusy) return;
 
             if (_place != Place.Menu)
             {
@@ -387,6 +411,11 @@ namespace SaatOyunu.Views
         /// <summary>Sekmeye geçer: Dükkân sekmesi dükkânın içine, Harita sekmesi haritaya götürür.</summary>
         public void SelectTab(Tab tab)
         {
+            if (tab == Tab.Telefon && _place == Place.Phone)
+            {
+                ((PhoneScreen)_screens[(int)Place.Phone]).Home();
+                return;
+            }
             GoTo(tab == Tab.Dukkan ? Place.Shop : tab == Tab.Harita ? Place.Map : Place.Phone);
         }
 
@@ -400,6 +429,9 @@ namespace SaatOyunu.Views
             }
             _place = place;
             _lastScreenKey = null;
+            if (place == Place.Supplier) Game.GuideVisit(Onboarding.Supplier);
+            else if (place == Place.Ads) Game.GuideVisit(Onboarding.Ads);
+            else if (place == Place.Security) Game.GuideVisit(Onboarding.Security);
             _screens[(int)place].OnShow();
             ApplyChrome();
             RefreshNow();
@@ -419,6 +451,8 @@ namespace SaatOyunu.Views
             Music.Request(_place == Place.Menu || Game.Phase == DayPhase.Evening ? MusicTrack.Evening : MusicTrack.Shop);
             RefreshHud();
             RefreshTabs();
+            _guideShown = _guide.Refresh();
+            ApplyChrome();
             RebuildScreen();
         }
 

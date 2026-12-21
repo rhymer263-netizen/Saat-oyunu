@@ -137,13 +137,13 @@ namespace SaatOyunu.Views
 
             if (tagged)
                 Tutorial.Offer("inspect",
-                    TutorialStep.Tap("insp.look", "Sahteyi yakalamak için kontrollere BAK: kadran yazısı, saniyenin hareketi, seri numarası."),
+                    TutorialStep.Tap("insp.look", "Dokun, saati kontrol et"),
                     new TutorialStep
                     {
                         Target = "insp.close", Or = "insp.fake", Optional = true,
                         Caption = deal != null
-                            ? "Sonuca bak. Şüphe yoksa Kapat; sahte olduğundan eminsen SAHTE! de, satıcıyı yakala."
-                            : "Sonuca bak. Bitince Kapat'a bas.",
+                            ? "Temizse kapat, sahteyse söyle"
+                            : "Bitince kapat",
                     });
         }
 

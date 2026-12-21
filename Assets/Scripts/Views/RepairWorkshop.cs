@@ -113,7 +113,7 @@ namespace SaatOyunu.Views
                     Theme.TextMuted, "info");
             UIKit.MakeButton(modal.Body, "Kapat", ButtonStyle.Dark, modal.Close, "x", 96f, 34);
             Tutorial.Offer("repair", TutorialStep.Tap("repair.self",
-                "KENDİN YAP: tamiri mini oyunla kendin yaparsın, ustaya para vermezsin. İlk seferde nasıl yapılacağını göstereceğim."));
+                "Kendin yap, para cebinde kalsın"));
         }
 
         /// <summary>Aleti olmayan bakım: aleti satın alma kutusu (tecrübe yetmiyorsa kilitli, ilerlemesiyle).</summary>

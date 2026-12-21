@@ -36,6 +36,14 @@ namespace SaatOyunu.Tests
                 return 0;
             }
 
+            if (args.Length > 0 && args[0] == "clips")
+            {
+                // "Nasıl oynanır" filmlerinin önizlemesi (Tools/ArtGen/clips-preview.js) için sahne verisi.
+                Console.OutputEncoding = System.Text.Encoding.UTF8;
+                Console.WriteLine(OnboardingTests.ClipsJson());
+                return 0;
+            }
+
             if (args.Contains("catalog"))
             {
                 // Çizim üreticisi (Tools/ArtGen) için saat kataloğu.
@@ -261,6 +269,7 @@ namespace SaatOyunu.Tests
             TestCraftRules();
             TestCraftFameAndNormalize();
             TestUltraLuxury();
+            OnboardingTests.Run(Check);
             TestCars();
             TestVehicleJobs();
         }

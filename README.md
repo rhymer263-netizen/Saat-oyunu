@@ -148,7 +148,7 @@ belirir; başka hareket yoktur.
 - **Koleksiyon:** müze duvarını açar; duvarın **Menü** çipi buraya döner.
 - **Ayarlar:** müzik ve efektler için ayrı **aç/kapa** ve **10 basamaklı ses seviyesi**, **Ekran kararmasın**
   (oyun açıkken telefon ekranı kapanmaz), oyun bilgisi (gün, dükkân, kasa), **Yeni oyun** (onay ister) ve
-  **Öğretici** bölümü (**Gösteren el** aç/kapa ve **Öğreticileri baştan göster**). Ayarlar cihazda saklanır, yeni
+  **Öğretici** bölümü (**Gösteren el**, **Nasıl oynanır filmleri**, **Öğreticileri baştan göster**). Ayarlar cihazda saklanır, yeni
   oyunda silinmez.
 
 Başarımlar ve Ayarlar, menünün üstünde aşağıdan kayan bir pencerede açılır; **X**'e, pencerenin dışına ya da geri
@@ -160,54 +160,51 @@ ikisini ve `Editor/ProjectSetup.cs`'teki ürün adını değiştir, sonra başl�
 Etiketlerin kâğıdı da aynı dosyada çizilir (`Menu/tag_big`, `Menu/tag_small`); etiketlerin yazısı, ikonu, yeri ve
 eğikliği ile menünün renkleri `Views/Screens/MenuScreen.cs`'in başındadır.
 
-### Öğretici: gösteren el
+### Öğretici: kısa filmler, gösteren el, ilk günler rehberi
 
-Oyunu yazıyla değil **göstererek** öğretir. Bir mekaniği ilk kez kullanacağın an ekranda bir **el** çıkar:
+Oyunu yazıyla değil **göstererek** öğretir; hiçbir yazı birkaç kelimeyi geçmez, hiçbir dokunuş engellenmez.
 
-1. **İZLE** (mavi etiket): ekranın geri kalanı kararır, el hedefe gider ve hareketi **gerçekten yapar**. Temizlikte
-   bezi lekenin üstünde gerçekten sürter (leke silinir), süpürgeyle çöpü gerçekten faraşa iter, kovalamacada gerçekten
-   şerit değiştirir. Bu sırada dokunuşların kapalıdır; sadece izlersin.
-2. **SIRA SENDE** (altın etiket): aynı hareketi sen yaparsın. El yarı saydam olarak hareketi tekrarlamaya devam eder,
-   sen parmağını koyunca çekilir. Yaptığın anda bir sonraki adıma geçer.
-3. Son adımı da yapınca **HARİKA!** yazar ve el bir daha o mekanik için çıkmaz.
+**1. Kısa film.** Önemli bir şeyi ilk kez yaparken 6-8 saniyelik, başa saran bir çizgi film çıkar: oyunun kendi
+çizimleriyle el ne yapılacağını gösterir, altında birkaç kelime ve tek düğme (**HADİ BAŞLA** / **ANLADIM**) vardır.
 
-Ekranlardaki düğmeler için (dükkânı aç, pazarlık, vitrin...) el düğmeyi gösterir, etrafını aydınlatır, sen basarsın.
-Konuşma balonundaki **Geç ›** o öğreticiyi atlar. Öğretici sürerken mini oyunların süresi işlemez; kovalamacada geri
-sayım öğretici bitince başlar.
-
-Kapsanan mekanikler (her biri bir kez):
-
-| Nerede | Ne gösterilir |
+| Film | Ne zaman çıkar |
 |---|---|
-| Dükkân (sabah) | **DÜKKÂNI AÇ** |
-| Satış pazarlığı | Fiyat kaydırıcısını sürükle, **TEKLİF VER**, **Kabul** |
-| Alış pazarlığı | Önce **İNCELE** (sahte olabilir), sonra kaydırıcı, teklif, kabul |
-| Sahte incelemesi | **BAK** düğmeleri, sonra al ya da **SAHTE!** |
-| Kararsız müşteri | Vitrinden saat göster, **İKNA ET** |
-| Müşteri bitince | Sıradaki müşteri |
-| Kirli dükkân | **Temizle** |
-| Temizlik mini oyunu | Bezle lekeyi sil (ileri geri sürtme), süpürgeyle çöpü faraşa it |
-| Vitrin | Bir saati seç, fiyatı **+ / −** ile ayarla, **Tamam** |
-| Harita | Toptancıya git |
-| Toptancı | **SATIN AL** |
-| Tamir penceresi | **KENDİN YAP** |
-| Kir temizliği (bakım) | Fırça, sprey, bez ve kurulama: her aletin seçilişi ve kullanılışı |
-| Çizik giderme (pasta) | Doğru pastayı seç, çiziğe sür, motorla çiziğin boyunca cilala, kalıntıyı bezle al |
-| Kayış değiştirme | Eski kayışı çıkar (pimi it ya da at), doğru mm'lik yeni kayışı tak, pimi yerine oturt |
-| Makine tamiri | Parçayı yerine sürükle, ayarda ibre yeşil bölgedeyken dokun |
-| Kovalamaca | Sağa-sola kaydırıp şerit değiştir, yukarı kaydırıp zıpla, aşağı kaydırıp kay |
-| 3D inceleme | Saati parmakla çevir |
-| Canlı mezat | **MEZATA KATIL**, sonra teklif ver |
-| Gizemli kutu | Kartları tek tek aç |
-| Kurye | Bir saate dokunup getir / gönder |
-| Saat atölyesi / fabrika | **YENİ SAAT TASARLA**, parçaları seç, **ÜRETİME VER** |
+| Saat sat, Saat al | İlk satış ve ilk alış pazarlığında |
+| Fiyatı sen koy | Vitrin ilk açıldığında |
+| Saatgram'da paylaş | Saatgram ilk açıldığında |
+| Dükkânını döşe | Mobilyacıya ilk girişte |
+| Canlı mezat | Mezat listesi ilk açıldığında |
+| Dükkânı temizle, Hırsızı yakala | O mini oyunların ilkinde |
+| Saati temizle, Kayış değiştir, Çiziği parlat, Makineyi tamir et | O bakımın ilkinde |
 
-Ayarlar'daki **Gösteren el** anahtarı öğreticileri tamamen kapatır; **Öğreticileri baştan göster** hepsini
-sıfırlar (oyun ilerlemen silinmez). Hangi öğreticilerin görüldüğü cihazda saklanır (`tut_seen`), yeni oyunda
-sıfırlanmaz.
+**2. Gösteren el.** Film kapanınca yarı saydam bir el hareketi tekrarlar, yanında "Tozu fırçala", "Pimi içeri it"
+gibi kısacık bir yazı durur. Sen yapınca sıradaki adıma geçer. Yazının yanındaki **X** ipucunu kapatır. Bu sırada
+mini oyunun süresi işlemez; kovalamacada geri sayım ipuçları bitince başlar.
 
-(Öğretici: `Views/Tutorial.cs`; el çizimi `Tools/ArtGen/art.js` içindeki `tutHand`. Mini oyunların adımları kendi
-dosyalarındaki `Guide` bölümünde, ekranlarınki `Tutorial.Tag` ve `Tutorial.Offer` satırlarındadır.)
+**3. İlk günler rehberi.** Yeni oyunda ilk 5 gün oyuncuyu elinden tutup her yere bir kez götürür. Her sabah o günün
+iki üç küçük görevi bir kartta görünür; sıradaki görev sekmelerin üstündeki şeritte durur. El yolu gösterir
+(ör. Harita sekmesi → Mobilyacı → ilk alınabilen eşya). Görev yapılınca şerit yeşile döner ve harçlık kasaya girer.
+
+| Gün | Görevler (harçlık) |
+|---|---|
+| 1 | Dükkânı aç (100), 2 müşteriyle ilgilen (100), bir etiketi değiştir (100), Saatgram'da saat paylaş (500) |
+| 2 | Mobilyacıdan eşya al (200), toptancıya uğra (100) |
+| 3 | Kirli bir saati temizle (200, vitrinde kirli saat varsa), Zaman Bank'a bak (100), Canlı Mezat'a gir (100) |
+| 4 | Takvime bak (100), reklam ajansına uğra (150) |
+| 5 | Güvenlik şirketine uğra (150), Sarı Site'ye bak (300) |
+
+Görevler zorunlu değildir, günü geçince kaybolmaz. Müşteriyle pazarlık ederken el araya girmez; o sırada da göstersin
+istersen şeride dokun. Eski kayıtlarda rehber açılmaz, yalnız **yeni oyunda** başlar.
+
+Ayarlar > Öğretici: **Gösteren el** filmleri ve eli kapatır, **Nasıl oynanır filmleri** hepsini yeniden izletir,
+**İlk günler rehberi** (rehber sürerken görünür) görevleri kapatır, **Öğreticileri baştan göster** film ve ipuçlarını
+sıfırlar. Görülenler cihazda saklanır (`tut_seen2`), rehberin ilerlemesi oyunun kaydındadır.
+
+(Filmler: `Core/Clips.cs`, oynatıcı `Views/ClipCard.cs`. Görevler: `Core/Onboarding.cs`, `Core/ShopGame.Guide.cs`,
+şerit `Views/GuideStrip.cs`. El: `Views/Tutorial.cs`; mini oyunların adımları kendi dosyalarındaki `Guide` bölümünde,
+ekranlarınki `Tutorial.Tag` ve `Tutorial.Offer` satırlarındadır. Filmleri Unity'siz görmek için
+`dotnet run --project Tests/CoreTests -c Release -- clips > clips.json`, sonra
+`node Tools/ArtGen/clips-preview.js clips.json cikti`.)
 
 ### Gün döngüsü
 
@@ -1301,6 +1298,8 @@ Assets/Scripts/
     Heirloom.cs      Dedenin kayıp saati: adımlar, saatin kendisi, defter ve haber yazıları
     ShopGame.Heirloom.cs Görevin akışı (Rahmi Usta, Kerem, Rüştü Bey, mezat, geri satın alma, onarım, son sahne)
     MusicSynth.cs    Müzik: üç parçanın notaları ve çalgı sentezi (Unity'siz, WAV olarak da dışa aktarılır)
+    Clips.cs         "Nasıl oynanır" filmleri (sahne, hareket, kısa yazılar)
+    Onboarding.cs    İlk 5 günün görevleri ve harçlıkları (ShopGame.Guide.cs ile)
     StrapFit.cs      Kayış değişimi oyununun ölçüleri (kaç mm, pimin yeri)
     WatchShape.Straps.cs  3D kayış ve bilezikler
     WatchShape.cs    3D saatin şekli (kasa, çerçeve, kadran, kulplar, kayış, cam, yazılar), Unity'siz kurulur
@@ -1343,7 +1342,7 @@ Assets/Scripts/
                      CollectionScreen.cs: müze duvarı; SupplierScreen.Dealer.cs: toptancıdaki bayi kataloğu;
                      SupplierScreen.Workshop.cs: atölye rafı, malzeme penceresi ve malzeme çizimleri;
                      CraftScreens.cs: saat atölyesi ve fabrika (tasarım penceresi, parça seçici, söküm, depo);
-                     Tutorial.cs (Views/): gösteren el öğreticisi (önce gösterir, sonra yaptırır)
+                     Tutorial.cs, ClipCard.cs, GuideStrip.cs (Views/): gösteren el, kısa film, görev şeridi
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
 Assets/Resources/Art/  Çizimler (PNG): WatchParts (saat parça katmanları), Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI, Minigame (temizlik ve kovalamaca), Watch3D (3D saat dokuları), Menu (menüdeki başlık yazısı)
 Assets/Resources/Materials/, Assets/Shaders/  3D saatin malzemeleri ve yazı gölgelendiricisi
@@ -1407,7 +1406,9 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | 3D saat: kasa kalınlığı, kayış uzunluğu, malzemeler (metal/parlaklık), cam, arka kapak yazıları | `Core/WatchShape.cs`; ışıklar, kamera ve yansıma: `Views/Watch3DViewer.cs` (ölçüler çizimden gelir: `watch-art.js`, sonra çizimleri yeniden üret) |
 | Kovalamaca: süre, mesafe, engel sıklığı | `Views/ChaseMinigame.cs`; görevli hızı ve itibar: `Core/Security.cs` |
 | Ekranların düzeni | `Views/Screens/*.cs` |
-| Öğretici: balon yazıları, elin hızı, karartma, hangi düğmenin ne zaman gösterileceği | `Views/Tutorial.cs`; mini oyun adımları `CleaningMinigame.cs`, `RepairMinigame.cs`, `ChaseMinigame.cs`, `Watch3DViewer.cs` içindeki `Guide`; ekran adımları `Tutorial.Offer` satırları |
+| İlk günlerin görevleri, sırası, harçlığı | `Core/Onboarding.cs` |
+| Kısa filmlerin sahnesi ve yazısı | `Core/Clips.cs` |
+| Öğretici: ipucu yazıları, elin hızı, hangi düğmenin ne zaman gösterileceği | `Views/Tutorial.cs`; mini oyun adımları `CleaningMinigame.cs`, `RepairMinigame.cs`, `ChaseMinigame.cs`, `Watch3DViewer.cs` içindeki `Guide`; ekran adımları `Tutorial.Offer` satırları |
 | Ana menü (giriş ekranı): renkler, etiket düğmeler, Ayarlar penceresi | `Views/Screens/MenuScreen.cs`, `MenuScreen.Pages.cs`; oyunun adı: `Views/Prefs.cs` |
 | Menüdeki başlık yazısı (yazı tipi, boyut, renk) ve etiketlerin kâğıdı | `Tools/ArtGen/title-art.js` (yazı tipi dosyaları `Tools/ArtGen/fonts/`) |
 

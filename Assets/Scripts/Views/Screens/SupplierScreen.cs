@@ -112,7 +112,7 @@ namespace SaatOyunu.Views
             }
             else if (!_tagBuy)
                 Tutorial.Offer("supplier", TutorialStep.Tap("sup.buy",
-                    "Toptancıdan sıfır saat alırsın. Beğendiğin saatin SATIN AL düğmesine bas: saat vitrinine gelir, sonra kârla satarsın."));
+                    "Buradan al, dükkânda kârla sat"));
         }
 
         private bool _tagBuy;

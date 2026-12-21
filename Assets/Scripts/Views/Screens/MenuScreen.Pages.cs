@@ -110,13 +110,18 @@ namespace SaatOyunu.Views
             Section(list, "Öğretici");
             var tut = Card(list);
             SwitchRow(tut, "info", "Gösteren el",
-                "Bir şeyi ilk kez yaptığında el önce gösterir, sonra sana yaptırır.",
+                "İlk kez yaptığın şeylerde kısa film ve yol gösteren el.",
                 Tutorial.Enabled, on => Tutorial.Enabled = on);
+            OutlinePill(tut, "Nasıl oynanır filmleri", Cream, OpenClips);
+            var g = Ui.Game;
+            if (g.GuideOn)
+                SwitchRow(tut, "flag", "İlk günler rehberi", "İlk " + Onboarding.Days + " gün küçük görevlerle her yeri gezdirir.",
+                    true, on => { if (!on) g.StopGuide(); });
             OutlinePill(tut, "Öğreticileri baştan göster", Cream, () =>
             {
                 Tutorial.ResetAll();
                 Tutorial.Enabled = true;
-                Ui.ShowMessage("Tamam, her şeyi ilk kez yapıyormuş gibi el yine gösterecek.", true);
+                Ui.ShowMessage("Tamam, filmler ve el ilk seferdeki gibi yine çıkacak.", true);
             });
 
             BuildCheats(list);
@@ -189,6 +194,22 @@ namespace SaatOyunu.Views
                 Sfx.Play(Sfx.Kind.Click, 0.8f);
                 Ui.RefreshNow();
             });
+        }
+
+        /// <summary>Kısa "nasıl oynanır" filmlerinin listesi: dokununca yeniden izlenir.</summary>
+        private void OpenClips()
+        {
+            var modal = Modal.Open(Ui.OverlayLayer, "Nasıl oynanır", "play");
+            RectTransform row = null;
+            int n = 0;
+            foreach (var clip in Clips.All)
+            {
+                if (n++ % 2 == 0) row = UIKit.MakeRow(modal.Body, 16f, true);
+                string id = clip.Id;
+                var b = UIKit.MakeButton(row, clip.Title, ButtonStyle.Dark, () => Tutorial.Replay(id), null, 96f, 32);
+                UIKit.EqualWidth(b);
+            }
+            UIKit.MakeButton(modal.Body, "Kapat", ButtonStyle.Gold, modal.Close, "x", 96f, 34);
         }
 
         private void ConfirmNewGame()

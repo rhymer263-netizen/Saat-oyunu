@@ -85,8 +85,6 @@ namespace SaatOyunu.Views
                         break;
                     }
                     OpenFootageIfPending();
-                    Tutorial.Offer("open_shop", TutorialStep.Tap("shop.open",
-                        "Hazırsan dükkânı aç: müşteriler tek tek gelir. Kimi saat alır, kimi satar, kimi pazarlık eder."));
                     break;
                 case DayPhase.Open:
                     var n = Game.Current;
@@ -135,7 +133,7 @@ namespace SaatOyunu.Views
             CounterWithStock(host.Root, Game.State.inventory, PanelHeight, hiddenId, wantedId);
             var glass = CounterGlass(host.Root, Game.ActiveShop, PanelHeight);
             // Cama dokununca vitrin dolabı açılır (etiket fiyatları).
-            UIKit.AddButton(glass, () => Ui.GoTo(GameUI.Place.Cabinet));
+            Tutorial.Tag(UIKit.AddButton(glass, () => Ui.GoTo(GameUI.Place.Cabinet)), "shop.cabinet");
 
             front = StageGroup(host, "StageFront");
         }
@@ -158,7 +156,7 @@ namespace SaatOyunu.Views
             }
             // Vitrin dolabına kısayol (tezgâhın camına dokunmakla aynı)
             var cabinet = MiniChip(host, true, "cabinet", "Vitrin " + Game.StockCount + "/" + Game.DisplayCapacity, Theme.Gold);
-            UIKit.AddButton(cabinet.GetComponent<Image>(), () => Ui.GoTo(GameUI.Place.Cabinet));
+            Tutorial.Tag(UIKit.AddButton(cabinet.GetComponent<Image>(), () => Ui.GoTo(GameUI.Place.Cabinet)), "shop.cabinet");
         }
 
         private CustomerAvatar PlaceCustomer(RectTransform back, Customer customer, Expression expression)
@@ -581,8 +579,8 @@ namespace SaatOyunu.Views
             UIKit.SetInteractable(pitch, undecided != null);
             Tutorial.Tag(pitch, "browse.pitch");
             Tutorial.Offer("browse",
-                TutorialStep.Tap("browse.card", "Bu müşteri ne alacağını bilmiyor. Vitrinden bir saat göster: karta dokun."),
-                TutorialStep.Tap("browse.pitch", "Kararsız kaldı! İKNA ET ile kandırmayı dene (her saate bir kez).", true));
+                TutorialStep.Tap("browse.card", "Ona bir saat göster"),
+                TutorialStep.Tap("browse.pitch", "Kararsız: ikna etmeyi dene", true));
         }
 
         private bool _tagBrowseCard;
@@ -844,18 +842,18 @@ namespace SaatOyunu.Views
             if (n.PlayerBuys)
             {
                 Tutorial.Offer("buy_inspect", TutorialStep.Tap("shop.inspect",
-                    "Bu müşteri sana saat SATMAK istiyor. Almadan önce İNCELE: sahte olabilir!"));
+                    "Sahte olabilir, önce incele"));
                 Tutorial.Offer("buy",
                     new TutorialStep
                     {
                         Target = "neg.knob", Or = "neg.slider", Gesture = TutGesture.Drag, DragBy = new Vector2(-170f, 0f),
-                        Caption = "Ne kadar vereceğini ayarla: topuzu SOLA çektikçe daha ucuza teklif edersin.",
+                        Caption = "Sola çek: daha ucuza",
                     },
-                    TutorialStep.Tap("neg.offer", "TEKLİF VER: fiyatını satıcıya söyle."),
+                    TutorialStep.Tap("neg.offer", "Teklif ver"),
                     new TutorialStep
                     {
                         Target = "neg.accept", Or = "neg.offer", Optional = true,
-                        Caption = "Satıcının son fiyatı yeşil düğmede. Uygunsa KABUL et, değilse kaydırıp yeniden teklif ver.",
+                        Caption = "Uygunsa kabul et",
                     });
                 return;
             }
@@ -863,13 +861,13 @@ namespace SaatOyunu.Views
                 new TutorialStep
                 {
                     Target = "neg.knob", Or = "neg.slider", Gesture = TutGesture.Drag, DragBy = new Vector2(170f, 0f),
-                    Caption = "Müşteri bu saati almak istiyor. Fiyatı ayarla: topuzu SAĞA çektikçe fiyat artar, altta kârın yazar.",
+                    Caption = "Sağa çek: daha pahalıya",
                 },
-                TutorialStep.Tap("neg.offer", "TEKLİF VER: fiyatını müşteriye söyle."),
+                TutorialStep.Tap("neg.offer", "Teklif ver"),
                 new TutorialStep
                 {
                     Target = "neg.accept", Or = "neg.offer", Optional = true,
-                    Caption = "Müşterinin teklifi yeşil düğmede. Uygunsa KABUL et, değilse kaydırıp yeniden teklif ver.",
+                    Caption = "Uygunsa kabul et",
                 });
         }
 
@@ -1163,7 +1161,7 @@ namespace SaatOyunu.Views
             if (more)
             {
                 Tutorial.Tag(next, "shop.next");
-                Tutorial.Offer("next_customer", TutorialStep.Tap("shop.next", "Bu müşteri bitti. Sıradakini çağır."));
+                Tutorial.Offer("next_customer", TutorialStep.Tap("shop.next", "Sıradakini çağır"));
             }
         }
 

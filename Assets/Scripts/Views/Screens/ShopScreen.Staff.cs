@@ -60,7 +60,7 @@ namespace SaatOyunu.Views
                 Tutorial.Tag(b, "shop.clean");
                 if (dirt >= Property.DirtyLevel)
                     Tutorial.Offer("clean_button", TutorialStep.Tap("shop.clean",
-                        "Dükkân kirlendi: müşteriler rahatsız olur, sabırları azalır. Temizle'ye bas, nasıl yapılacağını göstereyim."));
+                        "Dükkân kirlendi, temizle"));
             }
         }
 

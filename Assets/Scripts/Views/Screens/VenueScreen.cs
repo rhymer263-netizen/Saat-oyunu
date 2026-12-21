@@ -238,7 +238,7 @@ namespace SaatOyunu.Views
 
         /// <summary>Ürün kartının altındaki satın alma (ya da "alındı") butonu.</summary>
         protected void BuyButton(RectTransform card, bool done, string doneLabel, long cost, bool enabled,
-            System.Func<ActionResult> action, string disabledReason = null)
+            System.Func<ActionResult> action, string disabledReason = null, string tag = null)
         {
             if (done)
             {
@@ -249,6 +249,7 @@ namespace SaatOyunu.Views
             var buy = UIKit.MakeButton(card, "SATIN AL  ·  " + Money.Format(cost), ButtonStyle.Gold, Act(action), "coin",
                 104f, 36, enabled ? null : disabledReason);
             UIKit.SetInteractable(buy, enabled && Game.State.money >= cost);
+            if (tag != null) Tutorial.Tag(buy, tag);
         }
     }
 }
