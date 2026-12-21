@@ -26,6 +26,7 @@ namespace SaatOyunu.Core
                 Hands = false,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = false,
             });
             Add(new WatchFace
             {
@@ -46,6 +47,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -66,6 +68,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -86,6 +89,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -106,6 +110,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -126,6 +131,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -146,6 +152,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -166,6 +173,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = false,
             });
             Add(new WatchFace
             {
@@ -186,6 +194,7 @@ namespace SaatOyunu.Core
                 Hands = false,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = false,
             });
             Add(new WatchFace
             {
@@ -206,6 +215,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -226,6 +236,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -246,6 +257,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -266,6 +278,7 @@ namespace SaatOyunu.Core
                 Hands = false,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = false,
             });
             Add(new WatchFace
             {
@@ -286,6 +299,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -306,6 +320,7 @@ namespace SaatOyunu.Core
                 Hands = false,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = false,
             });
             Add(new WatchFace
             {
@@ -326,6 +341,7 @@ namespace SaatOyunu.Core
                 Hands = false,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = false,
             });
             Add(new WatchFace
             {
@@ -346,6 +362,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -366,6 +383,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = false,
             });
             Add(new WatchFace
             {
@@ -386,6 +404,7 @@ namespace SaatOyunu.Core
                 Hands = false,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = false,
             });
             Add(new WatchFace
             {
@@ -406,6 +425,7 @@ namespace SaatOyunu.Core
                 Hands = false,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = false,
             });
             Add(new WatchFace
             {
@@ -426,6 +446,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -446,6 +467,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -466,6 +488,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = false,
             });
             Add(new WatchFace
             {
@@ -486,6 +509,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -506,6 +530,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -526,6 +551,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -546,6 +572,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -566,6 +593,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -586,6 +614,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = false,
             });
             Add(new WatchFace
             {
@@ -606,6 +635,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -626,6 +656,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -646,6 +677,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -666,6 +698,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -686,6 +719,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -706,6 +740,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -726,6 +761,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -746,6 +782,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = false,
             });
             Add(new WatchFace
             {
@@ -766,6 +803,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -786,6 +824,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -806,6 +845,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -826,6 +866,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -846,6 +887,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -866,6 +908,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -886,6 +929,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -906,6 +950,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -926,6 +971,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -946,6 +992,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -966,6 +1013,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -986,6 +1034,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1006,6 +1055,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1026,6 +1076,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1046,6 +1097,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1066,6 +1118,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1086,6 +1139,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1106,6 +1160,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1126,6 +1181,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1146,6 +1202,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1166,6 +1223,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1186,6 +1244,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1206,6 +1265,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1226,6 +1286,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1246,6 +1307,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1266,6 +1328,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1286,6 +1349,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1306,6 +1370,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1326,6 +1391,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1346,6 +1412,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1366,6 +1433,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1386,6 +1454,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1406,6 +1475,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1426,6 +1496,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1446,6 +1517,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = false,
             });
             Add(new WatchFace
             {
@@ -1466,6 +1538,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = false,
             });
             Add(new WatchFace
             {
@@ -1486,6 +1559,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1506,6 +1580,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1526,6 +1601,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = true,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1546,6 +1622,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1566,6 +1643,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1586,6 +1664,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = false,
             });
             Add(new WatchFace
             {
@@ -1606,6 +1685,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = false,
             });
             Add(new WatchFace
             {
@@ -1626,6 +1706,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1646,6 +1727,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1666,6 +1748,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1686,6 +1769,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1706,6 +1790,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1726,6 +1811,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1746,6 +1832,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1766,6 +1853,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1786,6 +1874,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1806,6 +1895,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1826,6 +1916,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1846,6 +1937,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1866,6 +1958,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1886,6 +1979,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = true,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1906,6 +2000,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = false,
             });
             Add(new WatchFace
             {
@@ -1926,6 +2021,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1946,6 +2042,7 @@ namespace SaatOyunu.Core
                 Hands = false,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = false,
             });
             Add(new WatchFace
             {
@@ -1966,6 +2063,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = true,
             });
             Add(new WatchFace
             {
@@ -1986,6 +2084,7 @@ namespace SaatOyunu.Core
                 Hands = true,
                 GmtHand = false,
                 SecondHand = false,
+                Marks = false,
             });
         }
     }

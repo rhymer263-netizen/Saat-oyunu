@@ -125,6 +125,10 @@
     if (f.opera) defs += `<linearGradient id="cyl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6DA88"/><stop offset="0.5" stop-color="#C99A3A"/><stop offset="1" stop-color="#7A5A1E"/></linearGradient>`;
     if (MODE === 'hands' && f.opera) { INFO.hands = { gmt: false, second: false, any: false }; return svg(160, 160, '', ''); }
     if (MODE === 'hands') return handsAtlas(f, dial, hdr, handFill, accent, defs);
+    // Kabarık indeksler (3D): yalnız indeksler; alt kadranın ya da yay pencerenin kapattıkları hariç
+    const marks = f.field ? '' : indices(f.dayarc || ['Roler', 'Psi', 'Tagg', 'Petek', 'Shortines'].includes(m.brand) ? Object.assign({}, f, { skip12: true }) : f, dial, dr, idxCol, ink);
+    INFO.marks = marks.length > 0;
+    if (MODE === 'marks') return svg(400, 560, marks, defs);
     if (MODE === 'part') return partLayer(m, f, PART, { caseC, dial, strap, big, dr, idxCol, ink, accent, defs, handFill });
     const dialShape = f.porthole ? portholePath(dr, 0) : f.ventura ? `<path d="${venturaPath(VENTURA_DIAL)}"/>`
       : box ? `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="${box.rx}"/>`
@@ -1039,6 +1043,7 @@
     }
 
     for (let h = 0; h < 12; h++) {
+      if (h === 0 && f.skip12) continue;
       if (h === 3 && (skip3 || (f.chrono && !f.chrono2 && false))) continue;
       if (h === 6 && skip6 && !f.arabic && !f.field) continue;
       if (f.doubletourbillon && h >= 4 && h <= 8) continue;
@@ -1663,7 +1668,7 @@
       id: m.id, digital: !!info.digital,
       caseR: polarOf(info.case), bezelR: polarOf(info.bezel || info.case), dialR: polarOf(info.dial), bezelH: info.bezelH || 0,
       blocks: info.blocks || [], crowns: info.crowns || [], strap: info.strap,
-      brand: info.brand || null, date: info.date || null, lcd: info.lcd || null,
+      marks: !!info.marks && !info.digital, brand: info.brand || null, date: info.date || null, lcd: info.lcd || null,
       tourbillon: info.tourbillon || null, cyclops: info.cyclops || null,
       hands: hi.hands || { gmt: false, second: false, any: false },
     };
@@ -1672,6 +1677,7 @@
   Art.watch = watch;
   Art.watchFace = m => watch(m, { mode: 'face' });
   Art.watchHands = m => watch(m, { mode: 'hands' });
+  Art.watchMarks = m => watch(m, { mode: 'marks' });
   Art.watchInfo = watchInfo;
   Art.watchPart = watchPart;
   Art.partDonor = partDonor;
@@ -1696,6 +1702,7 @@
       // Üstten görünüş: SVG'de (40,120)-(360,440) karesi; 3D'de kasanın merkezine oturur.
       add('Watch3D/' + m.id + '_face', 'watchFace', [m], 320, 320, { scale: 3.2, crop: [40, 120, 320, 320], format: 'jpg', bg: '#1A1A1A', tex3d: true });
       if (!m.style.digital) add('Watch3D/' + m.id + '_hands', 'watchHands', [m], 160, 160, { scale: 3.2, tex3d: true });
+      if (info.marks && !m.style.digital) add('Watch3D/' + m.id + '_marks', 'watchMarks', [m], 320, 320, { scale: 2.4, crop: [40, 120, 320, 320], tex3d: true });
       const t = info.strap;
       add('Watch3D/' + m.id + '_strap', 'watch', [m], t.x1 - t.x0, t.y1 - t.y0,
         { scale: 3, crop: [t.x0, t.y0, t.x1 - t.x0, t.y1 - t.y0], format: 'jpg', bg: shade(m.style.strapColor, -0.5), tex3d: true, wrap: true });

@@ -21,15 +21,19 @@ function unityForward(ex, ey) {
 // Ortam: Watch3DViewer'daki küp dokuyla aynı fonksiyon (Unity yönü)
 function envColor(x, y, z) {
   const ss = (a, b, t) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
-  let c = 0.10 + 0.32 * ss(-0.7, 0.05, y) + 0.45 * ss(0.05, 0.85, y);
-  // kameranın arkasında iki dikey ışık panosu (-Z yarıküre)
-  for (const sx of [-1, 1]) {
-    const ax = 0.62 * sx, az = -0.78;
-    const d = Math.hypot(x - ax, z - az);
-    c += 0.75 * (1 - ss(0.12, 0.30, d)) * ss(-0.35, -0.1, y);
-  }
-  // üstte geniş sıcak tavan ışığı
-  c += 0.25 * ss(0.75, 0.97, y);
+  // Koyu stüdyo: alacakaranlık zemin, keskin kenarlı ışık kutuları (metal parlaklığı bu karşıtlıktan gelir)
+  let c = 0.16 + 0.20 * ss(-0.8, 0.1, y) + 0.22 * ss(0.1, 0.9, y);
+  const box = (cx, cy, cz, half, soft, k) => {
+    const l = Math.hypot(cx, cy, cz), d = (x * cx + y * cy + z * cz) / l;
+    c += k * ss(Math.cos(half + soft), Math.cos(half), d);
+  };
+  box(-0.75, 0.35, -0.62, 0.34, 0.10, 0.75);   // sol ön büyük kutu
+  box(0.85, 0.1, -0.5, 0.20, 0.08, 0.6);       // sağ ön dar kutu
+  box(0.1, 1, -0.25, 0.42, 0.14, 0.6);         // tavan
+  box(0.25, -0.75, -0.65, 0.16, 0.10, 0.3);    // alttan dolgu
+  box(-0.6, 0.2, 0.8, 0.25, 0.12, 0.5);        // arkadan kenar ışığı
+  box(0.7, 0.45, 0.7, 0.2, 0.1, 0.45);
+  box(0.3, 0.45, -0.85, 0.25, 0.5, 0.34);      // önden geniş yumuşak ışık
   c = Math.min(1, c);
   return [c * 1.0, c * 0.985, c * 0.95];
 }
@@ -56,7 +60,7 @@ function tex(path, kind) {
   if (!path) return null;
   const key = path + kind;
   if (texCache[key]) return texCache[key];
-  const ext = kind === 'hands' || path.includes('fx_') ? '.png' : '.jpg';
+  const ext = kind === 'hands' || kind === 'png' || path.includes('fx_') ? '.png' : '.jpg';
   const t = loader.load('/art/' + path.replace(/^Art\//, '') + ext);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
@@ -74,6 +78,9 @@ function material(m, shape, key) {
   if (m.texture === 'Face') t = tex(shape.face, 'face');
   else if (m.texture === 'Hands') t = tex(shape.hands, 'hands');
   else if (m.texture === 'Strap') t = tex(shape.strap, 'strap');
+  else if (m.texture === 'Marks') t = tex(shape.marks, 'png');
+  else if (m.texture === 'CalPlate') t = tex(shape.caliber + '_plate', 'face');
+  else if (m.texture.startsWith('Cal')) t = tex(shape.caliber + '_' + m.texture.slice(3).toLowerCase(), 'png');
   else if (m.texture === 'FxDirt') t = tex('Art/Watches/fx_dirt', 'fx');
   else if (m.texture === 'FxScratch') t = tex('Art/Watches/fx_scratch', 'fx');
   else if (m.texture === 'FxCrack') t = tex('Art/Watches/fx_crack', 'fx');
@@ -84,6 +91,11 @@ function material(m, shape, key) {
 }
 
 function labelMesh(l) {
+  if (l.glyphs) {
+    const g = new THREE.Group();
+    for (const [text, x, y, z, deg] of l.glyphs) g.add(labelMesh(Object.assign({}, l, { glyphs: null, text, pos: [x, y, z], deg })));
+    return g;
+  }
   const canvas = document.createElement('canvas');
   const px = 128;
   const ctx = canvas.getContext('2d');
@@ -100,8 +112,12 @@ function labelMesh(l) {
   const H = l.height * 1.25, W = H * w / canvas.height;
   // Unity: ön yazı +Y'ye bakar, yukarısı +Z, sağı +X; arka yazı -Y'ye bakar, yukarısı +Z, sağı -X
   const P = l.pos;
-  const right = l.back ? [-1, 0, 0] : [1, 0, 0], up = [0, 0, 1], nrm = l.back ? [0, -1, 0] : [0, 1, 0];
-  const corner = (sx, sy) => cv(P[0] + right[0] * sx * W / 2 + up[0] * sy * H / 2, P[1], P[2] + right[2] * sx * W / 2 + up[2] * sy * H / 2);
+  const right = l.back ? [-1, 0, 0] : [1, 0, 0], up = [0, 0, 1], dg = (l.deg || 0) * D2R, nrm = l.back ? [0, -1, 0] : [0, 1, 0];
+  // deg: yazıya bakınca saat yönünde dönüş
+  const corner = (sx, sy) => {
+    const a = sx * W / 2, b = sy * H / 2, u = a * Math.cos(dg) + b * Math.sin(dg), v = -a * Math.sin(dg) + b * Math.cos(dg);
+    return cv(P[0] + right[0] * u + up[0] * v, P[1], P[2] + right[2] * u + up[2] * v);
+  };
   const g = new THREE.BufferGeometry();
   const v = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
   g.setAttribute('position', new THREE.Float32BufferAttribute(v.flatMap(a => [a.x, a.y, a.z]), 3));
@@ -184,7 +200,7 @@ window.render = async function (opts) {
       pivot.add(w);
       const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
       cam.position.set(0, 0, v.dist);
-      const amb = new THREE.AmbientLight(new THREE.Color(0.42, 0.40, 0.38), Math.PI);
+      const amb = new THREE.AmbientLight(new THREE.Color(0.34, 0.33, 0.32), Math.PI);
       scene.add(amb);
       const L = (ex, ey, color, inten, shadow) => {
         const f = unityForward(ex, ey);

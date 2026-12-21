@@ -123,6 +123,8 @@ namespace SaatOyunu.Core
         /// <summary>x, y, w, h (SVG) ya da null.</summary>
         public float[] Cyclops;
         public bool Hands, GmtHand, SecondHand;
+        /// <summary>Kabarık indeks dokusu (_marks) var mı?</summary>
+        public bool Marks;
 
         /// <summary>Tablodan verilen açıdaki yarıçap (SVG birimi), doğrusal ara değerle.</summary>
         public static float RadiusAt(float[] table, float deg)

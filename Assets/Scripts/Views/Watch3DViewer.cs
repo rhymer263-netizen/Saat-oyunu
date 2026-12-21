@@ -96,7 +96,7 @@ namespace SaatOyunu.Views
             // Kusur açıklaması
             string hint = defects != 0
                 ? "Kusurlar: " + Repairs.Names(defects) + DefectHint(defects)
-                : "Kaydırarak çevir: kadran yazısına, saniyenin hareketine ve arka kapaktaki seri numarasına bak.";
+                : "Kaydırarak çevir: kadran yazısına, saniyenin hareketine, arkadaki camdan makineye ve seri numarasına bak.";
             var h = UIKit.MakeLabel(root, hint, 28, defects != 0 ? Theme.NegativeText : Theme.TextSoft, TextAnchor.MiddleCenter);
             h.horizontalOverflow = HorizontalWrapMode.Wrap;
             UIKit.PlaceBottom(h.rectTransform, 0f, 330f, 980f, 90f);
@@ -187,7 +187,7 @@ namespace SaatOyunu.Views
             AddLight("Fill", new Vector3(15f, 40f, 0f), new Color(0.75f, 0.82f, 1f), 0.5f, false);
             AddLight("Rim", new Vector3(20f, 170f, 0f), new Color(1f, 0.9f, 0.75f), 0.6f, false);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.42f, 0.4f, 0.38f);
+            RenderSettings.ambientLight = new Color(0.34f, 0.33f, 0.32f);
             AddReflections();
 
             ApplyTransform();
@@ -213,7 +213,7 @@ namespace SaatOyunu.Views
             probe.blendDistance = 0f;
         }
 
-        /// <summary>Stüdyo ortamı: aydınlık tavan, gri ufuk, koyu zemin, kameranın arkasında iki dikey ışık panosu.</summary>
+        /// <summary>Stüdyo ortamı: koyu zemin üstünde keskin kenarlı ışık kutuları (metalin parlaklığı bu karşıtlıktan gelir).</summary>
         private static Cubemap StudioCubemap(int size)
         {
             var cube = new Cubemap(size, TextureFormat.RGBA32, true) { name = "Watch3DStudio" };
@@ -245,17 +245,21 @@ namespace SaatOyunu.Views
 
         private static Color StudioColor(Vector3 d)
         {
-            float c = 0.10f + 0.32f * Smooth(-0.7f, 0.05f, d.y) + 0.45f * Smooth(0.05f, 0.85f, d.y);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                float dx = d.x - 0.62f * side, dz = d.z + 0.78f;
-                float dist = Mathf.Sqrt(dx * dx + dz * dz);
-                c += 0.75f * (1f - Smooth(0.12f, 0.30f, dist)) * Smooth(-0.35f, -0.1f, d.y);
-            }
-            c += 0.25f * Smooth(0.75f, 0.97f, d.y);
+            float c = 0.16f + 0.20f * Smooth(-0.8f, 0.1f, d.y) + 0.22f * Smooth(0.1f, 0.9f, d.y);
+            c += SoftBox(d, -0.75f, 0.35f, -0.62f, 0.34f, 0.10f, 0.75f); // sol ön büyük kutu
+            c += SoftBox(d, 0.85f, 0.1f, -0.5f, 0.20f, 0.08f, 0.6f);     // sağ ön dar kutu
+            c += SoftBox(d, 0.1f, 1f, -0.25f, 0.42f, 0.14f, 0.6f);       // tavan
+            c += SoftBox(d, 0.25f, -0.75f, -0.65f, 0.16f, 0.10f, 0.3f);  // alttan dolgu
+            c += SoftBox(d, -0.6f, 0.2f, 0.8f, 0.25f, 0.12f, 0.5f);      // arkadan kenar ışığı
+            c += SoftBox(d, 0.7f, 0.45f, 0.7f, 0.2f, 0.1f, 0.45f);
+            c += SoftBox(d, 0.3f, 0.45f, -0.85f, 0.25f, 0.5f, 0.34f);    // önden geniş yumuşak ışık
             c = Mathf.Min(1f, c);
             return new Color(c, c * 0.985f, c * 0.95f, 1f);
         }
+
+        /// <summary>Verilen yönde yumuşak kenarlı yuvarlak ışık kutusu (açılar radyan).</summary>
+        private static float SoftBox(Vector3 d, float x, float y, float z, float half, float soft, float power) =>
+            power * Smooth(Mathf.Cos(half + soft), Mathf.Cos(half), Vector3.Dot(d, new Vector3(x, y, z).normalized));
 
         private static float Smooth(float a, float b, float t)
         {
@@ -354,6 +358,7 @@ namespace SaatOyunu.Views
             }
             float scale = CanvasScale();
             _targetYaw -= e.delta.x / scale * 0.35f;
+            if (_watch != null) _watch.Shake(-e.delta.x / scale * 0.35f);
             _targetPitch = Mathf.Clamp(_targetPitch + e.delta.y / scale * 0.3f, -75f, 75f);
         }
 

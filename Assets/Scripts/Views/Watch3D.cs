@@ -17,7 +17,8 @@ namespace SaatOyunu.Views
         public GameObject Root { get; private set; }
         public WatchShape Shape { get; private set; }
 
-        private Transform _hour, _minute, _second, _gmt, _tourbillon;
+        private Transform _hour, _minute, _second, _gmt, _tourbillon, _balance, _rotor;
+        private float _clock, _rotorAngle, _rotorSpeed;
         private TextMesh _lcd, _date;
         private bool _stopped;
         private bool _sweep;
@@ -36,7 +37,8 @@ namespace SaatOyunu.Views
             var w = new Watch3D();
             w._sweep = sweep ?? Fakes.IsAutomatic(model);
             w._stopped = Repairs.Has(defects, WatchDefect.Bozuk);
-            w.Shape = WatchShape.Build(model, defects, seed, dialText, serial, Fakes.IsAutomatic(model));
+            w.Shape = WatchShape.Build(model, defects, seed, dialText, serial, Fakes.IsAutomatic(model),
+                w._sweep && Fakes.IsAutomatic(model));
             w.Create(parent, layer);
             return w;
         }
@@ -64,6 +66,9 @@ namespace SaatOyunu.Views
             pivots.TryGetValue(WatchShape.GmtPivot, out _gmt);
             pivots.TryGetValue(WatchShape.TourbillonPivot, out _tourbillon);
 
+            pivots.TryGetValue(WatchShape.BalancePivot, out _balance);
+            pivots.TryGetValue(WatchShape.RotorPivot, out _rotor);
+
             var materials = new Dictionary<string, Material>();
             foreach (var kv in Shape.Materials) materials[kv.Key] = MakeMaterial(kv.Value);
 
@@ -83,6 +88,17 @@ namespace SaatOyunu.Views
 
             foreach (var label in Shape.Labels)
             {
+                if (label.Glyphs != null)
+                {
+                    // Yay üstündeki yazı: her harf kendi yerinde ve açısında
+                    foreach (var g in label.Glyphs)
+                        Label(new ShapeLabel
+                        {
+                            Kind = label.Kind, Text = g.Text, Position = g.Position, Height = label.Height, Color = label.Color,
+                            Bold = label.Bold, Italic = label.Italic, Back = label.Back,
+                        }, g.Deg);
+                    continue;
+                }
                 var tm = Label(label);
                 if (tm == null) continue;
                 if (label.Kind == ShapeLabelKind.Date) _date = tm;
@@ -152,6 +168,7 @@ namespace SaatOyunu.Views
             if (_second != null) _second.localRotation = Quaternion.Euler(0f, (float)((_sweep ? s : Math.Floor(s)) * 6.0), 0f);
             if (_gmt != null) _gmt.localRotation = Quaternion.Euler(0f, (float)((now.Hour + m / 60.0) * 15.0), 0f);
             if (_tourbillon != null && !_stopped) _tourbillon.Rotate(0f, 60f * dt, 0f, Space.Self);
+            UpdateMovement(dt);
             if (_lcd != null)
             {
                 string t = _stopped ? "" : now.ToString("HH:mm");
@@ -162,6 +179,24 @@ namespace SaatOyunu.Views
                 string d = now.Day.ToString();
                 if (_date.text != d) _date.text = d;
             }
+        }
+
+        /// <summary>Cam arka kapaktan görünen makine: denge çarkı salınır, rotor ağırlığıyla sallanıp durulur.</summary>
+        private void UpdateMovement(float dt)
+        {
+            _clock += dt;
+            if (_balance != null && !_stopped) _balance.localRotation = Quaternion.Euler(0f, 150f * Mathf.Sin(_clock * 15f), 0f);
+            if (_rotor == null) return;
+            // Sönümlü sarkaç: ağır kenar hep aşağı (6 yönü) dönmek ister
+            _rotorSpeed += (-Mathf.Sin(_rotorAngle * Mathf.Deg2Rad) * 620f - _rotorSpeed * 0.9f) * dt;
+            _rotorAngle += _rotorSpeed * dt;
+            _rotor.localRotation = Quaternion.Euler(0f, _rotorAngle, 0f);
+        }
+
+        /// <summary>Saat elle çevrildiğinde rotor savrulur (degrees: bu karede dönülen açı).</summary>
+        public void Shake(float degrees)
+        {
+            _rotorSpeed = Mathf.Clamp(_rotorSpeed + degrees * 2.2f, -900f, 900f);
         }
 
         public void Destroy()
@@ -177,7 +212,7 @@ namespace SaatOyunu.Views
         //  Yazılar
         // ------------------------------------------------------------------
 
-        private TextMesh Label(ShapeLabel label)
+        private TextMesh Label(ShapeLabel label, float deg = 0f)
         {
             var font = UIKit.Font;
             if (font == null || string.IsNullOrEmpty(label.Text)) return null;
@@ -186,7 +221,7 @@ namespace SaatOyunu.Views
             go.transform.localPosition = V(label.Position);
             // Kadranın üstünde yatık, 12 yönüne okunur; arka kapaktaki yazı aşağı bakar (saat çevrilince düz okunur).
             go.transform.localRotation = label.Back
-                ? Quaternion.Euler(-90f, 0f, 0f) * Quaternion.Euler(0f, 0f, 180f)
+                ? Quaternion.Euler(-90f, 0f, 0f) * Quaternion.Euler(0f, 0f, 180f - deg)
                 : Quaternion.Euler(90f, 0f, 0f);
             var tm = go.AddComponent<TextMesh>();
             tm.font = font;
@@ -313,6 +348,11 @@ namespace SaatOyunu.Views
                 case ShapeTexture.Face: path = Shape.FaceTexture; break;
                 case ShapeTexture.Hands: path = Shape.HandsTexture; break;
                 case ShapeTexture.Strap: path = Shape.StrapTexture; break;
+                case ShapeTexture.Marks: path = Shape.MarksTexture; break;
+                case ShapeTexture.CalPlate: path = Shape.CaliberTexture + "_plate"; break;
+                case ShapeTexture.CalBridge: path = Shape.CaliberTexture + "_bridge"; break;
+                case ShapeTexture.CalBalance: path = Shape.CaliberTexture + "_balance"; break;
+                case ShapeTexture.CalRotor: path = Shape.CaliberTexture + "_rotor"; break;
                 case ShapeTexture.FxDirt: path = WatchShape.DirtTexture; break;
                 case ShapeTexture.FxScratch: path = WatchShape.ScratchTexture; break;
                 case ShapeTexture.FxCrack: path = WatchShape.CrackTexture; break;

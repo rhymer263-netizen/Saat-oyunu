@@ -651,8 +651,11 @@
       if (i % 5 === 0) continue;
       b += `<rect x="199.2" y="${280 - dr + 4}" width="1.6" height="6" fill="${idx}" opacity="0.55" transform="rotate(${i * 6} 200 280)"/>`;
     }
+    const i0 = b.length;
     if (!f.roman) for (let h = 0; h < 12; h++) {
       const quarter = h % 3 === 0;
+      // Kabarık indeks dokusunda alt kadranların altında kalanlar yok
+      if (mode === 'marks' && h && ((f.chrono && quarter) || ((f.tourbillon || f.moon) && h === 6))) continue;
       if (f.pilot && quarter) {
         const a = h * Math.PI / 6, r = dr - 26;
         const x = 200 + r * Math.sin(a), y = 280 - r * Math.cos(a) + 10;
@@ -664,6 +667,9 @@
       b += `<rect x="${200 - w / 2}" y="${280 - dr + 10}" width="${w}" height="${len}" rx="2" fill="${idx}" transform="rotate(${h * 30} 200 280)"/>`;
     }
     if (f.pilot) b += `<path d="M186 ${280 - dr + 8} L214 ${280 - dr + 8} L200 ${280 - dr + 32} Z" fill="${idx}"/>`;
+
+    if (mode === 'marks') return svg(400, 560, f.roman ? '' : b.slice(i0), defs);
+    info.marks = !f.roman;
 
     // Marka ve alt yazı
     if (f.lion) {

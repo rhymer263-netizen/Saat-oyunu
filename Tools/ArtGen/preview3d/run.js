@@ -20,7 +20,7 @@ const cell = +opt('--cell', '300');
 const views = JSON.parse(opt('--views', '[{"yaw":0,"pitch":0,"dist":7.2},{"yaw":-35,"pitch":28,"dist":7.6}]'));
 
 function shapes(ids) {
-  const a = ['run', '--project', path.join(REPO, 'Tests/CoreTests'), '-c', 'Release', '--', 'shape3d', ...ids, '--defects', String(defects)];
+  const a = ['run', '--project', path.join(REPO, 'Tests/CoreTests'), '-c', 'Release', ...(process.env.NO_BUILD ? ['--no-build'] : []), '--', 'shape3d', ...ids, '--defects', String(defects)];
   return JSON.parse(execFileSync('dotnet', a, { maxBuffer: 1 << 30, encoding: 'utf8' }));
 }
 
