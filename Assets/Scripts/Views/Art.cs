@@ -52,6 +52,24 @@ namespace SaatOyunu.Views
             return sprite;
         }
 
+        /// <summary>Yan yana eşit hücrelere bölünmüş görselin index. hücresi (0'dan başlar, soldan sağa).</summary>
+        public static Sprite Cell(string path, int index, int count)
+        {
+            string key = path + "@" + index + "/" + count;
+            Sprite sprite;
+            if (Cache.TryGetValue(key, out sprite)) return sprite;
+
+            var source = Get(path);
+            if (source != null)
+            {
+                float w = source.rect.width / count;
+                sprite = Sprite.Create(source.texture, new Rect(source.rect.x + index * w, source.rect.y, w, source.rect.height),
+                    new Vector2(0.5f, 0.5f), source.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            }
+            Cache[key] = sprite;
+            return sprite;
+        }
+
         /// <summary>İkon (Assets/Resources/Art/Icons). Renkli ikonlar (coin, star, calendar, moodN) boyanmadan kullanılır.</summary>
         public static Sprite Icon(string name)
         {

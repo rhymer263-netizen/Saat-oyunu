@@ -39,7 +39,7 @@ namespace SaatOyunu.Views
                 var icon = CreateProcedural(result, model, width);
                 UIKit.Place(icon, width, width);
             }
-            if (defects != 0) AddDefects(result, defects);
+            if (defects != 0) AddDefects(result, model, defects);
             return result;
         }
 
@@ -104,12 +104,14 @@ namespace SaatOyunu.Views
             UIKit.PlaceTL(t.rectTransform, (WatchParts.CenterX - dr) * s, baseline * s - size * 0.36f - h * 0.5f, 2f * dr * s, h);
         }
 
-        private static void AddDefects(RectTransform watch, int defects)
+        private static void AddDefects(RectTransform watch, WatchModel model, int defects)
         {
             for (int i = 0; i < OverlayOrder.Length; i++)
             {
                 if (!Repairs.Has(defects, OverlayOrder[i])) continue;
-                var sprite = Art.Get("Watches/" + OverlayArt[i]);
+                string art = OverlayArt[i];
+                if (OverlayOrder[i] == WatchDefect.KayisEski && StrapFit.HasMetalStrap(model)) art += "_metal";
+                var sprite = Art.Get("Watches/" + art);
                 if (sprite == null) continue;
                 var fx = UIKit.MakeImage(watch, sprite, Color.white, OverlayArt[i]);
                 fx.preserveAspect = true;

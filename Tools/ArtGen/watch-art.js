@@ -607,14 +607,7 @@
   /** Kayış ve bilezik (çizimi strap-art.js'te); kasaya kaynaşan bilezikte ilk geniş halka burada. */
   function straps(m, f, caseC) {
     const [x0, x1] = strapX(f);
-    let b = Art.strap2d(m, { x0, x1, top: f.ventura ? 236 : 176, bottom: f.ventura ? 324 : 384, kind: INFO.strap.kind });
-    if (f.bracelet && f.integrated)
-      for (const [ya, yb] of [[176, 104], [384, 456]]) {
-        const k = yb < ya ? -1 : 1;
-        b += `<path d="M${x0 - 22} ${ya} L${x1 + 22} ${ya} L${x1 + 3} ${yb} L${x0 - 3} ${yb} Z" fill="url(#metalH)"/>`;
-        b += `<path d="M${x0 - 2} ${yb - k * 1.5} H${x1 + 2}" stroke="${shade(caseC, 0.6)}" stroke-width="2" opacity="0.7"/>`;
-      }
-    return b;
+    return Art.strap2d(m, { x0, x1, top: f.ventura ? 236 : 176, bottom: f.ventura ? 324 : 384, kind: INFO.strap.kind, link: !!(f.bracelet && f.integrated) });
   }
 
   function crownAt(deg, size, caseC, ribs) {

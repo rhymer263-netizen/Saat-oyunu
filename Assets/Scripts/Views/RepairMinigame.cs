@@ -1392,11 +1392,16 @@ namespace SaatOyunu.Views
 
         private sealed class StrapGame : MiniGame
         {
-            private const float StrapW = WatchWidth * 0.42f;
-            private const float StrapH = WatchWidth * 0.48f;
-            private const float TrayScale = 0.55f;
+            // Çizim ölçüleri (strap-art.js strapSheet): bir parça 200x290 birimlik hücrede; üst parça tuvalde y = -50..240,
+            // alt parça 320..610 arasındadır. Kasa kayışın üstüne çizildiği için iç uçları kasanın altında kalır.
+            private const float U = WatchWidth / 400f;
+            private const float PieceW = 200f * U;
+            private const float PieceH = 290f * U;
+            private const float SlotOffset = 185f * U;
+            private const float HeadSize = 380f * U;
+            private const float TrayH = 280f;
             private const float PinTravel = 26f;
-            private static readonly float TopY = WatchWidth * WatchIcon.Aspect / 2f - StrapH / 2f;
+            private const float CaliperScale = 0.9f;
 
             private sealed class Piece
             {
@@ -1407,7 +1412,8 @@ namespace SaatOyunu.Views
                 public int Mm;
                 public bool Loose;   // eski: pimi söküldü · yeni: yuvaya kondu, pimi oturmadı
                 public bool Placed;  // eski: atıldı · yeni: pimi oturdu
-                public Text Label;
+                public GameObject Tag;
+                public float Pop;    // tepsiye gelişi (0-1)
             }
 
             private sealed class Pin
@@ -1431,10 +1437,18 @@ namespace SaatOyunu.Views
             private readonly List<Pin> _pins = new List<Pin>();
             private readonly List<Flying> _flying = new List<Flying>();
             private readonly List<Image> _slots = new List<Image>();
-            private readonly List<Text> _slotLabels = new List<Text>();
             private RectTransform _area;
-            private Color _strapColor;
+            private StrapFit _fit;
+            private float TrayScale => _fit.Long ? 0.56f : 0.7f; // uzun kayış da tepsinin gözüne sığsın
             private int _lug;
+            private float _cy;                // saatin ortası (alttaki tepsiye yer açmak için yukarıda)
+            private float _trayY;
+            private RectTransform _head;      // kayışsız saat; kayışlar bunun altına girer
+            private RectTransform _tool;
+            private Vector2 _toolHome;
+            private RectTransform _caliper, _jaw;
+            private Text _reading;
+            private float _measure = -1f;     // kumpasın zamanı (-1: daha gelmedi)
             private Piece _drag;
             private Vector2 _grab;
             private Pin _pin;
@@ -1448,58 +1462,114 @@ namespace SaatOyunu.Views
             public override float TimeLimit => 45f;
             public override float FastTime => 14f;
 
-            private static float SlotY(bool top) => top ? TopY : -TopY;
+            private float SlotY(bool top) => _cy + (top ? SlotOffset : -SlotOffset);
 
-            /// <summary>Pimin durduğu yer: kayışın kasaya bakan ucu.</summary>
-            private static float PinY(bool top, float offset) => top ? TopY - StrapH / 2f + 14f + offset : -(TopY - StrapH / 2f + 14f + offset);
+            /// <summary>Çizim birimindeki yatay yerin ekrandaki karşılığı.</summary>
+            private static float ScreenX(float x) => (x - 200f) * U;
+
+            /// <summary>Pimin yüksekliği: kulpların ucunda. offset: kayış yuvadan ne kadar dışarıda duruyor.</summary>
+            private float PinY(bool top, float offset)
+            {
+                float d = (280f - _fit.PinY) * U + offset;
+                return _cy + (top ? d : -d);
+            }
 
             public override void Build(RectTransform area, WatchItem watch)
             {
                 _area = area;
                 Area = area;
-                _strapColor = Theme.Hex(watch.Model.Style.StrapColor);
-                _lug = 18 + 2 * (int)((uint)watch.Model.Id.GetHashCode() % 3u);
-                BigWatch(area, watch, 0);
+                _fit = StrapFit.For(watch.Model) ?? StrapFit.For(Catalog.Get("t0_klasik"));
+                _lug = _fit.Mm;
+
+                // Yerleşim: altta parça tepsisi, saat üstte kalan yerin ortasında
+                float height = area.rect.height > 200f ? area.rect.height : 1288f;
+                _trayY = -height / 2f + TrayH / 2f + 6f;
+                float trayTop = _trayY + TrayH / 2f;
+                _cy = (trayTop + height / 2f) / 2f;
+
+                var mat = UIKit.MakeArt(area, "Minigame/strap_mat", "Mat");
+                mat.raycastTarget = false;
+                UIKit.Place(mat.rectTransform, 1000f, height / 2f - trayTop - 12f, 0f, _cy);
+                var tray = UIKit.MakeArt(area, "Minigame/strap_tray", "Tray");
+                tray.raycastTarget = false;
+                UIKit.Place(tray.rectTransform, 1000f, TrayH, 0f, _trayY);
 
                 foreach (bool top in new[] { true, false })
                 {
-                    var pos = new Vector2(0f, SlotY(top));
+                    // Boş yuvanın yanıp sönen çerçevesi: kayışın kasanın dışında kalan boyu
                     var slot = UIKit.MakeImage(area, Sprites.Outline, new Color(1f, 1f, 1f, 0f), "Slot");
                     slot.type = Image.Type.Sliced;
                     slot.raycastTarget = false;
-                    UIKit.Place(slot.rectTransform, StrapW + 10f, StrapH + 10f, pos.x, pos.y);
+                    UIKit.Place(slot.rectTransform, (_fit.X1 - _fit.X0) * U + 22f, 190f * U, 0f, SlotY(top) + (top ? 1f : -1f) * 45f * U);
                     _slots.Add(slot);
 
-                    var label = UIKit.MakeBold(area, "kulp\n" + _lug + " mm", 24, Theme.GoldLight, TextAnchor.MiddleCenter);
-                    label.raycastTarget = false;
-                    UIKit.Place(label.rectTransform, 130f, 70f, -330f, PinY(top, 0f));
-                    label.color = new Color(1f, 0.85f, 0.4f, 0f);
-                    _slotLabels.Add(label);
-
-                    var old = MakeStrap(area, new Color(0.35f, 0.27f, 0.2f), top, true, StrapW);
-                    UIKit.Place(old, StrapW, StrapH, pos.x, pos.y);
-                    var piece = new Piece { Rect = old, Home = pos, Old = true, Top = top, Mm = _lug };
-                    _old.Add(piece);
-                    AddPins(piece, 0f);
+                    var pos = new Vector2(0f, SlotY(top));
+                    var old = MakeStrap(top, true, 1f);
+                    old.anchoredPosition = pos;
+                    _old.Add(new Piece { Rect = old, Home = pos, Old = true, Top = top, Mm = _lug });
                 }
+                _head = MakeHead(area, watch);
+                foreach (var piece in _old) AddPins(piece, 0f);
+
+                _tool = UIKit.MakeArt(area, "Minigame/strap_tool", "Tool").rectTransform;
+                _tool.GetComponent<Image>().raycastTarget = false;
+                UIKit.Place(_tool, 378f, 63f);
+                _tool.pivot = new Vector2(0.015f, 0.5f);
+                _toolHome = new Vector2(112f, height / 2f - 62f);
+                _tool.anchoredPosition = _toolHome;
                 Status = "Pimin ucunu (parlayan halka) içeri doğru it.";
+            }
+
+            /// <summary>Kayışsız saat; atölye saatinde katmanlardan kayış çıkarılır.</summary>
+            private RectTransform MakeHead(RectTransform area, WatchItem watch)
+            {
+                var sprite = Crafting.IsCustom(watch.Model) ? null : Art.Get("StrapGame/" + watch.Model.Id + "_head");
+                if (sprite != null)
+                {
+                    var img = UIKit.MakeImage(area, sprite, Color.white, "Head");
+                    img.raycastTarget = false;
+                    UIKit.Place(img.rectTransform, HeadSize, HeadSize, 0f, _cy);
+                    return img.rectTransform;
+                }
+                var w = BigWatch(area, watch, 0);
+                w.anchoredPosition = new Vector2(0f, _cy);
+                var strap = w.Find("strap");
+                if (strap != null) strap.gameObject.SetActive(false);
+                return w;
             }
 
             private void AddPins(Piece owner, float offset)
             {
-                float half = StrapW * owner.Mm / _lug / 2f;
                 foreach (float side in new[] { -1f, 1f })
                 {
-                    var basePos = new Vector2(side * (half + 6f), PinY(owner.Top, offset));
+                    var basePos = new Vector2(ScreenX(side < 0f ? _fit.PinLeft : _fit.PinRight), PinY(owner.Top, offset));
                     var ring = UIKit.MakeImage(_area, Sprites.Ring, new Color(1f, 0.85f, 0.4f, 0.8f), "PinRing");
                     ring.raycastTarget = false;
-                    UIKit.Place(ring.rectTransform, 50f, 50f, basePos.x, basePos.y);
-                    var knob = UIKit.MakeCircle(_area, new Color(0.82f, 0.84f, 0.88f), "Pin");
+                    UIKit.Place(ring.rectTransform, 54f, 54f, basePos.x, basePos.y);
+                    // Pimin ucu: kulptan dışarı taşan kısa çelik mil
+                    var knob = UIKit.MakePanel(_area, new Color(0.36f, 0.38f, 0.42f), 5f, "Pin");
                     knob.raycastTarget = false;
-                    UIKit.Place(knob.rectTransform, 20f, 20f, basePos.x, basePos.y);
+                    UIKit.Place(knob.rectTransform, 22f, 14f, basePos.x, basePos.y);
+                    var shine = UIKit.MakePanel(knob.transform, new Color(0.9f, 0.92f, 0.95f), 3f, "Shine");
+                    shine.raycastTarget = false;
+                    UIKit.Place(shine.rectTransform, 18f, 6f, 0f, 1.5f);
                     _pins.Add(new Pin { Rect = knob.rectTransform, Ring = ring, Base = basePos, Side = side, Owner = owner });
                 }
+                Raise();
+            }
+
+            /// <summary>Alet ve efektler hep en üstte.</summary>
+            private void Raise()
+            {
+                if (_tool != null) _tool.SetAsLastSibling();
                 if (Fx != null) Fx.BringToFront(); // kurulumda efekt katmanı henüz yok
+            }
+
+            /// <summary>Kayışı kasanın altına alır (iç ucu kulpların arasında kaybolur).</summary>
+            private void TuckUnder(Piece piece)
+            {
+                if (piece.Rect.GetSiblingIndex() > _head.GetSiblingIndex())
+                    piece.Rect.SetSiblingIndex(_head.GetSiblingIndex());
             }
 
             private void RemovePins(Piece owner)
@@ -1513,56 +1583,16 @@ namespace SaatOyunu.Views
                 }
             }
 
-            private RectTransform MakeStrap(RectTransform area, Color color, bool top, bool old, float width)
+            /// <summary>Saatin kendi kayışı: yenisi ya da yıpranmışı, tokalı üst ya da delikli alt parça.</summary>
+            private RectTransform MakeStrap(bool top, bool old, float widthScale)
             {
-                var img = UIKit.MakePanel(area, color, 22f, old ? "OldStrap" : "NewStrap");
+                var sprite = Art.Cell("StrapGame/" + _fit.StrapId + "_strap", (old ? 2 : 0) + (top ? 0 : 1), 4);
+                var img = UIKit.MakeImage(_area, sprite, Color.white, old ? "OldStrap" : "NewStrap");
                 img.raycastTarget = false;
                 UIKit.IgnoreLayout(img.gameObject);
-                var rt = img.rectTransform;
-                UIKit.AddShadow(img, new Color(0f, 0f, 0f, 0.4f), 5f);
-                // Pim: kasaya bakan uçta, kayışın içinden geçen çelik çubuk
-                float barY = top ? -StrapH / 2f + 14f : StrapH / 2f - 14f;
-                var bar = UIKit.MakePanel(rt, new Color(0.75f, 0.77f, 0.8f), 3f, "SpringBar");
-                bar.raycastTarget = false;
-                UIKit.Place(bar.rectTransform, width + 8f, 7f, 0f, barY);
-                if (old)
-                {
-                    // Çatlaklar ve aşınma
-                    for (int i = 0; i < 4; i++)
-                    {
-                        var crack = UIKit.MakePanel(rt, new Color(0.15f, 0.1f, 0.07f, 0.8f), 2f, "Crack");
-                        crack.raycastTarget = false;
-                        UIKit.Place(crack.rectTransform, width * 0.6f, 5f, (i % 2 == 0 ? -10f : 14f), -80f + i * 50f);
-                        crack.rectTransform.localRotation = Quaternion.Euler(0f, 0f, i % 2 == 0 ? 12f : -18f);
-                    }
-                }
-                else if (top)
-                {
-                    // Toka
-                    var buckle = UIKit.MakeImage(rt, Sprites.OutlineThick, Theme.Gold, "Buckle");
-                    buckle.type = Image.Type.Sliced;
-                    buckle.raycastTarget = false;
-                    UIKit.Place(buckle.rectTransform, width * 0.8f, 56f, 0f, StrapH / 2f - 40f);
-                    var pin = UIKit.MakePanel(rt, Theme.GoldLight, 3f, "Tongue");
-                    pin.raycastTarget = false;
-                    UIKit.Place(pin.rectTransform, 8f, 50f, 0f, StrapH / 2f - 40f);
-                }
-                else
-                {
-                    // Delikler
-                    for (int i = 0; i < 4; i++)
-                    {
-                        var hole = UIKit.MakeCircle(rt, new Color(0f, 0f, 0f, 0.55f), "Hole");
-                        hole.raycastTarget = false;
-                        UIKit.Place(hole.rectTransform, 20f, 20f, 0f, -StrapH / 2f + 40f + i * 38f);
-                    }
-                }
-                // Dikiş
-                var stitch = UIKit.MakeImage(rt, Sprites.Outline, new Color(1f, 1f, 1f, old ? 0.08f : 0.25f), "Stitch");
-                stitch.type = Image.Type.Sliced;
-                stitch.raycastTarget = false;
-                UIKit.Stretch(stitch.rectTransform, 10f, 10f, 10f, 10f);
-                return rt;
+                UIKit.AddShadow(img, new Color(0f, 0f, 0f, 0.38f), 6f);
+                UIKit.Place(img.rectTransform, PieceW * widthScale, PieceH);
+                return img.rectTransform;
             }
 
             private void Say(string text)
@@ -1575,7 +1605,6 @@ namespace SaatOyunu.Views
             {
                 _phaseTwo = true;
                 Sfx.Play(Sfx.Kind.Pop, 0.7f, 0.9f);
-                float trayY = -(_area.rect.height > 200f ? _area.rect.height : 1300f) / 2f + StrapH * TrayScale / 2f + 22f;
                 // Dört yeni parça: ikisi doğru ölçüde, biri geniş biri dar (karışık sırada)
                 var specs = new List<(bool Top, int Mm)> { (true, _lug), (false, _lug), (true, _lug + 4), (false, _lug - 4) };
                 var rng = new System.Random(_lug * 7 + 3);
@@ -1588,18 +1617,61 @@ namespace SaatOyunu.Views
                 }
                 for (int i = 0; i < specs.Count; i++)
                 {
-                    float width = StrapW * specs[i].Mm / _lug;
-                    var rt = MakeStrap(_area, _strapColor, specs[i].Top, false, width);
-                    var home = new Vector2(-390f + i * 260f, trayY);
-                    UIKit.Place(rt, width, StrapH, home.x, home.y);
-                    rt.localScale = Vector3.one * TrayScale;
-                    var label = UIKit.MakeBold(_area, specs[i].Mm + " mm", 26, Theme.TextSoft, TextAnchor.MiddleCenter);
+                    var rt = MakeStrap(specs[i].Top, false, (float)specs[i].Mm / _lug);
+                    // Çizimde iç uçta boşluk var (kasanın altına giren pay); parça göze ortalansın diye kaydırılır
+                    var home = new Vector2(-361.5f + i * 241f - 24f, _trayY + 3f + (_fit.Long ? 0f : specs[i].Top ? -23f : 23f) * U * TrayScale);
+                    rt.anchoredPosition = home;
+                    rt.localScale = Vector3.zero;
+                    var tag = UIKit.MakePanel(_area, Theme.Hex(0xF3E7C9), 8f, "Tag");
+                    tag.raycastTarget = false;
+                    UIKit.AddShadow(tag, new Color(0f, 0f, 0f, 0.4f), 3f);
+                    UIKit.Place(tag.rectTransform, 62f, 66f, -361.5f + i * 241f + 76f, _trayY + 78f);
+                    var label = UIKit.MakeBold(tag.transform, specs[i].Mm + "\nmm", 26, Theme.Hex(0x3A2413), TextAnchor.MiddleCenter);
                     label.raycastTarget = false;
-                    UIKit.Place(label.rectTransform, 200f, 36f, home.x, trayY + StrapH * TrayScale / 2f + 22f);
-                    _new.Add(new Piece { Rect = rt, Home = home, Top = specs[i].Top, Mm = specs[i].Mm, Label = label });
+                    label.lineSpacing = 0.85f;
+                    UIKit.Stretch(label.rectTransform);
+                    _new.Add(new Piece { Rect = rt, Home = home, Top = specs[i].Top, Mm = specs[i].Mm, Tag = tag.gameObject, Pop = -0.18f * i });
                 }
-                Fx.BringToFront();
+                MakeCaliper();
+                Raise();
                 Status = "Kulplar " + _lug + " mm: ölçüsü uyan kayışları yerine sürükle.";
+            }
+
+            // ---- Dijital kumpas: kulpların arasını kendisi ölçer, sonra köşede durur ----
+
+            private void MakeCaliper()
+            {
+                _caliper = UIKit.MakeRect("Caliper", _area);
+                UIKit.Place(_caliper, 560f, 190f);
+                _caliper.pivot = new Vector2(29f / 560f, 2f / 190f); // sabit çenenin ucu
+                var beam = UIKit.MakeArt(_caliper, "Minigame/strap_caliper", "Beam");
+                beam.raycastTarget = false;
+                UIKit.PlaceTL(beam.rectTransform, 0f, 0f, 560f, 190f);
+                var jaw = UIKit.MakeArt(_caliper, "Minigame/strap_jaw", "Jaw");
+                jaw.raycastTarget = false;
+                _jaw = jaw.rectTransform;
+                UIKit.PlaceTL(_jaw, 12f, 0f, 230f, 190f);
+                _reading = UIKit.MakeBold(_jaw, "0 mm", 38, Theme.Hex(0x1C261A), TextAnchor.MiddleCenter);
+                _reading.raycastTarget = false;
+                UIKit.PlaceTL(_reading.rectTransform, 48f, 43f, 158f, 54f);
+                _measure = 0f;
+                PoseCaliper();
+                Sfx.Play(Sfx.Kind.Whoosh, 0.4f, 1.2f);
+            }
+
+            private void PoseCaliper()
+            {
+                float gap = (_fit.GapRight - _fit.GapLeft) * U / CaliperScale;
+                var measuring = new Vector2(ScreenX(_fit.GapLeft), PinY(true, 4f));
+                var parked = new Vector2(-474f, _toolHome.y - 78f);
+                float inn = Mathf.SmoothStep(0f, 1f, _measure / 0.3f);
+                float open = Mathf.SmoothStep(0f, 1f, (_measure - 0.3f) / 0.4f);
+                float park = Mathf.SmoothStep(0f, 1f, (_measure - 1.15f) / 0.35f);
+                _caliper.anchoredPosition = Vector2.Lerp(Vector2.Lerp(measuring + new Vector2(0f, 420f), measuring, inn), parked, park);
+                _caliper.localScale = Vector3.one * Mathf.Lerp(CaliperScale, 0.62f, park);
+                // Hareketli çenenin ucu (resimde x = 17) sağ kulba dayanır
+                _jaw.anchoredPosition = new Vector2(12f + gap * open, 0f);
+                _reading.text = Mathf.RoundToInt(_lug * open) + " mm";
             }
 
             private Piece Hit(List<Piece> list, Vector2 p)
@@ -1609,7 +1681,7 @@ namespace SaatOyunu.Views
                     var piece = list[i];
                     if (piece.Placed || piece.Rect == null) continue;
                     var pos = piece.Rect.anchoredPosition;
-                    var half = new Vector2(piece.Rect.sizeDelta.x, StrapH) * piece.Rect.localScale.x / 2f + new Vector2(20f, 20f);
+                    var half = new Vector2(((_fit.X1 - _fit.X0) * U + 24f) * piece.Mm / _lug, PieceH) * piece.Rect.localScale.x / 2f + new Vector2(24f, 8f);
                     if (Mathf.Abs(p.x - pos.x) <= half.x && Mathf.Abs(p.y - pos.y) <= half.y) return piece;
                 }
                 return null;
@@ -1646,7 +1718,7 @@ namespace SaatOyunu.Views
                 var fresh = Hit(_new, p);
                 if (fresh == null || fresh.Loose) return;
                 Grab(fresh, p);
-                if (fresh.Label != null) fresh.Label.enabled = false;
+                if (fresh.Tag != null) fresh.Tag.SetActive(false);
             }
 
             private void Grab(Piece piece, Vector2 p)
@@ -1657,7 +1729,8 @@ namespace SaatOyunu.Views
                 piece.Rect.SetAsLastSibling();
                 piece.Rect.localScale = Vector3.one;
                 piece.Rect.localRotation = Quaternion.identity;
-                Fx.BringToFront();
+                piece.Pop = 1f;
+                Raise();
             }
 
             public override void Drag(Vector2 p, Vector2 delta)
@@ -1679,6 +1752,7 @@ namespace SaatOyunu.Views
                 _pin = null;
                 RemovePins(piece);
                 var at = new Vector2(0f, pin.Base.y);
+                TuckUnder(piece);
                 if (piece.Old)
                 {
                     piece.Loose = true;
@@ -1740,6 +1814,7 @@ namespace SaatOyunu.Views
                     {
                         piece.Rect.anchoredPosition = piece.Home + new Vector2(0f, piece.Top ? 22f : -22f);
                         piece.Rect.localRotation = Quaternion.Euler(0f, 0f, piece.Top ? 5f : -5f);
+                        TuckUnder(piece);
                         Say("Daha uzağa at!");
                     }
                     return;
@@ -1771,6 +1846,7 @@ namespace SaatOyunu.Views
                         piece.Loose = true;
                         piece.Rect.anchoredPosition = new Vector2(0f, SlotY(top) + (top ? 22f : -22f));
                         piece.Rect.localRotation = Quaternion.Euler(0f, 0f, top ? -4f : 4f);
+                        TuckUnder(piece);
                         AddPins(piece, 22f);
                         Sfx.Play(Sfx.Kind.Pop, 0.5f, 0.9f);
                         Say("Kayış yuvada. Pimin ucunu içeri it, otursun.");
@@ -1779,7 +1855,7 @@ namespace SaatOyunu.Views
                 }
                 piece.Rect.anchoredPosition = piece.Home;
                 piece.Rect.localScale = Vector3.one * TrayScale;
-                if (piece.Label != null) piece.Label.enabled = true;
+                if (piece.Tag != null) piece.Tag.SetActive(true);
             }
 
             public override void Tick(float dt, float time)
@@ -1808,7 +1884,32 @@ namespace SaatOyunu.Views
                     pin.Ring.rectTransform.localScale = Vector3.one * (0.9f + 0.25f * pulse);
                 }
 
-                // İkinci aşamada boş yuvalar ve kulp ölçüsü yanıp sönsün
+                // Alet: iterken ucu pimde (sapı dışarıda), boştayken köşesinde durur
+                bool left = _pin != null && _pin.Side < 0f;
+                var goal = _pin != null ? _pin.Rect.anchoredPosition + new Vector2(_pin.Side * 6f, 0f) : _toolHome;
+                float k = _pin != null ? 1f : 1f - Mathf.Exp(-12f * dt);
+                _tool.anchoredPosition = Vector2.Lerp(_tool.anchoredPosition, goal, k);
+                _tool.localScale = new Vector3(left ? -1f : 1f, 1f, 1f);
+
+                // Yeni parçalar tepsiye sırayla gelir
+                foreach (var n in _new)
+                {
+                    if (n.Pop >= 1f || n.Rect == null) continue;
+                    n.Pop = Mathf.Min(1f, n.Pop + dt / 0.25f);
+                    float e = Mathf.Clamp01(n.Pop);
+                    n.Rect.localScale = Vector3.one * (TrayScale * (e < 1f ? 1.12f * Mathf.Sin(e * Mathf.PI * 0.5f) : 1f));
+                }
+
+                // Kumpas ölçer: sayı durunca tık
+                if (_measure >= 0f && _measure < 1.5f)
+                {
+                    float before = _measure;
+                    _measure += dt;
+                    PoseCaliper();
+                    if (before < 0.7f && _measure >= 0.7f) Sfx.Play(Sfx.Kind.Tick, 0.8f, 1.3f);
+                }
+
+                // İkinci aşamada boş yuvalar yanıp sönsün
                 if (_phaseTwo)
                 {
                     float a = 0.35f + 0.35f * Mathf.Sin(time * 6f);
@@ -1817,7 +1918,6 @@ namespace SaatOyunu.Views
                         bool top = i == 0;
                         bool filled = _new.Exists(n => (n.Loose || n.Placed) && n.Top == top);
                         _slots[i].color = filled ? new Color(1f, 1f, 1f, 0f) : new Color(1f, 0.85f, 0.4f, a);
-                        _slotLabels[i].color = new Color(1f, 0.85f, 0.4f, filled ? 0f : 0.6f + 0.4f * a);
                     }
                 }
 

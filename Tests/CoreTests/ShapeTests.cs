@@ -29,6 +29,10 @@ namespace SaatOyunu.Tests
             foreach (var m in Catalog.Models)
             {
                 Check(WatchFaces.Get(m.Id) != null, m.Id + ": kadran bilgisi yok");
+                var fit = StrapFit.For(m);
+                Check(fit != null && fit.StrapId == m.Id && fit.Mm % 2 == 0 && fit.Mm >= 16 && fit.Mm <= 26, m.Id + ": kayış ölçüsü tutarsız");
+                Check(fit != null && fit.PinLeft < fit.X0 && fit.PinRight > fit.X1 && fit.PinY > 90f && fit.PinY < 236f, m.Id + ": pim ucu kayışın yanında olmalı");
+                Check(fit != null && fit.GapLeft < 200f && fit.GapRight > 200f && fit.GapRight - fit.GapLeft >= 60f, m.Id + ": kulp aralığı");
                 foreach (int defects in defectSets)
                 {
                     WatchShape s;
