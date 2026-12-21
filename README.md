@@ -485,6 +485,7 @@ Mini oyunlar (temizlik ve polisajda alttaki **alet tepsisinden** alet seçilir, 
     daha çabuk ısınır). Kaba pasta çiziği alır ama **pus** bırakır: pusu ince pastayla bitir. İnce pasta derin çiziği
     çok yavaş alır. Pasta ovaladıkça biter, tekrar sürmek gerekir. Sonunda pasta kalıntısını bezle sil.
   - *Kayış Değişimi*: kayışı tutan **pimin ucunu** (parlayan halka) içeri doğru it, serbest kalan eski kayışı dışarı at.
+    Kayışlar saatin kendi kayışıdır (deri, timsah, kauçuk, NATO, hasır, bilezik); **dijital kumpas** kulpların arasını ölçer.
     Tepside dört yeni kayış var; **kulp ölçüsüne** (ör. 20 mm) uyan iki parçayı seç: tokalı üste, delikli alta.
     Geniş ya da dar kayış ve ters takmak hata sayılır. Yuvaya konan kayışın pimini içeri itince "tık" diye oturur.
   - *Tamir*: makine açılır; büyük çark, küçük çark, balans ve vidayı gölgelerine bakarak yuvalarına yerleştir.
@@ -533,6 +534,14 @@ lombar, tank...) döndürülerek kurulur. Kurma kolları ve kronograf düğmeler
 kayış (deri, kauçuk, NATO, hasır, çelik bilezik; delikli ve tokalı), cam ve tarih büyüteci de vardır. Marka yazısı,
 tarih ve dijital ekran gerçek yazıdır: tarih bugünü, dijital ekran saati gösterir; taklit saatte kadrandaki marka
 yazısının harf hatası görünür. Arka kapakta marka, seri numarası ve makine (OTOMATİK / QUARTZ) kazılıdır.
+
+**Arka kapak saatin türüne göre değişir:**
+- Otomatik saatlerin arkası **camdır**: denge çarkı salınır, saati çevirince rotor sallanır. Makine sınıfa göre süslenir
+  (çelik, altın rotorlu, ultra lükste siyah-altın).
+- Pilli ve dijital saatlerin arkası vidalı düz çelik kapaktır.
+- Dalgıçların arkası da kapalıdır: kazınmış dalgalar, derinlik yazısı ve anahtar yuvaları.
+- Pilli makineli bir taklit otomatiğin kapağı da kapalıdır; gerçeğinin arkası camsa bu bir ipucudur.
+
 Kusurlar da görünür: kirli saatte lekeler, çizikte camda çizgiler, eski kayışta aşınma ve kopuk uç, bozuk saatte
 çatlak cam ve 10:08'de duran akrep-yelkovan. Satıcının getirdiği saati almadan önce incelemek için idealdir.
 
@@ -540,8 +549,13 @@ Teknik:
 - Şekil Unity'siz kurulur (`Core/WatchShape.cs`): ağlar, malzemeler, yazılar ve dönme noktaları. Ölçüler
   `Core/WatchFaces.Generated.cs` dosyasından gelir (çizim üreticisi her saatin kasa/çerçeve/kadran hattını, kulplarını,
   kurma kollarını, kayış türünü ve yazı yerlerini buraya yazar). `Views/Watch3D.cs` bunu Unity ağlarına çevirir.
+- Cam arkadaki makinenin katmanları `Resources/Art/Watch3D/cal_*` (çizim: `Tools/ArtGen/caliber-art.js`), kabarık kadran
+  işaretleri `<model>_marks.png`. Hangi saatin arkasının cam olacağı: `WatchShape.HasGlassBack`.
+- Kayışın dikişi, dolgusu, tokası ve bilezik baklaları gerçek geometridir (`Core/WatchShape.Straps.cs`; hangi markada hangi
+  bakla: `StyleOf`). Desenler ve 2D saat resimlerindeki kayış `Tools/ArtGen/strap-art.js`'te çizilir; bakla türleri iki
+  dosyada da aynı olmalı.
 - Dokular `Resources/Art/Watch3D/<model>_face.jpg` (kadran+çerçeve, yazısız), `_hands.png` (akrep, yelkovan,
-  saniye, GMT) ve `_strap.jpg` (kayışın tekrar eden deseni). `node Tools/ArtGen/build.js` ile 2D çizimlerle birlikte üretilir.
+  saniye, GMT) ve `_strap.jpg` (kayışın tekrar eden deseni; bilezikte yok). `node Tools/ArtGen/build.js` ile 2D çizimlerle birlikte üretilir.
 - Saat ayrı bir kamerayla (katman 31, sahnenin uzak bir köşesinde) bir RenderTexture'a çizilir. Metalin parlaması için
   stüdyo ışığı gibi bir küp doku üretilip yansıma kaynağı (ReflectionProbe) olarak konur.
 - Malzemeler `Resources/Materials/`: `Watch3D.mat` (Standard, opak), `Watch3DCutout.mat` (akrep-yelkovan),
@@ -1287,6 +1301,8 @@ Assets/Scripts/
     Heirloom.cs      Dedenin kayıp saati: adımlar, saatin kendisi, defter ve haber yazıları
     ShopGame.Heirloom.cs Görevin akışı (Rahmi Usta, Kerem, Rüştü Bey, mezat, geri satın alma, onarım, son sahne)
     MusicSynth.cs    Müzik: üç parçanın notaları ve çalgı sentezi (Unity'siz, WAV olarak da dışa aktarılır)
+    StrapFit.cs      Kayış değişimi oyununun ölçüleri (kaç mm, pimin yeri)
+    WatchShape.Straps.cs  3D kayış ve bilezikler
     WatchShape.cs    3D saatin şekli (kasa, çerçeve, kadran, kulplar, kayış, cam, yazılar), Unity'siz kurulur
     WatchFaces.cs    3D ölçüler; WatchFaces.Generated.cs çizim üreticisinden gelir (elle değiştirme)
     Negotiation.cs   Pazarlık durumu (teklif, sabır, sonuç)
@@ -1387,6 +1403,7 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Çizimler (dükkân, müşteri parçaları, saatler, harita, ikonlar) | `Tools/ArtGen/art.js`, sonra çizimleri yeniden üret (aşağıda) |
 | Temizlik ve kovalamaca çizimleri (tezgâh, süpürge, sokak, koşucular, engeller) | `Tools/ArtGen/minigame-art.js` |
 | Saatlerin görünüşü (kasa, bezel, kadran deseni, rakamlar, akrep-yelkovan, kordon, marka amblemi) | Modelin özellik listesi `Core/Catalog.cs`, çizim `Tools/ArtGen/watch-art.js` (özelliklerin listesi `Catalog.cs` başında) |
+| Kayış desenleri, kayış değişimi oyununun kayışları ve aletleri (`Art/StrapGame/`, `Art/Minigame/strap_*`) | `Tools/ArtGen/strap-art.js`; oyunun akışı `Views/RepairMinigame.cs` (`StrapGame`) |
 | 3D saat: kasa kalınlığı, kayış uzunluğu, malzemeler (metal/parlaklık), cam, arka kapak yazıları | `Core/WatchShape.cs`; ışıklar, kamera ve yansıma: `Views/Watch3DViewer.cs` (ölçüler çizimden gelir: `watch-art.js`, sonra çizimleri yeniden üret) |
 | Kovalamaca: süre, mesafe, engel sıklığı | `Views/ChaseMinigame.cs`; görevli hızı ve itibar: `Core/Security.cs` |
 | Ekranların düzeni | `Views/Screens/*.cs` |
