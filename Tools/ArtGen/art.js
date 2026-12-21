@@ -481,8 +481,7 @@
     info.strap = f.bracelet ? { kind: 'bracelet', x0: 150, x1: 250, y0: 26, y1: 116 } : f.mesh ? { kind: 'mesh', x0: 150, x1: 250, y0: 0, y1: 101.8 }
       : { kind: f.rubber ? 'rubber' : 'leather', x0: 150, x1: 250, y0: 0, y1: 96 };
     if (!face) {
-      b += strapPart(f, strap, 0, 176, true);
-      b += strapPart(f, strap, 384, 560, false);
+      b += global.Art.strap2d(m, { x0: 150, x1: 250, top: 176, bottom: 384, kind: info.strap.kind });
     }
 
     // Kulplar, kurma kolu ve kronograf düğmeleri
@@ -762,27 +761,6 @@
     }
     info.hands = { gmt: !!gmt, second: !!second, any: true };
     return svg(160, 160, cell(0, hour) + cell(1, minute) + cell(2, second) + cell(3, gmt), defs);
-  }
-
-  function strapPart(f, strap, y0, y1, top) {
-    const x0 = 150, x1 = 250, w = x1 - x0;
-    let b = '';
-    if (f.bracelet) {
-      for (let y = top ? y1 - 30 : y0; top ? y > y0 - 30 : y < y1; y += top ? -30 : 30) {
-        b += `<rect x="${x0 + 30}" y="${y + 2}" width="${w - 60}" height="26" rx="6" fill="url(#metalH)"/>`;
-        b += `<rect x="${x0 - 2}" y="${y + 2}" width="30" height="26" rx="6" fill="url(#metal)"/>`;
-        b += `<rect x="${x1 - 28}" y="${y + 2}" width="30" height="26" rx="6" fill="url(#metal)"/>`;
-      }
-      return b;
-    }
-    const taper = top ? `M${x0 - 4} ${y0} L${x1 + 4} ${y0} L${x1} ${y1} L${x0} ${y1} Z` : `M${x0} ${y0} L${x1} ${y0} L${x1 + 4} ${y1} L${x0 - 4} ${y1} Z`;
-    b += `<path d="${taper}" fill="${f.mesh ? 'url(#mesh)' : 'url(#strapG)'}"/>`;
-    if (!f.mesh && !f.rubber)
-      b += `<path d="M${x0 + 9} ${y0} L${x0 + 9} ${y1} M${x1 - 9} ${y0} L${x1 - 9} ${y1}" stroke="${shade(strap, 0.35)}" stroke-width="2.5" stroke-dasharray="9 7" opacity="0.8"/>`;
-    if (!top && !f.mesh)
-      for (let i = 0; i < 4; i++) b += `<ellipse cx="200" cy="${y0 + 60 + i * 30}" rx="6" ry="7" fill="${shade(strap, -0.55)}"/>`;
-    if (f.rubber) b += `<path d="M${x0 + 20} ${y0} L${x0 + 20} ${y1} M${x1 - 20} ${y0} L${x1 - 20} ${y1}" stroke="${shade(strap, 0.15)}" stroke-width="3" opacity="0.5"/>`;
-    return b;
   }
 
   function digitalWatch(m) {

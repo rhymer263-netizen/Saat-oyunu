@@ -3,7 +3,7 @@
 // geometridir; burada yalnızca yüzeyin rengi ve ince dokusu var. caliber-art.js'ten sonra yüklenir.
 (function (global) {
   'use strict';
-  const Art = global.Art, shade = Art.shade;
+  const Art = global.Art, shade = Art.shade, lum = Art.lum;
   const f2 = v => (+v).toFixed(2);
   const seeded = n => { let x = n; return () => { x = (x * 16807) % 2147483647; return (x - 1) / 2147483646; }; };
   const svg = (w, h, body, defs) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs>${defs || ''}</defs>${body}</svg>`;
@@ -46,12 +46,12 @@
   }
 
   /** Dana derisi: ince gözenekli, yer yer hafif koyulaşan yüzey. */
-  function calf(c, w, h) {
+  function calf(c, w, h, cols, rows) {
     const r = seeded(733);
     let s = `<rect width="${w}" height="${h}" fill="${shade(c, -0.2)}"/>`;
-    for (const cell of cells(grid(w, h, 44, 42, 0.95, r), h, 5)) {
+    for (const cell of cells(grid(w, h, cols || 44, rows || 42, 0.95, r), h, cols ? 11 : 5)) {
       const k = (r() - 0.5) * 0.09;
-      s += `<path d="${blob(cell, 0.17)}" fill="${shade(c, 0.05 + k)}"/><path d="${blob(cell, 0.62, -0.13, -0.16)}" fill="${shade(c, 0.13 + k)}"/>`;
+      s += `<path d="${blob(cell, cols ? 0.3 : 0.17)}" fill="${shade(c, 0.05 + k)}"/><path d="${blob(cell, 0.62, -0.13, -0.16)}" fill="${shade(c, 0.13 + k)}"/>`;
     }
     return svg(w, h, s);
   }
@@ -108,8 +108,8 @@
     return svg(w, h, s);
   }
   /** NATO kumaşı: balıksırtı dokuma ve iki şerit. */
-  function nato(c, w, h) {
-    const n = 40, m = 20, a = w / n, b = h / m;
+  function nato(c, w, h, cols, rows) {
+    const n = cols || 40, m = rows || 20, a = w / n, b = h / m;
     let s = `<rect width="${w}" height="${h}" fill="${shade(c, -0.42)}"/>`;
     for (let x = 0; x < n; x++) for (let y = -1; y <= m; y++) {
       const u = (x + 0.5) / n, stripe = (u > 0.24 && u < 0.36) || (u > 0.64 && u < 0.76), up = x % 2;
@@ -119,8 +119,8 @@
     return svg(w, h, s);
   }
   /** Milano hasırı: iç içe geçen ince tel halkalar. */
-  function milanese(c, w, h) {
-    const n = 26, m = 30, a = w / n, b = h / m;
+  function milanese(c, w, h, cols, rows) {
+    const n = cols || 26, m = rows || 30, a = w / n, b = h / m;
     let s = `<rect width="${w}" height="${h}" fill="${shade(c, -0.62)}"/>`;
     for (let y = -1; y <= m; y++) for (let x = -1; x <= n; x++) {
       const ox = (x + (y & 1 ? 0.5 : 0)) * a, oy = y * b;
@@ -150,6 +150,122 @@
     if (['field', 'pilot', 'cream', 'cathedral'].some(has)) return pullup(c, w, h);
     if (m.tier >= 3 && !has('chrono')) return alligator(c, w, h);
     return calf(c, w, h);
+  };
+
+  // ------------------------------------------------------------------
+  //  2D görünüş (vitrin, tezgâh, telefon, atölye): 3D'deki kayışın önden çizimi. Saat ekranda küçük durduğu için
+  //  desenler daha iri ve sakindir. Bakla düzeni Core/WatchShape.Straps.cs'teki StyleOf ile aynı olmalı.
+  // ------------------------------------------------------------------
+
+  function braceletStyle(m, has) {
+    if (has('jubilee')) return 'jubilee';
+    if (has('president')) return 'president';
+    if (has('halfmoon')) return 'halfmoon';
+    if (has('integrated') || has('octagon')) return 'integrated';
+    if (has('screws')) return 'screwed';
+    if (has('vintage')) return 'fine';
+    if (m.id === 't4_kartal_panter' || m.id === 't0_kadin') return 'brick';
+    if (['Psi', 'Shortines', 'Versene'].includes(m.brand)) return 'five';
+    if (['Tagg', 'Dizel'].includes(m.brand)) return 'ladder';
+    return 'oyster';
+  }
+
+  function bracelet2d(m, has, x0, x1, y0, y1, top) {
+    const c = m.style.caseColor, style = braceletStyle(m, has), w = x1 - x0;
+    const pitch = { president: 25, fine: 18, brick: 20, integrated: 34 }[style] || 30;
+    let s = `<rect x="${x0 + 1}" y="${y0}" width="${w - 2}" height="${y1 - y0}" fill="${shade(c, -0.72)}"/>`;
+    // a, b: genişliğin oranı; y, h: baklanın yeri
+    const piece = (shine, a, b, y, h, rx) => {
+      const x = x0 + a * w + 0.7, ww = (b - a) * w - 1.4;
+      s += `<rect x="${f2(x)}" y="${f2(y)}" width="${f2(ww)}" height="${f2(h)}" rx="${rx || 3}" fill="url(#${shine ? 's2shine' : 's2brush'})"/>`;
+      if (!shine) s += `<rect x="${f2(x)}" y="${f2(y)}" width="${f2(ww)}" height="${f2(h)}" rx="${rx || 3}" fill="url(#s2lines)"/>`;
+      s += `<path d="M${f2(x + 2)} ${f2(y + 1)} h${f2(ww - 4)}" stroke="${shade(c, 0.75)}" stroke-width="1.4" opacity="0.8"/><path d="M${f2(x + 2)} ${f2(y + h - 0.8)} h${f2(ww - 4)}" stroke="${shade(c, -0.55)}" stroke-width="1.4" opacity="0.6"/>`;
+    };
+    const n = Math.ceil((y1 - y0) / pitch) + 1;
+    for (let i = 0; i < n; i++) {
+      // Sıralar kasadan dışa doğru dizilir
+      const y = top ? y1 - (i + 1) * pitch : y0 + i * pitch, h = pitch - 2;
+      if (style === 'jubilee') {
+        piece(0, 0, 0.26, y, h); piece(0, 0.74, 1, y, h);
+        for (let k = 0; k < 2; k++) for (let j = 0; j < 3; j++) piece(1, 0.26 + j * 0.16, 0.42 + j * 0.16, y + k * pitch / 2, pitch / 2 - 1.6, 5);
+      } else if (style === 'president') { piece(1, 0, 0.31, y, h, 9); piece(1, 0.31, 0.69, y, h, 9); piece(1, 0.69, 1, y, h, 9);
+      } else if (style === 'halfmoon') { piece(0, 0, 1, y, h - 5, 4); piece(1, 0.06, 0.94, y + h - 4.5, 4.5, 2);
+      } else if (style === 'five') { piece(0, 0, 0.23, y, h); piece(1, 0.23, 0.33, y, h, 4); piece(0, 0.33, 0.67, y, h); piece(1, 0.67, 0.77, y, h, 4); piece(0, 0.77, 1, y, h);
+      } else if (style === 'ladder') { piece(0, 0, 0.3, y, h); piece(0, 0.7, 1, y, h); piece(1, 0.3, 0.7, y + pitch / 2, h);
+      } else if (style === 'integrated') { const q = pitch * 0.72, z = top ? y + pitch - q : y, u = top ? y : y + q; piece(0, 0, 1, z, q - 1.4); piece(1, 0.14, 0.47, u, pitch - q - 1.4, 2); piece(1, 0.53, 0.86, u, pitch - q - 1.4, 2);
+      } else if (style === 'screwed') {
+        piece(0, 0, 1, y, h);
+        for (const x of [0.16, 0.84]) s += `<circle cx="${f2(x0 + x * w)}" cy="${f2(y + h / 2)}" r="5" fill="url(#s2shine)" stroke="${shade(c, -0.6)}" stroke-width="1.3"/><path d="M-3.6 0 H3.6" transform="translate(${f2(x0 + x * w)} ${f2(y + h / 2)}) rotate(${(i * 37 + x * 90) % 180})" stroke="${shade(c, -0.65)}" stroke-width="1.5"/>`;
+      } else if (style === 'brick') {
+        for (let a = i % 2 ? -0.1 : 0; a < 0.99; a += 0.2) { const p = Math.max(0, a), q = Math.min(1, a + 0.2); if (q - p > 0.03) piece(1, p, q, y, h, 5); }
+      } else if (style === 'fine') { piece(0, 0, 0.2, y, h, 2); piece(1, 0.2, 0.8, y, h, 4); piece(0, 0.8, 1, y, h, 2);
+      } else { piece(0, 0, 0.27, y, h); piece(0, 0.73, 1, y, h); piece(1, 0.27, 0.73, y + 3, h, 4); }
+    }
+    return s;
+  }
+
+  /**
+   * o: { x0, x1, top (üst kayışın kasaya giren alt ucu), bottom (alt kayışın başladığı yer), kind } — kasanın kapattığı yer görünmez.
+   * Üst kayış 0'dan top'a, alt kayış bottom'dan 560'a çizilir.
+   */
+  Art.strap2d = function (m, o) {
+    const c = m.style.strapColor, mc = m.style.caseColor, F = ',' + (m.style.features || '') + ',', has = k => F.includes(',' + k + ',');
+    const { x0, x1, kind } = o, w = x1 - x0, metal = kind === 'bracelet', parts = [[0, o.top, true], [o.bottom, 560, false]];
+    const leather = kind === 'leather', rubber = kind === 'rubber', checked = has('checkerstrap');
+    const ribbed = rubber && (has('diver') || has('gshock')), sport = rubber && !ribbed && !checked && !m.style.digital && (m.tier >= 2 || has('oversize'));
+    let defs = `<linearGradient id="s2side" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity="0.42"/><stop offset="0.16" stop-color="#000" stop-opacity="0.1"/><stop offset="0.42" stop-color="#FFF" stop-opacity="${metal ? 0.1 : 0.15}"/><stop offset="0.8" stop-color="#000" stop-opacity="0.08"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/></linearGradient>` +
+      `<linearGradient id="s2t" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0.22"/><stop offset="0.3" stop-color="#000" stop-opacity="0"/></linearGradient><linearGradient id="s2b" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.22"/><stop offset="0.3" stop-color="#000" stop-opacity="0"/></linearGradient>`;
+    let b = '';
+    if (metal) {
+      defs += `<linearGradient id="s2shine" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${shade(mc, 0.35)}"/><stop offset="0.3" stop-color="${shade(mc, 0.7)}"/><stop offset="0.55" stop-color="${shade(mc, 0.1)}"/><stop offset="1" stop-color="${shade(mc, -0.32)}"/></linearGradient>` +
+        `<linearGradient id="s2brush" x1="0" x2="1"><stop offset="0" stop-color="${shade(mc, -0.12)}"/><stop offset="0.4" stop-color="${shade(mc, 0.24)}"/><stop offset="1" stop-color="${shade(mc, -0.16)}"/></linearGradient>` +
+        `<pattern id="s2lines" width="7" height="40" patternUnits="userSpaceOnUse"><path d="M1 0 V40 M4.3 0 V40" stroke="#FFF" stroke-width="0.7" opacity="0.28"/><path d="M2.6 0 V40 M6 0 V40" stroke="#000" stroke-width="0.7" opacity="0.13"/></pattern>`;
+    } else {
+      const H = kind === 'nato' ? 48 : 96, smooth = ['field', 'pilot', 'cream', 'cathedral'].some(has);
+      const art = kind === 'nato' ? nato(c, w, H, 20, 9) : kind === 'mesh' ? milanese(c, w, H, 15, 18) : checked ? checker(c, w, H) : rubber ? '' : has('spotted') ? ostrich(c, w, H)
+        : smooth ? pullup(c, w, H) : m.tier >= 3 && !has('chrono') ? alligator(c, w, H) : calf(c, w, H, 20, 19);
+      if (art) defs += `<pattern id="s2p" x="${x0}" y="0" width="${w}" height="${H}" patternUnits="userSpaceOnUse">${art.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</pattern>`;
+    }
+    const thread = lum(c) > 0.6 ? shade(c, -0.45) : ['redaccents', 'redsec', 'redhands'].some(has) ? '#D8483C' : shade(c, 0.75);
+    for (const [y0, y1, top] of parts) {
+      // Doku kumaşta ve metalde düz iner, yumuşak kayışta kasaya doğru daralır
+      const k = metal || kind === 'nato' || kind === 'mesh' ? 0 : 4, id = top ? 's2ct' : 's2cb';
+      const shape = top ? `M${x0 - k} ${y0} L${x1 + k} ${y0} L${x1} ${y1} L${x0} ${y1} Z` : `M${x0} ${y0} L${x1} ${y0} L${x1 + k} ${y1} L${x0 - k} ${y1} Z`;
+      defs += `<clipPath id="${id}"><path d="${shape}"/></clipPath>`;
+      let s = '';
+      if (metal) s += bracelet2d(m, has, x0, x1, y0, y1, top);
+      else {
+        s += `<rect x="${x0 - 6}" y="${y0}" width="${w + 12}" height="${y1 - y0}" fill="${c}"/>`;
+        if (!rubber || checked) s += `<path d="${shape}" fill="url(#s2p)"/>`;
+      }
+      s += `<path d="${shape}" fill="url(#s2side)"/>`;
+      // Görünen dış bölüm: üstte 0..~118, altta ~442..560
+      const near = top ? Math.min(y1, 112) : Math.max(y0, 448), dirY = top ? -1 : 1;
+      if (ribbed) for (let i = 0; i < 5; i++) {
+        const y = near + dirY * (6 + i * 13.5);
+        s += `<rect x="${x0 + 9}" y="${f2(y - 4.2)}" width="${w - 18}" height="8.4" rx="4" fill="${shade(c, -0.6)}"/><rect x="${x0 + 9}" y="${f2(y + 2.6)}" width="${w - 18}" height="3" rx="1.5" fill="${shade(c, 0.42)}" opacity="0.75"/>`;
+      }
+      if (sport) for (const x of [x0 + w * 0.22, x0 + w * 0.78]) s += `<rect x="${f2(x - 4)}" y="${y0}" width="8" height="${y1 - y0}" fill="${shade(c, -0.55)}"/><rect x="${f2(x + 3.2)}" y="${y0}" width="1.8" height="${y1 - y0}" fill="${shade(c, 0.45)}" opacity="0.7"/>`;
+      if (sport && has('redaccents')) s += `<rect x="${f2(x0 + w * 0.22 - 1.6)}" y="${y0}" width="3.2" height="${y1 - y0}" fill="#D2302A"/>`;
+      if (leather) {
+        // Dolgunun kenarı ve kabarık dikişler
+        const xl = x0 + 9, xr = x1 - 9, cy = near + dirY * 14;
+        s += `<path d="M${xl + 6} ${y0} V${y1} M${xr - 6} ${y0} V${y1}" stroke="#000" stroke-width="5" opacity="0.13"/><path d="M${xl + 10} ${y0} V${y1}" stroke="#FFF" stroke-width="2" opacity="0.12"/>`;
+        for (const [dx, dy, col, sw, op] of [[0.9, 1.1, '#000', 3, 0.45], [0, 0, thread, 2.6, 1]])
+          s += `<path d="M${xl + dx} ${y0 + dy} V${y1 + dy} M${xr + dx} ${y0 + dy} V${y1 + dy} M${xl + 5 + dx} ${cy + dy} H${xr - 4 + dx}" stroke="${col}" stroke-width="${sw}" stroke-dasharray="6.5 4" opacity="${op}"/>`;
+      }
+      if (!metal) s += `<path d="${shape}" fill="url(#${top ? 's2t' : 's2b'})"/>`;
+      b += `<g clip-path="url(#${id})">${s}</g>`;
+      if (metal || kind === 'mesh' || top) continue;
+      for (let i = 0; i < 3; i++) {
+        const y = (ribbed ? 524 : 484) + i * 27;
+        if (y > 552) break;
+        if (kind === 'nato') b += `<circle cx="200" cy="${y}" r="6.5" fill="none" stroke="url(#metal)" stroke-width="2.6"/>`;
+        b += `<ellipse cx="200" cy="${y}" rx="${rubber ? 9 : 5.5}" ry="${rubber ? 5 : 5.5}" fill="${shade(c, -0.8)}"/><path d="M${rubber ? 194 : 197} ${y + (rubber ? 5.4 : 6)} h${rubber ? 12 : 6}" stroke="${shade(c, 0.4)}" stroke-width="1.2" opacity="0.6"/>`;
+      }
+    }
+    if (kind === 'nato') for (const y of [30, 66]) b += `<rect x="${x0 - 5}" y="${y}" width="${w + 10}" height="11" rx="5.5" fill="url(#metalH)"/><rect x="${x0}" y="${y + 2}" width="${w}" height="2" rx="1" fill="#FFF" opacity="0.45"/><rect x="${x0}" y="${y + 11}" width="${w}" height="3" fill="#000" opacity="0.25"/>`;
+    return `<defs>${defs}</defs>` + b;
   };
 
   const baseJobs = Art.jobs;

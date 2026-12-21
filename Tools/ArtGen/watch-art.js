@@ -142,9 +142,7 @@
     // ---- Kayış ve kulplar --------------------------------------------------------------------------
     if (!isFace()) {
       // Safir (şeffaf) saatte kayışın kasaya giren ucu kasanın içinden görünür
-      b += straps(f, strap, caseC, big);
-      if (f.spotted) b += spots(f);
-      else if (f.leather && m.tier >= 5) b += croc(f, strap);
+      b += straps(m, f, caseC);
     }
     if (!f.integrated && !f.porthole && !f.ventura && !box) {
       const lw = f.oversize ? 30 : 24, lx = f.oversize ? [124, 246] : [134, 242];
@@ -452,36 +450,6 @@
     if (f.hypercar) return [134, 266];
     return f.ventura ? [132, 268] : f.oversize ? [140, 260] : [150, 250];
   }
-  /** Devekuşu derisi: kabarık noktalar (krem kayışta). */
-  function spots(f) {
-    const [x0, x1] = strapX(f), r = seeded(41);
-    let s = '';
-    for (const [y0, y1] of [[0, 170], [390, 560]])
-      for (let i = 0; i < 70; i++) {
-        const x = x0 + 8 + r() * (x1 - x0 - 16), y = y0 + r() * (y1 - y0), rr = 2.5 + r() * 3;
-        s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(rr)}" fill="#000" opacity="0.10"/><circle cx="${f1(x - 0.6)}" cy="${f1(y - 0.8)}" r="${f1(rr * 0.45)}" fill="#FFF" opacity="0.35"/>`;
-      }
-    return s;
-  }
-  /** Timsah derisi: ortada büyük, kenarlara doğru küçülen pullar. */
-  function croc(f, strap) {
-    const [x0, x1] = strapX(f), line = shade(strap, -0.55), hi = shade(strap, 0.3);
-    let s = '';
-    for (const [y0, y1] of [[0, 176], [384, 560]]) {
-      let y = y0, row = 0;
-      while (y < y1) {
-        const h = 16 + (row % 3) * 3, cols = 4, w = (x1 - x0 - 12) / cols;
-        for (let c = 0; c < cols; c++) {
-          const x = x0 + 6 + c * w + (row % 2 ? w / 2 : 0);
-          if (x + w > x1 - 4) continue;
-          s += `<rect x="${f1(x + 1)}" y="${f1(y + 1)}" width="${f1(w - 2)}" height="${h - 2}" rx="5" fill="none" stroke="${line}" stroke-width="1.6" opacity="0.55"/>`;
-          s += `<path d="M${f1(x + 4)} ${f1(y + 4)} L${f1(x + w - 6)} ${f1(y + 4)}" stroke="${hi}" stroke-width="1.4" opacity="0.4"/>`;
-        }
-        y += h; row++;
-      }
-    }
-    return s;
-  }
   /** Çok kristalli elmas kadran: küçük ışıltılı yüzeyler. */
   function sparkle(dr) {
     const r = seeded(97);
@@ -513,7 +481,7 @@
     INFO.partDr = dr;
     if (part === 'strap') {
       strapTile(f);
-      b += straps(f, strap, caseC, big);
+      b += straps(m, f, caseC);
     } else if (part === 'case') {
       if (!f.integrated) {
         const lw = f.oversize ? 30 : 24, lx = f.oversize ? [124, 246] : [134, 242];
@@ -636,58 +604,16 @@
       `Q${f1(CX - w)} ${f1(CY + h)} ${f1(CX - w)} ${f1(CY + h - c)} L${f1(CX - w)} ${f1(CY - h + c)} Q${f1(CX - w)} ${f1(CY - h)} ${f1(CX - w + c)} ${f1(CY - h)} Z"/>`;
   }
 
-  function straps(f, strap, caseC, big) {
-    let b = '';
-    const [x0, x1] = strapX(f), w = x1 - x0;
-    if (f.nato) {
-      // Tek parça kumaş kayış: kasanın arkasından geçer, iki ince şerit
-      b += `<rect x="${x0}" y="0" width="${w}" height="560" fill="url(#strapG)"/>`;
-      for (const dx of [26, 64]) b += `<rect x="${x0 + dx}" y="0" width="10" height="560" fill="${shade(strap, 0.45)}" opacity="0.75"/>`;
-      for (let y = 4; y < 560; y += 6) b += `<rect x="${x0}" y="${y}" width="${w}" height="1.5" fill="#000" opacity="0.06"/>`;
-      for (const y of [470, 500]) b += `<rect x="${x0 - 3}" y="${y}" width="${w + 6}" height="16" rx="3" fill="url(#metalH)"/>`;
-      for (let i = 0; i < 3; i++) b += `<ellipse cx="200" cy="${60 + i * 26}" rx="5" ry="6" fill="${shade(strap, -0.55)}"/>`;
-      return b;
-    }
-    for (const top of [true, false]) {
-      const y0 = top ? 0 : f.ventura ? 324 : 384, y1 = top ? (f.ventura ? 236 : 176) : 560;
-      if (f.bracelet) {
-        const step = f.president ? 26 : 30;
-        for (let y = top ? y1 - step : y0; top ? y > y0 - step : y < y1; y += top ? -step : step) {
-          if (f.integrated && ((top && y > y1 - 2 * step) || (!top && y < y0 + step))) {
-            // Kasaya kaynaşan ilk geniş halka
-            b += `<path d="M${x0 - 22} ${y + 2} L${x1 + 22} ${y + 2} L${x1 + 4} ${y + step - 2} L${x0 - 4} ${y + step - 2} Z" fill="url(#metalH)"/>`;
-            continue;
-          }
-          if (f.jubilee) {
-            b += `<rect x="${x0 - 2}" y="${y + 2}" width="28" height="26" rx="6" fill="url(#metal)"/><rect x="${x1 - 26}" y="${y + 2}" width="28" height="26" rx="6" fill="url(#metal)"/>`;
-            b += `<rect x="${x0 + 28}" y="${y + 3}" width="20" height="11" rx="4" fill="url(#metalH)"/><rect x="${x0 + 52}" y="${y + 3}" width="20" height="11" rx="4" fill="url(#metalH)"/>`;
-            b += `<rect x="${x0 + 28}" y="${y + 16}" width="20" height="11" rx="4" fill="url(#metalH)"/><rect x="${x0 + 52}" y="${y + 16}" width="20" height="11" rx="4" fill="url(#metalH)"/>`;
-          } else if (f.president) {
-            for (const [x, ww] of [[x0 - 2, 30], [x0 + 32, 36], [x1 - 28, 30]])
-              b += `<rect x="${x}" y="${y + 2}" width="${ww}" height="${step - 4}" rx="${(step - 4) / 2}" fill="url(#metal)"/>`;
-          } else if (f.halfmoon) {
-            b += `<rect x="${x0 - 2}" y="${y + 2}" width="${w + 4}" height="26" rx="5" fill="url(#metalH)"/>`;
-            b += `<path d="M${x0 + 24} ${y + 4} Q${x0 + 50} ${y + 15} ${x0 + 24} ${y + 26} M${x1 - 24} ${y + 4} Q${x1 - 50} ${y + 15} ${x1 - 24} ${y + 26}" stroke="${shade(caseC, -0.35)}" stroke-width="2.5" fill="none"/>`;
-          } else {
-            b += `<rect x="${x0 + 30}" y="${y + 2}" width="${w - 60}" height="26" rx="6" fill="url(#metalH)"/>`;
-            b += `<rect x="${x0 - 2}" y="${y + 2}" width="30" height="26" rx="6" fill="url(#metal)"/>`;
-            b += `<rect x="${x1 - 28}" y="${y + 2}" width="30" height="26" rx="6" fill="url(#metal)"/>`;
-          }
-        }
-        continue;
+  /** Kayış ve bilezik (çizimi strap-art.js'te); kasaya kaynaşan bilezikte ilk geniş halka burada. */
+  function straps(m, f, caseC) {
+    const [x0, x1] = strapX(f);
+    let b = Art.strap2d(m, { x0, x1, top: f.ventura ? 236 : 176, bottom: f.ventura ? 324 : 384, kind: INFO.strap.kind });
+    if (f.bracelet && f.integrated)
+      for (const [ya, yb] of [[176, 104], [384, 456]]) {
+        const k = yb < ya ? -1 : 1;
+        b += `<path d="M${x0 - 22} ${ya} L${x1 + 22} ${ya} L${x1 + 3} ${yb} L${x0 - 3} ${yb} Z" fill="url(#metalH)"/>`;
+        b += `<path d="M${x0 - 2} ${yb - k * 1.5} H${x1 + 2}" stroke="${shade(caseC, 0.6)}" stroke-width="2" opacity="0.7"/>`;
       }
-      const taper = top ? `M${x0 - 4} ${y0} L${x1 + 4} ${y0} L${x1} ${y1} L${x0} ${y1} Z` : `M${x0} ${y0} L${x1} ${y0} L${x1 + 4} ${y1} L${x0 - 4} ${y1} Z`;
-      const fill = f.mesh ? 'url(#mesh)' : f.checkerstrap ? 'url(#checkerS)' : 'url(#strapG)';
-      b += `<path d="${taper}" fill="${fill}"/>`;
-      if (f.checkerstrap) b += `<path d="${taper}" fill="url(#strapG)" opacity="0.35"/>`;
-      if (!f.mesh && !f.rubber && !f.checkerstrap)
-        b += `<path d="M${x0 + 9} ${y0} L${x0 + 9} ${y1} M${x1 - 9} ${y0} L${x1 - 9} ${y1}" stroke="${f.redaccents ? '#D2302A' : shade(strap, 0.35)}" stroke-width="2.5" stroke-dasharray="9 7" opacity="0.8"/>`;
-      if (!top && !f.mesh) for (let i = 0; i < 4; i++) b += `<ellipse cx="200" cy="${y0 + 60 + i * 30}" rx="6" ry="7" fill="${shade(strap, -0.55)}"/>`;
-      if (f.rubber && !f.checkerstrap) {
-        b += `<path d="M${x0 + 20} ${y0} L${x0 + 20} ${y1} M${x1 - 20} ${y0} L${x1 - 20} ${y1}" stroke="${shade(strap, 0.15)}" stroke-width="3" opacity="0.5"/>`;
-        if (f.redaccents) b += `<rect x="${x0 + 28}" y="${y0}" width="6" height="${y1 - y0}" fill="#D2302A" opacity="0.85"/>`;
-      }
-    }
     return b;
   }
 
@@ -1472,8 +1398,7 @@
     if (f.vintage) {
       // Köşeli kasa, düz halkalı bilezik
       INFO.strap = { kind: 'bracelet', x0: 144, x1: 256, y0: 0, y1: 132 };
-      if (!face) for (const [y0, y1] of [[0, 176], [384, 560]])
-        for (let y = y0; y < y1; y += 22) b += `<rect x="144" y="${y + 1}" width="112" height="20" rx="3" fill="url(#metalH)"/><rect x="198" y="${y + 1}" width="4" height="20" fill="${shade(caseC, -0.35)}"/>`;
+      if (!face) b += Art.strap2d(m, { x0: 144, x1: 256, top: 176, bottom: 384, kind: 'bracelet' });
       INFO.case = ['M98 168 L302 168 L318 200 L318 360 L302 392 L98 392 L82 360 L82 200 Z'];
       INFO.bezel = [PATH.rect(108, 196, 184, 168, 8)]; INFO.bezelH = 0.01;
       INFO.dial = [PATH.rect(124, 240, 152, 90, 4)];
@@ -1498,10 +1423,7 @@
       INFO.bezel = [PATH.rect(116, 168, 168, 224, 10)]; INFO.bezelH = 0.01;
       INFO.dial = [PATH.rect(136, 230, 128, 88, 4)];
       if (!face) {
-        b += `<path d="M146 0 L254 0 L250 170 L150 170 Z" fill="url(#strapG)"/><path d="M150 390 L250 390 L254 560 L146 560 Z" fill="url(#strapG)"/>`;
-        for (let i = 0; i < 4; i++) b += `<ellipse cx="200" cy="${450 + i * 28}" rx="6" ry="7" fill="${shade(strap, -0.55)}"/>`;
-        for (let y = 12; y < 160; y += 20) b += `<rect x="154" y="${y}" width="92" height="5" rx="2.5" fill="${shade(strap, 0.18)}" opacity="0.35"/>`;
-        b += `<rect x="144" y="486" width="112" height="16" rx="3" fill="${shade(strap, 0.12)}"/>`;
+        b += Art.strap2d(m, { x0: 150, x1: 250, top: 172, bottom: 388, kind: 'rubber' });
       }
       for (const [x, y] of [[86, 206], [86, 330], [302, 206]]) b += button(x, y, 12, 26, `<rect x="${x}" y="${y}" width="12" height="26" rx="3" fill="url(#metalH)"/>`);
       b += `<path d="${casePath}" fill="#1B1B1B"/><path d="${casePath}" fill="none" stroke="#3C3C3C" stroke-width="3"/>`;
@@ -1527,9 +1449,7 @@
       INFO.bezel = [PATH.rect(160, 182, 80, 196, 40)]; INFO.bezelH = 0.005;
       INFO.dial = [PATH.rect(160, 182, 80, 196, 40)];
       if (!face) {
-        b += `<rect x="166" y="0" width="68" height="190" fill="url(#strapG)"/><rect x="166" y="370" width="68" height="190" fill="url(#strapG)"/>`;
-        for (let i = 0; i < 4; i++) b += `<ellipse cx="200" cy="${440 + i * 26}" rx="5" ry="6" fill="${shade(strap, -0.55)}"/>`;
-        b += `<rect x="162" y="500" width="76" height="14" rx="4" fill="${shade(strap, 0.15)}"/>`;
+        b += Art.strap2d(m, { x0: 166, x1: 234, top: 190, bottom: 370, kind: 'rubber' });
       }
       b += `<rect x="148" y="158" width="104" height="244" rx="52" fill="#141414"/>`;
       b += `<rect x="148" y="158" width="104" height="244" rx="52" fill="none" stroke="#3A3A3A" stroke-width="3"/>`;
@@ -1552,9 +1472,7 @@
       INFO.bezel = [PATH.rect(104, 156, 192, 248, 10)]; INFO.bezelH = 0.01;
       INFO.dial = [PATH.rect(126, 196, 148, 60, 4)];
       if (!face) {
-        b += `<path d="M146 0 L254 0 L250 160 L150 160 Z" fill="url(#strapG)"/><path d="M150 400 L250 400 L254 560 L146 560 Z" fill="url(#strapG)"/>`;
-        for (let i = 0; i < 4; i++) b += `<ellipse cx="200" cy="${456 + i * 26}" rx="6" ry="7" fill="${shade(strap, -0.55)}"/>`;
-        for (let y = 12; y < 136; y += 20) b += `<rect x="154" y="${y}" width="92" height="5" rx="2.5" fill="${shade(strap, 0.18)}" opacity="0.35"/>`;
+        b += Art.strap2d(m, { x0: 150, x1: 250, top: 172, bottom: 388, kind: 'rubber' });
       }
       for (const [x, y] of [[74, 184], [74, 330], [314, 184], [314, 330]]) b += button(x, y, 12, 26, `<rect x="${x}" y="${y}" width="12" height="26" rx="3" fill="url(#metalH)"/>`);
       b += `<path d="${casePath}" fill="#1B1B1B"/><path d="${casePath}" fill="none" stroke="#3C3C3C" stroke-width="3"/>`;
@@ -1583,9 +1501,7 @@
       INFO.bezel = ['M96 160 L304 160 L320 200 L320 360 L304 400 L96 400 L80 360 L80 200 Z']; INFO.bezelH = 0.03;
       INFO.dial = [PATH.rect(124, 216, 152, 112, 6)];
       if (!face) {
-        b += `<path d="M140 0 L260 0 L256 170 L144 170 Z" fill="url(#strapG)"/><path d="M144 390 L256 390 L260 560 L140 560 Z" fill="url(#strapG)"/>`;
-        for (let i = 0; i < 4; i++) b += `<ellipse cx="200" cy="${450 + i * 28}" rx="6" ry="7" fill="${shade(strap, -0.55)}"/>`;
-        for (let y = 10; y < 160; y += 22) b += `<rect x="150" y="${y}" width="100" height="8" rx="4" fill="${shade(strap, -0.25)}"/>`;
+        b += Art.strap2d(m, { x0: 144, x1: 256, top: 172, bottom: 388, kind: 'rubber' });
       }
       // Butonlar
       for (const [x, y] of [[56, 200], [56, 330], [322, 200], [322, 330]]) b += button(x, y, 22, 34, `<rect x="${x}" y="${y}" width="22" height="34" rx="6" fill="#9A9A9A" stroke="#444" stroke-width="2"/>`);
@@ -1612,9 +1528,7 @@
     INFO.bezel = [PATH.rect(110, 176, 180, 208, 30)]; INFO.bezelH = 0.01;
     INFO.dial = [PATH.rect(126, 214, 148, 128, 14)];
     if (!face) {
-      b += `<path d="M146 0 L254 0 L250 170 L150 170 Z" fill="url(#strapG)"/><path d="M150 390 L250 390 L254 560 L146 560 Z" fill="url(#strapG)"/>`;
-      for (let i = 0; i < 4; i++) b += `<ellipse cx="200" cy="${450 + i * 28}" rx="6" ry="7" fill="${shade(strap, -0.55)}"/>`;
-      b += `<path d="M168 0 L168 170 M232 0 L232 170 M168 390 L168 560 M232 390 L232 560" stroke="${shade(strap, 0.2)}" stroke-width="3" opacity="0.4"/>`;
+      b += Art.strap2d(m, { x0: 150, x1: 250, top: 172, bottom: 388, kind: 'rubber' });
     }
     for (const [x, y] of [[80, 196], [80, 330], [306, 196], [306, 330]]) b += button(x, y, 14, 34, `<rect x="${x}" y="${y}" width="14" height="34" rx="5" fill="url(#metalH)"/>`);
     b += `<rect x="88" y="140" width="224" height="280" rx="54" fill="url(#metal)"/>`;
