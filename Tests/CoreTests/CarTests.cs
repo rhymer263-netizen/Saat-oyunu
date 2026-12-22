@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using SaatOyunu.Core;
 
@@ -30,6 +31,23 @@ namespace SaatOyunu.Tests
                         Check(System.IO.File.Exists(photo) && System.IO.File.Exists(photo + ".meta"), "İlan fotoğrafı var: " + c.Photo(i));
                     }
                 }
+            // Diğer sekmeler: her semtin 6 dükkân fotoğrafı, 5 yıldız + 2 temizlikçi fotoğrafı (arka ve ön parça).
+            if (carRoot != null)
+            {
+                var need = new List<string>();
+                foreach (var d in Districts.All)
+                    foreach (var k in new[] { "open", "closed", "evening", "empty", "inside", "night" }) need.Add(d.Id + "_" + k + ".jpg");
+                foreach (var k in new[] { "t1", "t2", "t3", "t4", "t5", "c1", "c2" })
+                {
+                    need.Add("staff_" + k + ".jpg");
+                    need.Add("staff_" + k + "_front.png");
+                }
+                foreach (var f in need)
+                {
+                    string file = System.IO.Path.Combine(carRoot, "Assets/Resources/Art/Site", f);
+                    Check(System.IO.File.Exists(file) && System.IO.File.Exists(file + ".meta"), "Sarı Site resmi var: " + f);
+                }
+            }
             Check(Cars.RichChance(0) == 0 && Cars.RichChance(10_000) == Cars.MaxRichChance, "Zengin şansının sınırı");
             Check(Cars.RichChance(Cars.TotalPrestige(Cars.All.Select(c => c.Id))) <= Cars.MaxRichChance, "Tüm garaj sınırda");
 

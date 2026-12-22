@@ -8,7 +8,7 @@ namespace SaatOyunu.Views
 {
     /// <summary>
     /// Yan yana dizili, parmakla sağa sola kaydırılan fotoğraflar (ilan sayfası). Yanlarda ‹ › düğmeleri, altta noktalar,
-    /// fotoğrafın adı ve "2 / 5" sayacı vardır. Parmak dikey giderse hareket sayfanın kendi kaydırmasına bırakılır.
+    /// fotoğrafın adı ve "2 / 5" sayacı vardır; decorate verilirse her fotoğrafın üstüne bir şey eklenebilir. Parmak dikey giderse hareket sayfanın kendi kaydırmasına bırakılır.
     /// </summary>
     public sealed class PhotoStrip : MonoBehaviour, IInitializePotentialDragHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
@@ -27,7 +27,7 @@ namespace SaatOyunu.Views
         private bool _dragging, _vertical;
 
         public static PhotoStrip Create(RectTransform frame, ScrollRect page, float width, int total, int index,
-            Func<int, string> path, Func<int, string> names, Action<int> changed)
+            Func<int, string> path, Func<int, string> names, Action<int> changed, Action<int, RectTransform> decorate = null)
         {
             var hit = UIKit.MakeImage(frame, null, new Color(0f, 0f, 0f, 0f), "PhotoStrip");
             hit.raycastTarget = true; // sürükleme burada yakalanır
@@ -39,11 +39,11 @@ namespace SaatOyunu.Views
             s._index = Mathf.Clamp(index, 0, total - 1);
             s._names = names;
             s._changed = changed;
-            s.Build(path);
+            s.Build(path, decorate);
             return s;
         }
 
-        private void Build(Func<int, string> path)
+        private void Build(Func<int, string> path, Action<int, RectTransform> decorate)
         {
             _strip = UIKit.MakeRect("Strip", transform);
             _strip.anchorMin = new Vector2(0f, 0f);
@@ -60,6 +60,7 @@ namespace SaatOyunu.Views
                 rt.pivot = new Vector2(0f, 0.5f);
                 rt.sizeDelta = new Vector2(_width, 0f);
                 rt.anchoredPosition = new Vector2(i * _width, 0f);
+                if (decorate != null) decorate(i, rt); // fotoğrafla birlikte kayan yazı (dükkânın tabelası)
             }
             _x = -_index * _width;
             _strip.anchoredPosition = new Vector2(_x, 0f);
@@ -73,7 +74,7 @@ namespace SaatOyunu.Views
             _next = Arrow(false);
 
             float gap = 30f;
-            for (int i = 0; i < _total; i++)
+            for (int i = 0; i < _total && _total > 1; i++)
             {
                 var dot = UIKit.MakeCircle(transform, Color.white, "Dot");
                 UIKit.PlaceBottom(dot.rectTransform, (i - (_total - 1) * 0.5f) * gap, 32f, 16f, 16f, new Vector2(0.5f, 0.5f));
@@ -82,6 +83,7 @@ namespace SaatOyunu.Views
 
             var chip = UIKit.MakePanel(transform, new Color(0f, 0f, 0f, 0.62f), 14f, "Count");
             UIKit.Set(chip.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-18f, 14f), new Vector2(104f, 44f));
+            chip.gameObject.SetActive(_total > 1); // tek fotoğrafta sayaç ve nokta yok
             _count = UIKit.MakeBold(chip.transform, "", 26, Color.white, TextAnchor.MiddleCenter);
             UIKit.Stretch(_count.rectTransform);
 

@@ -1,4 +1,4 @@
-# Araç çizimleri (Sarı Site · Vasıta)
+# Sarı Site çizimleri (araçlar, dükkânlar, elemanlar)
 
 İlan fotoğrafları ve haritada kapının önünde duran küçük resimler buradan çıkar. **Oyunu oynamak için gerekmez.**
 
@@ -15,12 +15,17 @@ oyunun çizim tarzında birkaç düz tonla boyanır. Arka planlar ve iç fotoğr
 | `ici.py`, `ic.py` | İçeriden fotoğraflar (gösterge paneli, kaptan köprüsü, kokpit) |
 | `kare.py` | Aracı kendi arka planına oturtur |
 | `aktar.py` | `Assets/Resources/Art/Cars` klasörüne yazar: `<araç>_1..5.jpg` (960×720) ve `<araç>.png` (960×400) |
+| `dukkan.py` | Beş semtin dükkânı: açık, kepenk inik, kiralık, akşam ve içeriden (tabelayı oyun yazar) |
+| `kisi.py` | Eleman fotoğraflarının arkası ve öndeki tezgâh (kişiyi oyun çizer) |
+| `sarisite.py` | Dükkân ve eleman resimlerini `Assets/Resources/Art/Site` klasörüne yazar |
 
 ```bash
 pip install bpy numpy scipy scikit-image numba pillow resvg_py   # Python 3.13
-bash Tools/CarStudio/uret.sh                     # hepsi
+bash Tools/CarStudio/uret.sh                     # bütün araçlar
 bash Tools/CarStudio/uret.sh ferari_f12          # tek araç
 K=.75 H=1.2 bash Tools/CarStudio/uret.sh bmv_z4  # hızlı deneme
+python3 Tools/CarStudio/sarisite.py                # dükkânlar ve elemanlar (sadece pillow ve resvg_py ister)
+python3 Tools/CarStudio/sarisite.py carsi t5       # tek semt, tek eleman resmi
 ```
 
 Ara dosyalar `Tools/CarStudio/gecici` klasöründe kalır, repoya girmez. Gerçek ilan fotoğrafları sadece ölçü almak için

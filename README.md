@@ -1102,7 +1102,7 @@ o dükkânın saatleri bugünkü dükkânına taşınır. Eski bir kayıt açıl
 - Düşük yıldızlı tezgâhtar arada **çam devirir**: taklidi orijinal diye alır, pahalı saati yok pahasına satar,
   vitrini açık unutur (sigortalıysa sigorta öder) ya da müşteriyle kavga eder (itibar -1). Sahte olduğu anlaşılan saati
   vitrinde tutmaz, taklitçiye verir.
-- Sarı Site'deki şube kartında vitrin (saat sayısı ve değeri), ortalama günlük kâr, tezgâhtarın limiti ve
+- Sarı Site'de şubenin sayfasında vitrin (saat sayısı ve değeri), ortalama günlük kâr, tezgâhtarın limiti ve
   **tezgâhtarın defteri** (dün ne sattı, ne aldı, ne onardı) görünür. Gün sonu fişinde her şubenin satış/alış sayısı ve
   kârı yazar. Tezgâhtarsız şube kapalıdır: saatleri öylece bekler.
 Kiradaki dükkânların kirası her pazar ödenir (eleman maaşları her akşam). **İflas:** gün sonunda kira ve maaşlardan sonra
@@ -1117,6 +1117,18 @@ içinde kasa bu tutarın altına inince bir kez mesaj gelir. Kurtulmak için gü
 
 Dükkânlar artık **Sarı Site**'den (telefon uygulaması ya da haritada semte dokununca) alınır:
 
+Uygulamanın dört sekmesi (**Dükkânlarım, Emlak, Eleman, Vasıta**) fotoğraflı ilan kartlarından oluşur; karta dokununca ilanın
+sayfası açılır, geri oku listede kaldığın yere döner:
+- **Dükkânlarım**: her dükkânın kendi semtindeki resmiyle görünür, tabelasında senin verdiğin ad yazar. Açıksa vitrini ışıklı
+  (akşam olunca akşam resmi), tezgâhtarsız şubede kepenk iniktir. Sayfasında vitrin, kâr, kir, **ekip**, ev sahibi (zam
+  isteği burada cevaplanır), tezgâhtarın defteri ve **Satın al / Kurye / Kapat** düğmeleri var.
+- **Emlak**: boş dükkânın 3 fotoğrafı (dışarıdan, içeriden, akşam), günlük müşterisi, ev sahibi, fiyatları, **Kirala / Satın al**.
+  Tutunca yeni dükkânının sayfası açılır; tezgâhtarı oradaki **Eleman bul** ile aranır.
+- **Eleman**: herkesin fotoğrafı var; arkasındaki yer yıldızına göre değişir (1 sokak tezgâhı ... 5 lüks butik). Sayfasında
+  yetenek çubukları ve dükkânlarının her biri için maaşıyla **İşe al** (kendi elemanında **Gönder**, **İşten çıkar**).
+
+Kurallar:
+
 - **Kirala**: depozito peşin verilir (açılış bedelinin %60'ı, en az 14 günlük kira; dükkândan çıkarken geri gelir).
   Kira **haftalık** ve **her pazar akşamı** ödenir; her pazartesi %1,5-3,5 artar. Fiyatlar ilandan ilana ve haftadan
   haftaya biraz oynar. Oyuna Mahalle dükkânı haftalık 700 TL kirayla başlarsın.
@@ -1126,7 +1138,7 @@ Dükkânlar artık **Sarı Site**'den (telefon uygulaması ya da haritada semte 
 - **Satın al**: ilandan doğrudan ya da kiradaki dükkânı ev sahibinden (depozito düşülür) satın alırsın. Mülkte kira yok,
   zam yok, kimse çıkaramaz. Tahliye ihtarı gelmişse satın alınca iptal olur.
 - **Dükkân kapatma**: o gün çalışmadığın her dükkânı kapatabilirsin. Haritada dükkâna dokunup **KAPAT** düğmesine bas
-  (tapuluysa **SAT**); Sarı Site'deki "Dükkânlarım" listesinde de aynı düğme var. Günün her saatinde olur. Kiralık dükkânın
+  (tapuluysa **SAT**); Sarı Site'de dükkânın kendi sayfasında da aynı düğme var. Günün her saatinde olur. Kiralık dükkânın
   kirası biter, depozito ve eşyaların %40'ı geri gelir. Tapulu dükkân ilan fiyatının %85'ine satılır. Düğmede ve onay
   penceresinde kasaya ne gireceği yazar. O dükkândaki geliştirmeler gider. Temizlikçi, temizlikçisi olmayan bugünkü
   dükkânına geçer; tezgâhtar boşta kalır (maaşı sürer, başka şubeye gönder ya da çıkar).
@@ -1155,6 +1167,9 @@ Dükkânlar artık **Sarı Site**'den (telefon uygulaması ya da haritada semte 
   İki bölüm de biterse dükkân neredeyse tertemiz olur; yarıda bırakırsan (**YETER, BIRAK**) o ana kadarki temizlik sayılır.
 
 Ayarlar `Core/Property.cs`'te (şube işletme ayarları `Core/ShopGame.Branches.cs`'te), eylemler `Core/ShopGame.Staff.cs` ve `Core/ShopGame.Branches.cs`'te.
+Ekranlar `Views/Screens/PhoneScreen.SariSite.cs` (sekmeler, Dükkânlarım), `.Estate.cs`, `.Staff.cs`, `.Cars.cs`; ortak kart ve sayfa
+parçaları `.Ads.cs`. Resimler `Art/Site/`: `<semt>_open|closed|evening|empty|inside|night.jpg` ve `staff_t1..t5, c1, c2`
+(arka plan + öndeki tezgâh; kişiyi oyun `CustomerAvatar` ile araya çizer). Hepsi `python3 Tools/CarStudio/sarisite.py` ile üretilir.
 
 ### Vasıta: araba, yat ve helikopter al, prestij kazan
 
@@ -1353,7 +1368,7 @@ Assets/Scripts/
     RepairWorkshop.cs Atölye penceresi (servis saatleri ve dedenin saati: KENDİN YAP / USTAYA VER), dedenin saatinin
                      ipucu kartları ve son sahnesi
     Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik, fuar ve
-                     bit pazarı: MarketScreens.cs), telefon (Sarı Site: PhoneScreen.SariSite.cs);
+                     bit pazarı: MarketScreens.cs), telefon (Sarı Site: PhoneScreen.SariSite.cs, .Estate.cs, .Staff.cs, .Ads.cs);
                      MenuScreen.cs: ana menü (giriş ekranı: arkada dükkân, başlık, tezgâh, fiyat etiketi düğmeler),
                      MenuScreen.Pages.cs: Başarımlar/Ayarlar penceresi ve geliştirici tuşları;
                      PhoneScreen.Cars.cs: vasıta listesi ve ilan sayfası;
@@ -1364,11 +1379,11 @@ Assets/Scripts/
                      CraftScreens.cs: saat atölyesi ve fabrika (tasarım penceresi, parça seçici, söküm, depo);
                      Tutorial.cs, ClipCard.cs, GuideStrip.cs (Views/): gösteren el, kısa film, görev şeridi
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
-Assets/Resources/Art/  Çizimler (PNG): WatchParts (saat parça katmanları), Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Cars (ilan fotoğrafları), Map, Phone, Icons, UI, Mini (mini oyunlar), Minigame (kayış aletleri, çöpler, kamera hırsızı), Watch3D (3D saat dokuları), Menu (menüdeki başlık yazısı)
+Assets/Resources/Art/  Çizimler (PNG): WatchParts (saat parça katmanları), Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Cars (ilan fotoğrafları), Site (dükkân ve eleman ilanları), Map, Phone, Icons, UI, Mini (mini oyunlar), Minigame (kayış aletleri, çöpler, kamera hırsızı), Watch3D (3D saat dokuları), Menu (menüdeki başlık yazısı)
 Assets/Resources/Materials/, Assets/Shaders/  3D saatin malzemeleri ve yazı gölgelendiricisi
 Tools/ArtGen/          Çizim üretici: çizimler SVG olarak kodda tanımlı, PNG'ye çevrilip yukarıdaki klasöre yazılır
                        (preview3d/: 3D saatleri Unity olmadan görmek için önizleme)
-Tools/CarStudio/       Araç çizimleri: ilan fotoğrafları ve haritadaki küçük araba (Python; kendi README'si var)
+Tools/CarStudio/       Sarı Site çizimleri: araç, dükkân ve eleman ilanları, haritadaki küçük araba (Python; kendi README'si var)
 Tests/
   CoreTests/         Oyun kuralları testleri (yeni sistemler: EventTests.cs, TradeTests.cs, CraftTests.cs, UltraTests.cs, CarTests.cs, FeatureTests.cs:
                      kutu/belge, bayi, koleksiyon, müzik) + ekonomi simülasyonu

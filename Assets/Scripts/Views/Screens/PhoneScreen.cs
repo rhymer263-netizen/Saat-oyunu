@@ -95,11 +95,11 @@ namespace SaatOyunu.Views
 
         public override string StateKey =>
             "phone|" + _app + "|" + _sellTab + "|" + Game.State.day + "|" + (Game.Auction != null) + "|" + (_sale != null) + "|" +
-            _calendarOffset + "|" + _openCar;
+            _calendarOffset + "|" + _siteTab + "|" + _openAd;
 
         public override void OnHide()
         {
-            CloseCarListing();
+            CloseAd();
             FinishAuctionNow();
             _sale = null;
             _freshPosts.Clear();
@@ -127,7 +127,7 @@ namespace SaatOyunu.Views
             if (app != App.Auction) _sale = null;
             if (app != App.Social) _freshPosts.Clear();
             if (app != App.Calendar) _calendarOffset = 0;
-            CloseCarListing();
+            CloseAd();
             _app = app;
             if (app == App.Bank) Game.GuideVisit(Onboarding.Bank);
             else if (app == App.Auction) Game.GuideVisit(Onboarding.Auction);
@@ -199,7 +199,9 @@ namespace SaatOyunu.Views
         {
             var bar = UIKit.MakeRect("StatusBar", screen);
             UIKit.DockTop(bar, StatusHeight);
-            var time = UIKit.MakeBold(bar, Clock(), 30, Theme.Text, TextAnchor.MiddleLeft);
+            // Sarı Site'nin açık sarı başlığında yazılar koyu olur
+            var ink = _app == App.SariSite ? SiteInk : Theme.Text;
+            var time = UIKit.MakeBold(bar, Clock(), 30, ink, TextAnchor.MiddleLeft);
             UIKit.Stretch(time.rectTransform, 64f, 0f, 8f, 0f);
 
             var notch = UIKit.MakePanel(bar, Theme.Hex(0x0B0B0E), 22f, "Notch");
@@ -208,18 +210,18 @@ namespace SaatOyunu.Views
             // Sağda sinyal çubukları ve pil
             for (int i = 0; i < 4; i++)
             {
-                var sig = UIKit.MakePanel(bar, Theme.Text, 2f, "Signal");
+                var sig = UIKit.MakePanel(bar, ink, 2f, "Signal");
                 sig.rectTransform.anchorMin = sig.rectTransform.anchorMax = new Vector2(1f, 0.5f);
                 sig.rectTransform.pivot = new Vector2(0f, 0f);
                 sig.rectTransform.sizeDelta = new Vector2(8f, 10f + i * 6f);
                 sig.rectTransform.anchoredPosition = new Vector2(-190f + i * 13f, -14f);
             }
-            var battery = UIKit.MakeOutline(bar, Theme.Text, 8f, "Battery");
+            var battery = UIKit.MakeOutline(bar, ink, 8f, "Battery");
             battery.rectTransform.anchorMin = battery.rectTransform.anchorMax = new Vector2(1f, 0.5f);
             battery.rectTransform.pivot = new Vector2(1f, 0.5f);
             battery.rectTransform.sizeDelta = new Vector2(62f, 30f);
             battery.rectTransform.anchoredPosition = new Vector2(-60f, 4f);
-            var level = UIKit.MakePanel(battery.transform, Theme.Text, 4f, "Level");
+            var level = UIKit.MakePanel(battery.transform, ink, 4f, "Level");
             UIKit.Stretch(level.rectTransform, 5f, 18f, 5f, 5f);
         }
 
@@ -392,15 +394,20 @@ namespace SaatOyunu.Views
 
         private void BuildApp(ScreenHost host, RectTransform screen)
         {
-            var color = AppColors[(int)_app];
+            bool site = _app == App.SariSite; // parlak sarı başlık, koyu yazı
+            var color = site ? SiteYellow : AppColors[(int)_app];
+            var ink = site ? SiteInk : Theme.Text;
             var bg = UIKit.MakeImage(screen, null, ScreenDark, "AppBackground");
             UIKit.Stretch(bg.rectTransform);
 
             // Başlık çubuğu (durum çubuğunun altına kadar uygulamanın renginde)
             var head = UIKit.MakeImage(screen, null, color, "AppBar");
             UIKit.DockTop(head.rectTransform, StatusHeight + AppBarHeight);
-            var shine = UIKit.MakeShadeOverlay(head.transform, new Color(0f, 0f, 0f, 0.28f));
-            shine.raycastTarget = false;
+            if (!site)
+            {
+                var shine = UIKit.MakeShadeOverlay(head.transform, new Color(0f, 0f, 0f, 0.28f));
+                shine.raycastTarget = false;
+            }
 
             var title = UIKit.MakeRect("Title", head.transform);
             title.anchorMin = new Vector2(0f, 0f);
@@ -411,21 +418,22 @@ namespace SaatOyunu.Views
             var tr = UIKit.HStack(title.gameObject, 14f, 0, TextAnchor.MiddleCenter);
             tr.childControlHeight = false;
             tr.childForceExpandWidth = false;
-            UIKit.MakeIcon(title, AppGlyphs[(int)_app], 52f, Theme.Text);
-            var label = UIKit.MakeBold(title, AppNames[(int)_app], 44, Theme.Text, TextAnchor.MiddleCenter);
-            UIKit.AddShadow(label, new Color(0f, 0f, 0f, 0.3f), 2f);
-            UIKit.FitTextHeight(label, 44);
+            if (!site) UIKit.MakeIcon(title, AppGlyphs[(int)_app], 52f, Theme.Text);
+            int size = site ? 52 : 44;
+            var label = UIKit.MakeBold(title, site ? "sarı site" : AppNames[(int)_app], size, ink, TextAnchor.MiddleCenter);
+            if (!site) UIKit.AddShadow(label, new Color(0f, 0f, 0f, 0.3f), 2f);
+            UIKit.FitTextHeight(label, size);
 
             var back = UIKit.MakeImage(head.transform, null, new Color(0f, 0f, 0f, 0f), "Back");
             back.rectTransform.anchorMin = back.rectTransform.anchorMax = new Vector2(0f, 0f);
             back.rectTransform.pivot = new Vector2(0f, 0f);
             back.rectTransform.sizeDelta = new Vector2(120f, AppBarHeight);
             back.rectTransform.anchoredPosition = Vector2.zero;
-            var arrow = UIKit.MakeIcon(back.transform, "arrowleft", 46f, Theme.Text);
+            var arrow = UIKit.MakeIcon(back.transform, "arrowleft", 46f, ink);
             UIKit.Place(arrow.rectTransform, 46f, 46f, 6f, 0f);
             UIKit.AddButton(back, () =>
             {
-                if (_openCar != null) BackToCars(); // açık ilandan önce listeye dönülür
+                if (_openAd != null) BackToList(); // açık ilandan önce listeye dönülür
                 else Open(App.Home);
             });
 
