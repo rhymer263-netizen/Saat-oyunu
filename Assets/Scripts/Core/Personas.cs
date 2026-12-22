@@ -145,34 +145,57 @@ namespace SaatOyunu.Core
         }
 
         // ---- İsimler ----
-        private static readonly string[] OldMale = { "Hüsnü", "Rıza", "Nuri", "Cemal", "Şükrü", "Necati", "Hilmi", "Sabri", "Muammer", "Rasim", "Kadri", "Ferit" };
-        private static readonly string[] OldFemale = { "Nermin", "Saadet", "Hayriye", "Gülsüm", "Nebahat", "Fikriye", "Müzeyyen", "Semiha", "Nazmiye", "Saniye", "Şükran", "Mualla" };
-        private static readonly string[] YoungMale = { "Arda", "Efe", "Berk", "Mert", "Kerem", "Ege", "Alp", "Can", "Doruk", "Batu", "Kuzey", "Emir" };
-        private static readonly string[] YoungFemale = { "Ece", "İrem", "Defne", "Duru", "Ela", "Nehir", "Ceren", "Beren", "Asya", "Lara", "Su", "Eylül" };
-        private static readonly string[] ForeignMale = { "John", "Hans", "Marco", "Pierre", "Kenji", "Lars", "Diego", "Ivan", "Tom", "Luca", "Oliver", "Mateo" };
-        private static readonly string[] ForeignFemale = { "Emma", "Sofia", "Yuki", "Anna", "Claire", "Ingrid", "Maria", "Olga", "Chloe", "Greta", "Lucia", "Hanna" };
+        private static readonly string[] OldMale = { "Hüsnü", "Rıza", "Nuri", "Cemal", "Şükrü", "Necati", "Hilmi", "Sabri", "Muammer", "Rasim", "Kadri", "Ferit",
+            "Hayri", "Niyazi", "Rüştü", "Şevket", "Hikmet", "Nazmi", "Fikret", "Sıtkı", "Mümtaz", "Zeki", "Faruk", "Lütfi", "Remzi", "Avni", "Münir", "Cevdet", "İhsan" };
+        private static readonly string[] OldFemale = { "Nermin", "Saadet", "Hayriye", "Gülsüm", "Nebahat", "Fikriye", "Müzeyyen", "Semiha", "Nazmiye", "Saniye", "Şükran", "Mualla",
+            "Melahat", "Handan", "Türkan", "Suzan", "Bedia", "Leman", "Necla", "Mediha", "Güzin", "Muazzez", "Perihan", "Neriman", "Belkıs", "Fahriye", "Sabiha", "Zekiye", "Aliye" };
+        private static readonly string[] YoungMale = { "Arda", "Efe", "Berk", "Mert", "Kerem", "Ege", "Alp", "Can", "Doruk", "Batu", "Kuzey", "Emir",
+            "Deniz", "Atakan", "Yiğit", "Sarp", "Rüzgar", "Toprak", "Eren", "Berkay", "Tuna", "Ozan", "Utku", "Çınar", "Kayra", "Oğulcan", "Barkın", "Poyraz", "Görkem" };
+        private static readonly string[] YoungFemale = { "Ece", "İrem", "Defne", "Duru", "Ela", "Nehir", "Ceren", "Beren", "Asya", "Lara", "Su", "Eylül",
+            "Lina", "Derin", "Yağmur", "Melisa", "İdil", "Naz", "Simay", "Buse", "Ada", "Selen", "Mina", "Damla", "Ezgi", "Aleyna", "Tuana", "Irmak", "Ilgın" };
+        private static readonly string[] ForeignMale = { "John", "Hans", "Marco", "Pierre", "Kenji", "Lars", "Diego", "Ivan", "Tom", "Luca", "Oliver", "Mateo",
+            "Erik", "Pablo", "Sven", "Antonio", "Jan", "Hiroshi", "Liam", "Nikolai", "Andre", "Felix", "Giorgos" };
+        private static readonly string[] ForeignFemale = { "Emma", "Sofia", "Yuki", "Anna", "Claire", "Ingrid", "Maria", "Olga", "Chloe", "Greta", "Lucia", "Hanna",
+            "Elena", "Freya", "Mei", "Giulia", "Astrid", "Camille", "Nora", "Irina", "Alice", "Sakura", "Eleni" };
 
-        /// <summary>Tipe göre isim: emekliler eski, öğrenciler yeni isimler taşır, turistlerin ismi yabancıdır.</summary>
-        public static string NameFor(Persona p, bool female, int look, string fallback)
+        /// <summary>İsim sırasında bir güne ayrılan yer (bir günde gelebilecek müşteriden fazla).</summary>
+        public const int NamesPerDay = 24;
+
+        /// <summary>
+        /// Tipe göre isim: emekliler eski, öğrenciler yeni isimler taşır, turistlerin ismi yabancıdır. turn: müşterinin
+        /// bütün oyundaki sırası; aynı listeden isimler ancak liste bitince tekrar eder (sırası oyunun tohumuna göre karışık).
+        /// </summary>
+        public static string NameFor(Persona p, bool female, int seed, int turn)
         {
-            string[] pool;
+            var pool = NamePool(p, female);
+            int n = pool.Count;
+            // Karışım listeye bağlı, tipe değil: emekli ile teyze aynı listeyi aynı sırayla gezer, isimleri çakışmaz.
+            uint h = Hash(seed, StableHash(pool[0]) % 1000 + 501);
+            int step = 1 + (int)(h % (uint)(n - 1));
+            while (Gcd(step, n) != 1) step = step % (n - 1) + 1;
+            return pool[(int)(((h >> 8) + (long)Math.Max(0, turn) * step) % n)];
+        }
+
+        private static int StableHash(string text)
+        {
+            int h = 17;
+            foreach (char c in text) h = (h * 31 + c) & 0xFFFFF;
+            return h;
+        }
+
+        private static int Gcd(int a, int b) => b == 0 ? a : Gcd(b, a % b);
+
+        internal static IReadOnlyList<string> NamePool(Persona p, bool female)
+        {
             switch (p)
             {
                 case Persona.Emekli:
-                case Persona.Teyze:
-                    pool = female ? OldFemale : OldMale;
-                    break;
+                case Persona.Teyze: return female ? OldFemale : OldMale;
                 case Persona.Ogrenci:
-                case Persona.Yazilimci:
-                    pool = female ? YoungFemale : YoungMale;
-                    break;
-                case Persona.Turist:
-                    pool = female ? ForeignFemale : ForeignMale;
-                    break;
-                default:
-                    return fallback;
+                case Persona.Yazilimci: return female ? YoungFemale : YoungMale;
+                case Persona.Turist: return female ? ForeignFemale : ForeignMale;
+                default: return Dialogue.Names(female);
             }
-            return pool[(int)(Hash(look, 77) % (uint)pool.Length)];
         }
 
         /// <summary>Hitap: emekliye mahallede "Amca/Teyze", turiste ve öğrenciye sadece ismi.</summary>
@@ -610,7 +633,8 @@ namespace SaatOyunu.Core
         private readonly HashSet<string> _recent = new HashSet<string>();
 
         /// <summary>Havuzlar öncelik sırasıyla; ilk yeni (yakında söylenmemiş) cümle seçilir.</summary>
-        public string Pick(Rng rng, IReadOnlyList<string>[] pools)
+        /// <param name="fits">Cümle bu duruma uyuyor mu (uymayanlar atlanır; bkz. FullSet.LineFits).</param>
+        public string Pick(Rng rng, IReadOnlyList<string>[] pools, Func<string, bool> fits = null)
         {
             IReadOnlyList<string> first = null;
             foreach (var pool in pools)
@@ -621,15 +645,25 @@ namespace SaatOyunu.Core
                 for (int i = 0; i < pool.Count; i++)
                 {
                     string t = pool[(start + i) % pool.Count];
-                    if (_recent.Contains(t)) continue;
+                    if (_recent.Contains(t) || fits != null && !fits(t)) continue;
                     Remember(t);
                     return t;
                 }
             }
             if (first == null) return "";
-            string any = first[rng.NextInt(0, first.Count)];
+            string any = PickFitting(rng, first, fits);
             Remember(any);
             return any;
+        }
+
+        /// <summary>Listeden duruma uyan bir cümle (hiçbiri uymuyorsa herhangi biri).</summary>
+        public static string PickFitting(Rng rng, IReadOnlyList<string> pool, Func<string, bool> fits)
+        {
+            int start = rng.NextInt(0, pool.Count);
+            if (fits != null)
+                for (int i = 0; i < pool.Count; i++)
+                    if (fits(pool[(start + i) % pool.Count])) return pool[(start + i) % pool.Count];
+            return pool[start];
         }
 
         public bool WasRecent(string template) => _recent.Contains(template);
@@ -653,11 +687,15 @@ namespace SaatOyunu.Core
             "İstanbul", "Kaş", "Kadıköy", "Almanya", "Allah", "Bodrum", "Kapalıçarşı",
         };
 
-        /// <summary>Tik ("Evladım, ") ile cümleyi birleştirir: virgülle bitiyorsa cümlenin ilk harfi küçülür.</summary>
+        /// <summary>
+        /// Tik ("Evladım, ", "Valla ") ile cümleyi birleştirir: tik cümleyi bitirmiyorsa (nokta, ünlem, soru işareti)
+        /// ardından gelen cümlenin ilk harfi küçülür.
+        /// </summary>
         public static string WithTic(string tic, string line)
         {
             if (string.IsNullOrEmpty(tic) || string.IsNullOrEmpty(line)) return line;
-            if (!tic.TrimEnd().EndsWith(",") && !tic.TrimEnd().EndsWith(":")) return tic + line;
+            string end0 = tic.TrimEnd();
+            if (end0.EndsWith(".") || end0.EndsWith("!") || end0.EndsWith("?") || end0.EndsWith("…")) return tic + line;
             char c = line[0];
             if (c == '{' || !char.IsUpper(c)) return tic + line;
             int end = 0;

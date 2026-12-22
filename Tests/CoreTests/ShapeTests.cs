@@ -89,7 +89,7 @@ namespace SaatOyunu.Tests
             // Arka cam yalnızca otomatik saatte; pillinin, dijitalin ve dalgıcın kapağı kapalı
             bool glass = Fakes.IsAutomatic(m) && !Trends.Matches(m, WatchCategory.Dalgic);
             Check(glass == (s.CaliberTexture != null), id + ": cam arka kapak");
-            Check(glass == s.Pivots.Any(p => p.Name == WatchShape.RotorPivot), id + ": rotor yalnızca camlı kapakta");
+            Check((glass && !Fakes.IsHandWound(m)) == s.Pivots.Any(p => p.Name == WatchShape.RotorPivot), id + ": rotor yalnızca camlı kapakta, kurmalıda yok");
             foreach (var l in s.Labels.Where(x => x.Back)) Check(l.Glyphs != null && l.Glyphs.Count > 0, id + ": arka halka yazısı");
             // Ortada akrep: dijitalde ve saati küçük bir yan kadranda gösteren saatte (ör. Opera) yok
             var face = WatchFaces.Get(m.Id);

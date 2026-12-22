@@ -406,6 +406,24 @@ namespace SaatOyunu.Core
             if (State.orders.Count > 10) State.orders.RemoveAt(0);
         }
 
+        /// <summary>
+        /// Siparişe uyan saati nerede bulacağını söyler: bugün toptancıda varsa adıyla ve fiyatıyla, yoksa örnek
+        /// modellerle.
+        /// </summary>
+        public string OrderHint(CollectorOrder o)
+        {
+            if (o == null) return "";
+            SupplierOffer best = null;
+            foreach (var s in State.supplierOffers)
+                if (!s.sold && Orders.ModelFits(o, s.Model) && (best == null || s.price < best.price)) best = s;
+            if (best != null) return "Toptancıda bugün var: " + best.Model.FullName + " (" + Money.Format(best.price) + ").";
+            var examples = Orders.Examples(o, MaxTradeTier, 2);
+            if (examples.Count == 0) return "Müşterilerden ve mezattan çıkabilir.";
+            var names = new List<string>();
+            foreach (var m in examples) names.Add(m.FullName);
+            return "Mesela " + string.Join(" ya da ", names) + ". Toptancının saatleri her sabah değişir, müşteriler de getirebilir.";
+        }
+
         public ActionResult AcceptOrder()
         {
             var o = OfferedOrder;
@@ -632,6 +650,10 @@ namespace SaatOyunu.Core
         /// <summary>Müşterinin fiyatından bu kadar uzak (ve sınırının dışındaki) teklif onu kızdırır: sabrı iki kat azalır.</summary>
         private const double InsultRatio = 0.75;
 
+        /// <summary>Bu teklif müşterinin son fiyatından çok mu uzak? (Sınırının da dışındaysa gücenir: sabrı iki kat azalır.)</summary>
+        public static bool RisksInsult(Negotiation n, long price) =>
+            n != null && n.Offer > 0 && (n.PlayerBuys ? price < n.Offer * InsultRatio : price > n.Offer / InsultRatio);
+
         /// <summary>
         /// Oyuncunun fiyatı müşterinin sınırı içinde: hemen kabul mü, yoksa bir tur daha pazarlık mı?
         /// low/high: alıştan satışa iki fiyat (low &lt;= high). Fiyatlar birbirine yakınsa ya da pazarlık uzadıysa kabul eder.
@@ -729,7 +751,9 @@ namespace SaatOyunu.Core
             int bit = 1 << (int)check;
             if ((n.Checks & bit) != 0) return ActionResult.Success();
             n.Checks |= bit;
-            if (n.PlayerBuys && check != FakeCheck.Dial && n.Patience > 1 && !State.rareTools.Contains("usta_lupu")) n.Patience--;
+            // Taklidi yapılmayan saatte bakacak bir şey yok: satıcının sabrı boşuna gitmesin.
+            if (n.PlayerBuys && check != FakeCheck.Dial && n.Patience > 1 && !State.rareTools.Contains("usta_lupu")
+                && Fakes.CanBeFaked(n.Customer.Watch.Model)) n.Patience--;
             NotifyChanged();
             return ActionResult.Success();
         }
@@ -752,7 +776,7 @@ namespace SaatOyunu.Core
             else
             {
                 n.State = DealState.Left;
-                n.Line = Dialogue.FalseAccusedLine(n.Rng);
+                n.Line = Dialogue.FalseAccusedLine(n.Rng, watch);
                 n.ResultText = "Saat orijinaldi! " + (n.IsTrade ? "Müşteri" : "Satıcı") + " kırıldı ve gitti. İtibar -" + Fakes.FalseAccuseReputation;
                 AddReputation(-Fakes.FalseAccuseReputation);
             }
@@ -828,7 +852,7 @@ namespace SaatOyunu.Core
 
             var customer = new Customer { Index = index };
             customer.Female = rng.Chance(0.5);
-            string baseName = Dialogue.RandomName(rng, customer.Female);
+            rng.NextInt(0, 25); // eski isim zarı: müşterinin geri kalanı aynı çıksın diye yerinde duruyor
             customer.Look = rng.NextInt(0, int.MaxValue);
 
             var dayEvent = TodayEvent;
@@ -842,7 +866,7 @@ namespace SaatOyunu.Core
                 tier++;
             tier = Math.Min(tier, MaxTradeTier);
             customer.Tier = (WatchTier)tier;
-            ApplyPersona(customer, baseName, district); // öğrenci, emekli, turist... (ismi de tipine göre)
+            ApplyPersona(customer, district); // öğrenci, emekli, turist... (ismi de tipine göre)
 
             // Vitrin boşalınca satıcı, dolunca alıcı daha sık gelir.
             double fill = DisplayCapacity > 0 ? (double)State.inventory.Count / DisplayCapacity : 1.0;

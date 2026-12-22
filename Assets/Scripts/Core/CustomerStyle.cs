@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace SaatOyunu.Core
@@ -56,8 +57,32 @@ namespace SaatOyunu.Core
         {
             var l = Base(seed, female, tier);
             if (persona != Persona.Siradan) l.Dress(persona, seed, female, tier);
+            l.Tidy(seed, female);
             return l;
         }
+
+        /// <summary>
+        /// Son rötuş: isimle yüz çelişmesin. Kısa saç çizimi erkek yüzü gibi durduğu için kadınlarda dalgalı, topuz ya da
+        /// atkuyruğu olur ve küpe takarlar; uzun saçlı erkeğin en azından kirli sakalı vardır; saçını boyayanın bıyığı
+        /// doğal renkte kalır. (Zar atılmaz: aynı tohum her zaman aynı yüzü verir.)
+        /// </summary>
+        private void Tidy(int seed, bool female)
+        {
+            uint h = Personas.Hash(seed, 313);
+            if (female)
+            {
+                if (HairStyle == "short" || HairStyle == "spiky")
+                    HairStyle = Hat == "headband" ? "ponytail" : new[] { "wavy", "bun", "ponytail", "long" }[h % 4];
+                if (HairStyle != "none") Earrings = true;
+            }
+            else if ((HairStyle == "long" || HairStyle == "ponytail") && Facial == "none") Facial = "stubble";
+            FacialHair = Array.IndexOf(BrightDyes, Hair) >= 0 ? Hairs[h % 3] : Hair;
+        }
+
+        /// <summary>Sakal ve bıyığın rengi (boyalı saçta doğal renk).</summary>
+        public uint FacialHair;
+
+        private static readonly uint[] BrightDyes = { 0xB0302A, 0x2E3A7A, 0x7A2E6B };
 
         /// <summary>Eski (tipsiz) görünüş: sıra ve olasılıklar değişmemeli, özel yüzler bu tohumlara göre seçildi.</summary>
         private static CustomerStyle Base(int seed, bool female, int tier)

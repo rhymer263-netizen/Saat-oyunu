@@ -276,7 +276,7 @@ namespace SaatOyunu.Views
             UIKit.DockBottom(_tabBar, TabBarHeight + bottom);
             UIKit.DockBottom((RectTransform)_guide.transform, GuideStrip.Height, TabBarHeight + bottom);
 
-            _toast.SetTop(top + HudTop + HudChipHeight + 24f);
+            _toast.SetTop(top + MiniRowTop + MiniChipHeight + 14f); // ikinci satırın (geri düğmesi, vitrin) altında
             _refreshQueued = true; // ekranlar üst payı kullanır: yeniden çiz
         }
 
@@ -314,11 +314,11 @@ namespace SaatOyunu.Views
             }
         }
 
-        /// <summary>Yeni rozet: kısa bildirim (ödül menüdeki Başarımlar'dan ya da telefondaki Rozetler'den alınır).</summary>
+        /// <summary>Yeni rozet: kısa bildirim (ödül gün sonu fişinden, menüdeki Başarımlar'dan ya da telefondan alınır).</summary>
         private void OnAchievement(AchievementDef a)
         {
-            _toast.Show("Yeni rozet: " + a.Name + "! Ödülünü menüdeki Başarımlar'dan al" +
-                        (string.IsNullOrEmpty(a.RewardText) ? "." : " (" + a.RewardText + ")."), true);
+            _toast.Show("Yeni rozet: " + a.Name + "!" + (string.IsNullOrEmpty(a.RewardText) ? ""
+                : " Ödülünü akşam fişinden al: " + a.RewardText + "."), true);
             Sfx.Play(Sfx.Kind.Fanfare, 0.6f);
         }
 

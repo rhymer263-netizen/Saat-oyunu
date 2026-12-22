@@ -456,23 +456,22 @@ namespace SaatOyunu.Views
                 detail = "kasan " + Money.Format(g.State.money) + " / " + Money.Format(need);
             }
 
+            // Dolum, yazının altından geçen ince bir çubuk: altın zeminin üstünde beyaz yazı okunmuyordu.
+            const float barHeight = 16f;
             var box = UIKit.MakePanel(sheet, Theme.Well, 34f, "Locked");
             UIKit.MakeOutline(box.transform, new Color(1f, 1f, 1f, 0.08f), 34f);
             UIKit.PlaceTL(box.rectTransform, x, y, w, h);
+            float barWidth = w - 72f;
+            var track = UIKit.MakePanel(box.transform, new Color(1f, 1f, 1f, 0.12f), barHeight * 0.5f, "Track");
+            UIKit.PlaceTL(track.rectTransform, 36f, h - barHeight - 14f, barWidth, barHeight);
             if (progress > 0f)
             {
-                var fill = UIKit.MakePanel(box.transform, Theme.WithAlpha(Theme.Gold, 0.85f), 34f, "Fill");
-                fill.rectTransform.anchorMin = new Vector2(0f, 0f);
-                fill.rectTransform.anchorMax = new Vector2(0f, 1f);
-                fill.rectTransform.pivot = new Vector2(0f, 0.5f);
-                fill.rectTransform.sizeDelta = new Vector2(Mathf.Max(68f, w * progress), 0f);
-                fill.rectTransform.anchoredPosition = Vector2.zero;
-                var shine = UIKit.MakePanel(fill.transform, new Color(1f, 1f, 1f, 0.25f), 12f, "Shine");
-                UIKit.Stretch(shine.rectTransform, 16f, 16f, 10f, h - 36f);
+                var fill = UIKit.MakePanel(track.transform, Theme.Gold, barHeight * 0.5f, "Fill");
+                UIKit.PlaceTL(fill.rectTransform, 0f, 0f, Mathf.Max(barHeight, barWidth * progress), barHeight);
             }
 
             var content = UIKit.MakeRect("Content", box.transform);
-            UIKit.Stretch(content);
+            UIKit.Stretch(content, 20f, 20f, 0f, barHeight + 12f);
             var row2 = UIKit.HStack(content.gameObject, 18f, 0, TextAnchor.MiddleCenter);
             row2.childControlHeight = false;
             UIKit.MakeIcon(content, "lock", 52f, Theme.TextWarm);
@@ -480,7 +479,7 @@ namespace SaatOyunu.Views
             var v = UIKit.VStack(col.gameObject, -2f, 0, TextAnchor.MiddleLeft);
             v.childForceExpandWidth = false;
             col.sizeDelta = new Vector2(0f, 96f);
-            var main = UIKit.MakeBold(col, "Kirala  ·  " + Money.Format(Property.DepositFor(d)) + " depozito", 40, Theme.TextWarm);
+            var main = UIKit.MakeBold(col, "Kirala  ·  " + Money.Format(Property.DepositFor(d)) + " depozito", 36, Theme.TextWarm);
             UIKit.AddShadow(main);
             var sub = UIKit.MakeBold(col, detail, 26, Theme.TextSoft);
             UIKit.AddShadow(sub, null, 2f);

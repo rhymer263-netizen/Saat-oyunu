@@ -272,6 +272,7 @@ namespace SaatOyunu.Tests
             OnboardingTests.Run(Check);
             TestCars();
             TestVehicleJobs();
+            TestPolish();
         }
 
         private static void TestMoney()
@@ -545,7 +546,15 @@ namespace SaatOyunu.Tests
             Check(Personas.Address(Persona.Emekli, "Rıza", false, AddressStyle.Kibar) == "Rıza Bey", "Kibar semtte bey");
             Check(Personas.Address(Persona.Turist, "John", false, AddressStyle.Kibar) == "John", "Turiste sadece ismi");
             Check(Personas.Address(Persona.Siradan, "Ali", false, AddressStyle.Samimi) == "Ali Abi", "Sıradan müşteri eski hitap");
-            Check(Personas.NameFor(Persona.Siradan, false, 5, "Ali") == "Ali", "Sıradan müşterinin ismi değişmez");
+            foreach (Persona p in Enum.GetValues(typeof(Persona)))
+                foreach (bool female in new[] { false, true })
+                    for (int seed = 1; seed <= 20; seed++)
+                    {
+                        // Aynı listeden art arda 20 müşteri (bir günlük kalabalık) hep farklı isimde
+                        var names = Enumerable.Range(seed * 31, 20).Select(turn => Personas.NameFor(p, female, seed, turn)).ToList();
+                        Check(names.Distinct().Count() == names.Count, "İsimler art arda tekrar etmez: " + p);
+                    }
+            Check(Personas.NameFor(Persona.Siradan, false, 7, 30) == Personas.NameFor(Persona.Siradan, false, 7, 30), "İsim aynı tohumla aynı");
             Check(Personas.TitleFor(Persona.Siradan, 5, false) == "", "Sıradan müşterinin tanımı yok");
 
             // Tik: virgülle biten lafın ardından cümle küçük harfle başlar (Türkçe İ/I kuralıyla).
@@ -555,6 +564,8 @@ namespace SaatOyunu.Tests
             Check(Voice.WithTic("Oh, ", "İstanbul çok güzel.") == "Oh, İstanbul çok güzel.", "Özel isim küçülmez");
             Check(Voice.WithTic("Hey, ", "{1} çok iyi.") == "Hey, {1} çok iyi.", "Saat adı küçülmez");
             Check(Voice.WithTic("Ah... ", "Bu güzel.") == "Ah... Bu güzel.", "Üç noktadan sonra büyük harf kalır");
+            Check(Voice.WithTic("Valla ", "Bu saati satıyorum.") == "Valla bu saati satıyorum.", "Noktalamasız tik: cümle küçük harfle sürer");
+            Check(Voice.WithTic("Merhaba, merhaba! ", "Bu güzel.") == "Merhaba, merhaba! Bu güzel.", "Ünlemden sonra büyük harf kalır");
 
             // Görünüş: her katmanın çizimi var; özel yüzler (tahsildar) eski görünüşünü korur.
             string dir = System.IO.Directory.GetCurrentDirectory();

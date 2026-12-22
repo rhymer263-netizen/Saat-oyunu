@@ -52,6 +52,37 @@ namespace SaatOyunu.Views
         }
     }
 
+    /// <summary>Pasif düğmenin gri görünüşü; yeniden etkin olunca asıl renkler geri gelir (bkz. UIKit.SetInteractable).</summary>
+    public sealed class DisabledLook : MonoBehaviour
+    {
+        private Graphic[] _parts;
+        private Color[] _colors;
+
+        public void Apply(bool disabled, Color fill, Color text)
+        {
+            if (_parts == null)
+            {
+                _parts = GetComponentsInChildren<Graphic>(true);
+                _colors = new Color[_parts.Length];
+                for (int i = 0; i < _parts.Length; i++) _colors[i] = _parts[i].color;
+            }
+            for (int i = 0; i < _parts.Length; i++)
+            {
+                if (_parts[i] == null) continue;
+                if (!disabled)
+                {
+                    _parts[i].color = _colors[i];
+                    continue;
+                }
+                // Zemin gri, yazı ve ikon açık gri; aradaki süsler (yuvarlak düğmenin yüzü gibi) kendi tonunun grisi.
+                bool ink = _parts[i] is Text || _parts[i].name == "Icon";
+                var c = _colors[i];
+                float gray = (c.r * 0.3f + c.g * 0.59f + c.b * 0.11f) * 0.85f;
+                _parts[i].color = _parts[i].gameObject == gameObject ? fill : ink ? text : new Color(gray, gray, gray, c.a);
+            }
+        }
+    }
+
     /// <summary>Hafifçe büyüyüp küçülen nesne (haritada bulunduğun semt, dikkat çeken buton).</summary>
     public sealed class Pulse : MonoBehaviour
     {

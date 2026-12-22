@@ -48,6 +48,12 @@ namespace SaatOyunu.Views
         {
             var g = ui.Game;
             var model = watch.Model;
+            if (!Fakes.CanBeFaked(model))
+            {
+                // Markasız ve çok ucuz saatin taklidi olmaz: sahtelik kontrolü yerine doğrudan 3 boyutlu inceleme.
+                Watch3DViewer.Open(ui.OverlayLayer, watch);
+                return;
+            }
             var modal = Modal.Open(ui.OverlayLayer, "Saat İncelemesi", "search");
 
             var head = UIKit.MakeRow(modal.Body, 20f);
@@ -58,8 +64,6 @@ namespace SaatOyunu.Views
             UIKit.MakeLabel(col, "Bu modelin makinesi: " + Fakes.MovementName(model), 26, Theme.TextSoft);
             if (watch.KnownFake) UIKit.MakeBold(col, "SAHTE olduğu ortaya çıktı.", 26, Theme.NegativeText);
             else if (watch.verified) UIKit.MakeBold(col, "Ekspertizden orijinal belgeli.", 26, Theme.PositiveText);
-            else if (!Fakes.CanBeFaked(model))
-                UIKit.MakeLabel(col, "Bu sınıf saatin taklidi pek yapılmaz.", 24, Theme.TextMuted);
 
             bool tagged = false;
             for (int i = 0; i < 3; i++)
@@ -73,8 +77,8 @@ namespace SaatOyunu.Views
                 UIKit.MakeBold(c, CheckNames[i], 30, Theme.Text);
                 if (!done)
                 {
-                    var hint = UIKit.MakeLabel(c, CheckHints[i] + (deal != null && i > 0 ? " (Satıcı biraz sabırsızlanır.)" : ""), 22,
-                        Theme.TextMuted);
+                    var hint = UIKit.MakeLabel(c, CheckHints[i] + (deal != null && i > 0 ? " (Satıcı biraz sabırsızlanır.)" : ""), 27,
+                        Theme.TextSoft);
                     hint.horizontalOverflow = HorizontalWrapMode.Wrap;
                     var b = UIKit.MakeButton(row, "BAK", ButtonStyle.Gold, () =>
                     {
@@ -118,7 +122,7 @@ namespace SaatOyunu.Views
                 UIKit.EqualWidth(accuse);
                 Tutorial.Tag(accuse, "insp.fake");
                 UIKit.MakeLabel(modal.Body, "Haklıysan itibar +" + Fakes.CatchReputation + ". Orijinale sahte dersen itibar -" +
-                                            Fakes.FalseAccuseReputation + " ve satıcı gider.", 22, Theme.TextMuted, TextAnchor.MiddleCenter);
+                                            Fakes.FalseAccuseReputation + " ve satıcı gider.", 26, Theme.TextSoft, TextAnchor.MiddleCenter);
             }
             else
             {
@@ -196,15 +200,14 @@ namespace SaatOyunu.Views
             var t = UIKit.MakeBold(lens.transform, string.IsNullOrEmpty(text) ? "—" : text, text.Length > 7 ? 34 : 42, ink, TextAnchor.MiddleCenter);
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             UIKit.Place(t.rectTransform, 220f, 60f, 0f, 20f);
-            var small = UIKit.MakeLabel(lens.transform, "AUTOMATIC", 16, Theme.WithAlpha(ink, 0.7f), TextAnchor.MiddleCenter);
-            if (!Fakes.IsAutomatic(watch.Model)) small.text = "QUARTZ";
+            var small = UIKit.MakeLabel(lens.transform, Fakes.MovementMark(watch.Model), 20, Theme.WithAlpha(ink, 0.8f), TextAnchor.MiddleCenter);
             UIKit.Place(small.rectTransform, 200f, 26f, 0f, -26f);
             var handle = UIKit.MakePanel(holder, Theme.Hex(0x2B2B30), 10f, "Handle");
             UIKit.Place(handle.rectTransform, 30f, 110f, -60f, -110f);
             handle.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 40f);
 
             var note = UIKit.MakeLabel(holder, "Kadranda yazan:\n<b>" + (string.IsNullOrEmpty(text) ? "—" : text) + "</b>\n\nMarka (kartta):\n<b>" +
-                                               (string.IsNullOrEmpty(watch.Model.Brand) ? "—" : watch.Model.Brand) + "</b>", 26, Theme.TextSoft,
+                                               (string.IsNullOrEmpty(watch.Model.Brand) ? "—" : watch.Model.Brand) + "</b>", 28, Theme.TextSoft,
                 TextAnchor.MiddleLeft);
             note.supportRichText = true;
             UIKit.Place(note.rectTransform, 380f, 240f, 190f, 0f);
@@ -247,8 +250,8 @@ namespace SaatOyunu.Views
                 hr.localRotation = Quaternion.Euler(0f, 0f, -sec * 6f);
             };
 
-            var note = UIKit.MakeLabel(holder, "Saniyeyi izle.\nOtomatik makinede akıcı süzülür, pilli (quartz) makinede saniyede bir tik tak atlar.\n\nBu model: <b>" +
-                                               Fakes.MovementName(watch.Model) + "</b>", 24, Theme.TextSoft, TextAnchor.MiddleLeft);
+            var note = UIKit.MakeLabel(holder, "Saniyeyi izle.\nMekanikte akıcı süzülür, pillide saniyede bir atlar.\n\nBu model: <b>" +
+                                               Fakes.MovementName(watch.Model) + "</b>", 28, Theme.TextSoft, TextAnchor.MiddleLeft);
             note.supportRichText = true;
             note.horizontalOverflow = HorizontalWrapMode.Wrap;
             UIKit.Place(note.rectTransform, 400f, 220f, 180f, 0f);
@@ -263,7 +266,7 @@ namespace SaatOyunu.Views
             bool ok = Fakes.SerialRegistered(watch);
             UIKit.MakeWarning(card, Fakes.RegistryText(watch), ok ? Theme.PositiveText : Theme.NegativeText, ok ? "check" : "warning");
             if (ok)
-                UIKit.MakeLabel(card, "(İyi taklitler gerçek bir saatin numarasını kopyalayabilir.)", 22, Theme.TextMuted);
+                UIKit.MakeLabel(card, "(İyi taklitler gerçek bir saatin numarasını kopyalayabilir.)", 26, Theme.TextMuted);
         }
     }
 }

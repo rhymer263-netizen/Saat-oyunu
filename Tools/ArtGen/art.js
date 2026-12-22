@@ -1293,9 +1293,7 @@
       <path d="M60 20 Q80 50 60 70 Q40 50 60 20 Z M60 70 Q90 90 60 120 Q30 90 60 70 Z" fill="#DCC6A6"/><circle cx="0" cy="70" r="8" fill="#DCC6A6"/><circle cx="120" cy="70" r="8" fill="#DCC6A6"/></pattern>` + goldDefs);
     let b = `<rect width="1080" height="1300" fill="url(#dam)"/>`;
     b += `<rect x="0" y="0" width="1080" height="250" fill="#5A3A2A"/><rect x="0" y="240" width="1080" height="24" fill="#C9A24A"/><rect x="0" y="262" width="1080" height="10" fill="#7A4A2E"/>`;
-    // tabela kemer
-    b += `<rect x="330" y="120" width="420" height="90" rx="16" fill="#2B1A12"/><rect x="340" y="130" width="400" height="70" rx="12" fill="none" stroke="#C9A24A" stroke-width="4"/>`;
-    b += `<text x="540" y="180" text-anchor="middle" ${FONT} font-size="46" font-weight="bold" fill="#F2D17A">MOBİLYA</text>`;
+    // (Tabela yok: üst şeridin arkasında kalıyordu; mekânın adı zaten sağ üstteki çipte.)
     // sol: koltuk takımı ve ayaklı lamba
     b += `<rect x="20" y="560" width="300" height="150" rx="30" fill="#5E7F6E"/><rect x="40" y="500" width="260" height="110" rx="30" fill="#6F927F"/>`;
     b += `<rect x="0" y="580" width="60" height="130" rx="24" fill="#5E7F6E"/><rect x="290" y="580" width="60" height="130" rx="24" fill="#5E7F6E"/>`;
@@ -1323,8 +1321,6 @@
     b += `<rect x="0" y="0" width="1080" height="260" fill="#2C3E50"/>`;
     for (let x = 60; x < 1080; x += 180) b += `<rect x="${x}" y="226" width="100" height="10" rx="5" fill="#FFF4C8"/><ellipse cx="${x + 50}" cy="330" rx="140" ry="120" fill="url(#vglow)"/>`;
     b += `<rect x="0" y="260" width="1080" height="40" fill="#1ABC9C"/>`;
-    // neon AJANS
-    b += `<text x="540" y="180" text-anchor="middle" ${FONT} font-size="90" font-weight="bold" fill="#FFF" stroke="#FF4F9A" stroke-width="4" filter="url(#neon2)">AJANS</text>`;
     // posterler
     const posters = [[30, 330, 200, 280, '#F39C12', '%50', 'İNDİRİM'], [250, 360, 170, 220, '#E74C3C', 'YENİ', 'SEZON'], [780, 330, 260, 190, '#3498DB', 'SAAT', 'ZAMANI'], [800, 540, 220, 170, '#9B59B6', '★★★', 'KAMPANYA']];
     for (const [x, y, w, h, c, big, small] of posters) {

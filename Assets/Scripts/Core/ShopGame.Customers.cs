@@ -70,7 +70,7 @@ namespace SaatOyunu.Core
             pools.Add(Dialogue.Lines(kind));
             if (!persona && personaLines != null) pools.Add(personaLines);
 
-            string template = _voice.Pick(talk, pools.ToArray());
+            string template = _voice.Pick(talk, pools.ToArray(), t => FullSet.LineFits(t, c.Watch));
             bool deal = kind == LineKind.SellerDeal || kind == LineKind.BuyerDeal;
             if (!deal && info.Tics.Length > 0 && talk.Chance(TicChance)) template = Voice.WithTic(talk.Pick(info.Tics), template);
 
@@ -88,11 +88,14 @@ namespace SaatOyunu.Core
             return Voice.Format(template, price, WatchName(n.Customer, watch), StoryExtra(n.Customer));
         }
 
-        /// <summary>Müşterinin tipini ve ismini belirle (oyunun rastgele akışını değiştirmez).</summary>
-        private static void ApplyPersona(Customer customer, string baseName, District district)
+        /// <summary>
+        /// Müşterinin tipini ve ismini belirle (oyunun rastgele akışını değiştirmez). İsimler sırayla dağıtılır:
+        /// aynı gün iki Barış Bey gelmez, bir isim ancak günler sonra yeniden çıkar.
+        /// </summary>
+        private void ApplyPersona(Customer customer, District district)
         {
             customer.Persona = Personas.Roll(customer.Look, customer.Female, (int)customer.Tier, district.Id);
-            string name = Personas.NameFor(customer.Persona, customer.Female, customer.Look, baseName);
+            string name = Personas.NameFor(customer.Persona, customer.Female, State.seed, State.day * Personas.NamesPerDay + customer.Index);
             customer.Name = Personas.Address(customer.Persona, name, customer.Female, district.Address);
         }
 
@@ -331,6 +334,14 @@ namespace SaatOyunu.Core
             n.Line = SayFrom(n, lines, offer, watch.Model.FullName);
         }
 
+        /// <summary>Bütçenin bu katından pahalı saate kararsız müşteri bakmaz bile.</summary>
+        private const double BrowseBudgetLimit = 1.35;
+
+        /// <summary>Bu saatin etiketi kararsız müşterinin bütçesini çok aşıyor mu (gösterirsen bir bakış boşa gider)?</summary>
+        public bool OverBudget(Negotiation n, WatchItem watch) =>
+            n != null && watch != null && watch.Model != null
+            && watch.listPrice > n.Customer.Budget * TrendMultiplier(watch.Model) * BrowseBudgetLimit;
+
         /// <summary>Kararsız müşteri gösterilen saati beğendi mi?</summary>
         private Taste Judge(Negotiation n, WatchItem watch, out TasteReason reason, out WatchCategory? category)
         {
@@ -352,7 +363,7 @@ namespace SaatOyunu.Core
             int diff = (int)watch.Model.Tier - (int)customer.Tier;
             double trend = TrendMultiplier(watch.Model);
             double budget = customer.Budget * trend;
-            if (watch.listPrice > budget * 1.35)
+            if (OverBudget(n, watch))
             {
                 reason = TasteReason.TooExpensive;
                 return Taste.Dislike;

@@ -16,14 +16,14 @@ namespace SaatOyunu.Views
     public sealed class CleaningMinigame : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
         private const float WipeTime = 11f;
-        private const float SweepTime = 16f;
+        private const float SweepTime = 24f;
         private const float Countdown = 0f; // geri sayım yok: aşama hemen başlar
 
         // Tezgâh tahtası (counter çizimi) 1000 x 720, zemin tahtası 1000 x 1100
         private static readonly Vector2 CounterBoard = new Vector2(1000f, 720f);
         private static readonly Vector2 FloorBoard = new Vector2(1000f, 1100f);
         private const float ClothRadius = 100f;
-        private const float BroomRadius = 95f;
+        private const float BroomRadius = 120f;
 
         private sealed class Spot
         {
@@ -311,12 +311,12 @@ namespace SaatOyunu.Views
             MakeBoard(FloorBoard);
             BoardImage("Minigame/clean_floor", Vector2.zero, FloorBoard, "Floor");
 
-            var pan = BoardImage("Minigame/dustpan", new Vector2(0f, -420f), new Vector2(320f, 260f), "Dustpan");
+            var pan = BoardImage("Minigame/dustpan", new Vector2(0f, -375f), new Vector2(420f, 341f), "Dustpan");
             _pan = pan.rectTransform;
             var arrow = UIKit.MakeIcon(_board, "arrowdown", 70f, Theme.GoldLight);
             arrow.raycastTarget = false;
             arrow.rectTransform.anchorMin = arrow.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            arrow.rectTransform.anchoredPosition = new Vector2(0f, -240f);
+            arrow.rectTransform.anchoredPosition = new Vector2(0f, -165f);
             Pulse.Attach(arrow, 0.15f, 0.8f);
 
             _trash.Clear();
@@ -328,7 +328,7 @@ namespace SaatOyunu.Views
             {
                 bool isDust = i < dust;
                 int k = _rnd.Next(kinds.Length);
-                var pos = new Vector2(R(-420f, 420f), R(-150f, 400f));
+                var pos = new Vector2(R(-370f, 370f), R(-110f, 380f));
                 var img = BoardImage(isDust ? "Minigame/dust" : "Minigame/trash_" + kinds[k], pos,
                     isDust ? new Vector2(160f, 113f) * R(0.8f, 1.15f) : sizes[k], isDust ? "DustPile" : "Trash");
                 img.rectTransform.localRotation = Quaternion.Euler(0f, 0f, isDust ? 0f : R(0f, 360f));
@@ -377,9 +377,15 @@ namespace SaatOyunu.Views
             if (any) Sfx.Play(Sfx.Kind.Scrub, 0.35f, R(0.7f, 0.9f), 0.1f);
         }
 
+        // Faraşın ağzı ve çevresi: bu yakınlığa gelen çöp ağza doğru kayar, kenarda takılıp kalmaz.
+        private const float MouthHalf = 185f;
+        private const float PullRange = 330f;
+
+        private Vector2 Mouth => _pan.anchoredPosition + new Vector2(0f, 125f);
+
         private void TickTrash(float dt)
         {
-            var mouth = _pan.anchoredPosition + new Vector2(0f, 90f);
+            var mouth = Mouth;
             foreach (var t in _trash)
             {
                 if (t.Collected)
@@ -394,6 +400,8 @@ namespace SaatOyunu.Views
                     }
                     continue;
                 }
+                var toMouth = mouth - t.Pos;
+                if (toMouth.magnitude < PullRange) t.Vel += toMouth.normalized * 620f * dt;
                 if (t.Vel.sqrMagnitude > 1f)
                 {
                     t.Pos += t.Vel * dt;
@@ -401,11 +409,12 @@ namespace SaatOyunu.Views
                     t.Rect.localRotation *= Quaternion.Euler(0f, 0f, t.Spin * dt);
                     t.Spin *= Mathf.Exp(-4f * dt);
                 }
-                t.Pos.x = Mathf.Clamp(t.Pos.x, -470f, 470f);
-                t.Pos.y = Mathf.Clamp(t.Pos.y, -530f, 420f);
+                // Süpürgenin arkasına geçebileceği kadar içeride tut: kenara ve faraşın yanına sıkışan çöp alınamıyordu.
+                t.Pos.x = Mathf.Clamp(t.Pos.x, -400f, 400f);
+                t.Pos.y = Mathf.Clamp(t.Pos.y, mouth.y - 30f, 410f);
                 t.Rect.anchoredPosition = t.Pos;
                 // Faraşın ağzına girdi mi?
-                if (Mathf.Abs(t.Pos.x - mouth.x) < 140f && t.Pos.y < mouth.y + 40f && t.Pos.y > mouth.y - 120f)
+                if (Mathf.Abs(t.Pos.x - mouth.x) < MouthHalf && t.Pos.y < mouth.y + 45f)
                 {
                     t.Collected = true;
                     t.CollectT = 0f;
@@ -553,7 +562,7 @@ namespace SaatOyunu.Views
                         _sweep.Begin = () => _collected = Collected;
                         _sweep.Done = () => Collected > _collected;
                     }
-                    var mouth = _g._pan.anchoredPosition + new Vector2(0f, 90f);
+                    var mouth = _g.Mouth;
                     var d = (mouth - _target.Pos).normalized;
                     var head = new Vector2(0f, 30f); // süpürgenin fırçası tutulan noktanın biraz üstünde
                     var from = _target.Pos - d * 70f - head;
@@ -595,7 +604,7 @@ namespace SaatOyunu.Views
             /// <summary>Faraşa en yakın çöp (gösterim en kısa yoldan, kesin girsin).</summary>
             private Trash NearestTrash()
             {
-                var mouth = _g._pan.anchoredPosition + new Vector2(0f, 90f);
+                var mouth = _g.Mouth;
                 Trash best = null;
                 float dist = 0f;
                 foreach (var tr in _g._trash)

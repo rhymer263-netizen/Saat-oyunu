@@ -216,6 +216,17 @@ Her gün üç bölümden oluşur:
 3. **Akşam:** Gün sonu raporu: satışlar, alışlar, kira, şube gelirleri, kasa ve itibar değişimi. Kira ve maaşlardan
    sonra kasa eksideyse (vadeli hesap da yetmezse) **iflas edersin ve oyun biter** (bkz. Semtler ve şubeler).
    **YENİ GÜNE BAŞLA** ile ertesi sabaha geçilir.
+   - **Ustanın tavsiyesi:** o gün bir şey para kaybettirdiyse (sabrı tükenen müşteriler, dolu ya da boş vitrin, çok
+     pahalı etiket, bakımsız saatler, yaklaşan kira ya da sipariş günü) fişin üstünde tek cümleyle yazar. Her şey
+     yolundaysa çıkmaz. (Ayarlar: `Core/DayTips.cs`.)
+   - Bekleyen rozet ödülü varsa **ROZET ÖDÜLÜNÜ AL** düğmesi çıkar; hepsini tek dokunuşla alırsın.
+
+Sabah panelindeki uyarıların sağında çözüme götüren düğme vardır: dolu vitrinde **BÜYÜT**, boş vitrinde **TOPTANCI**,
+bakımı bitmemiş servis saatinde **BAKIMA GİT**, yetersiz güvenlikte **GÜVENLİK**. Vitrin müşteri tezgâhtayken dolarsa da
+**VİTRİNİ BÜYÜT** ile olduğun yerden bir yer açabilirsin.
+
+Pazarlıkta **TEKLİF VER** düğmesinin altında teklifin nasıl karşılanacağı yazar: "makul bir teklif" ya da "gücenebilir!"
+(müşterinin son fiyatından %25'ten fazla uzak teklif sabrı iki kat azaltabilir).
 
 ### Müşteriler
 
@@ -510,6 +521,9 @@ fiyatı da cazip (piyasanın %72-92'si). Tezgâhta saatin yanındaki **İNCELE**
   makine vardır ve saniye **tik tak** atlar. Modelin makinesi pencerede yazar.
 - **Seri numarası.** Arka kapaktaki numara marka kayıtlarında sorgulanır. (İyi taklitler gerçek bir numarayı kopyalar.)
 
+Markasız ve ekonomik saatlerin taklidi yapılmaz: onlarda **İNCELE** yerine doğrudan **3D** düğmesi vardır. *Timeks Marlin*
+ve *Hamilten Haki* **kurmalı** saattir: saniyesi akıcı süzülür ama arka camında rotor yoktur.
+
 Her taklitte bu izlerden en az biri vardır; çok iyi taklitlerde yalnızca biri. Arka kapağı açmak ve seri sorgulamak
 satıcıyı biraz sabırsızlandırır. Emin olunca **SAHTE!** de: haklıysan **itibar +2**; orijinale sahte dersen **itibar -2**
 ve satıcı kırılıp gider. Aynı ipuçları 3 boyutlu incelemede de var (kadran yazısı, saniyenin hareketi, arka kapakta seri no).
@@ -617,6 +631,7 @@ Arada bir sabah (4. günden sonra, ~%12 olasılıkla) dükkâna bir **koleksiyon
 kasalı, çalışır durumda bir saat bul. 9.000 TL veririm!" Şartlar: kategori, en düşük sınıf, en düşük durum (İyi ya da
 Çok İyi), bazen de **hiç kusuru olmayacak**. Ödül, şartlara uyan en ucuz saatin değerinin **~2 katı**, üstüne itibar.
 
+- Teklifin altında **nerede bulacağın** yazar: uyan saat o gün toptancıdaysa adı ve fiyatı, yoksa örnek modeller.
 - **KABUL ET** ya da **İSTEMEM**. Cevap vermeden dükkânı açarsan koleksiyoner gider.
 - Kabul edince süre işler (3-4 gün). Vitrin dolabının üstünde **SİPARİŞ** kartı çıkar: uyan saatler listelenir,
   **TESLİM ET** ile ödülü alırsın. Sabah notu kaç gün kaldığını hatırlatır.
@@ -831,7 +846,7 @@ yakalamak, polise çalıntı saat teslim etmek, bütün semtlerde dükkân, 1.00
 sınavında 3 yıldız, yarışmada birincilik, 10 hediye paketi, bit pazarında hazine, 10 takas, 5 tam takım satış,
 5 bayi siparişi, koleksiyonda 3 set, 10 servis teslimi, dedenin saati, kendi saatini satmak, markanın ününü
 100'e çıkarmak, 100. gün... Rozet açılınca bildirim
-gelir; **ÖDÜLÜ AL** ile parası ve itibarı kasana eklenir. Kilitli rozetlerde ilerleme çubuğu ve "7 / 25" gibi sayaç
+gelir; **ÖDÜLÜ AL** ile (ya da akşam fişinden hepsini birden) parası ve itibarı kasana eklenir. Kilitli rozetlerde ilerleme çubuğu ve "7 / 25" gibi sayaç
 görünür (`AchievementDef.Progress` / `ProgressText`); hedefe en yakın kilitli rozet listenin üstündedir.
 
 ### Telefon
@@ -1137,7 +1152,8 @@ Dükkânlar artık **Sarı Site**'den (telefon uygulaması ya da haritada semte 
   **Temizle** ile iki bölümlü mini oyunu oyna ya da temizlikçi tut: her akşam sıfırlar.
   1. **Tezgâhı sil**: vitrin camının altında kendi saatlerin durur; bezle tozu, parmak izlerini ve bardak
      halkalarını sil (inatçı lekeler birkaç kez ister).
-  2. **Yerleri süpür**: süpürgeyle tozları, fişleri, kâğıtları ve yaprakları faraşa it.
+  2. **Yerleri süpür**: süpürgeyle tozları, fişleri, kâğıtları ve yaprakları faraşa it (24 saniye).
+     Faraşa yaklaşan çöp ağzına doğru kayar, kenarda takılmaz.
   İki bölümün ortalama puanı kadar kir temizlenir.
 
 Ayarlar `Core/Property.cs`'te (şube işletme ayarları `Core/ShopGame.Branches.cs`'te), eylemler `Core/ShopGame.Staff.cs` ve `Core/ShopGame.Branches.cs`'te.

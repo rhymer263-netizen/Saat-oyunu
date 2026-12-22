@@ -160,8 +160,8 @@ namespace SaatOyunu.Views
             UIKit.MakeIcon(head, "wrench", 52f, ServiceInk);
             var col = UIKit.MakeColumn(head, 0f, 1f);
             UIKit.MakeBold(col, "SERVİS RAFI  ·  " + shelf.Count + "/" + g.ServiceCapacity, 30, ServiceInk);
-            var hint = UIKit.MakeLabel(col, "Müşterilerin bakıma bıraktığı saatler. Söz verdiğin gün almaya gelirler: hazır değilse söylenirler.",
-                22, Theme.TextMuted);
+            var hint = UIKit.MakeLabel(col, "Bakıma bırakılan saatler. Söz verdiğin gün almaya gelirler; hazır değilse söylenirler.",
+                26, Theme.TextSoft);
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             foreach (var j in shelf)
             {
@@ -169,10 +169,11 @@ namespace SaatOyunu.Views
                 var icon = WatchIcon.Create(row, j.Model, 70f, j.watch.defects);
                 UIKit.FixedSize(icon.gameObject, 70f, 70f * WatchIcon.Aspect);
                 var c = UIKit.MakeColumn(row, 0f, 1f);
-                UIKit.MakeBold(c, j.name + "  ·  " + j.Model.FullName, 26, Theme.Text);
+                var who = UIKit.MakeLabel(c, j.name + "  ·  " + j.Model.FullName, 28, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
+                who.horizontalOverflow = HorizontalWrapMode.Wrap;
                 bool due = j.dueDay <= g.State.day;
                 string status = j.Ready ? "Hazır" : "Kalan: " + Repairs.Names(j.Remaining).ToLowerInvariant();
-                var line = UIKit.MakeLabel(c, status + "  ·  teslim " + Services.DueText(j.dueDay, g.State.day) + "  ·  " + Money.Format(j.fee), 22,
+                var line = UIKit.MakeLabel(c, status + "  ·  teslim " + Services.DueText(j.dueDay, g.State.day) + "  ·  " + Money.Format(j.fee), 26,
                     j.Ready ? Theme.PositiveText : due ? Theme.NegativeText : Theme.Warning);
                 line.horizontalOverflow = HorizontalWrapMode.Wrap;
                 if (j.Ready)
@@ -187,7 +188,7 @@ namespace SaatOyunu.Views
             if (elsewhere > 0)
             {
                 var t = UIKit.MakeLabel(card, "Diğer dükkânlarında " + elsewhere + " servis işi var: teslim günü oradaki tezgâhtar verir " +
-                                              "(bitmemiş işi ustaya yaptırır). Tezgâhtar yoksa müşteri kapıyı kapalı bulur!", 22, Theme.TextDim);
+                                              "(bitmemiş işi ustaya yaptırır). Tezgâhtar yoksa müşteri kapıyı kapalı bulur!", 25, Theme.TextMuted);
                 t.horizontalOverflow = HorizontalWrapMode.Wrap;
             }
         }
@@ -260,8 +261,8 @@ namespace SaatOyunu.Views
             var matches = g.OrderMatches();
             if (matches.Count == 0)
             {
-                UIKit.MakeLabel(card, "Vitrinde uyan saat yok. Müşterilerden, toptancıdan ya da mezattan bul" +
-                                      (o.flawless ? "; kusurları bakımla gidermeyi unutma." : "."), 24, Theme.TextMuted)
+                UIKit.MakeLabel(card, "Vitrinde uyan saat yok. " + g.OrderHint(o) +
+                                      (o.flawless ? " Kusuru varsa bakımla gider." : ""), 27, Theme.TextSoft)
                     .horizontalOverflow = HorizontalWrapMode.Wrap;
                 return;
             }
@@ -493,11 +494,16 @@ namespace SaatOyunu.Views
 
             var icon = WatchIcon.Create(sheet, model, 230f, watch.defects);
             UIKit.PlaceTL(icon, 36f, -70f, 230f, 230f * WatchIcon.Aspect);
+            // Sahtelik incelemesi yalnızca taklidi yapılan saatte; düğmeler yan yana, birbirine değmeden.
+            bool fakeable = Fakes.CanBeFaked(model);
             var view3d = UIKit.MakeButton(sheet, "3D", ButtonStyle.Gold, () => Watch3DViewer.Open(Ui.OverlayLayer, Game.FindWatch(watch.id)),
-                "watch", 68f, 28);
-            UIKit.PlaceTL((RectTransform)view3d.transform, 150f, 192f, 136f, 68f);
-            var inspect = UIKit.MakeButton(sheet, "İNCELE", ButtonStyle.Dark, () => FakeInspector.OpenOwned(Ui, watch.id), "search", 68f, 26);
-            UIKit.PlaceTL((RectTransform)inspect.transform, 20f, 192f, 124f, 68f);
+                fakeable ? null : "watch", 62f, 28);
+            UIKit.PlaceTL((RectTransform)view3d.transform, fakeable ? 188f : 80f, 184f, fakeable ? 88f : 150f, 62f);
+            if (fakeable)
+            {
+                var inspect = UIKit.MakeButton(sheet, "İNCELE", ButtonStyle.Dark, () => FakeInspector.OpenOwned(Ui, watch.id), null, 62f, 28);
+                UIKit.PlaceTL((RectTransform)inspect.transform, 24f, 184f, 152f, 62f);
+            }
 
             var brandRow = UIKit.MakeRow(sheet, 16f);
             UIKit.PlaceTL(brandRow, 290f, 40f, 754f, 48f);
@@ -648,10 +654,17 @@ namespace SaatOyunu.Views
             h.childControlHeight = false;
             h.childForceExpandWidth = false;
             UIKit.MakeIcon(box.transform, "wrench", 44f, watch.IsBroken ? Theme.NegativeText : Theme.Warning);
-            var text = UIKit.MakeBold(box.transform, Repairs.Names(watch.defects) + (watch.IsBroken ? "  ·  alıcılar almaz!" : ""), 30,
-                Theme.Text);
-            UIKit.SetLayout(text.gameObject, flexibleWidth: 1f);
-            UIKit.FitTextHeight(text, 30);
+            // Kusur ve bakımın kazandıracağı değer: oyuncu bakımın neye yaradığını görsün.
+            var col = UIKit.MakeRect("Text", box.transform);
+            var v = UIKit.VStack(col.gameObject, 0f, 0, TextAnchor.MiddleLeft);
+            v.childForceExpandWidth = false;
+            col.sizeDelta = new Vector2(0f, 80f);
+            UIKit.SetLayout(col.gameObject, flexibleWidth: 1f);
+            UIKit.MakeBold(col, Repairs.Names(watch.defects), 30, Theme.Text);
+            long gain = watch.RepairedValue - watch.MarketValue;
+            string why = watch.KnownFake ? "" : gain > 0 ? "bakımdan sonra değeri +" + Money.Format(gain) : "";
+            if (watch.IsBroken) why = "bozuk saati alıcılar almaz" + (why.Length > 0 ? "  ·  " + why : "");
+            if (why.Length > 0) UIKit.MakeBold(col, why, 25, watch.IsBroken ? Theme.NegativeText : Theme.PositiveText);
             int id = watch.id;
             var button = UIKit.MakeButton(box.transform, "BAKIM", ButtonStyle.Gold, () => OpenRepairs(id), "wrench", 72f, 30);
             if (Repairs.Has(watch.defects, WatchDefect.Kirli)) Tutorial.Tag(button, "cab.repair");

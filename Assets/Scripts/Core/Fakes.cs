@@ -88,10 +88,21 @@ namespace SaatOyunu.Core
         {
             if (model == null || model.Style.Digital) return false;
             if (model.Tier >= WatchTier.OrtaSegment) return true;
-            return model.Brand == "Lorien" || model.Brand == "Sekio";
+            return model.Brand == "Lorien" || model.Brand == "Sekio" || IsHandWound(model);
         }
 
-        public static string MovementName(WatchModel model) => IsAutomatic(model) ? "Otomatik (mekanik)" : "Pilli (quartz)";
+        /// <summary>
+        /// Elle kurulan mekanik saatler (rotoru yok): saniyesi otomatik gibi akıcı süzülür, her gün tepesinden kurulur.
+        /// </summary>
+        public static bool IsHandWound(WatchModel model) =>
+            model != null && (model.Id == "t1_timeks_marlin" || model.Id == "t2_hamilten_haki");
+
+        public static string MovementName(WatchModel model) =>
+            IsHandWound(model) ? "Kurmalı (mekanik)" : IsAutomatic(model) ? "Otomatik (mekanik)" : "Pilli (quartz)";
+
+        /// <summary>Kadrandaki ve arka kapaktaki küçük makine yazısı.</summary>
+        public static string MovementMark(WatchModel model) =>
+            IsHandWound(model) ? "KURMALI" : IsAutomatic(model) ? "OTOMATİK" : "QUARTZ";
 
         /// <summary>İncelemede saniye akıcı mı ilerliyor?</summary>
         public static bool Sweeps(WatchItem watch)
@@ -138,15 +149,13 @@ namespace SaatOyunu.Core
         /// <summary>Kayıt sorgusunun yazısı.</summary>
         public static string RegistryText(WatchItem watch)
         {
-            if (!SerialRegistered(watch)) return "Kayıt bulunamadı! Bu seri numarası " + BrandOf(watch) + " kayıtlarında yok.";
+            if (string.IsNullOrEmpty(watch.Model.Brand)) return "Markasız saat: numarasının kaydı tutulmaz.";
+            if (!SerialRegistered(watch)) return "Kayıt bulunamadı! Bu seri numarası " + watch.Model.Brand + " kayıtlarında yok.";
             string s = SerialOf(watch);
             int dash = s.IndexOf('-');
             string year = dash >= 2 ? "20" + s.Substring(dash - 2, 2) : "?";
-            return "Kayıtlı: " + BrandOf(watch) + ", " + year + " üretimi.";
+            return "Kayıtlı: " + watch.Model.Brand + ", " + year + " üretimi.";
         }
-
-        private static string BrandOf(WatchItem watch) =>
-            string.IsNullOrEmpty(watch.Model.Brand) ? "marka" : watch.Model.Brand;
 
         // ------------------------------------------------------------------
         //  Yardımcılar

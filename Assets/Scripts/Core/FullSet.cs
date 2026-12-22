@@ -78,6 +78,22 @@ namespace SaatOyunu.Core
             return Math.Max(50, Money.RoundNice(model.BasePrice * BoxBonus(model) * SpareBoxRatio));
         }
 
+        /// <summary>
+        /// Müşterinin kutudan ya da belgeden söz eden cümlesi bu saate uyuyor mu? Kutulu saate "Kutusu bile yok" ya da
+        /// markasız saate "belgesi var" denmesin. Kutu/belge geçmeyen her cümle uyar.
+        /// </summary>
+        public static bool LineFits(string line, WatchItem watch)
+        {
+            if (string.IsNullOrEmpty(line)) return true;
+            bool box = line.IndexOf("utusu", StringComparison.Ordinal) >= 0;
+            bool papers = line.IndexOf("elgesi", StringComparison.Ordinal) >= 0 || line.IndexOf("aturası", StringComparison.Ordinal) >= 0;
+            if (!box && !papers) return true;
+            if (watch == null || watch.Model == null || !Applies(watch.Model)) return false;
+            bool missing = line.IndexOf(" yok", StringComparison.Ordinal) >= 0;
+            if (missing) return (!box || !watch.box) && (!papers || !watch.papers);
+            return (!box || watch.box) && (!papers || watch.papers);
+        }
+
         /// <summary>Kısa açıklama: "Tam takım", "Kutulu, belgesiz"...</summary>
         public static string Label(bool box, bool papers)
         {

@@ -118,6 +118,9 @@ namespace SaatOyunu.Views
 
         private static Dictionary<string, CustomerPartInfo> _parts;
 
+        // Rengi saçtan ayrı olabilen katmanlar (saçını boyayan rockçının bıyığı mavi olmasın)
+        private static readonly HashSet<string> FacialHair = new HashSet<string> { "mustache", "beard", "stubble", "goatee", "longbeard" };
+
         private Image _eyesOpen;
         private Image _eyesClosed;
         private readonly List<Image> _lids = new List<Image>();
@@ -153,7 +156,7 @@ namespace SaatOyunu.Views
                 if (sprite == null) continue;
                 anyArt = true;
 
-                var img = UIKit.MakeImage(root, sprite, look.ColorOf(info.Tint), name);
+                var img = UIKit.MakeImage(root, sprite, FacialHair.Contains(name) ? Theme.Hex(look.Style.FacialHair) : look.ColorOf(info.Tint), name);
                 UIKit.PlaceTL(img.rectTransform, info.X * k, info.Y * k, info.Width * k, info.Height * k);
 
                 if (name == "eyes_open") avatar._eyesOpen = img;

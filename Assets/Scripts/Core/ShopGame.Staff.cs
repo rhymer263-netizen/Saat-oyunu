@@ -242,7 +242,7 @@ namespace SaatOyunu.Core
         /// <summary>Eski arayüz için: haftalık kiranın günlük karşılığı.</summary>
         public long TotalDailyRent => Money.RoundNice(TotalWeeklyRent / 7.0);
 
-        public int DaysToRent => (7 - DayEvents.WeekdayIndex(State.day)) % 7;
+        public int DaysToRent => 6 - DayEvents.WeekdayIndex(State.day);
 
         /// <summary>Bu pazar ödenecek kira (bu hafta kiralanan dükkân, kiraladığın günden itibaren öder).</summary>
         public long RentDueOf(ShopState shop)

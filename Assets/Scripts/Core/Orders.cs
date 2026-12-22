@@ -84,6 +84,21 @@ namespace SaatOyunu.Core
             return string.Join("  ·  ", parts);
         }
 
+        /// <summary>Model siparişe uyuyor mu (durum ve kusur saatin kendisine bakar, bkz. Fits)?</summary>
+        public static bool ModelFits(CollectorOrder o, WatchModel model) =>
+            o != null && model != null && (int)model.Tier >= o.minTier && Trends.Matches(model, o.Category);
+
+        /// <summary>Siparişe uyan modellerden örnekler, ucuzdan pahalıya: oyuncu ne arayacağını bilsin.</summary>
+        public static List<WatchModel> Examples(CollectorOrder o, int maxTier, int count = 3)
+        {
+            var list = new List<WatchModel>();
+            foreach (var m in Catalog.Models)
+                if ((int)m.Tier <= maxTier && ModelFits(o, m)) list.Add(m);
+            list.Sort((a, b) => a.BasePrice != b.BasePrice ? a.BasePrice.CompareTo(b.BasePrice) : string.CompareOrdinal(a.Id, b.Id));
+            if (list.Count > count) list.RemoveRange(count, list.Count - count);
+            return list;
+        }
+
         /// <summary>Bu sabah gelen koleksiyoner (gelmezse null). maxTier: dükkânın saat sınıfı sınırı.</summary>
         public static CollectorOrder Roll(Rng rng, int day, int maxTier, Rng nameRng)
         {

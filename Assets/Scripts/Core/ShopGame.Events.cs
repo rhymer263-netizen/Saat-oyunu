@@ -956,23 +956,70 @@ namespace SaatOyunu.Core
 
         public bool IsClaimed(string id) => State.achievementsClaimed.Contains(id);
 
+        /// <summary>Bekleyen rozet ödüllerindeki toplam para.</summary>
+        public long UnclaimedAchievementMoney
+        {
+            get
+            {
+                long sum = 0;
+                foreach (var id in State.achievements)
+                {
+                    var a = IsClaimed(id) ? null : Achievements.Get(id);
+                    if (a != null) sum += a.Money;
+                }
+                return sum;
+            }
+        }
+
         /// <summary>Rozet duvarında ödülü al: para kasaya, itibar hanene.</summary>
         public ActionResult ClaimAchievement(string id)
         {
-            var hours = CheckBusinessHours();
-            if (!hours.Ok) return hours;
+            if (State.bankrupt) return ActionResult.Fail("İflas ettin: dükkân kapandı.");
             var a = Achievements.Get(id);
             if (a == null || !State.achievements.Contains(id)) return ActionResult.Fail("Bu rozet henüz açılmadı.");
             if (IsClaimed(id)) return ActionResult.Fail("Bu ödülü zaten aldın.");
-            State.achievementsClaimed.Add(id);
+            Reward(a);
+            NotifyChanged();
+            return ActionResult.Success("Rozet ödülü: " + a.RewardText + "!");
+        }
+
+        /// <summary>Bekleyen bütün rozet ödüllerini birden al (gün sonu fişindeki düğme).</summary>
+        public ActionResult ClaimAllAchievements()
+        {
+            if (State.bankrupt) return ActionResult.Fail("İflas ettin: dükkân kapandı.");
+            var waiting = new List<AchievementDef>();
+            foreach (var id in State.achievements)
+            {
+                var a = IsClaimed(id) ? null : Achievements.Get(id);
+                if (a != null) waiting.Add(a);
+            }
+            if (waiting.Count == 0) return ActionResult.Fail("Bekleyen rozet ödülü yok.");
+            long money = 0;
+            int reputation = 0;
+            foreach (var a in waiting)
+            {
+                Reward(a);
+                money += a.Money;
+                reputation += a.Reputation;
+            }
+            NotifyChanged();
+            return ActionResult.Success(waiting.Count + " rozetin ödülü: " + (money > 0 ? "+" + Money.Format(money) : "") +
+                                        (money > 0 && reputation > 0 ? ", " : "") + (reputation > 0 ? "itibar +" + reputation : "") + "!");
+        }
+
+        private void Reward(AchievementDef a)
+        {
+            State.achievementsClaimed.Add(a.Id);
             if (a.Money > 0)
             {
                 State.money += a.Money;
                 State.today.other += a.Money;
             }
             if (a.Reputation > 0) AddReputation(a.Reputation);
-            NotifyChanged();
-            return ActionResult.Success("Rozet ödülü: " + a.RewardText + "!");
+            if (Phase != DayPhase.Evening) return;
+            // Günün hesabı kapandı: ödül fişteki kasa ve itibar satırlarına da yansısın.
+            State.today.moneyEnd = State.money;
+            State.today.reputationEnd = State.reputation;
         }
 
         /// <summary>Koşulu sağlanan başarımları açar (ödül telefondaki rozet duvarından alınır).</summary>

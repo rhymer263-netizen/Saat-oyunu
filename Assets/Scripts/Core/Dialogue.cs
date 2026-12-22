@@ -13,6 +13,11 @@ namespace SaatOyunu.Core
             "Ahmet", "Mehmet", "Mustafa", "Ali", "Hüseyin", "Hasan", "İbrahim", "Murat", "Emre", "Burak",
             "Kemal", "Cem", "Okan", "Serkan", "Yusuf", "Hakan", "Orhan", "Tolga", "Caner", "Kaan",
             "Selim", "Barış", "Onur", "Volkan", "Erkan",
+            "Sinan", "Tarık", "Levent", "Koray", "Cihan", "Uğur", "Fatih", "Ömer", "Osman", "Ramazan",
+            "Halil", "Kadir", "Bülent", "Tuncay", "Erdem", "Gökhan", "İlker", "Alper", "Serdar", "Taner",
+            "Engin", "Ufuk", "Oğuz", "Umut", "Harun", "Metin", "Suat", "Cengiz", "Turgut", "Zafer",
+            "Ertan", "Özgür", "Yavuz", "Çetin", "Rüstem", "Bora", "Tayfun", "Şahin", "Adem", "İsmail",
+            "Recep", "Soner", "Melih", "Çağrı", "Vedat",
         };
 
         private static readonly string[] FemaleNames =
@@ -20,6 +25,11 @@ namespace SaatOyunu.Core
             "Ayşe", "Fatma", "Zeynep", "Elif", "Emine", "Merve", "Esra", "Selin", "Derya", "Gül",
             "Ebru", "Pınar", "Tuğba", "Sibel", "Nur", "Deniz", "Aslı", "Burcu", "Canan", "Melis",
             "Seda", "Nazlı", "Gizem", "Özlem", "Hande",
+            "Yasemin", "Filiz", "Aylin", "Banu", "Çiğdem", "Demet", "Eda", "Figen", "Gamze", "Hülya",
+            "Işıl", "Jale", "Kübra", "Leyla", "Meltem", "Nilgün", "Oya", "Pelin", "Rana", "Sevgi",
+            "Şule", "Tülay", "Ümran", "Vildan", "Yeliz", "Zehra", "Bahar", "Cansu", "Dilek", "Esin",
+            "Funda", "Gonca", "Hatice", "İlknur", "Kevser", "Lale", "Meryem", "Nihan", "Özge", "Tülin",
+            "Reyhan", "Songül", "Tuba", "Ülkü", "Arzu",
         };
 
         // ---- Satıcı müşteri (sen alıyorsun) ----
@@ -238,6 +248,9 @@ namespace SaatOyunu.Core
             }
         }
 
+        /// <summary>Sıradan müşterilerin isim listesi.</summary>
+        internal static IReadOnlyList<string> Names(bool female) => female ? FemaleNames : MaleNames;
+
         public static string RandomName(Rng rng, bool female)
         {
             return rng.Pick(female ? FemaleNames : MaleNames);
@@ -273,7 +286,7 @@ namespace SaatOyunu.Core
         public static string BuyerLeavesLine(Rng rng) => rng.Pick(BuyerLeaves);
         public static string BuyerRejectedLine(Rng rng) => rng.Pick(BuyerRejected);
         public static string FakeCaughtLine(Rng rng) => rng.Pick(FakeCaught);
-        public static string FalseAccusedLine(Rng rng) => rng.Pick(FalseAccused);
+        public static string FalseAccusedLine(Rng rng, WatchItem watch) => Voice.PickFitting(rng, FalseAccused, t => FullSet.LineFits(t, watch));
         public static string BuyerSpotsFakeLine(Rng rng, string watch) => Say(rng, BuyerSpotsFake, 0, watch);
         // ---- Hediye, deneme, yankesici ----
         private static readonly string[] GiftOpening =

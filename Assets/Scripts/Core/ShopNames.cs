@@ -23,7 +23,22 @@ namespace SaatOyunu.Core
                 if (sb.Length >= MaxLength) break;
             }
             string s = sb.ToString().Trim();
-            return s.Length == 0 ? null : s;
+            return s.Length == 0 ? null : Capitalize(s);
+        }
+
+        /// <summary>Hepsi küçük harfle yazılmış ada baş harfleri koyar: "zaman ustası" → "Zaman Ustası" (Türkçe i/ı kuralıyla).</summary>
+        private static string Capitalize(string s)
+        {
+            foreach (char c in s)
+                if (char.IsUpper(c)) return s; // oyuncu kendi biçimini seçmiş
+            var sb = new StringBuilder(s.Length);
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                bool first = i == 0 || s[i - 1] == ' ';
+                sb.Append(!first ? c : c == 'i' ? 'İ' : c == 'ı' ? 'I' : char.ToUpperInvariant(c));
+            }
+            return sb.ToString();
         }
 
         /// <summary>Tabelada yazan ad.</summary>

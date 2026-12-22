@@ -72,7 +72,7 @@ namespace SaatOyunu.Views
                 UIKit.MakeIcon(row, r.Icon, 54f, Theme.GoldLight);
                 var c = UIKit.MakeColumn(row, 0f);
                 UIKit.MakeBold(c, r.Name + "  ·  " + r.DefectName + "  ·  " + Money.Format(cost), 30, Theme.Text);
-                var d = UIKit.MakeLabel(c, r.Description, 22, Theme.TextMuted);
+                var d = UIKit.MakeLabel(c, r.Description, 26, Theme.TextSoft);
                 d.horizontalOverflow = HorizontalWrapMode.Wrap;
 
                 if (!g.CanDoRepair(defect))

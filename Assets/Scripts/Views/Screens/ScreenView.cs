@@ -270,10 +270,11 @@ namespace SaatOyunu.Views
 
         /// <summary>
         /// Dükkânın içi: semte göre duvar ve dükkâna alınmış eşyalar. Alttan hizalanır; uzun ekranlarda üstte
-        /// daha çok duvar görünür. brightness &lt; 1 ise karartılır (vitrin, listeler).
+        /// daha çok duvar görünür. brightness &lt; 1 ise karartılır (vitrin, listeler). sign: tabela duvarın tepesine
+        /// çizilsin mi (sadece kamera kaydı; dükkân ekranı tabelayı HangSign ile üst çubuğun altına asar).
         /// </summary>
         protected static Image ShopBackdrop(RectTransform root, ShopState shop, float brightness = 1f, List<Trophy> trophies = null,
-            bool sign = true)
+            bool sign = false)
         {
             string districtId = shop != null ? shop.districtId : Districts.StartId;
             string path = "Shop/background_" + districtId;
@@ -284,7 +285,7 @@ namespace SaatOyunu.Views
             if (shop != null)
             {
                 WallPaint(bg.rectTransform, shop);
-                if (sign) ShopSign(bg.rectTransform, shop);
+                if (sign) ShopSign(bg.rectTransform, shop, 252f);
             }
             if (trophies != null && trophies.Count > 0) TrophyShelf(bg.rectTransform, trophies);
 
@@ -326,28 +327,42 @@ namespace SaatOyunu.Views
             }
         }
 
-        /// <summary>Duvarın tepesindeki tabela (mobilyacıdan seçilen tabela).</summary>
-        private static void ShopSign(RectTransform bg, ShopState shop)
+        protected const float SignHeight = 92f;
+        private const float SignFont = 50f;
+
+        /// <summary>
+        /// Dükkânın tabelası, ikinci çip satırının hemen altında: ekran ne kadar uzun olursa olsun üst çubuğun arkasında
+        /// kalmaz. Sahneye yer yoksa (kısa ekran) asılmaz. Kapladığı alt kenarı döndürür (tepeden).
+        /// </summary>
+        protected static float HangSign(ScreenHost host, ShopState shop, float stageTop)
+        {
+            float h = host.Root.rect.height;
+            float bottom = host.MiniRowBottom + 14f + SignHeight;
+            if (h > 1000f && h - stageTop < bottom - 30f) return host.MiniRowBottom;
+            ShopSign(host.Root, shop, host.MiniRowBottom + 14f);
+            return bottom;
+        }
+
+        /// <summary>Tabela (mobilyacıdan seçilen): adı tek satırda, levha adın uzunluğuna göre genişler.</summary>
+        private static void ShopSign(RectTransform bg, ShopState shop, float top)
         {
             var look = Looks.Current(shop, LookPart.Sign);
             Color plate = Theme.Hex((uint)look.Color), text = look.Quality == 0 ? Theme.Hex(0xF1E6CF) : look.Quality == 1
                 ? Theme.Hex(0x3A2A12) : Theme.Hex(0xE8C46A);
             var sign = UIKit.MakePanel(bg, plate, 18f, "ShopSign");
             sign.raycastTarget = false;
-            UIKit.Set(sign.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(540f, -300f), new Vector2(420f, 96f));
+            string name = UIKit.UpperTr(ShopNames.Title(shop));
+            float width = Mathf.Clamp(name.Length * SignFont * 0.74f + 84f, 340f, 860f);
+            UIKit.Set(sign.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -top), new Vector2(width, SignHeight));
             UIKit.AddShadow(sign, new Color(0f, 0f, 0f, 0.45f), 6f);
             if (look.Quality >= 1)
             {
                 var rim = UIKit.MakeOutline(sign.transform, look.Quality == 1 ? Theme.Hex(0xE6C27A) : Theme.Hex(0xC9A24A), 18f);
                 rim.raycastTarget = false;
             }
-            var label = UIKit.MakeBold(sign.transform, UIKit.UpperTr(ShopNames.Title(shop)), 52, text, TextAnchor.MiddleCenter);
+            var label = UIKit.MakeBold(sign.transform, name, Mathf.RoundToInt(Mathf.Min(SignFont, (width - 60f) / (name.Length * 0.74f))),
+                text, TextAnchor.MiddleCenter);
             UIKit.Stretch(label.rectTransform, 18f, 18f, 6f, 6f);
-            // Uzun adlar tabelaya sığsın
-            label.horizontalOverflow = HorizontalWrapMode.Wrap;
-            label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 22;
-            label.resizeTextMaxSize = 52;
             label.raycastTarget = false;
             if (look.Quality >= 2) UIKit.AddShadow(label, new Color(0f, 0f, 0f, 0.6f), 3f);
         }

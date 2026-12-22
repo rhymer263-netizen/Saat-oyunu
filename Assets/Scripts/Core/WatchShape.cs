@@ -361,7 +361,9 @@ namespace SaatOyunu.Core
             if (textured)
             {
                 Mat("top", faceTint, plastic ? 0.02f : 0.6f, plastic ? 0.4f : gloss * 0.9f, ShapeTexture.Face);
-                Mat("dial", faceTint, 0.05f, st.Digital ? 0.25f : 0.42f * (dirty ? 0.6f : 1f), ShapeTexture.Face);
+                // Koyu kadran mat: stüdyo ışıkları siyah zeminde beyaz leke gibi parlayıp yazıları örtüyordu.
+                bool darkDial = Luma(st.DialColor) < 90f;
+                Mat("dial", faceTint, darkDial ? 0f : 0.05f, st.Digital || darkDial ? 0.22f : 0.42f * (dirty ? 0.6f : 1f), ShapeTexture.Face);
             }
             else
             {
@@ -414,6 +416,9 @@ namespace SaatOyunu.Core
             Mat("fxScratch", 0xFFFFFF, 0f, 0.6f, ShapeTexture.FxScratch, ShapeBlend.Fade);
             Mat("fxCrack", 0xFFFFFF, 0f, 0.9f, ShapeTexture.FxCrack, ShapeBlend.Fade);
         }
+
+        /// <summary>Rengin parlaklığı (0 siyah, 255 beyaz).</summary>
+        private static float Luma(uint c) => ((c >> 16) & 255) * 0.3f + ((c >> 8) & 255) * 0.59f + (c & 255) * 0.11f;
 
         private void Mat(string key, uint color, float metallic, float smoothness, ShapeTexture tex = ShapeTexture.None,
             ShapeBlend blend = ShapeBlend.Opaque, float alpha = 1f)
@@ -653,7 +658,8 @@ namespace SaatOyunu.Core
             var bal = new Vec3(-(BalanceX - 160f) / 160f * r, PlateLevel - 0.030f, (160f - BalanceY) / 160f * r);
             Pivots.Add(new ShapePivot { Name = BalancePivot, Position = bal });
             BackPlate("calBalance", BalancePivot, r * BalanceR / 160f, 0f, 4, 0.004f, false);
-            // Rotor: saat çevrilince ağırlığıyla döner
+            // Rotor: saat çevrilince ağırlığıyla döner (elle kurulan makinede rotor yoktur)
+            if (Fakes.IsHandWound(_model)) return;
             Pivots.Add(new ShapePivot { Name = RotorPivot, Position = new Vec3(0f, PlateLevel - 0.092f, 0f) });
             BackPlate("calRotor", RotorPivot, r * 0.985f, 0f, 6, 0.005f, false);
         }
@@ -1041,7 +1047,7 @@ namespace SaatOyunu.Core
             // Arka kapağın halkasına kazınmış yazılar: üstte marka ve makine, altta seri numarası (saat çevrilince okunur)
             uint engrave = Mix(model.Style.CaseColor, 0x000000, 0.72f);
             float mid = (_ringR + _windowR) / 2f, size = Math.Min(0.078f, (_ringR - _windowR) * 0.5f);
-            string kind = automatic ? "OTOMATİK" : "QUARTZ";
+            string kind = automatic ? Fakes.IsHandWound(model) ? "KURMALI" : "OTOMATİK" : "QUARTZ";
             Labels.Add(Arc(string.IsNullOrEmpty(dialText) ? kind : dialText + " · " + kind, mid, size, engrave, true));
             if (!string.IsNullOrEmpty(serial)) Labels.Add(Arc("SN " + serial, mid, size, engrave, false));
             if (CaliberTexture != null) return;

@@ -438,6 +438,23 @@ namespace SaatOyunu.Views
             return button;
         }
 
+        /// <summary>
+        /// Uyarı satırı ve sağında çözüme götüren küçük düğme: "Vitrin dolu…  [BÜYÜT 400 TL]". Oyuncu ne yapacağını
+        /// aramadan tek dokunuşla yapar.
+        /// </summary>
+        public static Button MakeWarningAction(Transform parent, string text, string icon, Color color, string label, string buttonIcon,
+            ButtonStyle style, Action onClick, string subLabel = null)
+        {
+            var row = MakeRow(parent, 14f);
+            MakeIcon(row, icon, 44f, color);
+            var t = MakeLabel(row, text, Theme.FontSmall, color, TextAnchor.MiddleLeft, FontStyle.Bold);
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            SetLayout(t.gameObject, flexibleWidth: 1f);
+            var b = MakeButton(row, label, style, onClick, buttonIcon, 84f, 28, subLabel);
+            SetLayout(b.gameObject, minWidth: 290f, preferredWidth: 290f, minHeight: 84f, preferredHeight: 84f);
+            return b;
+        }
+
         /// <summary>Yerleşim grubu yüksekliği kontrol etmiyorsa yazının kutusunu tek satıra göre ayarlar.</summary>
         public static void FitTextHeight(Text text, int fontSize)
         {
@@ -480,13 +497,21 @@ namespace SaatOyunu.Views
             return button;
         }
 
-        /// <summary>Butonu etkin/pasif yapar; pasifken tamamı (yazı ve ikon dahil) soluklaşır.</summary>
+        // Pasif düğme: yarı saydam olunca zemindeki yazı okunmuyordu; onun yerine gri zemin üstünde açık gri yazı.
+        private static readonly Color DisabledFill = Theme.Hex(0x54504C);
+        private static readonly Color DisabledText = Theme.Hex(0xC9C2B8);
+
+        /// <summary>Butonu etkin/pasif yapar; pasifken griye döner ama yazısı okunur kalır.</summary>
         public static void SetInteractable(Button button, bool on)
         {
             button.interactable = on;
-            var group = button.GetComponent<CanvasGroup>();
-            if (group == null) group = button.gameObject.AddComponent<CanvasGroup>();
-            group.alpha = on ? 1f : 0.42f;
+            var mark = button.GetComponent<DisabledLook>();
+            if (mark == null)
+            {
+                if (on) return; // hiç pasif olmadı: renkleri zaten yerinde
+                mark = button.gameObject.AddComponent<DisabledLook>();
+            }
+            mark.Apply(!on, DisabledFill, DisabledText);
         }
 
         // ------------------------------------------------------------------
@@ -659,6 +684,8 @@ namespace SaatOyunu.Views
             }
             else
             {
+                // Yeni RectTransform 100 birim geniş doğar: sıfırlanmazsa panel ekranın iki yanından 50'şer birim taşar.
+                rt.sizeDelta = new Vector2(0f, minHeight);
                 var v = VStack(root.gameObject, spacing, padding);
                 v.padding = new RectOffset(padding, padding, padding + 6, padding);
                 if (minHeight > 0f) SetLayout(root.gameObject, minHeight: minHeight);
