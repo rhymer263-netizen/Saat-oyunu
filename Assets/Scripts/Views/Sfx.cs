@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SaatOyunu.Core;
 using UnityEngine;
 
 namespace SaatOyunu.Views
@@ -10,7 +11,7 @@ namespace SaatOyunu.Views
     /// </summary>
     public static class Sfx
     {
-        public enum Kind { Tick, Pop, Ding, Buzz, Whoosh, Scrub, Sizzle, Star, Fanfare, Click }
+        public enum Kind { Tick, Pop, Ding, Buzz, Whoosh, Scrub, Sizzle, Star, Fanfare, Click, Thud, Boing, Meow, Coo, Spray, Squeak }
 
         private const int Rate = 44100;
         private const int Voices = 6;
@@ -59,6 +60,103 @@ namespace SaatOyunu.Views
             }
         }
 
+        // ------------------------------------------------------------------
+        //  Sürekli sesler (mini oyunlar): seviye her karede verilir, kesmek için StopLoop
+
+        private static readonly Dictionary<MiniLoop, AudioClip> LoopClips = new Dictionary<MiniLoop, AudioClip>();
+        private static AudioSource _loop;
+        private static MiniLoop _loopKind;
+
+        /// <summary>Sürekli sesi bu seviyede tutar (0: susar). Aynı anda tek sürekli ses vardır.</summary>
+        public static void Loop(MiniLoop kind, float level, float pitch)
+        {
+            if (Muted || kind == MiniLoop.None) level = 0f;
+            if (level <= 0f && _loop == null) return;
+            try
+            {
+                EnsureSources();
+                float blend = 1f - Mathf.Exp(-20f * Mathf.Min(Time.unscaledDeltaTime, 0.1f));
+                if (level > 0f && _loopKind != kind)
+                {
+                    _loop.Stop();
+                    _loopKind = kind;
+                    _loop.clip = LoopClip(kind);
+                    _loop.volume = 0f;
+                }
+                _loop.volume = Mathf.Lerp(_loop.volume, Mathf.Clamp01(level) * 0.4f * Level, blend);
+                if (level > 0f) _loop.pitch = Mathf.Lerp(_loop.pitch, Mathf.Clamp(pitch, 0.3f, 3f), blend);
+                bool on = level > 0f || _loop.volume > 0.004f;
+                if (on && !_loop.isPlaying) _loop.Play();
+                else if (!on && _loop.isPlaying) _loop.Stop();
+            }
+            catch (Exception)
+            {
+                // Ses sistemi yoksa sessizce geç.
+            }
+        }
+
+        public static void StopLoop()
+        {
+            if (_loop == null) return;
+            _loop.Stop();
+            _loop.volume = 0f;
+        }
+
+        private static AudioClip LoopClip(MiniLoop kind)
+        {
+            if (LoopClips.TryGetValue(kind, out var clip) && clip != null) return clip;
+            float[] data = SynthLoop(kind);
+            clip = AudioClip.Create("loop_" + kind, data.Length, 1, Rate, false);
+            clip.SetData(data, 0);
+            LoopClips[kind] = clip;
+            return clip;
+        }
+
+        /// <summary>Başa sararken çıt demeyen bir saniyelik ses: süzülmüş hışırtı + motor uğultusu.</summary>
+        private static float[] SynthLoop(MiniLoop kind)
+        {
+            float hz = kind == MiniLoop.Vacuum ? 620f : kind == MiniLoop.Wheel ? 900f : 1500f;
+            float hum = kind == MiniLoop.Vacuum ? 110f : kind == MiniLoop.Wheel ? 140f : 0f;
+            const int fade = Rate / 10;
+            var rnd = new System.Random(31 + (int)kind);
+            var band = new Band(hz, kind == MiniLoop.Squeegee ? 2.5f : 0.7f);
+            var raw = new float[Rate + fade];
+            for (int i = 0; i < raw.Length; i++) raw[i] = band.Next(Noise(rnd));
+            var data = new float[Rate];
+            for (int i = 0; i < Rate; i++)
+            {
+                float t = i / (float)Rate;
+                // Sonun devamı başa karıştırılır: birleşme yeri duyulmaz (uğultu tam sayı titreşim yapar)
+                float v = raw[i];
+                if (i < fade) v = Mathf.Lerp(raw[Rate + i], v, i / (float)fade);
+                if (kind == MiniLoop.Squeegee) v *= 0.5f; // dar süzgeç sesi yükseltir
+                if (hum > 0f) v += (Mathf.Repeat(hum * t, 1f) * 2f - 1f) * 0.14f + Sine(hum * 2f, t) * 0.08f;
+                if (kind == MiniLoop.Squeegee) v += Mathf.Sin(2f * Mathf.PI * 980f * t + 4f * Sine(9f, t)) * 0.05f; // camda ince gıcırtı
+                data[i] = Mathf.Clamp(v, -1f, 1f);
+            }
+            return data;
+        }
+
+        /// <summary>Basit bant geçiren süzgeç: gürültüden hışırtı, su, motor sesi çıkarır.</summary>
+        private sealed class Band
+        {
+            private readonly float _f, _q;
+            private float _low, _mid;
+
+            public Band(float hz, float q)
+            {
+                _f = 2f * Mathf.Sin(Mathf.PI * hz / Rate);
+                _q = 1f / q;
+            }
+
+            public float Next(float v)
+            {
+                _low += _f * _mid;
+                _mid += _f * (v - _low - _q * _mid);
+                return _mid;
+            }
+        }
+
         private static void EnsureSources()
         {
             if (_sources != null && _sources[0] != null) return;
@@ -77,6 +175,11 @@ namespace SaatOyunu.Views
                 s.spatialBlend = 0f;
                 _sources[i] = s;
             }
+            _loop = go.AddComponent<AudioSource>();
+            _loop.playOnAwake = false;
+            _loop.spatialBlend = 0f;
+            _loop.loop = true;
+            _loopKind = MiniLoop.None;
         }
 
         private static AudioClip Clip(Kind kind)
@@ -131,6 +234,43 @@ namespace SaatOyunu.Views
                 }
                 case Kind.Sizzle:
                     return Make(0.25f, (t, i) => Noise(rnd) * 0.25f * Env(t, 0.01f, 0.22f) * (0.6f + 0.4f * Sine(37f, t)));
+                case Kind.Thud:
+                    return Make(0.2f, (t, i) => (Sweep(130f, 55f, 0.16f, t) * 0.9f + Noise(rnd) * 0.15f * Env(t, 0.001f, 0.04f)) * Env(t, 0.003f, 0.16f));
+                case Kind.Boing:
+                    return Make(0.34f, (t, i) => Sweep(180f, 620f, 0.32f, t) * Env(t, 0.006f, 0.32f) * 0.8f);
+                case Kind.Meow:
+                {
+                    float turn = 0f;
+                    return Make(0.42f, (t, i) =>
+                    {
+                        turn += (t < 0.12f ? Mathf.Lerp(480f, 660f, t / 0.12f) : Mathf.Lerp(660f, 390f, (t - 0.12f) / 0.3f)) / Rate;
+                        return (Mathf.PingPong(turn * 4f, 2f) - 1f + 0.35f * Sine(2f, turn)) * 0.4f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.42f));
+                    });
+                }
+                case Kind.Coo:
+                {
+                    float turn = 0f;
+                    return Make(0.26f, (t, i) =>
+                    {
+                        turn += (430f + 45f * Sine(9f, t)) / Rate;
+                        return Sine(1f, turn) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.26f)) * (0.6f + 0.4f * Sine(24f, t)) * 0.45f;
+                    });
+                }
+                case Kind.Spray:
+                {
+                    var band = new Band(5200f, 0.7f);
+                    return Make(0.24f, (t, i) => band.Next(Noise(rnd)) * Env(t, 0.012f, 0.2f) * 0.55f);
+                }
+                case Kind.Squeak:
+                {
+                    float turn = 0f;
+                    return Make(0.16f, (t, i) =>
+                    {
+                        float up = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.16f));
+                        turn += (1150f + 300f * up) / Rate;
+                        return Sine(1f, turn) * up * 0.3f;
+                    });
+                }
                 case Kind.Fanfare:
                 {
                     float[] notes = { 523.25f, 659.25f, 783.99f, 1046.5f };
@@ -155,6 +295,14 @@ namespace SaatOyunu.Views
         }
 
         private static float Sine(float hz, float t) => Mathf.Sin(2f * Mathf.PI * hz * t);
+
+        /// <summary>a perdesinden b perdesine kayan ses.</summary>
+        private static float Sweep(float a, float b, float seconds, float t)
+        {
+            float k = Mathf.Log(b / a) / seconds;
+            return Mathf.Sin(2f * Mathf.PI * a * (Mathf.Exp(k * Mathf.Min(t, seconds)) - 1f) / k);
+        }
+
         private static float Square(float hz, float t) => Mathf.Repeat(hz * t, 1f) < 0.5f ? 1f : -1f;
         private static float Noise(System.Random r) => (float)(r.NextDouble() * 2.0 - 1.0);
 

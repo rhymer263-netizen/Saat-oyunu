@@ -23,7 +23,7 @@ namespace SaatOyunu.Tests
                           string.Join(",", c.Notes.Select(n => "[" + F(n.T) + "," + S(n.Text) + "]")) + "],\"actors\":[" +
                           string.Join(",", c.Actors.Select(a => "{\"kind\":" + (int)a.Kind + ",\"src\":" + S(a.Source) + ",\"alt\":" + S(a.Alt) +
                               ",\"fps\":" + F(a.Fps) + ",\"cell\":" + a.Cell + ",\"cells\":" + a.Cells + ",\"w\":" + F(a.W) + ",\"h\":" + F(a.H) +
-                              ",\"px\":" + F(a.PivotX) + ",\"py\":" + F(a.PivotY) + ",\"color\":" + a.Color + ",\"size\":" + a.Size + ",\"r\":" + F(a.Radius) +
+                              ",\"px\":" + F(a.PivotX) + ",\"py\":" + F(a.PivotY) + ",\"color\":" + a.Color + ",\"size\":" + a.Size + ",\"r\":" + F(a.Radius) + ",\"lin\":" + (a.Linear ? "true" : "false") +
                               ",\"keys\":[" + string.Join(",", a.Keys.Select(k => "[" + F(k.T) + "," + F(k.X) + "," + F(k.Y) + "," + F(k.Scale) + "," +
                                                                                      F(k.Rot) + "," + F(k.Alpha) + "]")) + "]}")) + "]}");
             }

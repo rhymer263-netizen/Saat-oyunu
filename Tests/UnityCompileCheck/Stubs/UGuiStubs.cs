@@ -116,7 +116,20 @@ namespace UnityEngine.UI
         public RectTransform rectTransform { get { return (RectTransform)transform; } }
         public virtual Material material { get; set; }
         public Canvas canvas { get { return null; } }
+        public virtual Texture mainTexture { get { return null; } }
         public virtual void SetAllDirty() { }
+        public virtual void SetVerticesDirty() { }
+        public virtual void SetMaterialDirty() { }
+        protected virtual void OnPopulateMesh(VertexHelper vh) { }
+    }
+
+    public class VertexHelper : System.IDisposable
+    {
+        public int currentVertCount { get { return 0; } }
+        public void Clear() { }
+        public void AddVert(Vector3 position, Color32 color, Vector4 uv0) { }
+        public void AddTriangle(int idx0, int idx1, int idx2) { }
+        public void Dispose() { }
     }
 
     public abstract class MaskableGraphic : Graphic

@@ -110,6 +110,12 @@ namespace SaatOyunu.Views
         public TutorialMove Next(Tutorial tutorial) => _next(tutorial);
     }
 
+    /// <summary>Yalnızca filmi gösterir; elin göstereceği bir şey yok (oyunun kendi ipucu var).</summary>
+    public sealed class FilmOnly : ITutorialGuide
+    {
+        public TutorialMove Next(Tutorial tutorial) => null;
+    }
+
     /// <summary>Ekran öğreticisinin bir adımı: işaretli (Tutorial.Tag) bir butona dokun ya da kaydırıcıyı sürükle.</summary>
     public sealed class TutorialStep
     {
@@ -287,7 +293,7 @@ namespace SaatOyunu.Views
                 _i._guide = null;
                 _i._id = null;
             }
-            _i.Begin(id, guide, owner, delay, true);
+            _i.Begin(id, guide, owner, delay, !(guide is FilmOnly));
             return true;
         }
 

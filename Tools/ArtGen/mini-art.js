@@ -1,0 +1,601 @@
+// Mini oyunların çizimleri (Art/Mini): saat temizliği, pasta-polisaj, tamir, dükkân temizliği, çatı kovalamacası.
+// Yerleşimleri ve oynanışları: Assets/Scripts/Core/Mini. Önizleme: Tests/MiniPreview/README.md
+(function (global) {
+  'use strict';
+  const Art = global.Art, shade = Art.shade;
+  const svg = (w, h, body, defs) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs>${defs || ''}</defs>${body}</svg>`;
+  const FONT = 'font-family="Liberation Sans, Arial, sans-serif"';
+  const rnd = n => { let x = n; return () => { x = (x * 16807) % 2147483647; return (x - 1) / 2147483646; }; };
+  const f = v => (+v).toFixed(1);
+  const lg = (id, a, b, v) => `<linearGradient id="${id}" x1="0" y1="0" x2="${v ? 0 : 1}" y2="${v ? 1 : 0}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+  const lg3 = (id, a, b, c, v) => `<linearGradient id="${id}" x1="0" y1="0" x2="${v ? 0 : 1}" y2="${v ? 1 : 0}"><stop offset="0" stop-color="${a}"/><stop offset="0.5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`;
+  const rg = (id, a, b, cx, cy, r) => `<radialGradient id="${id}" cx="${cx || 0.4}" cy="${cy || 0.35}" r="${r || 0.75}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
+  const rect = (x, y, w, h, fill, r, extra) => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${r || 0}" fill="${fill}" ${extra || ''}/>`;
+  const circ = (x, y, r, fill, extra) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${fill}" ${extra || ''}/>`;
+  const ell = (x, y, rx, ry, fill, extra) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="${fill}" ${extra || ''}/>`;
+  const path = (d, fill, extra) => `<path d="${d}" fill="${fill}" ${extra || ''}/>`;
+  const line = (d, c, w, extra) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra || ''}/>`;
+  const pol = (cx, cy, r, a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+
+  // ================= SAAT TEMİZLİĞİ =================
+  function drop() {
+    let b = path('M50 12 Q88 16 88 52 Q88 90 50 90 Q12 90 12 52 Q12 16 50 12 Z', '#0A3350', 'opacity="0.28" transform="translate(3 5)"');
+    b += path('M50 12 Q88 16 88 52 Q88 90 50 90 Q12 90 12 52 Q12 16 50 12 Z', 'url(#d)', 'stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="3"');
+    b += ell(34, 34, 12, 8, '#FFFFFF', 'transform="rotate(-35 34 34)"') + path('M26 66 Q50 88 76 62 Q64 82 48 82 Q34 80 26 66 Z', '#FFFFFF', 'opacity="0.55"');
+    return svg(100, 100, b, rg('d', '#BFE9FF70', '#4FB2E6B0', 0.4, 0.35, 0.8));
+  }
+
+  // ================= CİLA ÇARKI =================
+  function polBench() {
+    let b = rect(0, 0, 1000, 1500, 'url(#w)', 36);
+    // Delikli alet panosu
+    b += rect(30, 30, 940, 900, '#6B4A2E', 24) + rect(38, 38, 924, 884, 'url(#p)', 20);
+    for (let y = 0; y < 15; y++) for (let x = 0; x < 16; x++) b += circ(72 + x * 57, 74 + y * 58, 5, '#3B2716', 'opacity="0.55"');
+    const sh = (g, x, y, rot) => `<g transform="translate(${x + 7} ${y + 10}) rotate(${rot})" opacity="0.3">${g.replace(/#[0-9A-F]{6}/g, '#1A0E06')}</g><g transform="translate(${x} ${y}) rotate(${rot})">${g}</g>`;
+    const plier = line('M0 0 L-14 130', '#C8423A', 20) + line('M0 0 L16 130', '#A8332C', 20) + path('M-16 6 L-6 -70 L0 -72 L0 10 Z', '#9AA3AB') + path('M16 6 L6 -70 L0 -72 L0 10 Z', '#7C858D') + circ(0, 4, 13, '#5A636B') + circ(0, 4, 5, '#D6DCE0');
+    const file = rect(-9, -110, 18, 170, '#A7B0B7', 3) + [...Array(16)].map((_, i) => line(`M-7 ${-104 + i * 10} L7 ${-98 + i * 10}`, '#7C858D', 2)).join('') + rect(-14, 56, 28, 92, '#D08A3A', 12) + rect(-8, 62, 6, 78, '#F0B566', 3);
+    const loupe = circ(0, 0, 52, '#1F242A') + circ(0, 0, 40, '#7FB4C9') + path('M-28 -14 Q-10 -34 16 -30 Q-10 -20 -20 4 Z', '#FFFFFF', 'opacity="0.7"') + rect(-10, 50, 20, 90, '#1F242A', 8);
+    const ham = rect(-8, -20, 16, 170, '#C08A4E', 7) + rect(-52, -56, 104, 42, '#8C959D', 8) + rect(-52, -56, 104, 12, '#C4CBD1', 6);
+    b += sh(plier, 118, 190, -8) + sh(file, 868, 190, 4) + sh(loupe, 890, 520, 12) + sh(ham, 116, 520, -6);
+    // Tezgâh
+    b += rect(0, 930, 1000, 570, 'url(#t)') + rect(0, 930, 1000, 16, '#C98F58') + rect(0, 946, 1000, 26, '#00000040');
+    const r = rnd(3);
+    for (let i = 0; i < 18; i++) { const y = 975 + r() * 500; b += line(`M0 ${f(y)} Q500 ${f(y + (r() - 0.5) * 26)} 1000 ${f(y + (r() - 0.5) * 20)}`, '#3E2412', 2, 'opacity="0.25"'); }
+    b += ell(500, 330, 420, 420, 'url(#l)');
+    return svg(1000, 1500, b, lg('w', '#3B2A1E', '#2A1C13', 1) + lg('p', '#A9794C', '#8A5F38', 1) + lg('t', '#8A5530', '#4E2D17', 1) + rg('l', '#FFE7B04D', '#FFE7B000', 0.5, 0.5, 0.5));
+  }
+  function polWheel() {
+    let b = circ(320, 320, 316, '#BFA778') + circ(320, 320, 310, 'url(#f)');
+    const r = rnd(5);
+    // Kumaş katları: kenar tüyleri ve ışınsal çizgiler
+    for (let i = 0; i < 90; i++) { const a = i / 90 * 6.283 + r() * 0.04, p = pol(320, 320, 300 - r() * 6, a), q = pol(320, 320, 150 + r() * 110, a + 0.05); b += line(`M${f(p[0])} ${f(p[1])} L${f(q[0])} ${f(q[1])}`, i % 3 ? '#CDB88A' : '#FFFAEA', 2.5, 'opacity="0.7"'); }
+    for (const R of [280, 236, 192, 148]) b += circ(320, 320, R, 'none', `stroke="#A98F5E" stroke-width="4" stroke-dasharray="16 12"`);
+    // Pasta sürülmüş iz (dönüş belli olsun)
+    b += line(`M${pol(320, 320, 296, -0.5).map(f).join(' ')} A296 296 0 0 1 ${pol(320, 320, 296, 0.7).map(f).join(' ')}`, '#8E3B2A', 20, 'opacity="0.55"');
+    b += line(`M${pol(320, 320, 296, 2.4).map(f).join(' ')} A296 296 0 0 1 ${pol(320, 320, 296, 3.3).map(f).join(' ')}`, '#8E3B2A', 20, 'opacity="0.55"');
+    b += circ(320, 320, 100, '#6E1F1A') + circ(320, 320, 92, '#A8332C') + circ(320, 320, 56, '#5E666E') + circ(320, 320, 50, 'url(#m)');
+    b += path([0, 1, 2, 3, 4, 5].map(i => (i ? 'L' : 'M') + pol(320, 320, 30, i * Math.PI / 3).map(f).join(' ')).join(' ') + 'Z', '#8A949D') + circ(320, 320, 13, '#3B4148');
+    for (let i = 0; i < 4; i++) { const p = pol(320, 320, 74, i * Math.PI / 2 + 0.4); b += circ(p[0], p[1], 7, '#6E1F1A'); }
+    return svg(640, 640, b, rg('f', '#FBF3DC', '#E0CFA2', 0.5, 0.5, 0.5) + rg('m', '#EEF2F5', '#97A1AA', 0.35, 0.3, 0.8));
+  }
+  /** Motorun gövdesi: çarkın önünde durur; mil (500,40). 1000x460 */
+  function polMotor() {
+    let b = path('M330 40 Q330 0 370 0 L630 0 Q670 0 670 40 L700 300 L300 300 Z', '#00000000');
+    b += path('M392 60 Q500 -30 608 60 L664 320 L336 320 Z', 'url(#g)') + path('M392 60 Q500 -30 608 60 L614 90 Q500 8 386 90 Z', '#5FA98C');
+    b += circ(500, 66, 44, '#20483B') + circ(500, 66, 34, '#3B4148') + circ(500, 66, 24, '#9AA3AB') + circ(494, 60, 9, '#FFFFFF', 'opacity="0.7"');
+    b += rect(170, 300, 660, 160, '#1C3E33', 34) + rect(170, 300, 660, 146, 'url(#g2)', 34) + rect(190, 310, 620, 10, '#8FD0B4', 5, 'opacity="0.6"');
+    b += rect(228, 352, 96, 60, '#14251F', 12) + rect(234, 358, 40, 48, '#D9503F', 8) + rect(278, 358, 40, 48, '#5F1F18', 8) + `<text x="254" y="390" ${FONT} font-size="26" font-weight="bold" fill="#FFF" text-anchor="middle">I</text><text x="298" y="390" ${FONT} font-size="26" font-weight="bold" fill="#FFF" text-anchor="middle" opacity="0.6">O</text>`;
+    b += rect(380, 346, 240, 72, '#D9B25A', 8) + rect(384, 350, 232, 64, 'none', 6, 'stroke="#7A5A1C" stroke-width="3"') + `<text x="500" y="380" ${FONT} font-size="24" font-weight="bold" fill="#4A3208" text-anchor="middle">CİLACI 2000</text><text x="500" y="404" ${FONT} font-size="16" fill="#4A3208" text-anchor="middle">220 V · 2800 DEVİR</text>`;
+    b += circ(720, 382, 34, '#14251F') + circ(720, 382, 27, '#E8E3D2') + line('M720 382 L734 364', '#C8423A', 5);
+    return svg(1000, 460, b, lg('g', '#3F8F73', '#28604D', 1) + lg('g2', '#3F8F73', '#255A48', 1));
+  }
+  /** Tutucu kol: yukarıdan iner, ucunda bilezik. Ucu (150,760). 300x800 */
+  function polArm() {
+    let b = rect(128, 0, 44, 700, 'url(#s)', 8) + rect(136, 0, 8, 700, '#FFFFFF', 4, 'opacity="0.5"');
+    for (let i = 0; i < 6; i++) b += rect(124, 60 + i * 110, 52, 22, '#8A6A22', 6) + rect(124, 60 + i * 110, 52, 7, '#F5CD4E', 4);
+    b += path('M96 690 L204 690 L226 800 L74 800 Z', '#6B4226') + path('M96 690 L204 690 L208 710 L92 710 Z', '#A06A3C');
+    return svg(300, 800, b, lg3('s', '#DCE2E7', '#A2ABB3', '#6B747C'));
+  }
+  function scratch(deep) {
+    let b = '';
+    if (deep) {
+      b += line('M20 62 Q120 22 220 44', '#2B2F34', 15) + line('M20 65 Q120 25 220 47', '#F4F7FA', 5) + line('M58 76 Q130 48 196 60', '#3A3F45', 8) + line('M58 78 Q130 50 196 62', '#F4F7FA', 3);
+    } else {
+      b += line('M26 54 Q120 26 214 42', '#5B636B', 6) + line('M26 56 Q120 28 214 44', '#FFFFFF', 3) + line('M60 68 Q130 48 200 58', '#5B636B', 4) + line('M60 70 Q130 50 200 60', '#FFFFFF', 2);
+    }
+    return svg(240, 100, b);
+  }
+  function burn() {
+    let b = ell(120, 60, 100, 40, 'url(#b)') + ell(110, 56, 56, 18, '#2A1408', 'opacity="0.55"');
+    return svg(240, 120, b, rg('b', '#5A2A10D0', '#B0602000', 0.5, 0.5, 0.5));
+  }
+
+  // ================= MAKİNE TAMİRİ =================
+  const MOD = 8; // diş modülü: yarıçap = MOD*z/2
+  function gearPath(cx, cy, z, skip) {
+    const r = MOD * z / 2, ro = r + MOD * 0.85, ri = r - MOD * 1.05, st = Math.PI * 2 / z;
+    let d = '';
+    for (let i = 0; i < z; i++) {
+      const a = i * st, miss = skip && skip.includes(i);
+      const P = (R, t) => pol(cx, cy, R, a + t * st).map(f).join(' ');
+      d += (i ? 'L' : 'M') + P(ri, -0.34) + ' L' + (miss ? P(ri + 3, -0.1) + ' L' + P(ri - 5, 0.05) + ' L' + P(ri + 2, 0.2) : P(ro, -0.16) + ' L' + P(ro, 0.16)) + ' L' + P(ri, 0.34) + ' ';
+    }
+    return d + 'Z';
+  }
+  function gear(z, kind) {
+    const r = MOD * z / 2, S = Math.ceil((r + MOD) * 2 + 16), c = S / 2;
+    const broken = kind === 'broken', steel = kind === 'steel';
+    const hi = broken ? '#C79A6E' : steel ? '#E8EDF1' : '#FFE29A', mid = broken ? '#9A6A42' : steel ? '#A9B3BB' : '#D9A93A', dk = broken ? '#5E3A20' : steel ? '#626C74' : '#8E6414';
+    const gp = gearPath(c, c, z, broken ? [2, 3, 4, 11] : null);
+    let b = path(gp, '#000', 'opacity="0.35" transform="translate(3 6)"') + path(gp, dk) + path(gp, 'url(#m)', `transform="translate(0 -2)"`);
+    const inner = r - MOD * 2.3;
+    b += circ(c, c, inner, 'none', `stroke="${dk}" stroke-width="2.5" opacity="0.7"`);
+    // Kollar arası boşluklar
+    const n = z <= 14 ? 3 : z <= 20 ? 4 : 5, hub = r * 0.3, gap = 0.19;
+    if (z > 12) for (let i = 0; i < n; i++) {
+      const a0 = i / n * 6.283 + gap, a1 = (i + 1) / n * 6.283 - gap, ro = inner - 4, ri = hub + 6;
+      const p = [pol(c, c, ro, a0), pol(c, c, ro, a1), pol(c, c, ri, a1 - 0.12), pol(c, c, ri, a0 + 0.12)].map(q => q.map(f).join(' '));
+      b += path(`M${p[0]} A${f(ro)} ${f(ro)} 0 0 1 ${p[1]} L${p[2]} A${f(ri)} ${f(ri)} 0 0 0 ${p[3]} Z`, '#2B2119', `opacity="0.82" stroke="${dk}" stroke-width="3"`);
+    }
+    if (broken) b += line(`M${c - r * 0.1} ${c - r * 0.35} L${c + r * 0.12} ${c - r * 0.6} L${c - r * 0.02} ${c - r * 0.95}`, '#2B1608', 6) + circ(c + r * 0.5, c + r * 0.55, 10, '#8C4A22', 'opacity="0.7"') + circ(c - r * 0.6, c + r * 0.3, 8, '#8C4A22', 'opacity="0.7"');
+    b += circ(c, c, hub, dk) + circ(c, c - 1, hub - 3, 'url(#m)') + circ(c, c, Math.min(13, hub * 0.6), '#4E0A18') + circ(c, c, Math.min(10, hub * 0.48), '#D32F4B') + circ(c - 3, c - 3, 3, '#FFC2CD');
+    return svg(S, S, b, rg('m', hi, mid, 0.3, 0.25, 0.9));
+  }
+  function barrel() {
+    const z = 34, r = MOD * z / 2, S = 304, c = 152, gp = gearPath(c, c, z);
+    let b = path(gp, '#000', 'opacity="0.35" transform="translate(3 6)"') + path(gp, '#5F6870') + path(gp, 'url(#m)', 'transform="translate(0 -2)"');
+    b += circ(c, c, r - 14, '#59626A') + circ(c, c, r - 18, '#23282D');
+    // İçinde sarmal zemberek
+    let d = '';
+    for (let i = 0; i <= 260; i++) { const a = i / 260 * Math.PI * 2 * 6, R = 26 + i / 260 * (r - 50), p = pol(c, c, R, a); d += (i ? 'L' : 'M') + f(p[0]) + ' ' + f(p[1]); }
+    b += line(d, '#3E6FC4', 6) + line(d, '#8FB4F0', 2);
+    b += circ(c, c, 24, '#8E6414') + circ(c, c, 20, '#F0C24E') + rect(c - 9, c - 9, 18, 18, '#4A3208', 3);
+    return svg(S, S, b, rg('m', '#EEF2F5', '#9AA4AC', 0.3, 0.25, 0.9));
+  }
+  /** Ayar cihazı: ekran (60,56)-(940,276), altta kol yolu y=356. 1000x430 */
+  function tgBox() {
+    let b = rect(6, 12, 988, 416, '#000', 40, 'opacity="0.35"') + rect(0, 0, 1000, 416, '#5B2C1C', 40) + rect(0, 0, 1000, 408, 'url(#w)', 40) + rect(14, 12, 972, 8, '#E0A56C', 4, 'opacity="0.6"');
+    b += rect(36, 34, 928, 256, '#D9B25A', 22) + rect(44, 42, 912, 240, '#6A4C16', 18) + rect(52, 50, 896, 226, '#08140F', 14) + rect(56, 54, 888, 218, 'url(#s)', 12);
+    for (let i = 1; i < 16; i++) b += rect(56 + i * 55.5, 54, 1.5, 218, '#2E6B4C', 0, 'opacity="0.55"');
+    for (let i = 1; i < 6; i++) b += rect(56, 54 + i * 36.3, 888, 1.5, '#2E6B4C', 0, 'opacity="0.55"');
+    b += rect(110, 336, 780, 40, '#2A130A', 20) + rect(116, 342, 768, 28, '#120803', 14);
+    for (let i = 0; i <= 20; i++) b += rect(128 + i * 37.2 - 1.5, 300, 3, i % 10 === 0 ? 28 : i % 5 === 0 ? 22 : 13, '#F0CE86', 1);
+    b += `<text x="70" y="366" ${FONT} font-size="44" font-weight="bold" fill="#F0CE86" text-anchor="middle">−</text><text x="930" y="368" ${FONT} font-size="44" font-weight="bold" fill="#F0CE86" text-anchor="middle">+</text>`;
+    return svg(1000, 430, b, lg('w', '#A5673A', '#6B3A1E', 1) + rg('s', '#12382A', '#071711', 0.5, 0.4, 0.8));
+  }
+  function tgKnob() {
+    let b = ell(60, 74, 50, 46, '#000', 'opacity="0.4"') + circ(60, 60, 50, '#6A4C16') + circ(60, 60, 47, 'url(#k)') + circ(60, 60, 32, '#B98A2C') + circ(60, 58, 30, '#F5CD4E');
+    for (let i = 0; i < 3; i++) b += rect(46 + i * 11, 44, 5, 30, '#8E6414', 2);
+    return svg(120, 124, b, rg('k', '#FFE9A8', '#C08E2A', 0.35, 0.3, 0.8));
+  }
+
+  // ================= DÜKKÂN TEMİZLİĞİ =================
+  /** Dükkânın vitrini (dışarıdan). Cam alanı: (70,250)-(930,1310). 1000x1500 */
+  function winBack() {
+    let b = rect(0, 0, 1000, 1500, '#16382E', 30) + rect(6, 6, 988, 1488, 'url(#g)', 28);
+    for (const x of [18, 946]) b += rect(x, 220, 36, 1140, '#1B4A3C', 8) + rect(x + 6, 230, 8, 1120, '#5BAA8B', 4, 'opacity="0.6"');
+    // Tabela
+    b += rect(24, 24, 952, 180, '#0E2A22', 18) + rect(32, 30, 936, 166, 'url(#s)', 14) + rect(44, 42, 912, 142, 'none', 10, 'stroke="#D9B25A" stroke-width="4"');
+    b += `<text x="500" y="138" ${FONT} font-size="74" font-weight="bold" letter-spacing="6" fill="#7A5A1C" text-anchor="middle">SAAT DÜKKÂNI</text><text x="500" y="133" ${FONT} font-size="74" font-weight="bold" letter-spacing="6" fill="#F5CD4E" text-anchor="middle">SAAT DÜKKÂNI</text>`;
+    // İçerisi
+    b += rect(58, 238, 884, 1084, '#0E2A22', 10) + rect(70, 250, 860, 1060, 'url(#i)', 6);
+    for (let i = 0; i < 9; i++) b += rect(70 + i * 100, 250, 46, 1060, '#7A2F38', 0, 'opacity="0.35"');
+    b += ell(500, 330, 460, 260, 'url(#l)');
+    for (const y of [640, 985]) {
+      b += rect(70, y, 860, 12, '#F0C98E') + rect(70, y + 12, 860, 26, '#7C4A26') + rect(70, y + 38, 860, 44, '#000', 0, 'opacity="0.25"');
+      for (let i = 0; i < 3; i++) b += path(`M${128 + i * 286} ${y} L${152 + i * 286} ${y - 46} L${276 + i * 286} ${y - 46} L${300 + i * 286} ${y} Z`, '#3A1420') + path(`M${152 + i * 286} ${y - 46} L${276 + i * 286} ${y - 46} L${282 + i * 286} ${y - 34} L${146 + i * 286} ${y - 34} Z`, '#8C3A50');
+    }
+    b += rect(70, 1230, 860, 80, '#5A3119') + rect(70, 1230, 860, 10, '#C98F58');
+    b += rect(20, 1330, 960, 30, '#0E2A22') + rect(20, 1326, 960, 16, '#7FD0B0', 0, 'opacity="0.6"');
+    for (let i = 0; i < 3; i++) b += rect(44 + i * 310, 1376, 292, 96, '#1B4A3C', 8) + rect(54 + i * 310, 1386, 272, 76, '#2C7A60', 6);
+    return svg(1000, 1500, b, lg('g', '#3B8C70', '#245E4B', 1) + lg('s', '#1F5445', '#153D31', 1) + lg('i', '#8E3B45', '#4A1B26', 1) + rg('l', '#FFE3A080', '#FFE3A000', 0.5, 0.5, 0.5));
+  }
+  function winGlass() {
+    let b = rect(0, 0, 860, 1060, '#DDF3FF', 6, 'opacity="0.08"');
+    for (const [x, w] of [[300, 120], [470, 40], [860, 170]]) b += path(`M${x} 0 L${x + w} 0 L${x + w - 560} 1060 L${x - 560} 1060 Z`, '#FFFFFF', 'opacity="0.13"');
+    b += rect(2, 2, 856, 1056, 'none', 6, 'stroke="#FFFFFF" stroke-width="4" opacity="0.35"');
+    return svg(860, 1060, `<clipPath id="q"><rect width="860" height="1060" rx="6"/></clipPath><g clip-path="url(#q)">${b}</g>`);
+  }
+  /** Köpük dokusu 860x1060 */
+  function foam() {
+    let b = rect(0, 0, 860, 1060, '#D5ECF3');
+    const r = rnd(21);
+    for (let i = 0; i < 1500; i++) {
+      const s = 8 + Math.pow(r(), 2.4) * 40, x = r() * 860, y = r() * 1060, c = r();
+      b += circ(x, y, s, c < 0.5 ? '#F6FCFE' : c < 0.8 ? '#E3F3F8' : '#C3E1EB', 'opacity="0.85"') + (s > 16 ? circ(x - s * 0.32, y - s * 0.32, s * 0.24, '#FFFFFF') + circ(x, y, s, 'none', 'stroke="#A9D0DD" stroke-width="1.5" opacity="0.7"') : '');
+    }
+    return svg(860, 1060, b);
+  }
+  /** Çekçek: lastik (0..320, 20), sap aşağı. 320x360 */
+  function squeegee() {
+    let b = rect(6, 34, 308, 26, '#000', 8, 'opacity="0.25"');
+    b += path('M130 60 L190 60 L176 130 L144 130 Z', '#8A949D') + rect(134, 120, 52, 230, 'url(#h)', 24) + rect(142, 130, 10, 206, '#FFFFFF', 5, 'opacity="0.35"');
+    for (let i = 0; i < 5; i++) b += rect(136, 190 + i * 26, 48, 8, '#1B4A8A', 4, 'opacity="0.55"');
+    b += rect(4, 26, 312, 36, '#626C74', 10) + rect(4, 26, 312, 28, 'url(#m)', 10) + rect(14, 30, 292, 6, '#FFFFFF', 3, 'opacity="0.8"') + rect(0, 10, 320, 18, '#1D2126', 5) + rect(0, 10, 320, 5, '#5B6570', 3);
+    return svg(320, 360, b, lg3('h', '#6FA8F0', '#2F6FC4', '#1F4F94') + lg('m', '#EEF2F5', '#9AA4AC', 1));
+  }
+  /** Yer: karosiman. Üstte tezgâhın dibi, altta kapı. 1000x1500 */
+  function floor() {
+    let b = rect(0, 0, 1000, 1500, '#C9BCA4', 30);
+    const T = 125;
+    const tile = `<g id="t"><rect width="${T}" height="${T}" fill="#EFE6D2"/><path d="M0 0 H${T} V${T} H0 Z" fill="none" stroke="#B9AB90" stroke-width="2.5"/>` +
+      path(`M${T / 2} 10 L${T - 10} ${T / 2} L${T / 2} ${T - 10} L10 ${T / 2} Z`, '#3E7C8C') + path(`M${T / 2} 26 L${T - 26} ${T / 2} L${T / 2} ${T - 26} L26 ${T / 2} Z`, '#F7F1E2') + circ(T / 2, T / 2, 16, '#C8623A') + circ(T / 2, T / 2, 7, '#F7F1E2') +
+      [[0, 0], [T, 0], [0, T], [T, T]].map(p => circ(p[0], p[1], 20, '#D79A3C')).join('') + '</g>';
+    b += '<clipPath id="fr"><rect width="1000" height="1500" rx="30"/></clipPath><g clip-path="url(#fr)">';
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 8; x++) b += `<use href="#t" x="${x * T}" y="${y * T + 60}"/>`;
+    b += rect(0, 0, 1000, 1500, '#EFE6D2', 0, 'opacity="0.42"') + rect(0, 0, 1000, 1500, 'url(#v)');
+    // Tezgâhın dibi
+    b += rect(0, 0, 1000, 92, '#5A3119') + rect(0, 0, 1000, 74, 'url(#w)') + rect(0, 66, 1000, 10, '#D9B25A') + rect(0, 92, 1000, 40, '#000', 0, 'opacity="0.22"');
+    // Kapı önü kilimi
+    b += rect(286, 1322, 436, 178, '#000', 8, 'opacity="0.25"') + rect(280, 1310, 440, 190, '#8E2F2A', 8) + rect(294, 1324, 412, 176, 'none', 4, 'stroke="#F0C98E" stroke-width="5"');
+    for (let i = 0; i < 6; i++) b += path(`M${334 + i * 66} 1366 l24 34 l-24 34 l-24 -34 Z`, i % 2 ? '#F0C98E' : '#2C5F78') + path(`M${334 + i * 66} 1384 l11 16 l-11 16 l-11 -16 Z`, '#8E2F2A');
+    b += '</g>';
+    return svg(1000, 1500, b, tile + lg('w', '#8A5530', '#6A3E22', 1) + rg('v', '#FFF3D000', '#5A3A1A66', 0.5, 0.45, 0.8));
+  }
+  /** Süpürge başlığı: ağzı üstte. 260x150, boru (130,150) */
+  function vacHead() {
+    let b = path('M20 24 Q22 10 40 10 L220 10 Q238 10 240 24 L252 84 Q250 104 226 104 L34 104 Q10 104 8 84 Z', '#000', 'opacity="0.3" transform="translate(3 6)"');
+    b += path('M20 24 Q22 10 40 10 L220 10 Q238 10 240 24 L252 84 Q250 104 226 104 L34 104 Q10 104 8 84 Z', 'url(#h)') + rect(26, 14, 208, 16, '#14171B', 8) + rect(30, 38, 200, 8, '#FF9A8A', 4, 'opacity="0.7"');
+    b += path('M100 70 L160 70 L152 150 L108 150 Z', '#3A4149') + path('M108 76 L122 76 L120 146 L112 146 Z', '#7C858D');
+    b += circ(34, 92, 12, '#1D2126') + circ(226, 92, 12, '#1D2126');
+    return svg(260, 156, b, lg('h', '#E45A4A', '#A32A22', 1));
+  }
+  /** Süpürgenin gövdesi (üstten), hortum yuvası üstte (120,16). 240x320 */
+  function vacBody() {
+    let b = ell(124, 176, 112, 140, '#000', 'opacity="0.3"') + rect(4, 200, 40, 90, '#1D2126', 18) + rect(196, 200, 40, 90, '#1D2126', 18);
+    b += path('M120 14 Q206 20 218 130 Q228 250 200 290 Q170 312 120 312 Q70 312 40 290 Q12 250 22 130 Q34 20 120 14 Z', 'url(#h)');
+    b += path('M52 110 Q56 52 100 38 Q74 70 72 120 Q68 200 78 260 Q50 210 52 110 Z', '#FFFFFF', 'opacity="0.35"');
+    b += ell(120, 206, 62, 74, '#2A2E34') + ell(120, 200, 56, 66, 'url(#d)') + path('M88 170 Q100 146 130 142 Q104 160 98 200 Z', '#FFFFFF', 'opacity="0.55"');
+    b += circ(120, 44, 24, '#1D2126') + circ(120, 44, 15, '#3A4149') + rect(96, 92, 48, 18, '#FBCF52', 9);
+    return svg(240, 320, b, rg('h', '#F0675A', '#A32A22', 0.35, 0.3, 0.85) + rg('d', '#9FC6D680', '#4A7284C0', 0.4, 0.35, 0.8));
+  }
+  function paw() { return svg(60, 60, ell(30, 40, 13, 11, '#6E4C30') + ell(12, 24, 6, 8, '#6E4C30') + ell(24, 14, 6, 8, '#6E4C30') + ell(38, 14, 6, 8, '#6E4C30') + ell(49, 25, 6, 8, '#6E4C30')); }
+  /** Dükkân kedisi (üstten). uyku 240x220; yürüme 200x330 (yukarı bakar) */
+  function cat(pose) {
+    const O = '#E8963C', D = '#B9661E', L = '#FBE3BE';
+    if (pose === 'sleep') {
+      let b = ell(122, 122, 104, 88, '#000', 'opacity="0.25"') + ell(120, 112, 102, 86, 'url(#o)');
+      for (let i = 0; i < 5; i++) b += line(`M${60 + i * 26} ${40 - Math.sin(i / 4 * 3.14) * 12} Q${72 + i * 26} ${62} ${66 + i * 25} ${84}`, D, 9);
+      b += line('M206 142 Q182 206 104 190 Q70 182 62 160', O, 30) + line('M206 142 Q182 206 104 190 Q70 182 62 160', D, 30, 'stroke-dasharray="12 26"');
+      b += `<g transform="rotate(-18 92 140)">` + path('M52 122 L50 82 L82 104 Z', O) + path('M132 122 L136 82 L102 104 Z', O) + path('M58 114 L57 94 L74 106 Z', '#F4B0A0') + path('M126 114 L129 94 L111 106 Z', '#F4B0A0') + ell(92, 136, 48, 40, 'url(#o)') + ell(92, 152, 24, 17, L) + line('M64 134 Q72 142 80 134', '#4A2A10', 4) + line('M104 134 Q112 142 120 134', '#4A2A10', 4) + path('M86 146 L98 146 L92 153 Z', '#D9707A') + line('M92 100 L92 116 M80 104 L82 116 M104 104 L102 116', D, 6) + '</g>';
+      return svg(240, 220, b, rg('o', '#F4AE58', '#D97F28', 0.4, 0.35, 0.8));
+    }
+    const s = pose === 'walk1' ? 1 : -1;
+    let b = ell(104, 180, 56, 110, '#000', 'opacity="0.2"');
+    b += line(`M100 262 Q${100 - s * 34} 292 ${100 - s * 14} 322`, O, 20);
+    for (const [x, y, k] of [[58, 130, s], [142, 130, -s], [56, 236, -s], [144, 236, s]]) b += ell(x, y - k * 22, 18, 24, L) + ell(x, y - k * 22 + 8, 18, 22, O);
+    b += ell(100, 184, 56, 96, 'url(#o)');
+    for (let i = 0; i < 5; i++) b += line(`M58 ${138 + i * 26} Q78 ${128 + i * 26} 84 ${132 + i * 26} M142 ${138 + i * 26} Q122 ${128 + i * 26} 116 ${132 + i * 26}`, D, 8);
+    b += line('M100 110 L100 250', D, 7, 'opacity="0.7"');
+    b += path('M54 58 L50 14 L88 34 Z', O) + path('M146 58 L150 14 L112 34 Z', O) + path('M60 46 L58 26 L78 36 Z', '#F4B0A0') + path('M140 46 L142 26 L122 36 Z', '#F4B0A0') + ell(100, 66, 52, 44, 'url(#o)') + line('M100 30 L100 56 M84 34 L87 54 M116 34 L113 54', D, 7) + ell(100, 32, 14, 8, L);
+    return svg(200, 330, b, rg('o', '#F4AE58', '#D97F28', 0.4, 0.35, 0.8));
+  }
+
+  // ================= ÇATI KOVALAMACASI =================
+  function sky() {
+    let b = rect(0, 0, 1080, 1600, 'url(#s)') + circ(790, 900, 330, 'url(#h)') + circ(790, 900, 92, '#FFF1C4');
+    const cloud = (x, y, k, o) => `<g transform="translate(${x} ${y}) scale(${k})" opacity="${o}">` + ell(0, 0, 130, 26, '#FFF') + ell(-40, -22, 54, 34, '#FFF') + ell(28, -34, 66, 46, '#FFF') + ell(82, -10, 44, 24, '#FFF') + '</g>';
+    b += cloud(220, 420, 1.1, 0.55) + cloud(830, 300, 0.8, 0.5) + cloud(560, 640, 0.7, 0.4) + cloud(120, 820, 0.6, 0.35) + cloud(960, 640, 0.6, 0.35);
+    return svg(1080, 1600, b, `<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A8FC9"/><stop offset="0.35" stop-color="#8CC3DE"/><stop offset="0.58" stop-color="#FBE0B0"/><stop offset="0.72" stop-color="#F7B77E"/><stop offset="1" stop-color="#E08C6A"/></linearGradient>` + rg('h', '#FFF0B8C0', '#FFE09000', 0.5, 0.5, 0.5));
+  }
+  /** Uzak siluet, yatayda döşenir. 1620x420 */
+  function skyline() {
+    const C = '#C98A7E', D = '#BD7C74';
+    let b = '';
+    const r = rnd(9);
+    for (let x = 0; x < 1620; x += 54) { const h = 70 + r() * 70; b += rect(x, 420 - h, 56, h, D); }
+    const mosque = (x, k) => {
+      let m = path('M-120 0 L-120 -70 L-90 -70 Q-86 -118 -44 -122 Q-40 -176 0 -182 Q40 -176 44 -122 Q86 -118 90 -70 L120 -70 L120 0 Z', C) + rect(-2, -206, 4, 26, C);
+      for (const s of [-1, 1]) m += rect(s * 150 - 8, -210, 16, 210, C) + path(`M${s * 150 - 10} -210 L${s * 150} -258 L${s * 150 + 10} -210 Z`, C) + rect(s * 150 - 13, -160, 26, 8, C);
+      return `<g transform="translate(${x} 390) scale(${k})">${m}</g>`;
+    };
+    b += mosque(330, 1.1) + mosque(1210, 0.85);
+    b += `<g transform="translate(780 400)">` + rect(-34, -190, 68, 190, C) + rect(-42, -206, 84, 20, C) + rect(-30, -230, 60, 26, C) + path('M-38 -230 L0 -316 L38 -230 Z', C) + '</g>';
+    b += rect(0, 380, 1620, 40, '#C07F76');
+    return svg(1620, 420, b);
+  }
+  /** Orta uzaklık: evler, yatayda döşenir. 1620x620 */
+  function midtown() {
+    const cols = ['#C9836A', '#B8786E', '#D29A74', '#A86E6C', '#C08A78', '#B5826A'];
+    const r = rnd(31);
+    let b = '', x = 0, i = 0;
+    while (x < 1620) {
+      let w = 150 + Math.floor(r() * 4) * 30; if (1620 - x - w < 120) w = 1620 - x;
+      const h = 330 + r() * 200, c = cols[i++ % cols.length], y = 620 - h;
+      b += rect(x, y, w, h, c) + path(`M${x - 8} ${f(y)} L${x + 16} ${f(y - 40)} L${x + w - 16} ${f(y - 40)} L${x + w + 8} ${f(y)} Z`, '#8E4A3C');
+      for (let yy = y + 34; yy < 560; yy += 88) for (let xx = x + 24; xx < x + w - 40; xx += 56) b += rect(xx, yy, 30, 48, r() < 0.3 ? '#FFE3A0' : '#7A4E52', 3);
+      if (r() < 0.6) b += rect(x + w * 0.6, y - 74, 22, 40, '#8E4A3C');
+      x += w;
+    }
+    b += rect(0, 0, 1620, 620, 'url(#h)');
+    return svg(1620, 620, b, lg('h', '#F7B77E30', '#F7B77E99', 1));
+  }
+  const FACADE = { sari: ['#EBC27A', '#C99A4E', '#7C4A26'], mavi: ['#8FB7C9', '#6A94A8', '#EFE6D2'], pembe: ['#E0A08E', '#BE7A68', '#F4E6D0'], krem: ['#EADBBE', '#C8B48E', '#2C6E58'] };
+  /** Bina modülü: üst kenarı koşulan dam. 340x1100, yatayda tekrarlanır */
+  function facade(kind) {
+    const [c, d, t] = FACADE[kind];
+    let b = rect(0, 60, 340, 1040, c) + rect(0, 60, 340, 36, '#000', 0, 'opacity="0.18"');
+    // Dam: beton üst + kiremit saçak
+    b += rect(0, 0, 340, 22, '#D8CBB4') + rect(0, 0, 340, 7, '#F6EEDC') + rect(0, 20, 340, 6, '#8C7F68');
+    for (let i = 0; i < 10; i++) b += path(`M${i * 34} 26 L${i * 34 + 34} 26 L${i * 34 + 34} 56 Q${i * 34 + 17} 80 ${i * 34} 56 Z`, i % 2 ? '#C0563A' : '#B04A30') + line(`M${i * 34 + 6} 32 L${i * 34 + 6} 54`, '#E58A66', 4, 'opacity="0.7"');
+    for (let k = 0; k < 3; k++) {
+      const y = 140 + k * 320;
+      if (kind === 'sari' || kind === 'krem') {
+        b += rect(86, y - 12, 168, 14, d) + rect(98, y, 144, 184, shade(c, -0.35)) + rect(108, y + 10, 124, 164, k === 0 ? '#FFDF94' : '#5B7E90') + rect(166, y + 10, 8, 164, t) + rect(108, y + 82, 124, 8, t);
+        b += rect(56, y, 42, 184, t, 3) + rect(242, y, 42, 184, t, 3);
+        for (let i = 0; i < 9; i++) b += rect(61, y + 12 + i * 19, 32, 8, '#000', 2, 'opacity="0.2"') + rect(247, y + 12 + i * 19, 32, 8, '#000', 2, 'opacity="0.2"');
+        b += rect(86, y + 184, 168, 14, d);
+        if (k === 1) b += rect(96, y + 160, 148, 30, '#8E4A2A', 5) + [0, 1, 2, 3, 4].map(i => circ(112 + i * 29, y + 156, 15, i % 2 ? '#3E8C4E' : '#57A864') + circ(112 + i * 29, y + 148, 6, '#E8504A')).join('');
+      } else {
+        // Cumbalı kat
+        b += path(`M46 ${y} L294 ${y} L294 ${y + 200} L268 ${y + 232} L72 ${y + 232} L46 ${y + 200} Z`, shade(c, 0.12)) + rect(40, y - 12, 260, 16, t);
+        for (let i = 0; i < 3; i++) b += rect(64 + i * 74, y + 24, 60, 136, t, 4) + rect(70 + i * 74, y + 30, 48, 124, (k + i) % 3 === 0 ? '#FFDF94' : '#5B7E90', 2) + rect(70 + i * 74, y + 88, 48, 6, t);
+        b += rect(58, y + 172, 224, 10, d);
+      }
+    }
+    b += rect(0, 60, 340, 1040, 'url(#v)');
+    return svg(340, 1100, b, lg('v', '#3A1A2000', '#3A1A2090', 1));
+  }
+  /** Damın iki ucundaki saçak. 40x90 (sol); sağ için aynalanır */
+  function eave() { return svg(40, 90, rect(0, 0, 40, 24, '#D8CBB4', 6) + rect(0, 0, 40, 7, '#F6EEDC', 3) + path('M4 24 L40 24 L40 60 Q20 84 10 60 Z', '#A8442C') + line('M16 32 L18 56', '#E58A66', 4, 'opacity="0.6"')); }
+  function chimney() {
+    let b = rect(20, 30, 90, 130, 'url(#b)');
+    for (let y = 0; y < 6; y++) for (let x = 0; x < 3; x++) b += rect(22 + x * 30 + (y % 2 ? -8 : 0), 34 + y * 21, 27, 17, (x + y) % 3 ? '#B9583E' : '#CC6C4E', 2, 'opacity="0.9"');
+    b += rect(8, 14, 114, 22, '#8C7F68', 4) + rect(8, 14, 114, 8, '#D8CBB4', 3) + path('M36 14 L36 0 L52 0 L52 14 Z M78 14 L78 0 L94 0 L94 14 Z', '#59626A') + rect(20, 36, 14, 124, '#FFFFFF', 0, 'opacity="0.16"');
+    return svg(130, 160, b, lg('b', '#B04A30', '#7E301E'));
+  }
+  function dish() {
+    let b = line('M70 150 L70 84', '#59626A', 10) + rect(40, 144, 62, 12, '#3B4148', 4);
+    b += `<g transform="rotate(-28 66 70)">` + ell(66, 70, 62, 40, '#8A949D') + ell(66, 64, 60, 36, '#EEF2F5') + ell(66, 66, 46, 25, '#C4CBD1') + line('M66 66 L66 14', '#59626A', 6) + rect(56, 4, 20, 16, '#2A2E34', 4) + '</g>';
+    return svg(140, 158, b);
+  }
+  function tank() {
+    let b = line('M24 210 L44 120 M196 210 L176 120', '#59626A', 9) + path('M18 208 L96 104 L206 104 L140 208 Z', '#1F3F66') + path('M26 204 L98 110 L196 110 L134 204 Z', '#2F62A0');
+    for (let i = 1; i < 5; i++) b += line(`M${26 + i * 21.6} 204 L${98 + i * 19.6} 110`, '#9CC0E8', 2, 'opacity="0.6"');
+    b += rect(30, 30, 170, 76, 'url(#t)', 34) + rect(48, 38, 130, 10, '#FFFFFF', 5, 'opacity="0.8"') + rect(74, 30, 8, 76, '#8A949D') + rect(148, 30, 8, 76, '#8A949D');
+    return svg(224, 214, b, lg3('t', '#F6F9FB', '#C4CBD1', '#7C858D', 1));
+  }
+  /** Çamaşır ipi: altından kayılır. 460x360 */
+  function laundry() {
+    let b = rect(14, 20, 12, 340, '#6B4226', 5) + rect(434, 20, 12, 340, '#6B4226', 5) + line('M20 40 Q230 70 440 40', '#EFE6D2', 5);
+    const cl = (x, y, w, h, c, stripe) => path(`M${x} ${y} L${x + w} ${y + 3} Q${x + w + 8} ${y + h * 0.6} ${x + w - 4} ${y + h} Q${x + w / 2} ${y + h - 14} ${x + 2} ${y + h + 4} Q${x - 6} ${y + h * 0.5} ${x} ${y} Z`, c) + (stripe ? [0.25, 0.5, 0.75].map(k => line(`M${x + 2} ${y + h * k} Q${x + w / 2} ${y + h * k - 6} ${x + w - 2} ${y + h * k}`, stripe, 9)).join('') : '') + line(`M${x + w * 0.6} ${y + 14} Q${x + w * 0.66} ${y + h * 0.5} ${x + w * 0.58} ${y + h - 20}`, '#000', 5, 'opacity="0.1"') + rect(x + 6, y - 10, 9, 22, '#E8B04A', 3) + rect(x + w - 16, y - 8, 9, 22, '#E8B04A', 3);
+    b += cl(44, 50, 118, 178, '#F7F1E2', '#C8423A') + cl(178, 57, 92, 150, '#5FA0C8') + cl(286, 54, 126, 180, '#F2B84B', '#A8442C');
+    return svg(460, 360, b);
+  }
+  function awning() {
+    let b = line('M10 0 L10 130 M330 0 L330 130', '#3B4148', 8);
+    for (let i = 0; i < 8; i++) b += path(`M${12 + i * 40} 10 L${52 + i * 40} 10 L${52 + i * 40} 76 Q${32 + i * 40} 110 ${12 + i * 40} 76 Z`, i % 2 ? '#F7F1E2' : '#C8423A');
+    b += rect(8, 4, 326, 14, '#8E2F2A', 6) + rect(8, 4, 326, 5, '#F0887A', 3);
+    return svg(342, 134, b);
+  }
+  function crate() {
+    let b = rect(4, 4, 112, 112, '#6B4226', 8) + rect(12, 12, 96, 96, '#A5703F', 4);
+    for (const y of [16, 48, 80]) b += rect(12, y, 96, 26, '#C08A4E', 3) + rect(12, y, 96, 6, '#E0B077', 3);
+    b += line('M20 20 L100 100', '#7C4A26', 13) + [[14, 14], [106, 14], [14, 106], [106, 106]].map(p => circ(p[0], p[1], 5, '#3B2A1E')).join('');
+    return svg(120, 120, b);
+  }
+  function pigeon(p) {
+    let b = ell(56, 60, 34, 18, '#8C97A6') + circ(86, 46, 13, '#6B7788') + path('M97 44 L110 48 L97 51 Z', '#E0A050') + circ(89, 43, 2.5, '#1D2126') + path('M26 58 L2 50 L6 68 Z', '#6B7788') + path('M76 52 Q88 60 80 66 Z', '#5FA08C');
+    b += p === 0 ? path('M40 58 Q36 14 66 4 Q74 30 70 58 Z', '#B4BECB') : path('M40 60 Q34 92 58 100 Q74 84 70 60 Z', '#B4BECB');
+    return svg(112, 104, b);
+  }
+
+  // Koşucular: eklemli parçalar (sağa bakar). Eklem yerleri demo/oyun kodunda.
+  const RUN = {
+    player: { skin: '#E3AE86', hair: '#2B1D14', top: '#F2F0EA', body: '#7A4C2C', pants: '#2E3440', shoe: '#3B2A1E', sole: '#1D140C' },
+    guard: { skin: '#D59A72', hair: '#1E1A16', top: '#3A62A6', body: '#2F4F86', pants: '#1C2233', shoe: '#111111', sole: '#000000' },
+    thief: { skin: '#C98E68', hair: '#3B3F48', top: '#4A505B', body: '#3B3F48', pants: '#2A3550', shoe: '#F2F2F2', sole: '#C0392B' },
+  };
+  function part(kind, p) {
+    const c = RUN[kind], dk = shade(c.body, -0.25);
+    if (p === 'head') {
+      let b = rect(38, 84, 30, 34, shade(c.skin, -0.12), 10);
+      if (kind === 'thief') {
+        b += path('M16 96 Q2 60 20 32 Q40 6 76 12 Q100 18 98 40 L92 92 Q60 116 16 96 Z', c.body) + path('M58 32 Q92 28 98 44 L98 74 Q92 92 70 92 Q52 84 54 56 Z', c.skin) + path('M56 62 L99 60 L97 82 Q90 96 70 94 Q56 88 56 62 Z', '#23262C') + circ(84, 48, 5, '#1D140C') + line('M74 38 L92 40', '#1D140C', 5) + path('M58 32 Q92 28 98 44 L90 42 Q74 34 58 40 Z', dk);
+      } else {
+        b += path('M22 60 Q18 18 60 16 Q96 16 96 52 L104 66 L95 70 L95 82 Q92 100 72 100 L46 100 Q24 96 22 60 Z', c.skin) + ell(46, 66, 9, 12, shade(c.skin, -0.1)) + circ(82, 52, 5, '#1D140C') + line('M73 40 L90 40', c.hair, 6) + line('M80 84 Q88 86 93 82', shade(c.skin, -0.45), 4);
+        if (kind === 'player') b += path('M18 74 Q6 20 50 8 Q92 2 100 32 Q90 40 66 34 Q56 40 54 56 L40 58 L38 80 Q24 86 18 74 Z', c.hair) + line('M70 76 Q82 70 94 76', c.hair, 8);
+        else b += path('M20 70 L20 40 L48 40 L44 62 L36 80 Q24 82 20 70 Z', c.hair) + path('M16 40 Q14 6 58 4 Q96 6 98 34 L98 40 Z', '#1F3354') + rect(14, 32, 90, 12, '#142238', 5) + path('M88 34 L122 42 Q122 50 90 46 Z', '#0C1626') + circ(82, 20, 7, '#F2C14E');
+      }
+      return svg(126, 120, b);
+    }
+    if (p === 'torso') {
+      let b = path('M28 26 Q40 8 74 10 Q96 14 98 40 L96 128 Q92 152 60 152 Q28 152 24 130 L20 60 Q18 38 28 26 Z', kind === 'player' ? c.top : c.body);
+      if (kind === 'player') b += path('M24 40 Q30 14 60 12 Q82 14 86 30 L88 130 Q60 146 26 132 Z', c.body) + path('M86 30 L98 40 L96 128 L88 130 Z', c.top) + rect(26, 128, 70, 12, '#1D140C', 4) + line('M70 60 L84 60 M72 86 L86 86', dk, 4);
+      if (kind === 'guard') b += rect(24, 128, 73, 14, '#111', 4) + rect(76, 126, 16, 18, '#F2C14E', 3) + rect(66, 46, 22, 26, '#24406E', 3) + circ(56, 44, 8, '#F2C14E');
+      if (kind === 'thief') b += path('M24 122 L96 122 L94 142 Q60 156 26 142 Z', dk) + line('M84 24 L86 120', dk, 5) + line('M30 30 Q60 70 92 96', '#C9A24A', 9);
+      b += path('M28 26 Q18 38 20 60 L24 130 Q28 144 36 148 L34 40 Z', '#000', 'opacity="0.14"');
+      return svg(118, 160, b);
+    }
+    if (p === 'armU') return svg(48, 96, line('M24 20 L24 74', shade(c.top, -0.08), 32) + line('M20 20 L20 72', c.top, 18));
+    if (p === 'armL') return svg(56, 108, (kind === 'thief' ? line('M26 18 L26 66', c.top, 28) : line('M26 18 L26 34', c.top, 30) + line('M26 34 L26 70', c.skin, 23)) + circ(27, 82, 15, c.skin) + path('M34 76 Q48 78 42 90 L30 90 Z', c.skin));
+    if (p === 'legU') return svg(60, 120, line('M30 24 L30 96', shade(c.pants, -0.12), 44) + line('M26 24 L26 94', c.pants, 28));
+    // legL
+    let b = line('M30 20 L30 88', shade(c.pants, -0.12), 34) + line('M27 20 L27 86', c.pants, 20) + path('M14 90 L46 90 Q52 100 74 104 Q88 108 88 122 L12 122 Q10 104 14 90 Z', c.shoe) + rect(12, 116, 77, 9, c.sole, 4);
+    if (kind === 'thief') b += line('M30 104 L52 106', '#C0392B', 5);
+    return svg(94, 130, b);
+  }
+
+  // ================= SAAT TEMİZLİĞİ: fırça, sprey, bez =================
+  /** Kapitone bordo kadife ped, ceviz masa üstünde. 1000x1500 */
+  function cleanMat() {
+    let b = rect(0, 0, 1000, 1500, 'url(#w)', 30); const r = rnd(5);
+    for (let i = 0; i < 46; i++) { const y = r() * 1500; b += line(`M0 ${f(y)} Q${f(250 + r() * 300)} ${f(y + (r() - 0.5) * 50)} 1000 ${f(y + (r() - 0.5) * 26)}`, i % 3 ? '#3A1C0D' : '#B4754A', 1.5 + r() * 3, `opacity="${f(0.12 + r() * 0.2)}"`); }
+    b += rect(34, 44, 932, 1432, '#000', 70, 'opacity="0.4"') + rect(30, 30, 940, 1430, '#4A1420', 66) + rect(38, 36, 924, 1410, 'url(#v)', 60);
+    b += `<clipPath id="k"><rect x="38" y="36" width="924" height="1410" rx="60"/></clipPath><g clip-path="url(#k)">`;
+    for (let y = -1; y < 13; y++) for (let x = -1; x < 9; x++) { const cx = 38 + x * 124 + (y % 2 ? 62 : 0), cy = 36 + y * 122; b += path(`M${cx} ${cy + 61} L${cx + 62} ${cy} L${cx + 124} ${cy + 61} L${cx + 62} ${cy + 122} Z`, 'url(#q)'); }
+    for (let y = -1; y < 27; y++) { const cy = 36 + y * 61; for (let x = -1; x < 9; x++) { const cx = 38 + x * 124 + (y % 2 ? 0 : 62); b += line(`M${cx} ${cy} L${cx + 62} ${cy + 61}`, '#4A0F1E', 4, 'opacity="0.75"') + line(`M${cx} ${cy} L${cx - 62} ${cy + 61}`, '#4A0F1E', 4, 'opacity="0.75"') + circ(cx, cy, 7, '#3A0A16') + circ(cx - 1, cy - 2, 4, '#D9B25A'); } }
+    b += '</g>';
+    b += rect(52, 50, 896, 1382, 'none', 48, 'stroke="#D9B25A" stroke-width="7"') + rect(52, 47, 896, 1382, 'none', 48, 'stroke="#FFE9A8" stroke-width="2" opacity="0.7"') + rect(72, 70, 856, 1342, 'none', 34, 'stroke="#E7A9B4" stroke-width="3" stroke-dasharray="14 10" opacity="0.55"');
+    return svg(1000, 1500, b, lg3('w', '#7A4526', '#7A4526', '#7A4526', 1) + lg('v', '#8E2A40', '#8E2A40', 1) + `<radialGradient id="q" cx="0.5" cy="0.38" r="0.62"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.17"/><stop offset="1" stop-color="#2A0410" stop-opacity="0.28"/></radialGradient>`);
+  }
+  /** Üç gözlü keçeli tepsi. 1000x280, göz ortaları x = 176, 500, 824 */
+  function tray3() {
+    let b = rect(4, 10, 992, 268, '#000', 34, 'opacity="0.4"') + rect(0, 0, 1000, 268, '#4A2412', 34) + rect(0, 0, 1000, 260, 'url(#w)', 34) + rect(14, 7, 972, 6, '#F0B981', 3, 'opacity="0.6"');
+    for (let i = 0; i < 3; i++) { const x = 22 + i * 324; b += rect(x, 24, 308, 220, '#2A130A', 24) + rect(x + 6, 30, 296, 208, 'url(#k)', 20) + rect(x + 6, 30, 296, 34, 'url(#s)', 18) + rect(x + 2, 238, 304, 5, '#E0A56C', 3, 'opacity="0.45"'); }
+    return svg(1000, 280, b, lg('w', '#A5673A', '#6B3A1E', 1) + rg('k', '#5D5148', '#332A24', 0.5, 0.45, 0.8) + lg('s', '#000000A0', '#00000000', 1));
+  }
+  /** Toz fırçası: kılların ucu altta (120,400). 240x410 */
+  function brushArt() {
+    let b = path('M104 14 Q120 0 136 14 Q150 40 146 90 Q142 130 152 170 L152 190 L88 190 L88 170 Q98 130 94 90 Q90 40 104 14 Z', 'url(#h)') + path('M106 24 Q100 60 106 110 Q104 140 98 172 L108 172 Q114 130 114 90 Q112 50 116 18 Z', '#FFFFFF', 'opacity="0.42"') + circ(120, 26, 7, '#3A1408') + circ(120, 26, 4, '#120502');
+    b += rect(78, 184, 84, 58, '#7A5A1C', 6) + rect(80, 184, 80, 56, 'url(#f)', 5) + rect(80, 196, 80, 5, '#7A5A1C', 0, 'opacity="0.7"') + rect(80, 224, 80, 5, '#7A5A1C', 0, 'opacity="0.7"');
+    b += path('M80 240 L160 240 Q178 300 192 372 Q176 398 160 384 Q148 404 132 390 Q120 408 106 390 Q92 404 80 384 Q64 398 48 372 Q62 300 80 240 Z', 'url(#b)'); const r = rnd(9);
+    for (let i = 0; i < 58; i++) { const t = i / 57, x0 = 84 + t * 72, x1 = 52 + t * 136 + (r() - 0.5) * 8; b += line(`M${f(x0)} 243 Q${f(x0 + (x1 - x0) * 0.35)} ${f(300 + r() * 20)} ${f(x1)} ${f(366 + r() * 26)}`, i % 3 === 0 ? '#A98754' : i % 3 === 1 ? '#FFFBEA' : '#D9BE8C', 1.6, 'opacity="0.75"'); }
+    b += path('M80 240 L160 240 L166 262 L74 262 Z', '#5A3A14', 'opacity="0.35"');
+    return svg(240, 410, b, lg3('h', '#7E2A18', '#C8553A', '#6A1E10') + lg3('f', '#B98A2C', '#FFE9A8', '#A5761E') + lg('b', '#D9BE8C', '#FFF6DC', 1));
+  }
+  /** Temizlik spreyi: ağzı solda (14,66). 260x400 */
+  function sprayArt() {
+    let b = path('M96 150 L176 150 Q184 190 214 214 Q232 230 232 262 L232 360 Q232 388 204 388 L68 388 Q40 388 40 360 L40 262 Q40 230 58 214 Q88 190 96 150 Z', 'url(#g)', 'stroke="#1B5F86" stroke-width="4"');
+    b += path('M44 268 Q90 254 136 268 Q184 282 228 266 L228 360 Q228 384 204 384 L68 384 Q44 384 44 360 Z', 'url(#l)') + ell(136, 268, 92, 9, '#D5F4FF', 'opacity="0.6"');
+    for (const [x, y, s] of [[70, 330, 7], [90, 300, 5], [206, 316, 6], [200, 350, 4], [80, 358, 4]]) b += circ(x, y, s, '#FFFFFF', 'opacity="0.55"');
+    b += rect(66, 286, 140, 74, '#FFF7E2', 12) + rect(66, 286, 140, 74, 'none', 12, 'stroke="#D9A93A" stroke-width="4"') + `<text x="136" y="322" ${FONT} font-size="28" font-weight="bold" fill="#C8423A" text-anchor="middle">PIRIL</text><text x="136" y="346" ${FONT} font-size="16" font-weight="bold" fill="#1B5F86" text-anchor="middle">CAM · ÇELİK</text>`;
+    b += path('M58 232 Q48 246 50 270 L50 350 Q50 366 58 372 L64 372 L64 246 Q66 232 76 222 Z', '#FFFFFF', 'opacity="0.5"');
+    b += rect(92, 124, 88, 34, '#B9C4CC', 8) + rect(92, 124, 88, 14, '#F4F8FA', 7); for (let i = 0; i < 8; i++) b += rect(98 + i * 10.4, 140, 4, 16, '#7D8A94', 1);
+    b += path('M108 128 L108 92 L64 88 L36 84 L36 48 L150 28 Q214 30 226 74 Q206 78 190 96 L172 128 Z', 'url(#r)') + path('M44 54 L150 36 Q196 38 212 62 Q150 48 44 66 Z', '#FFFFFF', 'opacity="0.55"') + rect(14, 50, 28, 32, '#8E1F1A', 6) + rect(12, 58, 10, 16, '#F5CD4E', 3);
+    b += path('M88 90 Q74 128 48 158 Q42 168 54 172 Q88 150 108 104 Z', '#F4F8FA', 'stroke="#8A97A1" stroke-width="4"');
+    return svg(260, 400, b, lg3('g', '#D9F4FF', '#9ED8F0', '#7CC0DE') + lg('l', '#5CC3EE', '#2184BC', 1) + lg('r', '#EF5B4B', '#A92A20', 1));
+  }
+  /** Mikrofiber bez: buruşuk, zikzak kenarlı. 340x280 */
+  function clothArt() {
+    const pts = [[34, 96], [66, 44], [122, 34], [170, 22], [226, 36], [282, 40], [310, 92], [304, 142], [318, 196], [274, 242], [222, 236], [172, 256], [116, 240], [62, 246], [26, 200], [38, 148]];
+    let d = ''; const n = pts.length; // kenar: tırtıklı
+    for (let i = 0; i < n; i++) { const a = pts[i], q = pts[(i + 1) % n]; for (let k = 0; k < 6; k++) { const t = k / 6, x = a[0] + (q[0] - a[0]) * t, y = a[1] + (q[1] - a[1]) * t, m = Math.sin(Math.PI * t) * 7, L = Math.hypot(x - 170, y - 138), o = (k % 2 ? 5 : -2) + m; d += (d ? 'L' : 'M') + f(x + (x - 170) / L * o) + ' ' + f(y + (y - 138) / L * o); } }
+    d += 'Z'; let b = path(d, '#000', 'opacity="0.35" transform="translate(6 12)"') + path(d, '#B97F10') + path(d, 'url(#c)', 'transform="translate(0 -4)"');
+    b += `<clipPath id="k"><path d="${d}"/></clipPath><g clip-path="url(#k)">`;
+    for (let y = 0; y < 34; y++) for (let x = 0; x < 42; x++) if ((x + y) % 2) b += rect(x * 8.2, y * 8.2, 3, 3, '#8A5A08', 1, 'opacity="0.18"');
+    const fold = (p, w) => line(p, '#A46A08', w, 'opacity="0.5"') + line(p, '#FFF3B8', w * 0.45, `opacity="0.85" transform="translate(-4 -${w * 0.55})"`);
+    b += fold('M40 190 Q110 150 150 176 T300 150', 15) + fold('M70 60 Q120 108 186 92 T306 96', 13) + fold('M120 240 Q140 200 200 206 T290 232', 11) + fold('M96 90 Q84 130 104 168', 10) + fold('M236 44 Q222 84 240 128', 9);
+    b += path('M34 96 L66 44 L122 34 Q90 74 80 112 Q60 118 34 96 Z', '#FFE27A', 'opacity="0.85"') + line('M122 34 Q90 74 80 112 Q60 118 34 96', '#A46A08', 5, 'opacity="0.55"') + '</g>';
+    b += rect(236, 196, 46, 26, '#FFFFFF', 4, 'transform="rotate(-14 259 209)"') + rect(242, 202, 34, 4, '#C8423A', 2, 'transform="rotate(-14 259 209)"') + rect(242, 211, 24, 4, '#8A949D', 2, 'transform="rotate(-14 259 209)"');
+    return svg(340, 280, b, rg('c', '#FFE06A', '#EFA81E', 0.35, 0.3, 0.85));
+  }
+  /** Parmak izi: yağlı film + çift renkli çizgiler (açık ve koyu kadranda görünsün). 200x240 */
+  function print(seed) {
+    const r = rnd(seed), tl = (r() - 0.5) * 0.5; let b = ell(100, 120, 88, 110, 'url(#o)') + `<clipPath id="k"><ellipse cx="100" cy="120" rx="82" ry="104"/></clipPath><g clip-path="url(#k)">`;
+    for (let i = 0; i < 16; i++) {
+      const R = 5 + i * 7.4; let d = '', on = false; const cut = r() * 6.28;
+      for (let k = 0; k <= 90; k++) {
+        const a = k / 90 * 6.283, w = Math.sin(a * 2 + seed) * 3 + Math.sin(a * 3 + i * 0.4) * 2.4, x = 100 + Math.cos(a) * (R * 0.86 + w), y = 112 + Math.sin(a) * (R * 1.12 + w) + (a < 3.14 ? i * 1.7 : 0), gap = Math.abs(((a - cut + 9.42) % 6.283) - 3.1416) < 0.16 || (i % 4 === 1 && Math.abs(a - 1.57 - tl) < 0.12);
+        if (gap) { on = false; continue; } d += (on ? 'L' : 'M') + f(x) + ' ' + f(y); on = true;
+      }
+      b += line(d, '#FFF4D2', 3.6, 'opacity="0.75" transform="translate(1.2 1.6)"') + line(d, '#6B4B22', 3.4, 'opacity="0.78"');
+    }
+    b += '</g>' + ell(76, 70, 34, 20, '#FFFFFF', 'opacity="0.16" transform="rotate(-30 76 70)"');
+    return svg(200, 240, b, `<radialGradient id="o" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#C9A050" stop-opacity="0.62"/><stop offset="0.72" stop-color="#B08638" stop-opacity="0.5"/><stop offset="1" stop-color="#8A6424" stop-opacity="0"/></radialGradient>`);
+  }
+  /** Toz yumağı: tüy tüy gri küme. 200x170 */
+  function lint(seed) {
+    const r = rnd(seed); let b = ell(100, 96, 80, 56, 'url(#d)');
+    for (let i = 0; i < 26; i++) { const p = pol(100, 88, 12 + r() * 50, r() * 6.283), s = 10 + r() * 17; b += circ(p[0], 88 + (p[1] - 88) * 0.75, s, ['#A79F94', '#C4BCB0', '#8E867B', '#B5ACA0'][i % 4], 'opacity="0.5"'); }
+    for (let i = 0; i < 46; i++) { const p = pol(100, 88, r() * 52, r() * 6.283), a = r() * 6.283, L = 14 + r() * 34, c = [p[0] + Math.cos(a + 0.9) * L * 0.6, p[1] + Math.sin(a + 0.9) * L * 0.6], e = [p[0] + Math.cos(a) * L, p[1] + Math.sin(a) * L]; b += line(`M${p.map(f).join(' ')} Q${c.map(f).join(' ')} ${e.map(f).join(' ')}`, ['#F0EAE0', '#6E665C', '#D8D0C4', '#857C70'][i % 4], 1.6 + r() * 1.2, 'opacity="0.8"'); }
+    for (let i = 0; i < 9; i++) { const p = pol(100, 88, 20 + r() * 55, r() * 6.283); b += circ(p[0], p[1], 2 + r() * 3, i % 2 ? '#5A4636' : '#EDE4D4'); }
+    return svg(200, 170, b, `<radialGradient id="d"><stop offset="0" stop-color="#3A3029" stop-opacity="0.55"/><stop offset="1" stop-color="#3A3029" stop-opacity="0"/></radialGradient>`);
+  }
+  /** Köpük öbeği: gökkuşağı parıltılı baloncuklar. 220x220 */
+  function suds(seed) {
+    const r = rnd(seed), q = []; for (let i = 0; i < 96; i++) { const p = pol(110, 110, Math.sqrt(r()) * 80, r() * 6.283); q.push([p[0], p[1], 10 + r() * 20]); } q.sort((a, c) => c[2] - a[2]);
+    let b = ell(114, 122, 92, 86, '#0A3350', 'opacity="0.18"') + circ(110, 110, 66, '#F4FBFF', 'opacity="0.9"');
+    for (const [x, y, s] of q) b += circ(x, y, s, 'url(#b)', 'stroke="#A9D3E6" stroke-width="1.6" stroke-opacity="0.8"') + ell(x - s * 0.35, y - s * 0.4, s * 0.28, s * 0.18, '#FFFFFF', `transform="rotate(-35 ${f(x - s * 0.35)} ${f(y - s * 0.4)})"`);
+    return svg(220, 220, b, `<radialGradient id="b" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="0.7" stop-color="#E2F4FC" stop-opacity="0.9"/><stop offset="0.88" stop-color="#F6DCF4" stop-opacity="0.9"/><stop offset="1" stop-color="#BFE3F2" stop-opacity="0.95"/></radialGradient>`);
+  }
+
+  // ================= TAMİR 2: renkli çarklar, gölge yuvalar, kurma kolu =================
+  const GCOL = { gold: ['#FFE9A6', '#E3B03C', '#8A5E10', '#F5CD4E'], steel: ['#FFFFFF', '#BFCAD3', '#5C6872', '#E3ECF3'], copper: ['#FFC9A6', '#DA7A4C', '#7E3216', '#FF9A68'], rust: ['#9C7A62', '#66432C', '#2C180C', '#FF6A5A'] };
+  function gearC(z, col, broken) {
+    const r = MOD * z / 2, S = Math.ceil((r + MOD) * 2 + 16), c = S / 2, [hi, mid, dk] = GCOL[col], gp = gearPath(c, c, z, broken ? [1, 2, 3, 4, Math.floor(z * 0.6), Math.floor(z * 0.6) + 1] : null);
+    let b = path(gp, '#000', 'opacity="0.45" transform="translate(4 8)"') + path(gp, dk) + path(gp, 'url(#m)', 'transform="translate(0 -2.5)"'); const inner = r - MOD * 2.1, n = z <= 16 ? 3 : z <= 22 ? 4 : 5, hub = Math.max(18, r * 0.28), gap = 0.17;
+    b += circ(c, c, inner + 5, 'none', `stroke="${hi}" stroke-width="2" opacity="0.8"`);
+    for (let i = 0; i < n; i++) { const a0 = i / n * 6.283 + gap, a1 = (i + 1) / n * 6.283 - gap, ro = inner - 3, ri = hub + 7, p = [pol(c, c, ro, a0), pol(c, c, ro, a1), pol(c, c, ri, a1 - 0.14), pol(c, c, ri, a0 + 0.14)].map(q => q.map(f).join(' ')); b += path(`M${p[0]} A${f(ro)} ${f(ro)} 0 0 1 ${p[1]} L${p[2]} A${f(ri)} ${f(ri)} 0 0 0 ${p[3]} Z`, '#12161B', `opacity="0.9" stroke="${dk}" stroke-width="3"`); }
+    if (broken) b += line(`M${c - r * 0.95} ${c - r * 0.2} L${c - r * 0.5} ${c + r * 0.02} L${c - r * 0.3} ${c - r * 0.22} L${c} ${c}`, '#160A04', 7) + line(`M${c + r * 0.1} ${c + r * 0.15} L${c + r * 0.42} ${c + r * 0.4} L${c + r * 0.4} ${c + r * 0.85}`, '#160A04', 6) + circ(c + r * 0.55, c - r * 0.6, 9, '#C0602A', 'opacity="0.8"') + circ(c - r * 0.5, c + r * 0.66, 11, '#C0602A', 'opacity="0.7"');
+    b += circ(c, c, hub, dk) + circ(c, c - 1.5, hub - 3, 'url(#m)') + circ(c, c, hub * 0.58, '#4E0A18') + circ(c, c, hub * 0.46, broken ? '#7A3A34' : '#E23350') + circ(c - hub * 0.14, c - hub * 0.16, hub * 0.14, '#FFD3DB');
+    return svg(S, S, b, rg('m', hi, mid, 0.3, 0.22, 0.95));
+  }
+  /** Çarkın plakadaki yuvası: oyuk + çarkın renginde kenar. */
+  function gearSlot(z, col) {
+    const r = MOD * z / 2, S = Math.ceil((r + MOD) * 2 + 16), c = S / 2, gp = gearPath(c, c, z), hi = GCOL[col][3];
+    let b = path(gp, '#07090C', 'opacity="0.88"') + `<clipPath id="k"><path d="${gp}"/></clipPath><g clip-path="url(#k)">` + path(gp, 'none', 'stroke="#000" stroke-width="26" opacity="0.55" transform="translate(5 9)"') + circ(c, c, r * 0.72, hi, 'opacity="0.10"') + '</g>';
+    b += path(gp, 'none', `stroke="${hi}" stroke-width="5" stroke-linejoin="round"`) + circ(c, c, 20, '#4C555D') + circ(c, c - 1, 17, '#E3E9EE') + circ(c, c, 10, '#8E1026') + circ(c, c, 7.5, '#E23350') + circ(c - 2.5, c - 2.5, 2.5, '#FFD3DB');
+    return svg(S, S, b);
+  }
+  /** Koyu plaka: Cenevre şeritleri, altın yazı; çarklar üstünde parlasın. 960x970 */
+  function mvPlateDark() {
+    let b = ell(480, 502, 470, 462, '#000', 'opacity="0.45"') + circ(480, 480, 470, 'url(#c)') + circ(480, 480, 470, 'none', 'stroke="#FFFFFF" stroke-width="4" opacity="0.6"') + circ(480, 480, 424, '#0E1216') + circ(480, 480, 418, 'url(#p)') + `<clipPath id="k"><circle cx="480" cy="480" r="417"/></clipPath><g clip-path="url(#k)"><g transform="rotate(-38 480 480)">`;
+    for (let i = 0; i < 12; i++) b += rect(-20 + i * 86, -60, 84, 1080, 'url(#g)', 0, 'opacity="0.5"');
+    b += '</g></g>';
+    for (let i = 0; i < 4; i++) { const p = pol(480, 480, 447, i * 1.5708 + 0.785); b += circ(p[0], p[1], 17, '#59626A') + circ(p[0], p[1], 14, '#2F6BE0') + rect(p[0] - 12, p[1] - 2.5, 24, 5, '#0E2050', 2, `transform="rotate(${30 + i * 50} ${f(p[0])} ${f(p[1])})"`); }
+    b += `<path id="a1" d="M40 480 A440 440 0 0 1 920 480" fill="none"/><path id="a2" d="M27 480 A453 453 0 0 0 933 480" fill="none"/><text ${FONT} font-size="21" letter-spacing="7" fill="#3A434B" font-weight="bold"><textPath href="#a1" startOffset="50%" text-anchor="middle">SAAT DÜKKÂNI ATÖLYESİ</textPath></text><text ${FONT} font-size="21" letter-spacing="7" fill="#3A434B" font-weight="bold"><textPath href="#a2" startOffset="50%" text-anchor="middle">17 TAŞ · DARBEYE DAYANIKLI</textPath></text>`;
+    b = rect(930, 440, 30, 80, '#59626A') + b;
+    return svg(960, 970, b, lg3('c', '#F0F3F6', '#AEB7BE', '#69727A') + rg('p', '#4A5661', '#232B33', 0.4, 0.32, 0.85) + lg3('g', '#FFFFFF05', '#FFFFFF2E', '#00000040'));
+  }
+  /** Kurma paneli: solda güç göstergesi (170,150), sağda kasanın kenarı ve kolun yuvası (640). 1000x292 */
+  function windBox() {
+    let b = rect(4, 12, 992, 278, '#000', 34, 'opacity="0.4"') + rect(0, 0, 1000, 280, '#4A2412', 34) + rect(0, 0, 1000, 272, 'url(#w)', 34) + rect(14, 7, 972, 6, '#F0B981', 3, 'opacity="0.6"');
+    b += rect(312, 20, 666, 236, '#2A130A', 26) + rect(318, 26, 654, 224, 'url(#k)', 22) + rect(318, 26, 654, 40, 'url(#c)', 14) + rect(318, 62, 654, 6, '#59626A') + rect(566, 62, 160, 26, 'url(#t)', 4);
+    b += circ(162, 142, 118, '#7A5A1C') + circ(162, 139, 116, 'url(#o)') + circ(162, 139, 102, '#0E1216') + circ(162, 139, 99, '#F6EFDD');
+    const arc = (a0, a1, col) => { const p = pol(162, 150, 72, a0), q = pol(162, 150, 72, a1); return `<path d="M${p.map(f).join(' ')} A72 72 0 0 1 ${q.map(f).join(' ')}" fill="none" stroke="${col}" stroke-width="20"/>`; };
+    const A = -3.5, B = 0.36, s = (B - A) / 3; b += arc(A, A + s, '#D8483E') + arc(A + s, A + 2 * s, '#F0B63A') + arc(A + 2 * s, B, '#3FA563');
+    b += `<text x="162" y="214" ${FONT} font-size="21" font-weight="bold" fill="#3A2413" text-anchor="middle" letter-spacing="2">GÜÇ</text>`;
+    return svg(1000, 292, b, lg('w', '#A5673A', '#6B3A1E', 1) + rg('k', '#4E443C', '#241C17', 0.5, 0.5, 0.8) + lg3('c', '#F4F7F9', '#AEB7BE', '#7D8891', 1) + lg3('t', '#59626A', '#E3E9EE', '#59626A') + rg('o', '#FFE9A8', '#C08E2A', 0.35, 0.3, 0.9));
+  }
+  /** Kurma kolunun gövdesi (tırtıklar oyunda çizilir) ve üstündeki ışık. 560x170 */
+  function crownBody() { return svg(560, 170, rect(6, 14, 548, 150, '#000', 26, 'opacity="0.4"') + rect(0, 0, 560, 158, '#7A5410', 26) + rect(0, 0, 560, 154, 'url(#g)', 24), `<linearGradient id="g"><stop offset="0" stop-color="#7A5410"/><stop offset="0.3" stop-color="#E3B03C"/><stop offset="0.5" stop-color="#FFE9A6"/><stop offset="0.7" stop-color="#E3B03C"/><stop offset="1" stop-color="#7A5410"/></linearGradient>`); }
+  function crownShade() { return svg(560, 170, rect(0, 0, 560, 154, 'url(#s)', 24) + rect(0, 0, 560, 24, 'url(#u)', 22) + rect(0, 126, 560, 28, 'url(#d)', 20) + rect(14, 5, 532, 5, '#FFF6D8', 3, 'opacity="0.8"'), `<linearGradient id="s"><stop offset="0" stop-color="#2A1804" stop-opacity="0.85"/><stop offset="0.24" stop-color="#2A1804" stop-opacity="0"/><stop offset="0.42" stop-color="#FFFFFF" stop-opacity="0.35"/><stop offset="0.58" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="0.76" stop-color="#2A1804" stop-opacity="0"/><stop offset="1" stop-color="#2A1804" stop-opacity="0.85"/></linearGradient>` + lg('u', '#E3B03C', '#B98A2C', 1) + lg('d', '#C9982E', '#7A5410', 1)); }
+
+  Object.assign(Art, { cleanMat, tray3, brushArt, sprayArt, clothArt, print, lint, suds, gearC, gearSlot, mvPlateDark, windBox, crownBody, crownShade });
+
+  const FN = {
+    drop, polBench, polWheel, polMotor, polArm, scratch, burn, gear, barrel, tgBox, tgKnob, winBack, winGlass, foam, squeegee, floor, vacHead, vacBody,
+    paw, cat, sky, skyline, midtown, facade, eave, chimney, dish, tank, laundry, awning, crate, pigeon, part, cleanMat, tray3, brushArt, sprayArt,
+    clothArt, print, lint, suds, gearC, gearSlot, mvPlateDark, windBox, crownBody, crownShade,
+  };
+  for (const k of Object.keys(FN)) Art['mini_' + k] = FN[k]; // başka çizimlerin adlarıyla karışmasın
+
+  function miniJobs() {
+    const J = [];
+    const add = (file, fn, args, scale) => {
+      const m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(FN[fn].apply(null, args));
+      J.push({ file: 'Mini/' + file, fn: 'mini_' + fn, args, w: +m[1], h: +m[2], scale: scale || 1, trim: false, quantize: +m[1] >= 560 && !/sky|foam|glass/.test(file) });
+    };
+    // Saat temizliği
+    add('clean_mat', 'cleanMat', []);
+    add('tray3', 'tray3', []);
+    add('t_brush', 'brushArt', [], 1.2);
+    add('t_spray', 'sprayArt', [], 1.2);
+    add('t_cloth', 'clothArt', [], 1.1);
+    [3, 17, 41].forEach((s, i) => { add('print' + (i + 1), 'print', [s], 1.2); add('lint' + (i + 1), 'lint', [s + 5]); });
+    [8, 29].forEach((s, i) => add('suds' + (i + 1), 'suds', [s]));
+    add('drop', 'drop', []);
+    // Pasta-polisaj
+    add('pol_bench', 'polBench', []);
+    add('pol_wheel', 'polWheel', []);
+    add('pol_motor', 'polMotor', []);
+    add('pol_arm', 'polArm', []);
+    add('scratch_deep', 'scratch', [true]);
+    add('scratch_fine', 'scratch', [false]);
+    add('burn', 'burn', []);
+    // Tamir: g sağlam çark, gb kırık çark, gs çarkın yuvası (16 gümüş, 22 bakır, 28 altın)
+    for (const [z, c] of [[16, 'steel'], [22, 'copper'], [28, 'gold']]) {
+      add('g' + z, 'gearC', [z, c], 1.3);
+      add('gb' + z, 'gearC', [z, 'rust', true], 1.3);
+      add('gs' + z, 'gearSlot', [z, c], 1.3);
+    }
+    add('gear_pinion', 'gear', [10, 'steel'], 1.3);
+    add('mv_barrel', 'barrel', []);
+    add('mv_dark', 'mvPlateDark', []);
+    add('wind_box', 'windBox', []);
+    add('crown_body', 'crownBody', []);
+    add('crown_shade', 'crownShade', []);
+    add('tg_box', 'tgBox', []);
+    add('tg_knob', 'tgKnob', []);
+    // Dükkân temizliği
+    add('win_back', 'winBack', []);
+    add('win_glass', 'winGlass', []);
+    add('foam', 'foam', []);
+    add('squeegee', 'squeegee', []);
+    add('floor', 'floor', []);
+    add('vac_head', 'vacHead', []);
+    add('vac_body', 'vacBody', []);
+    add('paw', 'paw', []);
+    for (const p of ['sleep', 'walk1', 'walk2']) add('cat_' + p, 'cat', [p]);
+    // Kapkaç
+    add('sky', 'sky', []);
+    add('skyline', 'skyline', []);
+    add('midtown', 'midtown', []);
+    for (const k of Object.keys(FACADE)) add('facade_' + k, 'facade', [k]);
+    add('eave', 'eave', []);
+    add('ob_chimney', 'chimney', []);
+    add('ob_dish', 'dish', []);
+    add('ob_tank', 'tank', []);
+    add('ob_laundry', 'laundry', []);
+    add('ob_box', 'crate', []);
+    add('awning', 'awning', []);
+    add('pigeon1', 'pigeon', [0]);
+    add('pigeon2', 'pigeon', [1]);
+    // Eklemli koşucular: baş, gövde, üst/alt kol, üst/alt bacak
+    for (const k of Object.keys(RUN)) for (const p of ['head', 'torso', 'armU', 'armL', 'legU', 'legL']) add('r_' + k + '_' + p, 'part', [k, p]);
+    return J;
+  }
+  const baseJobs = Art.jobs;
+  Art.jobs = catalog => baseJobs(catalog).concat(miniJobs());
+})(typeof window !== 'undefined' ? window : globalThis);

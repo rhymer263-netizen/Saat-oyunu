@@ -337,7 +337,7 @@ namespace SaatOyunu.Views
             UIKit.MakeButton(modal.Body, "KAPKAÇ: GÜVENLİK KOŞSUN", ButtonStyle.Gold, () => { modal.Close(); PracticeChase(ui, true); },
                 "shield", 104f, 32, "Antrenman · görevliyi sen yönetirsin, daha hızlı koşar");
             UIKit.MakeButton(modal.Body, "TEMİZLİK", ButtonStyle.Gold, () => { modal.Close(); PracticeCleaning(ui); },
-                "sparkle", 104f, 32, "Antrenman · önce tezgâh camı, sonra yer");
+                "sparkle", 104f, 32, "Antrenman · önce vitrin camı, sonra yer");
             UIKit.MakeButton(modal.Body, "GERÇEK KAPKAÇ", ButtonStyle.Red, () => { modal.Close(); RealChase(ui); },
                 "warning", 104f, 32, "Vitrindeki en ucuz saat kaçırılır; yakalarsan geri gelir");
             UIKit.MakeButton(modal.Body, "DÜKKÂNI KİRLET (%80)", ButtonStyle.Blue, () =>

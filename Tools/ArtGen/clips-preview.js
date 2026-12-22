@@ -1,7 +1,7 @@
 // "Nasıl oynanır" filmlerinin önizlemesi: Core/Clips.cs sahnelerini telefon karesi olarak PNG dizisine çizer.
 //   dotnet run --project Tests/CoreTests -c Release -- clips > clips.json
 //   node Tools/ArtGen/clips-preview.js clips.json <çıktı klasörü> [film kimliği...] [--fps 20] [--sheet]
-// Oyundaki oynatıcı Views/ClipPlayer.cs'tir; bu araç yalnız kontrol içindir.
+// Oyundaki oynatıcı Views/ClipCard.cs'tir; bu araç yalnız kontrol içindir.
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const ART = path.join(__dirname, '..', '..', 'Assets', 'Resources', 'Art');
@@ -40,13 +40,13 @@ const uri = p => cache[p] || (cache[p] = (() => {
         const i = imgs['Icons/' + n], t = document.createElement('canvas'); t.width = i.width; t.height = i.height; const g = t.getContext('2d');
         g.drawImage(i, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = hex(col); g.fillRect(0, 0, t.width, t.height);
         g.globalCompositeOperation = 'destination-in'; g.drawImage(i, 0, 0); return t; })());
-      const at = (k, t) => { if (t <= k[0][0]) return k[0]; for (let i = 1; i < k.length; i++) if (t <= k[i][0]) { const a = k[i - 1], b = k[i], s = b[0] - a[0];
-        let u = s <= 1e-4 ? 1 : (t - a[0]) / s; u = u * u * (3 - 2 * u); return a.map((v, j) => v + (b[j] - v) * u); } return k[k.length - 1]; };
+      const at = (k, t, lin) => { if (t <= k[0][0]) return k[0]; for (let i = 1; i < k.length; i++) if (t <= k[i][0]) { const a = k[i - 1], b = k[i], s = b[0] - a[0];
+        let u = s <= 1e-4 ? 1 : (t - a[0]) / s; if (!lin) u = u * u * (3 - 2 * u); return a.map((v, j) => v + (b[j] - v) * u); } return k[k.length - 1]; };
       title.textContent = c.title;
       window.draw = t => {
         x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.fillStyle = hex(c.back); x.fillRect(0, 0, 880, 560);
         for (const a of c.actors) {
-          const p = at(a.keys, t); if (p[5] <= 0.01) continue;
+          const p = at(a.keys, t, a.lin); if (p[5] <= 0.01) continue;
           x.setTransform(1, 0, 0, 1, 440 + p[1], 280 - p[2]); x.rotate(-p[4] * Math.PI / 180); x.scale(p[3], p[3]); x.globalAlpha = p[5];
           const L = -a.w * a.px, T = -a.h * (1 - a.py);
           if (a.kind === 0) { const i = imgs[a.alt && Math.floor(t * a.fps) % 2 ? a.alt : a.src], cw = i.width / a.cells;

@@ -44,6 +44,14 @@ namespace SaatOyunu.Tests
                 return 0;
             }
 
+            if (args.Length > 2 && args[0] == "mini")
+            {
+                // Mini oyun karelerinin çizim listesi (Tests/MiniPreview/render.js).
+                Console.OutputEncoding = System.Text.Encoding.UTF8;
+                Console.WriteLine(MiniTests.Dump(args));
+                return 0;
+            }
+
             if (args.Contains("catalog"))
             {
                 // Çizim üreticisi (Tools/ArtGen) için saat kataloğu.
@@ -165,6 +173,10 @@ namespace SaatOyunu.Tests
             });
         }
 
+        private static void TestMini() => MiniTests.Run(Check, _verboseMini ? Console.WriteLine : (Action<string>)null);
+
+        private static readonly bool _verboseMini = Environment.GetEnvironmentVariable("MINI_LOG") != null;
+
         // ------------------------------------------------------------------
         private static void Check(bool condition, string what)
         {
@@ -273,6 +285,7 @@ namespace SaatOyunu.Tests
             TestCars();
             TestVehicleJobs();
             TestPolish();
+            TestMini();
         }
 
         private static void TestMoney()

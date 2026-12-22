@@ -177,9 +177,9 @@ Oyunu yazıyla değil **göstererek** öğretir; hiçbir yazı birkaç kelimeyi 
 | Dükkânı temizle, Hırsızı yakala | O mini oyunların ilkinde |
 | Saati temizle, Kayış değiştir, Çiziği parlat, Makineyi tamir et | O bakımın ilkinde |
 
-**2. Gösteren el.** Film kapanınca yarı saydam bir el hareketi tekrarlar, yanında "Tozu fırçala", "Pimi içeri it"
-gibi kısacık bir yazı durur. Sen yapınca sıradaki adıma geçer. Yazının yanındaki **X** ipucunu kapatır. Bu sırada
-mini oyunun süresi işlemez; kovalamacada geri sayım ipuçları bitince başlar.
+**2. Gösteren el.** Film kapanınca yarı saydam bir el hareketi tekrarlar, yanında "Pimi içeri it" gibi kısacık bir
+yazı durur. Sen yapınca sıradaki adıma geçer. Yazının yanındaki **X** ipucunu kapatır. Mini oyunların süresi film
+sürerken işlemez; temizlik, polisaj, tamir, dükkân temizliği ve kovalamacada ilk hamleyi oyunun kendi eli gösterir.
 
 **3. İlk günler rehberi.** Yeni oyunda ilk 5 gün oyuncuyu elinden tutup her yere bir kez götürür. Her sabah o günün
 iki üç küçük görevi bir kartta görünür; sıradaki görev sekmelerin üstündeki şeritte durur. El yolu gösterir
@@ -200,8 +200,8 @@ Ayarlar > Öğretici: **Gösteren el** filmleri ve eli kapatır, **Nasıl oynan�
 **İlk günler rehberi** (rehber sürerken görünür) görevleri kapatır, **Öğreticileri baştan göster** film ve ipuçlarını
 sıfırlar. Görülenler cihazda saklanır (`tut_seen2`), rehberin ilerlemesi oyunun kaydındadır.
 
-(Filmler: `Core/Clips.cs`, oynatıcı `Views/ClipCard.cs`. Görevler: `Core/Onboarding.cs`, `Core/ShopGame.Guide.cs`,
-şerit `Views/GuideStrip.cs`. El: `Views/Tutorial.cs`; mini oyunların adımları kendi dosyalarındaki `Guide` bölümünde,
+(Filmler: `Core/Clips.cs` ve `Core/Clips.Mini.cs`, oynatıcı `Views/ClipCard.cs`. Görevler: `Core/Onboarding.cs`, `Core/ShopGame.Guide.cs`,
+şerit `Views/GuideStrip.cs`. El: `Views/Tutorial.cs`; kayış ve 3D incelemenin adımları kendi dosyalarındaki `Guide` bölümünde,
 ekranlarınki `Tutorial.Tag` ve `Tutorial.Offer` satırlarındadır. Filmleri Unity'siz görmek için
 `dotnet run --project Tests/CoreTests -c Release -- clips > clips.json`, sonra
 `node Tools/ArtGen/clips-preview.js clips.json cikti`.)
@@ -484,31 +484,30 @@ saatin kalitesi seçili olarak açar. Aldıktan sonra **BAKIMA DÖN** (pencerede
 aynı saatin bakım penceresini yeniden açar.
 (Ayarlar: `Repairs.SupplyPrice`, `Repairs.SupplyDiscount`; eksik listesi: `ShopGame.MissingSupplies`.)
 
-Mini oyunlar (temizlik ve polisajda alttaki **alet tepsisinden** alet seçilir, seçili alet parmağını izler):
-  - *Temizlik* (FIRÇA, SPREY, BEZ): kulpların dibindeki, kurma kolunun yanındaki **toz** kümelerini fırçayla süpür;
-    **yağlı parmak izlerine** sprey sık, bezle sil (kuru bez yağı yayar, neredeyse silmez); silinen köpükten kalan
-    **su damlalarını** bezle kurula. Bezi toza sürtersen cam çizilir: hata sayılır ve camda ince bir iz kalır.
-  - *Pasta-Polisaj* (KABA, İNCE, KEÇE, BEZ): **derin** çiziklere (kalın, ortası koyu) kaba pasta, **ince** çiziklere
-    ince pasta sür; keçe motoruyla ovala, sağdaki ısı göstergesi yeşilde kalsın (fazla hızlı = kasa ısınır, kuru keçe
-    daha çabuk ısınır). Kaba pasta çiziği alır ama **pus** bırakır: pusu ince pastayla bitir. İnce pasta derin çiziği
-    çok yavaş alır. Pasta ovaladıkça biter, tekrar sürmek gerekir. Sonunda pasta kalıntısını bezle sil.
+Mini oyunlar (süre ilk dokunuşta başlar, ilk hamleyi bir el gösterir):
+
+  - *Temizlik* (FIRÇA, SPREY, BEZ): alttaki tepsiden alet seçilir, seçili alet parmağını izler. **Tozu** fırçayla al,
+    **yağlı parmak izlerine** sprey sık, bezle sil, kalan **su damlalarını** kurula. Bezi toza sürtersen cam çizilir:
+    hata sayılır ve ince bir iz kalır.
+  - *Pasta-Polisaj*: saat dönen keçe çarkın üstünde asılı durur. **Basılı tut**, çizik çarkta silinsin; göstergenin ibresi
+    **yeşildeyken bırak**. Erken bırakırsan çizik kalır, geç kalırsan kasa yanar. Derin çizik daha uzun sürer.
   - *Kayış Değişimi*: kayışı tutan **pimin ucunu** (parlayan halka) içeri doğru it, serbest kalan eski kayışı dışarı at.
     Kayışlar saatin kendi kayışıdır (deri, timsah, kauçuk, NATO, hasır, bilezik); **dijital kumpas** kulpların arasını ölçer.
     Tepside dört yeni kayış var; **kulp ölçüsüne** (ör. 20 mm) uyan iki parçayı seç: tokalı üste, delikli alta.
     Geniş ya da dar kayış ve ters takmak hata sayılır. Yuvaya konan kayışın pimini içeri itince "tık" diye oturur.
-  - *Tamir*: makine açılır; büyük çark, küçük çark, balans ve vidayı gölgelerine bakarak yuvalarına yerleştir.
-    Yanlış yuvaya koymak hata sayılır. Sonra **ayar** aşaması: gidip gelen iğne yeşil bölgedeyken dokun (3 tur,
-    bölge her turda daralır). İsabetli ayar puanı yükseltir.
+  - *Tamir*, dört kısa adım: **Sök** (KIRIK yazan çarka dokun), **Tak** (altın, bakır ve gümüş çarkı aynı boy ve renkteki
+    yuvaya sürükle), **Kur** (kurma kolunu sağa sola çevir, çarklar dönmeye başlar), **Ayar** (kolu kaydırıp ayar
+    cihazındaki noktalı çizgiyi dümdüz yap; iki tur). Çarkların dizilişi her seferinde değişir.
 
-Geri sayım yoktur: pencere açılınca oyun başlar. Ekranda uçan yazı ya da kombo yoktur; ne yapacağın alttaki durum
-satırında yazar, üstte "3 yıldız için kalan süre" görünür. Tozda, köpükte, kıvılcımda ve oturan pimde parçacık
-efektleri ve sesler vardır (sesler kodla üretilir; ana menüdeki **Ayarlar**'dan kapatılır ya da kısılır). Sonuçta yıldızlar sırayla yanar,
-3 yıldızda konfeti yağar.
+Geri sayım, uçan yazı ve kombo yoktur; ne yapacağın alttaki durum satırında yazar. Süre çubuğunun üstündeki işaret
+3 yıldızın sınırıdır: süre onu geçince yıldızlar söner. Sesler kodla üretilir (keçe çark, süpürge gibi sürekli sesler
+dahil); ana menüdeki **Ayarlar**'dan kapatılır ya da kısılır. Sonuçta yıldızlar sırayla yanar, 3 yıldızda konfeti yağar.
 
 Hızlı ve hatasız iş yıldız getirir: **3 yıldız (kusursuz iş) değer +%4**, **2 yıldız (temiz iş) +%2**, 1 yıldız bonussuz.
-Ustalık bonusu bir saatte en fazla **+%10** olur ve kayıtta kalır. Tamirde süre biterse ya da 4 hata yaparsan
+Ustalık bonusu bir saatte en fazla **+%10** olur ve kayıtta kalır. Tamirde süre biterse ya da çok yavaş ve hatalı olursan
 **tamir tutmaz**: parça kiti (ustada parça parası) gider, saat bozuk kalır; tekrar deneyebilirsin. (Ayarlar: `Repairs.Grade`,
-`Repairs.CraftBonus`, `Repairs.MaxCraft`; oyunlar: `Views/RepairMinigame.cs`.)
+`Repairs.CraftBonus`, `Repairs.MaxCraft`; oyunlar: `Core/Mini/MiniClean.cs`, `MiniPolish.cs`, `MiniRepair.cs` ve
+`Views/StrapGame.cs`.)
 
 ### Sahte saatler
 
@@ -790,13 +789,12 @@ Hırsıza karşı üç silahın var: dikkat (yankesicinin hareketleri), kasa ve 
   de bazen tek bir şüpheli hareket yapar.
   - **BİR BAKAYIM**: saati geri alırsın. Yankesiciyse kaçar (**+2 itibar**); dürüstse biraz bozulur ama pazarlık sürer.
   - **DENESİN**: dürüst müşteri memnun olur (+1 tur sabır); yankesici saatle kaçar ve **kovalamaca** başlar.
-- **Kapkaç kovalamacası**: yankesici saatle kaçınca üç şeritli çarşı sokağında peşinden koşarsın (sonsuz koşu
-  tarzı mini oyun). Ekranı kaydır: **← →** şerit değiştir, **↑** meyve küfesinin üstünden zıpla, **↓** "BÜYÜK İNDİRİM"
-  pankartının altından kay; **simit arabasına** çarpmamak için şerit değiştir. Engele çarparsan hırsız açılır,
-  **çay bardağı** toplarsan hızlanırsın. Yakalarsan saat geri gelir ve **+3 itibar**; hırsız çok açılırsa ya da süre
-  biterse kaçar (saat çalınmış sayılır, sigortan varsa öder). Dükkânda **güvenlik** varsa kovalayan **güvenlik
-  görevlisidir**: onu sen yönetirsin ama daha hızlı koşar (her güvenlik seviyesi koşu hızını artırır). Kovalamacayı
-  oynamadan geçersen hırsız kaçmış sayılır.
+- **Kapkaç kovalamacası**: yankesici saatle kaçınca gün batımında **İstanbul çatılarında** peşinden koşarsın.
+  **Dokun**: zıpla (çatı arası boşluklar, bacalar, çanak anten, su deposu). **Aşağı kaydır**: çamaşır ipinin altından kay.
+  Hırsız arkasına kutu atar; engele çarparsan açılır, **çay bardağı** toplarsan hızlanırsın. Yetişince **YAKALA!** çıkar:
+  dokun, üstüne atla. Yakalarsan saat geri gelir ve **+3 itibar**; süre biterse kaçar (saat çalınmış sayılır, sigortan
+  varsa öder). Dükkânda **güvenlik** varsa kovalayan **güvenlik görevlisidir**: onu sen yönetirsin ama daha hızlı koşar
+  (her güvenlik seviyesi koşu hızını artırır). **PES ET** dersen hırsız kaçmış sayılır.
 - **Kayıp mal ilanı**: satıcılar arada ucuza **çalıntı** saat getirir ("Faturası yok ama sağlam saat..."). Birkaç gün
   sonra polis o saatin seri numarasını ilan edebilir; vitrin dolabının üstünde **KAYIP MAL İLANI** kartı çıkar.
   **POLİSE VER** dersen saat gider ama **+6 itibar** kazanırsın. Saklarsan her sabah %18 olasılıkla **polis baskını**:
@@ -1150,11 +1148,11 @@ Dükkânlar artık **Sarı Site**'den (telefon uygulaması ya da haritada semte 
 - **Kir ve temizlik**: her müşteri dükkânı biraz kirletir. Kirli dükkânda (%60+) müşteriler daha sabırsız ve daha az
   istekli olur, daha az müşteri gelir; çok pis dükkânda (%85+) şikâyet eder, itibar düşer. Sabah panelindeki
   **Temizle** ile iki bölümlü mini oyunu oyna ya da temizlikçi tut: her akşam sıfırlar.
-  1. **Tezgâhı sil**: vitrin camının altında kendi saatlerin durur; bezle tozu, parmak izlerini ve bardak
-     halkalarını sil (inatçı lekeler birkaç kez ister).
-  2. **Yerleri süpür**: süpürgeyle tozları, fişleri, kâğıtları ve yaprakları faraşa it (24 saniye).
-     Faraşa yaklaşan çöp ağzına doğru kayar, kenarda takılmaz.
-  İki bölümün ortalama puanı kadar kir temizlenir.
+  1. **Vitrin camı**: cam köpük içindedir. Çekçeği yukarıdan aşağı sonuna kadar çek; arkasından kendi saatlerin çıkar.
+     Ortada bırakırsan iz kalır.
+  2. **Yer**: elektrikli süpürgeyi gezdir, tozu da çöpü de yutsun. Dükkânın kedisi uyanırsa patilerini basa basa
+     gezer; o izleri de al.
+  İki bölüm de biterse dükkân neredeyse tertemiz olur; yarıda bırakırsan (**YETER, BIRAK**) o ana kadarki temizlik sayılır.
 
 Ayarlar `Core/Property.cs`'te (şube işletme ayarları `Core/ShopGame.Branches.cs`'te), eylemler `Core/ShopGame.Staff.cs` ve `Core/ShopGame.Branches.cs`'te.
 
@@ -1261,12 +1259,12 @@ Aynı yerdeki **MİNİ OYUN TESTİ** düğmesi, mini oyunları beklemeden deneme
 |---|---|
 | Kapkaç: sen koş | Kovalamaca antrenmanı; hiçbir şey değişmez, sonunda **TEKRAR** ile yeniden oynarsın |
 | Kapkaç: güvenlik koşsun | Aynı antrenman, koşan güvenlik görevlisi (daha hızlı) |
-| Temizlik | Temizlik antrenmanı (tezgâh camı + yer), kir değişmez |
+| Temizlik | Temizlik antrenmanı (vitrin camı + yer), kir değişmez |
 | Gerçek kapkaç | Vitrindeki en ucuz saat gerçekten kaçırılır: yakalarsan geri gelir (+3 itibar), kaçarsa çalınmış sayılır |
 | Dükkânı kirlet (%80) | Kir görünümünü ve sabah panelindeki gerçek **Temizle** düğmesini denemek için |
 
-Bilgisayarda (Editor) kovalamaca klavyeyle de oynanır: **← →** ya da **A D** şerit, **↑ / W / boşluk** zıpla,
-**↓ / S** kay. Fareyle sürükleyerek kaydırmak da çalışır.
+Bilgisayarda (Editor) kovalamaca klavyeyle de oynanır: **↑ / W / boşluk** zıpla (yetişince yakala), **↓ / S** kay.
+Fareyle tıklamak ve sürüklemek de çalışır.
 
 ---
 
@@ -1343,8 +1341,10 @@ Assets/Scripts/
     PostPhoto.cs     Saatgram fotoğrafı: sahne çizimi + saat (kolda, masada eğik ve gölgeli, makroda büyük, fosforda parlayan)
     Watch3D.cs, Watch3DViewer.cs 3D saat (WatchShape'ten ağ, malzeme, yazı) ve inceleme penceresi
     UIEffects.cs     Küçük animasyonlar: kayarak giriş, nabız, siyahtan açılış, kısa ekranda sahneyi küçültme
-    CleaningMinigame.cs Dükkân temizliği mini oyunu (önce tezgâh camını bezle sil, sonra yeri süpür)
-    ChaseMinigame.cs Kapkaç kovalamacası: üç şeritli koşu (zıpla, kay, şerit değiştir), görevli ya da sen koşarsın
+    RepairMinigame.cs, CleaningMinigame.cs, ChaseMinigame.cs Mini oyun pencereleri: açar, süreyi yürütür, sonucu işler
+    StrapGame.cs     Kayış değişimi oyunu (RepairMinigame penceresinde)
+    MinigameFrame.cs Mini oyun penceresinin çerçevesi (başlık, süre, ilerleme) ve yıldızlı sonuç kartı
+    MiniStage.cs, MiniMesh.cs Core/Mini oyunlarının çizim listesini ekrana basar, dokunmayı ve sesleri iletir
     Music.cs         Arka plan müziği: parçaları arka planda üretir, geçiş yapar, aç/kapa ve seviye ayarı
     KeyInput.cs      Editörde mini oyunlar için klavye (ok tuşları, WASD, boşluk; eski ve yeni Input System) ve geri tuşu
     RepairWorkshop.cs Atölye penceresi (servis saatleri ve dedenin saati: KENDİN YAP / USTAYA VER), dedenin saatinin
@@ -1360,7 +1360,7 @@ Assets/Scripts/
                      CraftScreens.cs: saat atölyesi ve fabrika (tasarım penceresi, parça seçici, söküm, depo);
                      Tutorial.cs, ClipCard.cs, GuideStrip.cs (Views/): gösteren el, kısa film, görev şeridi
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
-Assets/Resources/Art/  Çizimler (PNG): WatchParts (saat parça katmanları), Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI, Minigame (temizlik ve kovalamaca), Watch3D (3D saat dokuları), Menu (menüdeki başlık yazısı)
+Assets/Resources/Art/  Çizimler (PNG): WatchParts (saat parça katmanları), Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI, Mini (mini oyunlar), Minigame (kayış aletleri, çöpler, kamera hırsızı), Watch3D (3D saat dokuları), Menu (menüdeki başlık yazısı)
 Assets/Resources/Materials/, Assets/Shaders/  3D saatin malzemeleri ve yazı gölgelendiricisi
 Tools/ArtGen/          Çizim üretici: çizimler SVG olarak kodda tanımlı, PNG'ye çevrilip yukarıdaki klasöre yazılır
                        (preview3d/: 3D saatleri Unity olmadan görmek için önizleme)
@@ -1416,15 +1416,15 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Müşteri tiplerinin kıyafeti, şapkası, aksesuarı | `Core/CustomerStyle.cs` (`Dress`), parçaların çizimi `Tools/ArtGen/art.js` |
 | Renkler ve yazı boyutları | `Views/Theme.cs` |
 | Çizimler (dükkân, müşteri parçaları, saatler, harita, ikonlar) | `Tools/ArtGen/art.js`, sonra çizimleri yeniden üret (aşağıda) |
-| Temizlik ve kovalamaca çizimleri (tezgâh, süpürge, sokak, koşucular, engeller) | `Tools/ArtGen/minigame-art.js` |
+| Mini oyun çizimleri (keçe çark, çarklar, çekçek, süpürge, kedi, çatılar, koşucular) | `Tools/ArtGen/mini-art.js`; çöpler ve kamera görüntüsündeki hırsız `minigame-art.js` |
 | Saatlerin görünüşü (kasa, bezel, kadran deseni, rakamlar, akrep-yelkovan, kordon, marka amblemi) | Modelin özellik listesi `Core/Catalog.cs`, çizim `Tools/ArtGen/watch-art.js` (özelliklerin listesi `Catalog.cs` başında) |
-| Kayış desenleri, kayış değişimi oyununun kayışları ve aletleri (`Art/StrapGame/`, `Art/Minigame/strap_*`) | `Tools/ArtGen/strap-art.js`; oyunun akışı `Views/RepairMinigame.cs` (`StrapGame`) |
+| Kayış desenleri, kayış değişimi oyununun kayışları ve aletleri (`Art/StrapGame/`, `Art/Minigame/strap_*`) | `Tools/ArtGen/strap-art.js`; oyunun akışı `Views/StrapGame.cs` |
 | 3D saat: kasa kalınlığı, kayış uzunluğu, malzemeler (metal/parlaklık), cam, arka kapak yazıları | `Core/WatchShape.cs`; ışıklar, kamera ve yansıma: `Views/Watch3DViewer.cs` (ölçüler çizimden gelir: `watch-art.js`, sonra çizimleri yeniden üret) |
-| Kovalamaca: süre, mesafe, engel sıklığı | `Views/ChaseMinigame.cs`; görevli hızı ve itibar: `Core/Security.cs` |
+| Mini oyunların süresi, zorluğu, puanı, yazıları | `Core/Mini/*.cs` (kovalamaca `MiniChase.cs`); görevli hızı ve itibar: `Core/Security.cs` |
 | Ekranların düzeni | `Views/Screens/*.cs` |
 | İlk günlerin görevleri, sırası, harçlığı | `Core/Onboarding.cs` |
-| Kısa filmlerin sahnesi ve yazısı | `Core/Clips.cs` |
-| Öğretici: ipucu yazıları, elin hızı, hangi düğmenin ne zaman gösterileceği | `Views/Tutorial.cs`; mini oyun adımları `CleaningMinigame.cs`, `RepairMinigame.cs`, `ChaseMinigame.cs`, `Watch3DViewer.cs` içindeki `Guide`; ekran adımları `Tutorial.Offer` satırları |
+| Kısa filmlerin sahnesi ve yazısı | `Core/Clips.cs`, mini oyunlarınki `Core/Clips.Mini.cs` |
+| Öğretici: ipucu yazıları, elin hızı, hangi düğmenin ne zaman gösterileceği | `Views/Tutorial.cs`; `StrapGame.cs` ve `Watch3DViewer.cs` içindeki `Guide`; ekran adımları `Tutorial.Offer` satırları |
 | Ana menü (giriş ekranı): renkler, etiket düğmeler, Ayarlar penceresi | `Views/Screens/MenuScreen.cs`, `MenuScreen.Pages.cs`; oyunun adı: `Views/Prefs.cs` |
 | Menüdeki başlık yazısı (yazı tipi, boyut, renk) ve etiketlerin kâğıdı | `Tools/ArtGen/title-art.js` (yazı tipi dosyaları `Tools/ArtGen/fonts/`) |
 
@@ -1432,7 +1432,7 @@ Ekonomide değişiklik yaptıktan sonra simülasyonu çalıştırıp (bkz. Testl
 
 ### Çizimleri yeniden üretmek
 
-Çizimler elle değil koddan çizilir: `Tools/ArtGen/art.js` her şeyi SVG olarak tanımlar (saatler `watch-art.js`, semtlere özel mobilyalar `furniture-art.js`, mini oyunlar `minigame-art.js`, menüdeki başlık ve fiyat etiketleri `title-art.js`, Saatgram fotoğraf sahneleri `saatgram-art.js`), `build.js` bunları
+Çizimler elle değil koddan çizilir: `Tools/ArtGen/art.js` her şeyi SVG olarak tanımlar (saatler `watch-art.js`, semtlere özel mobilyalar `furniture-art.js`, mini oyunlar `mini-art.js` ve `minigame-art.js`, menüdeki başlık ve fiyat etiketleri `title-art.js`, Saatgram fotoğraf sahneleri `saatgram-art.js`), `build.js` bunları
 tarayıcı motoruyla (Playwright/Chromium) PNG'ye çevirip `Assets/Resources/Art` klasörüne sprite ayarlı `.meta`
 dosyalarıyla birlikte yazar. **Oyunu oynamak için gerekmez**; sadece bir çizimi değiştirdiğinde ya da kataloğa yeni
 saat eklediğinde çalıştırılır. [Node.js 18+](https://nodejs.org) gerekir.

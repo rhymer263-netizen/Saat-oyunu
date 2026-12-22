@@ -32,6 +32,7 @@ namespace SaatOyunu.Core
         public int Color = 0xFFFFFF;
         public int Size = 40;     // yazı boyu
         public float Radius = 24f;
+        public bool Linear;       // kareler arası düz hızla (akan zemin, dönen çark)
         public readonly List<ClipPose> Keys = new List<ClipPose>();
 
         public ClipActor Key(float t, float x, float y, float scale = 1f, float rot = 0f, float alpha = 1f)
@@ -94,7 +95,7 @@ namespace SaatOyunu.Core
                 var b = Keys[i];
                 float span = b.T - a.T;
                 float u = span <= 0.0001f ? 1f : (t - a.T) / span;
-                u = u * u * (3f - 2f * u);
+                if (!Linear) u = u * u * (3f - 2f * u);
                 return new ClipPose
                 {
                     T = t, X = a.X + (b.X - a.X) * u, Y = a.Y + (b.Y - a.Y) * u, Scale = a.Scale + (b.Scale - a.Scale) * u,
@@ -134,6 +135,22 @@ namespace SaatOyunu.Core
         internal Clip Note(float t, string text)
         {
             Notes.Add(new ClipNote { T = t, Text = text });
+            return this;
+        }
+
+        /// <summary>Bütün filmi verilen süreye sığdırır: her kare ve yazı aynı oranda hızlanır.</summary>
+        internal Clip Fit(float length)
+        {
+            float k = length / Length;
+            Length = length;
+            for (int i = 0; i < Notes.Count; i++) Notes[i] = new ClipNote { T = Notes[i].T * k, Text = Notes[i].Text };
+            foreach (var a in Actors)
+                for (int i = 0; i < a.Keys.Count; i++)
+                {
+                    var p = a.Keys[i];
+                    p.T *= k;
+                    a.Keys[i] = p;
+                }
             return this;
         }
 
@@ -198,7 +215,7 @@ namespace SaatOyunu.Core
     }
 
     /// <summary>Oyundaki "nasıl oynanır" filmleri. Kimlikleri öğreticilerinkiyle aynıdır (Tutorial.Run / Offer).</summary>
-    public static class Clips
+    public static partial class Clips
     {
         private const string Watch0 = "t0_klasik", Watch1 = "t0_ahsap", Watch2 = "t0_altin";
         private const int Gold = 0xE2B04A, OnGold = 0x2B1D10, Green = 0x3FA65E, Red = 0xD2503F, White = 0xFFF4DC, Dark = 0x1C1410;
@@ -410,112 +427,6 @@ namespace SaatOyunu.Core
 
         // ------------------------------------------------------------------ mini oyunlar
 
-        private static Clip Clean()
-        {
-            var c = New("clean", "Dükkânı temizle", 7f).Note(0f, "Bezle lekeyi ovala").Note(3.4f, "Çöpü faraşa süpür");
-            c.Art("Minigame/clean_counter", 880f, 634f).Key(0f, 0f, 0f).Fade(3.2f, 0f);
-            c.Watch(Watch1, 120f).Key(0f, 190f, 10f).Fade(3.2f, 0f);
-            c.Watch(Watch0, 120f).Key(0f, -120f, 10f).Fade(3.2f, 0f);
-            c.Art("Minigame/smudge_ring", 160f, 160f).Key(0f, 190f, 40f, 1f, 0f, 0.9f).Fade(3.2f, 0f);
-            c.Art("Minigame/smudge_finger", 210f, 238f).Key(0f, -120f, 20f).Key(1f, -120f, 20f).Key(2.6f, -120f, 20f, 1f, 0f, 0f);
-            c.Art("Minigame/cloth", 210f, 192f).Key(0.3f, 60f, -160f, 1f, 0f, 0f).Key(0.8f, -210f, 20f).Scrub(1f, 2.7f, -210f, 20f, -30f, 40f, 3)
-                .Fade(2.9f, 0f);
-            c.Hand(0.35f, -210f, 10f).Scrub(1f, 2.7f, -210f, 10f, -30f, 30f, 3).Fade(2.9f, 0f);
-
-            c.Art("Minigame/clean_floor", 880f, 968f).Key(3.2f, 0f, -120f, 1f, 0f, 0f).Key(3.4f, 0f, -120f);
-            c.Art("Minigame/dustpan", 290f, 236f).Key(3.2f, 60f, -160f, 1f, 0f, 0f).Key(3.4f, 60f, -160f);
-            c.Art("Minigame/trash_paper", 110f, 100f).Key(3.2f, 60f, 110f, 1f, 0f, 0f).Key(3.4f, 60f, 110f).Key(4.5f, 60f, 110f)
-                .Key(5.6f, 60f, -110f, 0.9f, 140f).Key(5.8f, 60f, -130f, 0.6f, 150f, 0f);
-            c.Art("Minigame/trash_leaf", 110f, 85f).Key(3.2f, 20f, 60f, 1f, 0f, 0f).Key(3.4f, 0f, 60f).Key(4.7f, 0f, 60f)
-                .Key(5.6f, 30f, -110f, 0.9f, -120f).Key(5.8f, 30f, -130f, 0.6f, -130f, 0f);
-            var b = c.Art("Minigame/broom", 170f, 363f);
-            b.PivotY = 0.06f;
-            b.Key(3.4f, 150f, 260f, 1f, 0f, 0f).Key(3.9f, 50f, 180f).Key(4.4f, 50f, 180f).Key(5.6f, 50f, -60f).Hold(6f).Fade(6.1f, 0f);
-            c.Hand(3.5f, 55f, 240f).Hold(4.4f).Move(5.6f, 55f, 0f).Fade(6.1f, 0f);
-            c.Icon("sparkle", 150f, 0xFFE7A8).Key(5.9f, -220f, 60f, 0.3f, 0f, 0f).Key(6.2f, -220f, 60f).Key(6.9f, -220f, 60f, 0.8f, 40f, 0f);
-            return c;
-        }
-
-        /// <summary>Bakım tezgâhı: ortada saat, altta alet düğmeleri. picks: hangi alet ne zaman seçilir.</summary>
-        private static void Bench(Clip c, string[] tools, float[] picks, int first)
-        {
-            c.Back = 0x1F3B34;
-            c.Art("Minigame/strap_mat", 1000f, 900f).Key(0f, 0f, 0f);
-            c.Art("StrapGame/" + Watch0 + "_head", 400f, 400f).Key(0f, 0f, 70f);
-            float w = 800f / tools.Length;
-            for (int i = 0; i < tools.Length; i++)
-            {
-                float x = -400f + w * (i + 0.5f);
-                c.Box(w - 20f, 86f, Dark, 24f).Key(0f, x, -220f);
-                int k = i - first;
-                if (k >= 0 && k < picks.Length)
-                {
-                    float off = k + 1 < picks.Length ? picks[k + 1] : c.Length;
-                    var on = c.Box(w - 20f, 86f, Gold, 24f).Key(picks[k] - 0.01f, x, -220f, 1f, 0f, 0f).Key(picks[k], x, -220f);
-                    if (off < c.Length) on.Key(off - 0.01f, x, -220f).Key(off, x, -220f, 1f, 0f, 0f);
-                }
-                c.Text(tools[i], 34, White, w).Key(0f, x, -220f);
-            }
-        }
-
-        private static float ToolX(int i, int n) => -400f + 800f / n * (i + 0.5f);
-
-        private static Clip RepairClean()
-        {
-            var c = New("repair_clean", "Saati temizle", 8f).Note(0f, "Fırçayla tozu al").Note(2.8f, "Lekeye sprey sık").Note(5f, "Bezle sil");
-            Bench(c, new[] { "FIRÇA", "SPREY", "BEZ" }, new[] { 0.8f, 3f, 5.2f }, 0);
-            c.Art("Minigame/dust", 190f, 134f).Key(0f, -50f, 130f).Key(1.4f, -50f, 130f).Key(2.5f, -20f, 170f, 1.2f, 0f, 0f);
-            var stain = c.Circle(120f, 0x8A6A2A).Key(0f, 70f, 10f, 1f, 0f, 0.65f).Key(5.6f, 70f, 10f, 1f, 0f, 0.65f).Key(6.9f, 70f, 10f, 0.8f, 0f, 0f);
-            stain.Radius = 60f;
-            for (int i = 0; i < 5; i++)
-            {
-                double a = i * 1.257;
-                float x = 70f + (float)Math.Cos(a) * 42f, y = 10f + (float)Math.Sin(a) * 42f;
-                c.Circle(58f, 0xEAF6FF).Key(3.9f + i * 0.05f, x, y, 0.2f, 0f, 0f).Key(4.2f + i * 0.05f, x, y, 1f, 0f, 0.9f)
-                    .Key(5.6f + i * 0.1f, x, y, 1f, 0f, 0.9f).Key(6.4f + i * 0.1f, x, y, 0.8f, 0f, 0f);
-            }
-            var brush = c.Art("Minigame/broom", 90f, 192f);
-            brush.PivotY = 0.06f;
-            brush.Key(0.8f, ToolX(0, 3), -180f, 1f, -20f, 0f).Key(1.2f, -110f, 110f, 1f, -20f).Scrub(1.3f, 2.4f, -110f, 110f, 20f, 120f, 3).Fade(2.5f, 0f);
-            c.Art("Minigame/cloth", 170f, 156f).Key(5.2f, ToolX(2, 3), -180f, 1f, 0f, 0f).Key(5.5f, 10f, 0f).Scrub(5.6f, 7f, 10f, 0f, 130f, 20f, 3).Fade(7.2f, 0f);
-            c.Hand(0.2f, ToolX(0, 3), -220f).Press(0.75f).Move(1.25f, -90f, 160f).Scrub(1.3f, 2.4f, -90f, 160f, 40f, 170f, 3)
-                .Move(2.9f, ToolX(1, 3), -220f).Press(2.95f).Move(3.8f, 70f, 10f).Press(3.85f).Hold(4.4f).Move(5.1f, ToolX(2, 3), -220f).Press(5.15f)
-                .Move(5.6f, 20f, 0f).Scrub(5.65f, 7f, 20f, 0f, 140f, 20f, 3).Fade(7.2f, 0f);
-            c.Tap(0.8f, ToolX(0, 3), -220f);
-            c.Tap(3f, ToolX(1, 3), -220f);
-            c.Tap(3.9f, 70f, 10f);
-            c.Tap(5.2f, ToolX(2, 3), -220f);
-            return c;
-        }
-
-        private static Clip RepairPolish()
-        {
-            var c = New("repair_polish", "Çiziği parlat", 8f).Note(0f, "Çiziğe pasta sür").Note(2.6f, "Keçeyle ovala, ısı yeşilde kalsın").Note(6f, "Bezle sil");
-            Bench(c, new[] { "KABA", "İNCE", "KEÇE", "BEZ" }, new[] { 0.8f, 2.9f, 6f }, 1);
-            c.Box(210f, 12f, 0xF4F4F4, 6f).Key(0f, 0f, 80f, 1f, 25f, 0.95f).Key(3.6f, 0f, 80f, 1f, 25f, 0.95f).Key(5.6f, 0f, 80f, 1f, 25f, 0f);
-            c.Box(220f, 44f, 0x6FA8FF, 22f).Key(1.6f, -30f, 70f, 0.2f, 25f, 0f).Key(2.1f, 0f, 80f, 1f, 25f, 0.8f).Key(4f, 0f, 80f, 1f, 25f, 0.8f)
-                .Key(5.6f, 0f, 80f, 1f, 25f, 0.25f).Key(6.7f, 0f, 80f, 1f, 25f, 0.25f).Key(7.4f, 0f, 80f, 1f, 25f, 0f);
-            // Isı göstergesi
-            c.Box(54f, 300f, Dark, 27f).Key(0f, 360f, 70f);
-            c.Box(34f, 80f, Red, 14f).Key(0f, 360f, 170f);
-            c.Box(34f, 110f, Green, 14f).Key(0f, 360f, 70f);
-            c.Box(34f, 70f, 0x5B7FB5, 14f).Key(0f, 360f, -28f);
-            c.Box(74f, 14f, White, 7f).Key(0f, 360f, -40f).Key(3.5f, 360f, -40f).Key(4.2f, 360f, 60f).Key(4.7f, 360f, 95f).Key(5.2f, 360f, 65f)
-                .Key(5.7f, 360f, 80f).Key(6.6f, 360f, -30f);
-            var felt = c.Circle(110f, 0xE9DCC2).Key(2.9f, ToolX(2, 4), -180f, 1f, 0f, 0f).Key(3.5f, -80f, 45f).Scrub(3.6f, 5.6f, -80f, 45f, 80f, 115f, 4)
-                .Fade(5.7f, 0f);
-            felt.Radius = 55f;
-            c.Art("Minigame/cloth", 170f, 156f).Key(6f, ToolX(3, 4), -180f, 1f, 0f, 0f).Key(6.5f, -60f, 55f).Scrub(6.6f, 7.5f, -60f, 55f, 60f, 105f, 2).Fade(7.6f, 0f);
-            c.Hand(0.2f, ToolX(1, 4), -220f).Press(0.75f).Move(1.5f, 0f, 80f).Press(1.55f).Hold(2.2f).Move(2.8f, ToolX(2, 4), -220f).Press(2.85f)
-                .Move(3.55f, -70f, 40f).Scrub(3.6f, 5.6f, -70f, 40f, 90f, 110f, 4).Move(5.95f, ToolX(3, 4), -220f).Press(5.96f).Move(6.55f, -50f, 50f)
-                .Scrub(6.6f, 7.5f, -50f, 50f, 70f, 100f, 2).Fade(7.6f, 0f);
-            c.Tap(0.8f, ToolX(1, 4), -220f);
-            c.Tap(1.6f, 0f, 80f);
-            c.Tap(2.9f, ToolX(2, 4), -220f);
-            c.Tap(6f, ToolX(3, 4), -220f);
-            return c;
-        }
-
         private static ClipActor StrapPiece(Clip c, int cell)
         {
             var a = c.Art("StrapGame/" + Watch0 + "_strap", 144f, 209f);
@@ -541,54 +452,6 @@ namespace SaatOyunu.Core
                 .Move(2.75f, x, -off).Hold(2.8f).Move(3.4f, x - 230f, -off - 20f).Move(4.3f, 300f, 130f).Hold(4.4f).Move(5.2f, x, off)
                 .Move(5.8f, 300f, -130f).Hold(5.9f).Move(6.7f, x, -off).Fade(6.9f, 0f);
             c.Icon("check", 110f, 0x8FE3A4).Key(6.8f, x + 210f, 0f, 0.3f, 0f, 0f).Key(7.1f, x + 210f, 0f, 1.1f).Key(7.3f, x + 210f, 0f);
-            return c;
-        }
-
-        private static Clip RepairMovement()
-        {
-            var c = New("repair_movement", "Makineyi tamir et", 7.5f).Note(0f, "Parçayı gölgesine sürükle").Note(3.8f, "İğne yeşildeyken dokun");
-            c.Back = 0x1F3B34;
-            c.Art("Minigame/strap_mat", 1000f, 900f).Key(0f, 0f, 0f);
-            c.Circle(430f, 0x8C6B34).Key(0f, -130f, 20f).Key(3.6f, -130f, 20f).Key(4f, -130f, 60f, 0.8f);
-            c.Circle(390f, 0xC49A55).Key(0f, -130f, 20f).Key(3.6f, -130f, 20f).Key(4f, -130f, 60f, 0.8f);
-            c.Icon("gear", 190f, 0x5E4520).Key(0f, -190f, 70f, 1f, 0f, 0.8f).Key(3.6f, -190f, 70f, 1f, 0f, 0.8f).Fade(3.61f, 0f, 0.05f);
-            c.Icon("gear", 130f, 0x5E4520).Key(0f, -50f, -60f, 1f, 0f, 0.8f).Key(3.6f, -50f, -60f, 1f, 0f, 0.8f).Fade(3.61f, 0f, 0.05f);
-            c.Icon("gear", 190f, 0xF2D48A).Key(0f, 300f, 110f).Key(0.9f, 300f, 110f).Key(1.7f, -190f, 70f).Key(3.6f, -190f, 70f, 1f, 90f)
-                .Key(4f, -178f, 100f, 0.8f, 120f).Key(7.4f, -178f, 100f, 0.8f, 420f);
-            c.Icon("gear", 130f, 0xD9DDE3).Key(0f, 300f, -80f).Key(2.3f, 300f, -80f).Key(3.1f, -50f, -60f).Key(3.6f, -50f, -60f, 1f, -40f)
-                .Key(4f, -66f, -4f, 0.8f, -60f).Key(7.4f, -66f, -4f, 0.8f, -420f);
-            c.Box(760f, 74f, Dark, 30f).Key(3.7f, 0f, -200f, 1f, 0f, 0f).Key(4f, 0f, -200f);
-            c.Box(150f, 50f, Green, 18f).Key(3.7f, 90f, -200f, 1f, 0f, 0f).Key(4f, 90f, -200f);
-            c.Box(14f, 92f, White, 7f).Key(3.7f, -340f, -200f, 1f, 0f, 0f).Key(4f, -340f, -200f).Key(4.7f, 340f, -200f).Key(5.4f, -340f, -200f)
-                .Key(5.95f, 90f, -200f).Hold(7.5f);
-            c.Hand(0.3f, 300f, 110f).Hold(0.9f).Move(1.7f, -190f, 70f).Hold(1.8f).Move(2.2f, 300f, -80f).Hold(2.3f).Move(3.1f, -50f, -60f)
-                .Move(4.2f, 160f, 40f).Hold(5.8f).Press(5.85f).Fade(6.5f, 0f);
-            c.Tap(5.92f, 160f, 40f);
-            c.Icon("check", 130f, 0x8FE3A4).Key(6.1f, 280f, 60f, 0.3f, 0f, 0f).Key(6.4f, 280f, 60f, 1.1f).Key(6.6f, 280f, 60f);
-            return c;
-        }
-
-        private static Clip Chase()
-        {
-            var c = New("chase", "Hırsızı yakala", 7.2f).Note(0f, "Yana kaydır: şerit değiştir").Note(2.4f, "Yukarı kaydır: zıpla").Note(4.8f, "Aşağı kaydır: kay");
-            c.Art("Minigame/chase_street", 880f, 1304f).Key(0f, 0f, 40f);
-            var thief = c.Art("Minigame/runner_thief_run1", 110f, 161f).Key(0f, 0f, 90f).Key(2f, 20f, 92f).Key(4f, -20f, 88f).Key(7.2f, 0f, 60f, 1.15f);
-            thief.Alt = "Minigame/runner_thief_run2";
-            thief.Fps = 7f;
-            c.Art("Minigame/ob_cart", 300f, 350f).Key(0.2f, 0f, 60f, 0.2f, 0f, 0f).Key(0.5f, 0f, 40f, 0.3f).Key(2f, 0f, -260f, 1.15f).Key(2.2f, 0f, -420f, 1.3f, 0f, 0f);
-            c.Art("Minigame/ob_crate", 260f, 190f).Key(2.5f, -60f, 40f, 0.2f, 0f, 0f).Key(2.8f, -70f, 20f, 0.3f).Key(4.1f, -210f, -230f, 1f).Key(4.4f, -250f, -420f, 1.3f, 0f, 0f);
-            // Koşan / kayan oyuncu
-            var run = c.Art("Minigame/runner_player_run1", 210f, 308f);
-            run.Alt = "Minigame/runner_player_run2";
-            run.Fps = 8f;
-            run.Key(0f, 0f, -140f).Key(1f, 0f, -140f).Key(1.35f, -210f, -140f).Key(3.5f, -210f, -140f).Key(3.85f, -210f, 20f).Key(4.25f, -210f, -140f)
-                .Key(5.8f, -210f, -140f).Key(5.81f, -210f, -140f, 1f, 0f, 0f).Key(6.6f, -210f, -140f, 1f, 0f, 0f).Key(6.61f, -210f, -140f);
-            c.Art("Minigame/runner_player_slide", 210f, 308f).Key(5.8f, -210f, -160f, 1f, 0f, 0f).Key(5.81f, -210f, -160f).Key(6.6f, -210f, -160f)
-                .Key(6.61f, -210f, -160f, 1f, 0f, 0f);
-            c.Art("Minigame/ob_banner", 1000f, 440f).Key(4.8f, 0f, 70f, 0.2f, 0f, 0f).Key(5.1f, 0f, 60f, 0.3f).Key(6.3f, 0f, 60f, 1.1f).Key(6.6f, 0f, 160f, 1.6f, 0f, 0f);
-            c.Hand(0.3f, 260f, -80f).Hold(0.95f).Move(1.25f, 60f, -80f).Fade(1.3f, 0f);
-            c.Hand(2.8f, 220f, -180f).Hold(3.4f).Move(3.7f, 220f, 20f).Fade(3.8f, 0f);
-            c.Hand(5.1f, 220f, 40f).Hold(5.7f).Move(6f, 220f, -160f).Fade(6.1f, 0f);
             return c;
         }
     }
