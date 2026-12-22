@@ -286,6 +286,10 @@ namespace UnityEngine.UI
         public float verticalNormalizedPosition { get; set; }
         public Vector2 velocity { get; set; }
         public void StopMovement() { }
+        public virtual void OnInitializePotentialDrag(EventSystems.PointerEventData eventData) { }
+        public virtual void OnBeginDrag(EventSystems.PointerEventData eventData) { }
+        public virtual void OnDrag(EventSystems.PointerEventData eventData) { }
+        public virtual void OnEndDrag(EventSystems.PointerEventData eventData) { }
     }
 
     public class RectMask2D : UIBehaviour { }

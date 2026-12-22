@@ -95,10 +95,11 @@ namespace SaatOyunu.Views
 
         public override string StateKey =>
             "phone|" + _app + "|" + _sellTab + "|" + Game.State.day + "|" + (Game.Auction != null) + "|" + (_sale != null) + "|" +
-            _calendarOffset;
+            _calendarOffset + "|" + _openCar;
 
         public override void OnHide()
         {
+            CloseCarListing();
             FinishAuctionNow();
             _sale = null;
             _freshPosts.Clear();
@@ -126,6 +127,7 @@ namespace SaatOyunu.Views
             if (app != App.Auction) _sale = null;
             if (app != App.Social) _freshPosts.Clear();
             if (app != App.Calendar) _calendarOffset = 0;
+            CloseCarListing();
             _app = app;
             if (app == App.Bank) Game.GuideVisit(Onboarding.Bank);
             else if (app == App.Auction) Game.GuideVisit(Onboarding.Auction);
@@ -421,7 +423,11 @@ namespace SaatOyunu.Views
             back.rectTransform.anchoredPosition = Vector2.zero;
             var arrow = UIKit.MakeIcon(back.transform, "arrowleft", 46f, Theme.Text);
             UIKit.Place(arrow.rectTransform, 46f, 46f, 6f, 0f);
-            UIKit.AddButton(back, () => Open(App.Home));
+            UIKit.AddButton(back, () =>
+            {
+                if (_openCar != null) BackToCars(); // açık ilandan önce listeye dönülür
+                else Open(App.Home);
+            });
 
             var area = UIKit.MakeRect("AppArea", screen);
             UIKit.Stretch(area, 0f, 0f, StatusHeight + AppBarHeight, HomeBarHeight);

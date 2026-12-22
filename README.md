@@ -1159,7 +1159,9 @@ Ayarlar `Core/Property.cs`'te (şube işletme ayarları `Core/ShopGame.Branches.
 ### Vasıta: araba, yat ve helikopter al, prestij kazan
 
 Oyunun ilerisinde kasada biriken parayı harcayacak bir yer: Sarı Site'nin **Vasıta** sekmesinde on bir araba, bir yat ve bir helikopter satılık,
-her birinden bir tane alabilirsin.
+her birinden bir tane alabilirsin. Listede bir araca dokununca **ilan sayfası** açılır: parmakla kaydırılan 5 fotoğraf (dört
+yandan ve içeriden), fiyat, prestij, itibar ve **Satın al** düğmesi oradadır. Aldığın aracın işleri (park, yat partisi, Cenevre)
+ve **Sat** düğmesi de kendi ilanının içindedir. Telefonun geri oku ilandan listeye, kaldığın yere döner.
 
 | Araba | Fiyat | Prestij | İlk alışta itibar |
 |---|---:|---:|---:|
@@ -1180,7 +1182,7 @@ her birinden bir tane alabilirsin.
 - **Prestij**: garajdaki arabaların prestiji toplanır. Her prestij puanı, bütün dükkânlarına bir üst sınıftan müşteri gelme
   şansını %0,07 artırır (en çok %25; koleksiyonun prestijinden ayrı, onunla toplanır). Hepsi (on bir araba, yat ve helikopter) 334 prestij eder (%23,38). Vasıtaların başka işi olmadığı için prestijleri yüksek tutuldu.
 - **İtibar**: bir arabayı ilk kez alınca prestijinin 2 katı itibar kazanırsın. Satıp yeniden alınca itibar tekrar gelmez.
-- **Satmak**: kartındaki **SAT** düğmesi alış fiyatının %75'ini geri verir; arabanın prestiji gider.
+- **Satmak**: ilanındaki **SAT** düğmesi alış fiyatının %75'ini geri verir; arabanın prestiji gider.
 - Alış günlük raporda "yatırım", satış "diğer" satırına yazılır.
 
 **Vasıtaların işleri** (`Core/Vehicles.cs`, `Core/ShopGame.Vehicles.cs`, pencereler `Views/VehicleModals.cs`):
@@ -1198,15 +1200,16 @@ her birinden bir tane alabilirsin.
 - **Cenevre fuarı (helikopter)**: cumartesileri 150.000 TL yakıtla Cenevre'ye uçarsın. Fuarda 4 lüks/ultra lüks saat piyasanın
   %78-90'ına (o günün kuruyla) satılır. Fuar o gün biter.
 
-Ayarlar `Core/Cars.cs`'te, eylemler `Core/ShopGame.Cars.cs`'te, çizimler `Tools/ArtGen/car-art.js`'te (`Art/Cars/`).
-Şahin, Klio, 520i, Kayen, Z4, Reync Rovır, Ferari, RS6, G 63 ve S 680 gerçek ilan fotoğraflarından ölçülerek çizildi (`photoMap`: fotoğraf pikselini cm'ye çevirir, geniş açıda kısa
-görünen ön/arka çıkıntıları gerçek ölçüye uzatır). Kayen'in ve Reync Rovır'ın fotoğrafları açılı çekildiği
-için tekerlek noktalarından perspektif düzeltildi (`rectMap`), Z4'ün fotoğrafındaki 1,3° ve Ferari'ninkindeki 0,55° eğim düzeltildi. Ferari'nin çamurluk arması parodidir (sarı kalkan
-üstünde siyah at nalı), jantı beş geniş oluklu kol (`star5`). S 680 iki renkli (şampanya üst, siyah alt), jantı monoblok (`mono`). Fotoğraflar sadece ölçü için kullanıldı, oyuna girmez.
-Yat (`sansiker_75`, adı "TİK TAK") bir ilan fotoğrafından esinlenerek çizildi, birebir değil: su üstünde, köpüklü izle,
-kıçında Türk bayrağı. Alınınca kartında "GARAJINDA" yerine "MARİNADA" yazar.
-Helikopter (`agustos_av109`, tescili "TC-SAT") da kafadan çizildi: kırmızı gövde, beyaz motor kaportası ve şeritler, dört kanatlı
-rotor, kuyrukta Türk bayrağı, helipatta durur; alınınca "HELİPATTA" yazar. Tür `CarDef.Kind` (`VehicleKind`: Car, Boat, Heli).
+Ayarlar `Core/Cars.cs`'te, eylemler `Core/ShopGame.Cars.cs`'te, liste ve ilan sayfası `Views/Screens/PhoneScreen.Cars.cs`'te,
+kaydırılan fotoğraflar `Views/PhotoStrip.cs`'te. Alınan araba "GARAJINDA", yat "MARİNADA", helikopter "HELİPATTA" yazar
+(`CarDef.Kind`: Car, Boat, Heli).
+
+Çizimler `Tools/CarStudio`'dan çıkar (`Art/Cars/`): her aracın gövdesi koddan kurulur, dört yönden oyunun çizim tarzında boyanır
+ve kendi arka planına oturtulur; iç fotoğraflar elle çizilir. `<araç>_1..5.jpg` ilan fotoğrafları, `<araç>.png` haritada kapının
+önünde duran küçük resimdir. Her aracın yeri farklıdır: Şahin mahallede, Klio tramvaylı caddede, Pasat Galata'da, 520i plazanın
+önünde, Kayen karlı dağda, Z4 Bodrum'da, Reync Kapadokya'da, RS6 gece şehirde, F12 yarış pistinde, G 63 Boğaz'da, S 680 otelin
+önünde, yat marinada, denizde ve koyda, helikopter gökdelen pistinde. Ölçüler gerçek ilan fotoğraflarından alındı; oyunda gerçek
+fotoğraf ya da marka logosu yoktur (amblemler parodidir).
 
 ### İtibar
 
@@ -1353,6 +1356,7 @@ Assets/Scripts/
                      bit pazarı: MarketScreens.cs), telefon (Sarı Site: PhoneScreen.SariSite.cs);
                      MenuScreen.cs: ana menü (giriş ekranı: arkada dükkân, başlık, tezgâh, fiyat etiketi düğmeler),
                      MenuScreen.Pages.cs: Başarımlar/Ayarlar penceresi ve geliştirici tuşları;
+                     PhoneScreen.Cars.cs: vasıta listesi ve ilan sayfası;
                      ShopScreen.Staff.cs: kir görünümü, Temizle düğmesi, şubeden gelen arama;
                      CourierModal.cs (Views/): dükkânlar arasında saat getir / gönder;
                      CollectionScreen.cs: müze duvarı; SupplierScreen.Dealer.cs: toptancıdaki bayi kataloğu;
@@ -1360,10 +1364,11 @@ Assets/Scripts/
                      CraftScreens.cs: saat atölyesi ve fabrika (tasarım penceresi, parça seçici, söküm, depo);
                      Tutorial.cs, ClipCard.cs, GuideStrip.cs (Views/): gösteren el, kısa film, görev şeridi
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
-Assets/Resources/Art/  Çizimler (PNG): WatchParts (saat parça katmanları), Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Map, Phone, Icons, UI, Mini (mini oyunlar), Minigame (kayış aletleri, çöpler, kamera hırsızı), Watch3D (3D saat dokuları), Menu (menüdeki başlık yazısı)
+Assets/Resources/Art/  Çizimler (PNG): WatchParts (saat parça katmanları), Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Cars (ilan fotoğrafları), Map, Phone, Icons, UI, Mini (mini oyunlar), Minigame (kayış aletleri, çöpler, kamera hırsızı), Watch3D (3D saat dokuları), Menu (menüdeki başlık yazısı)
 Assets/Resources/Materials/, Assets/Shaders/  3D saatin malzemeleri ve yazı gölgelendiricisi
 Tools/ArtGen/          Çizim üretici: çizimler SVG olarak kodda tanımlı, PNG'ye çevrilip yukarıdaki klasöre yazılır
                        (preview3d/: 3D saatleri Unity olmadan görmek için önizleme)
+Tools/CarStudio/       Araç çizimleri: ilan fotoğrafları ve haritadaki küçük araba (Python; kendi README'si var)
 Tests/
   CoreTests/         Oyun kuralları testleri (yeni sistemler: EventTests.cs, TradeTests.cs, CraftTests.cs, UltraTests.cs, CarTests.cs, FeatureTests.cs:
                      kutu/belge, bayi, koleksiyon, müzik) + ekonomi simülasyonu

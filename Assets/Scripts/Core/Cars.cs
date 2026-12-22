@@ -28,6 +28,9 @@ namespace SaatOyunu.Core
             Kind = kind;
         }
 
+        /// <summary>İlanın index. fotoğrafının yolu (0'dan başlar), "Art/" sonrası.</summary>
+        public string Photo(int index) => "Cars/" + Id + "_" + (index + 1);
+
         /// <summary>Satarken eline geçen (alış fiyatının %75'i).</summary>
         public long ResalePrice => (long)Math.Round(Price * Cars.ResaleRate);
 
@@ -45,6 +48,9 @@ namespace SaatOyunu.Core
         public const int ReputationPerPrestige = 2;
         public const double RichPerPrestige = 0.0007;
         public const double MaxRichChance = 0.25;
+
+        /// <summary>Her ilanda bu kadar fotoğraf var: dördü dıştan, sonuncusu içten (Art/Cars/&lt;id&gt;_1 … _5).</summary>
+        public const int PhotoCount = 5;
 
         public static readonly IReadOnlyList<CarDef> All = new List<CarDef>
         {

@@ -17,6 +17,19 @@ namespace SaatOyunu.Tests
                 Check(Cars.All[i].Price > Cars.All[i - 1].Price && Cars.All[i].Prestige > Cars.All[i - 1].Prestige,
                     "Arabalar sıralı: " + Cars.All[i].Id);
             Check(Cars.All.All(c => c.ResalePrice < c.Price && c.ResalePrice > 0), "İkinci el ucuz");
+            // İlan sayfası: her vasıtanın 5 fotoğrafı ve haritadaki küçük resmi dosyada olmalı.
+            string carRoot = OnboardingTests.Root();
+            if (carRoot != null)
+                foreach (var c in Cars.All)
+                {
+                    string art = System.IO.Path.Combine(carRoot, "Assets/Resources/Art");
+                    Check(System.IO.File.Exists(System.IO.Path.Combine(art, "Cars/" + c.Id + ".png")), "Haritadaki araba resmi var: " + c.Id);
+                    for (int i = 0; i < Cars.PhotoCount; i++)
+                    {
+                        string photo = System.IO.Path.Combine(art, c.Photo(i) + ".jpg");
+                        Check(System.IO.File.Exists(photo) && System.IO.File.Exists(photo + ".meta"), "İlan fotoğrafı var: " + c.Photo(i));
+                    }
+                }
             Check(Cars.RichChance(0) == 0 && Cars.RichChance(10_000) == Cars.MaxRichChance, "Zengin şansının sınırı");
             Check(Cars.RichChance(Cars.TotalPrestige(Cars.All.Select(c => c.Id))) <= Cars.MaxRichChance, "Tüm garaj sınırda");
 

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace SaatOyunu.Views
 {
-    // Telefon: Sarı Site — sahibinden dükkân ilanları, dükkânlarım (kira, ev sahibi), eleman ilanları ve vasıta (araba).
+    // Telefon: Sarı Site — sahibinden dükkân ilanları, dükkânlarım (kira, ev sahibi) ve eleman ilanları. Vasıta: PhoneScreen.Cars.cs.
     public sealed partial class PhoneScreen
     {
         private enum SiteTab { Shops = 0, Listings = 1, Staff = 2, Cars = 3 }
@@ -53,6 +53,12 @@ namespace SaatOyunu.Views
 
         private void BuildSariSite(ScreenHost host, RectTransform area)
         {
+            var open = _siteTab == SiteTab.Cars ? Cars.Get(_openCar) : null;
+            if (open != null)
+            {
+                BuildCarListing(host, area, open);
+                return;
+            }
             var tabs = UIKit.MakeRect("Tabs", area);
             UIKit.DockTop(tabs, 110f);
             var h = UIKit.HStack(tabs.gameObject, 12f, 0, TextAnchor.MiddleCenter, true);
@@ -70,7 +76,7 @@ namespace SaatOyunu.Views
             {
                 case SiteTab.Shops: BuildMyShops(list); break;
                 case SiteTab.Listings: BuildListings(list); break;
-                case SiteTab.Cars: BuildCars(list); break;
+                case SiteTab.Cars: BuildCars(host, list); break;
                 default: BuildStaff(list); break;
             }
         }
@@ -329,114 +335,6 @@ namespace SaatOyunu.Views
                 UIKit.MakeButton(card, "İşten çıkar", ButtonStyle.Dark, () =>
                     Modal.Confirm(Ui.OverlayLayer, e.name + " işten çıkarılsın mı?", "Maaşı kesilir; şube tezgâhtarsız kalırsa kapanır.", "Çıkar",
                         ButtonStyle.Red, Act(() => g.Fire(id))), "x", 72f, 24);
-            }
-        }
-
-        // ------------------------------------------------------------------
-        //  Vasıta (araba)
-
-        private void BuildCars(RectTransform list)
-        {
-            var g = Game;
-            var head = YellowCard(list);
-            UIKit.MakeBold(head, "vasıta", 40, SiteInk);
-            UIKit.MakeLabel(head, "Kapının önündeki araba, marinadaki yat, helipattaki helikopter konuşur: aldığın her vasıta prestij katar, prestij dükkânlarına zengin müşteri çeker. " +
-                                  "Bir vasıtayı ilk kez alınca itibar da kazanırsın. Satarsan parasının %" + (int)(Cars.ResaleRate * 100) +
-                                  "'ini geri alırsın.", 22, SiteInk).horizontalOverflow = HorizontalWrapMode.Wrap;
-            UIKit.MakeInfoRow(head, "Vasıtaların", g.State.cars.Count + "/" + Cars.All.Count, SiteInk, 24);
-            UIKit.MakeInfoRow(head, "Vasıta prestiji", g.CarPrestige.ToString(), SiteInk, 26);
-            UIKit.MakeInfoRow(head, "Zengin müşteri şansı", "+%" + (g.CarRichChance * 100).ToString("0.#"), SiteInk, 24);
-            if (g.ParkRichChance > 0)
-                UIKit.MakeInfoRow(head, "Kapıdaki araba (bu dükkân)", "+%" + (g.ParkRichChance * 100).ToString("0.#"), SiteInk, 24);
-
-            foreach (var car in Cars.All)
-            {
-                bool owned = g.OwnsCar(car.Id);
-                var card = Card(list, 24, 10f);
-                UIKit.MakeTag(card, owned ? (car.IsBoat ? "MARİNADA" : car.IsHeli ? "HELİPATTA" : "GARAJINDA") : "SAHİBİNDEN", owned ? Theme.GoldLight : SiteYellow, SiteInk, 22, 40f,
-                    owned ? "check" : "car");
-
-                var photo = UIKit.MakePanel(card, Theme.Hex(0xE9E5D8), 18f, "Photo");
-                UIKit.SetLayout(photo.gameObject, -1f, 380f, -1f, 380f, 1f, 0f);
-                var img = UIKit.MakeArt(photo.transform, "Cars/" + car.Id, "Car");
-                img.preserveAspect = true;
-                UIKit.Stretch(img.rectTransform, 12f, 12f, 6f, 6f);
-
-                UIKit.MakeBold(card, car.Name, 32, Theme.Text).horizontalOverflow = HorizontalWrapMode.Wrap;
-                UIKit.MakeLabel(card, car.Detail, 22, Theme.TextMuted).horizontalOverflow = HorizontalWrapMode.Wrap;
-                UIKit.MakeInfoRow(card, "Fiyat", Money.Format(car.Price), Theme.GoldLight, 28);
-                UIKit.MakeInfoRow(card, "Prestij", "+" + car.Prestige, null, 24);
-                int rep = g.CarReputationOnBuy(car);
-                if (!owned && rep > 0)
-                    UIKit.MakeInfoRow(card, "İlk alışta itibar", "+" + rep, Theme.PositiveText, 24);
-
-                string id = car.Id;
-                if (owned) VehicleJobs(card, car);
-                if (owned)
-                {
-                    UIKit.MakeButton(card, "Sat", ButtonStyle.Red, () =>
-                        Modal.Confirm(Ui.OverlayLayer, car.Name + " satılsın mı?",
-                            Money.Format(car.ResalePrice) + " alırsın. Prestiji gider; tekrar alırsan itibar gelmez.", "Sat",
-                            ButtonStyle.Red, Act(() => g.SellCar(id))), "x", 84f, 26, "+" + Money.Format(car.ResalePrice));
-                }
-                else
-                {
-                    var buy = UIKit.MakeButton(card, "Satın al", ButtonStyle.Gold, Act(() => g.BuyCar(id)), "car", 84f, 26,
-                        Money.Format(car.Price));
-                    UIKit.SetInteractable(buy, g.State.money >= car.Price);
-                }
-            }
-        }
-
-        /// <summary>Sahip olunan vasıtanın işleri: araba kapıya park edilir, yatta parti ve vitrin, helikopterle Cenevre.</summary>
-        private void VehicleJobs(RectTransform card, CarDef car)
-        {
-            var g = Game;
-            if (car.Kind == VehicleKind.Car)
-            {
-                int at = g.ParkedShopOf(car.Id);
-                UIKit.MakeInfoRow(card, "Nerede", at >= 0 ? g.State.shops[at].District.Name + " kapısında" : "Garajda",
-                    at >= 0 ? Theme.PositiveText : Theme.TextMuted, 24);
-                UIKit.MakeButton(card, at >= 0 ? "Yerini değiştir" : "Kapıya park et", ButtonStyle.Blue, () => VehicleModals.OpenPark(Ui, car),
-                    "map", 84f, 26, "o dükkâna zengin müşteri +%" + (Vehicles.ParkRichChance(car) * 100).ToString("0.#"));
-                return;
-            }
-            if (car.IsBoat)
-            {
-                int wait = g.PartyWait;
-                UIKit.MakeLabel(card, "Yat partisi: ertesi gün dükkâna +" + Vehicles.PartyExtraCustomers + " müşteri, zengin müşteri +%" +
-                                      (int)(Vehicles.PartyRichChance * 100) + " ve bir ünlü gelir; itibar +" + Vehicles.PartyReputation +
-                                      ". Haftada bir verilir.", 22, Theme.TextSoft).horizontalOverflow = HorizontalWrapMode.Wrap;
-                var party = UIKit.MakeButton(card, g.PartyToday ? "Parti dün akşamdı" : wait > 0 ? wait + " gün sonra parti" : "Parti ver",
-                    ButtonStyle.Gold, Act(g.ThrowParty), "music", 84f, 26, Money.Format(Vehicles.PartyCost));
-                UIKit.SetInteractable(party, g.CanThrowParty().Ok);
-
-                UIKit.MakeInfoRow(card, "Yattaki vitrin", g.State.yachtStock.Count + "/" + Vehicles.YachtCapacity +
-                                                         (g.BodrumSeason ? " · Bodrum sezonu açık" : " · sezon Haziran'da"),
-                    g.BodrumSeason ? Theme.PositiveText : Theme.TextMuted, 24);
-                UIKit.MakeButton(card, "Yattaki vitrin", ButtonStyle.Blue, () => VehicleModals.OpenYacht(Ui, g.State.yachtStock.Count > 0),
-                    "watch", 84f, 26, "turistlere piyasanın üstüne sat");
-                foreach (var line in g.State.yachtLog)
-                    UIKit.MakeLabel(card, "• " + line, 20, Theme.TextMuted).horizontalOverflow = HorizontalWrapMode.Wrap;
-                return;
-            }
-            if (car.IsHeli)
-            {
-                UIKit.MakeLabel(card, "Cumartesileri helikopterle Cenevre fuarına uçarsın: lüks ve ultra lüks saatler piyasanın altında.",
-                    22, Theme.TextSoft).horizontalOverflow = HorizontalWrapMode.Wrap;
-                if (g.AtGeneva)
-                    UIKit.MakeButton(card, "Fuar stantları", ButtonStyle.Gold, () => VehicleModals.OpenGeneva(Ui), "tent", 84f, 26,
-                        "bugün Cenevre'desin");
-                else
-                {
-                    var fly = UIKit.MakeButton(card, g.GenevaToday ? "Cenevre'ye uç" : "Cenevre: cumartesi", ButtonStyle.Gold, () =>
-                    {
-                        var r = g.FlyToGeneva();
-                        Ui.Report(r);
-                        if (r.Ok) VehicleModals.OpenGeneva(Ui);
-                    }, "tent", 84f, 26, "yakıt " + Money.Format(Vehicles.GenevaFuel));
-                    UIKit.SetInteractable(fly, g.GenevaToday && g.State.money >= Vehicles.GenevaFuel && g.Phase != DayPhase.Evening);
-                }
             }
         }
 
