@@ -60,6 +60,7 @@ namespace SaatOyunu.Core
         MasterVisit = 5,
         OrderDeadline = 6,
         Trend = 7,
+        Hall = 8,
     }
 
     public sealed class CalendarEntry
@@ -373,6 +374,12 @@ namespace SaatOyunu.Core
                     {
                         Day = day, Kind = CalendarKind.MasterVisit, Title = "Usta Ziyareti",
                         Detail = "Ünlü saat ustası zor bir tamirle seni sınayacak. 3 yıldıza nadir ödül!", Icon = "wrench",
+                    });
+                if (Property.IsSunday(day))
+                    list.Add(new CalendarEntry
+                    {
+                        Day = day, Kind = CalendarKind.Hall, Title = "Mezat Salonu",
+                        Detail = "Haritadaki salonda ekspertizli, kutulu saatler satılır. Son parça hep hikâyeli.", Icon = "gavel",
                     });
             }
             return list;

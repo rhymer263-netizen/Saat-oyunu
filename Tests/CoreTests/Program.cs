@@ -284,6 +284,12 @@ namespace SaatOyunu.Tests
             OnboardingTests.Run(Check);
             TestCars();
             TestVehicleJobs();
+            TestSocialTrade();
+            TestFilmSets();
+            TestBulkOrders();
+            TestAuctionHall();
+            TestOwnAuction();
+            TestClockTower();
             TestPolish();
             TestMini();
         }
@@ -3007,9 +3013,122 @@ namespace SaatOyunu.Tests
             g.AnswerCall(c.id, accept);
         }
 
+        public int SocialSold, SocialBought, Films, Bulks, BulkAccepted, HallWon, OwnAuctionsHeld, TowerDay;
+        public long HallProfit, OwnNet, BulkMoney, SocialProfit;
+
+        /// <summary>Şehir: Saatgram mesajları, film seti, toplu sipariş, mezat salonu, kendi müzayede, saat kulesi.</summary>
+        private void City(ShopGame g)
+        {
+            if (Skip.Contains("city")) return;
+            var listing = g.SocialListing;
+            if (!Skip.Contains("social") && listing != null && listing.price <= g.State.money * 0.25 && g.State.inventory.Count < g.DisplayCapacity - 1) g.MessageSeller(listing.id);
+            foreach (var d in g.State.socialDeals.ToList())
+            {
+                if (Skip.Contains("social")) break;
+                int guard = 0;
+                while (d.Talking && guard++ < 12)
+                {
+                    var w = g.SocialWatch(d);
+                    if (d.IsBuy)
+                    {
+                        if (!d.Asked(SocialAsk.Kadran)) { g.AskSeller(d.id, SocialAsk.Kadran); continue; }
+                        if (!d.Asked(SocialAsk.Seri)) { g.AskSeller(d.id, SocialAsk.Seri); continue; }
+                        bool bad = w.fake && _hand.NextDouble() < 0.8;
+                        long seems = FullSet.Value(w.Model, w.Condition, SocialTrade.PhotoDefects(d), w.box, w.papers);
+                        if (bad || d.price > g.State.money * 0.4) { g.DeclineSocial(d.id); break; }
+                        if (d.patience > 1) { var p = g.SocialPrices(d); if (!g.CounterSocial(d.id, p[Math.Min(1, p.Count - 1)]).Ok) break; }
+                        else if (d.price <= seems * 0.85) { if (!g.AcceptSocial(d.id).Ok) break; SocialBought++; }
+                        else g.DeclineSocial(d.id);
+                    }
+                    else
+                    {
+                        if (w == null) { g.AcceptSocial(d.id); break; }
+                        long cost = w.purchasePrice;
+                        if (d.patience > 1) { var p = g.SocialPrices(d); if (!g.CounterSocial(d.id, p[Math.Min(1, p.Count - 1)]).Ok) break; }
+                        else if (d.price > cost) g.AcceptSocial(d.id);
+                        else g.DeclineSocial(d.id);
+                        if (d.Status == SocialDealStatus.Done) { SocialSold++; SocialProfit += d.agreed - cost; }
+                    }
+                }
+            }
+
+            var film = g.FilmOffer;
+            if (!Skip.Contains("film") && film != null)
+            {
+                var c = g.FilmCandidates(film);
+                if (c.Count > 0 && g.RentToFilm(c[0].id).Ok) Films++; else g.DeclineFilm();
+            }
+
+            var offer = g.BulkOffer;
+            if (!Skip.Contains("bulk") && offer != null) { Bulks++; if (g.AcceptBulk().Ok) BulkAccepted++; }
+            var bulk = g.ActiveBulk;
+            if (bulk != null)
+            {
+                if (g.BulkMissing(bulk) > 0) g.OrderForBulk();
+                if (g.BulkReady(bulk) >= bulk.count && g.DeliverBulk().Ok) BulkMoney += bulk.Total;
+            }
+
+            if (g.HallOpen)
+            {
+                for (int i = 0; i < g.HallLots.Count && !Skip.Contains("hall"); i++)
+                {
+                    var lot = g.HallLots[i];
+                    if (lot.Done || g.State.inventory.Count >= g.DisplayCapacity - 1 || lot.MarketValue * 0.9 > g.State.money * 0.35) continue;
+                    if (!g.StartHallAuction(i).Ok) continue;
+                    long limit = (long)(lot.MarketValue * 0.9);
+                    int guard = 0;
+                    while (guard++ < 200)
+                    {
+                        var a = g.Auction;
+                        if (!a.PlayerLeads) { if (a.NextBid > limit || !g.AuctionBid().Ok) break; }
+                        else if (!g.AuctionRivalTurn()) break;
+                    }
+                    long paid = g.Auction.Price;
+                    g.AuctionClose(); if (g.Auction.PlayerWon) { HallWon++; HallProfit += lot.MarketValue - paid; }
+                    g.AuctionDismiss();
+                }
+                if (!Skip.Contains("own") && g.CanHoldAuction().Ok)
+                {
+                    var pick = g.OwnAuctionStock().Where(w => !w.fake).Take(5).Select(w => w.id).ToList();
+                    if (g.StartOwnAuction(pick).Ok)
+                    {
+                        OwnAuctionsHeld++;
+                        while (!g.OwnAuction.Finished)
+                        {
+                            var lot = g.OwnAuction.Current;
+                            while (lot.Silence < 2) g.OwnAuctionBeat();
+                            if (!lot.StoryTold) { g.OwnAuctionStory(); while (lot.Silence < 2) g.OwnAuctionBeat(); }
+                            if (lot.Price * 0.85 > lot.Watch.purchasePrice) g.OwnAuctionHammer(); else g.OwnAuctionPass();
+                            g.OwnAuctionNext();
+                        }
+                        OwnNet += g.OwnAuction.Profit;
+                        g.OwnAuctionDismiss();
+                    }
+                }
+            }
+
+            // Saat kulesi: her bölümün en pahalısı (oyuncu da gösterişli yapar)
+            var t = g.Tower;
+            if (g.MayorVisitToday && t.Stage != TowerStage.Opening) g.AcceptTower();
+            if (t.Stage == TowerStage.Design)
+            {
+                for (int p = 0; p < ClockTower.PartCount; p++)
+                {
+                    int best = 0;
+                    for (int o = 0; o < ClockTower.Options[p].Length; o++) if (ClockTower.Options[p][o].Cost > ClockTower.Options[p][best].Cost) best = o;
+                    g.SetTowerPart((TowerPart)p, best);
+                }
+                if (g.TowerCost * 3 <= g.State.money) g.ApproveTower();
+            }
+            for (int i = 0; i < ClockTower.CastCount; i++) if (t.cast[i] == 0 && g.CanCast(i).Ok) g.FinishCast(i, 1 + _hand.Next(3));
+            if (t.Stage == TowerStage.Casting && g.CastingReady) g.FinishTowerMovement();
+            if (t.Stage == TowerStage.Opening && g.OpenTower().Ok) TowerDay = g.State.day;
+        }
+
         public void Morning(ShopGame g)
         {
             Extras(g);
+            City(g);
             Workshop(g);
             // 0) Koleksiyoner: siparişi kabul et, elinde uyan saat varsa hemen teslim et
             if (g.OfferedOrder != null)
@@ -3384,6 +3503,8 @@ namespace SaatOyunu.Tests
             long svcTaken = 0, svcDone = 0, svcIncome = 0, svcPostponed = 0, svcReturned = 0, svcUpsells = 0, svcOffers = 0;
             long heirloomDone = 0, heirloomRepair = 0, heirloomBuyer = 0;
             var heirloomDays = new List<int>();
+            var towerDays = new List<int>();
+            long socSold = 0, socBought = 0, socProfit = 0, films = 0, filmHits = 0, bulks = 0, bulkOk = 0, bulkMoney = 0, hallWon = 0, hallProfit = 0, ownHeld = 0, ownNet = 0;
             double fxMin = 9, fxMax = 0;
             long storyDeals = 0, pitchesWon = 0, browsers = 0;
             long wraps = 0, turnIns = 0, raids = 0, fairBuys = 0, fleaBuys = 0, regulars = 0, badges = 0, rareTools = 0, other = 0;
@@ -3417,6 +3538,10 @@ namespace SaatOyunu.Tests
                         craftSites += g.State.craftSites.Count(x => x.open); dismantled += bot.Dismantled; craftSpent += bot.CraftSpent; craftOrders += bot.CraftOrders;
                         svcTaken += st.servicesTaken; svcDone += st.servicesDone; svcIncome += st.serviceIncome; svcUpsells += st.serviceUpsells;
                         svcPostponed += bot.ServicePostponed; svcReturned += bot.ServiceReturned; svcOffers += bot.ServiceOffers;
+                        socSold += bot.SocialSold; socBought += bot.SocialBought; socProfit += bot.SocialProfit; films += bot.Films; filmHits += st.filmHits;
+                        bulks += bot.Bulks; bulkOk += st.bulkDelivered; bulkMoney += bot.BulkMoney; hallWon += bot.HallWon; hallProfit += bot.HallProfit;
+                        ownHeld += bot.OwnAuctionsHeld; ownNet += bot.OwnNet;
+                        if (bot.TowerDay > 0) towerDays.Add(bot.TowerDay);
                         if (g.HeirloomDone) { heirloomDone++; heirloomDays.Add(g.State.heirloomDay); }
                         else if (g.HeirloomStage == HeirloomStep.Repair) heirloomRepair++;
                         else if (g.HeirloomStage == HeirloomStep.Buyer) heirloomBuyer++;
@@ -3497,6 +3622,10 @@ namespace SaatOyunu.Tests
                               $"ikna olan {svcUpsells / s:0.0}");
             Console.WriteLine($"  Saat yapımı (oyun başına): kurulan yer {craftSites / s:0.00}, iş emri {craftOrders / s:0.0}, yapılan {crafted / s:0.0}, " +
                               $"satılan {craftSold / s:0.0}, ün {craftFame / s:0.0}, sökülen {dismantled / s:0.0}, harcanan {Money.Format(craftSpent / seeds)}");
+            Console.WriteLine($"  Şehir (oyun başına): Saatgram satış {socSold / s:0.0} (kâr {Money.Format((long)(socProfit / s))}), alış {socBought / s:0.0}, film {films / s:0.0} (tutan {filmHits / s:0.0}), " +
+                              $"toplu sipariş {bulks / s:0.0} geldi {bulkOk / s:0.0} teslim ({Money.Format((long)(bulkMoney / s))}), salonda alınan {hallWon / s:0.0} (değer farkı {Money.Format((long)(hallProfit / s))}), " +
+                              $"kendi müzayede {ownHeld / s:0.0} (kâr {Money.Format((long)(ownNet / s))}), kule {towerDays.Count}/{seeds} oyunda" +
+                              (towerDays.Count > 0 ? $" (medyan gün {Median(towerDays)})" : ""));
             Console.WriteLine($"  Dedenin saati: {heirloomDone}/{seeds} oyunda bitti" +
                               (heirloomDays.Count > 0 ? $" (medyan gün {Median(heirloomDays)})" : "") +
                               $", onarımda kalan {heirloomRepair}, alıcıda kalan {heirloomBuyer}");

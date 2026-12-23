@@ -36,6 +36,10 @@ namespace SaatOyunu.Core
         public bool insured;        // Zaman Bank'ta sigortalı (bir kerelik prim: piyasa değerinin %10'u)
         public bool box;            // orijinal kutusu var (markalı saatte değere ek, bkz. FullSet)
         public bool papers;         // garanti belgesi var (kutuyla birlikte "tam takım")
+        public int fame;            // ünü: dizide kullanıldı, ünlü birinin saatiydi... değere yüzde ek (en fazla MaxFame)
+        public string fameNote;     // neden ünlü ("Akrep ile Yelkovan dizisi")
+
+        public const int MaxFame = 40;
 
         public WatchModel Model => Catalog.Get(modelId);
         public WatchCondition Condition => (WatchCondition)condition;
@@ -43,9 +47,13 @@ namespace SaatOyunu.Core
         public long MarketValue => fake && fakeKnown ? Fakes.FakeValue(Model) : ApparentValue;
         /// <summary>Gerçek değer (taklitte taklit fiyatı).</summary>
         public long TrueValue => fake ? Fakes.FakeValue(Model) : ApparentValue;
-        private long ApparentValue => FullSet.Apply(Repairs.WithCraft(Catalog.MarketValue(Model, Condition, defects), craft), Model, box, papers);
+        private long ApparentValue => WithFame(FullSet.Apply(Repairs.WithCraft(Catalog.MarketValue(Model, Condition, defects), craft), Model, box, papers), fame);
         /// <summary>Tüm kusurları giderilince (bakımdan sonra) değeri.</summary>
-        public long RepairedValue => FullSet.Apply(Repairs.WithCraft(Catalog.MarketValue(Model, Condition), craft), Model, box, papers);
+        public long RepairedValue => WithFame(FullSet.Apply(Repairs.WithCraft(Catalog.MarketValue(Model, Condition), craft), Model, box, papers), fame);
+
+        /// <summary>Ünlü saatin değeri (fame yüzde ek).</summary>
+        public static long WithFame(long value, int fame) =>
+            fame <= 0 ? value : Money.RoundNice(value * (1.0 + Math.Min(MaxFame, fame) / 100.0));
         /// <summary>Kutu ve belgesi tam mı?</summary>
         public bool FullSetComplete => box && papers;
         public bool KnownFake => fake && fakeKnown;
@@ -235,6 +243,7 @@ namespace SaatOyunu.Core
         public int serviceIn;       // bugün bakıma bırakılan saat
         public int serviceOut;      // bugün teslim edilen saat
         public int crafted;         // atölyede / fabrikada bu gece yapılan saat
+        public long tower;          // saat kulesine harcanan (bilgi; other'a da yazılır)
         public long craftCost;      // bugün verilen işlerin parça + işçilik bedeli (bilgi; spent ve other'a da yazılır)
 
         public DayReport Clone()
@@ -258,6 +267,7 @@ namespace SaatOyunu.Core
         public string extras; // tepside yanındaki saatler (model kimlikleri, virgülle)
         public bool revealed; // beğeniler belli oldu mu (ertesi sabah; takipçiler o zaman eklenir)
         public bool seen;     // oyuncu sonucu telefonda gördü mü
+        public int watchId;   // paylaşılan saat (mesajla satın almak isteyen olursa hangisi olduğu bilinsin)
     }
 
     /// <summary>Canlı mezatta bugün açık artırmaya çıkan bir saat.</summary>
@@ -277,13 +287,18 @@ namespace SaatOyunu.Core
         public int boxSeed;      // içeriği belirleyen tohum
         public int stolenId;     // senden çalınan saat geri satışa çıktıysa StolenWatch.id (0: değil)
         public bool heirloom;    // dedenin kayıp saati
+        public bool fullBox;     // mezat salonu: orijinal kutusu var
+        public bool papers;      // mezat salonu: garanti belgesi var
+        public int fame;         // mezat salonu: ünlü birinin saati (değere yüzde ek)
+        public string story;     // mezat salonu: saatin hikâyesi
 
         public bool IsBox => box != MysteryBoxes.None;
         public WatchModel Model => IsBox ? null : Catalog.Get(modelId);
         public WatchCondition Condition => (WatchCondition)condition;
 
         /// <summary>Saatin piyasa değeri; kutuda tahmini (ortalama) değer.</summary>
-        public long MarketValue => IsBox ? MysteryBoxes.Estimate(box, boxTier) : Catalog.MarketValue(Model, Condition, defects);
+        public long MarketValue => IsBox ? MysteryBoxes.Estimate(box, boxTier)
+            : WatchItem.WithFame(FullSet.Value(Model, Condition, defects, fullBox, papers), fame);
 
         /// <summary>Listede görünen ad.</summary>
         public string Title => IsBox ? MysteryBoxes.Name(box) : Model?.FullName ?? "";
@@ -320,6 +335,12 @@ namespace SaatOyunu.Core
         public int servicesDone;   // zamanında ya da geç, ücreti alınıp teslim edilen saatler
         public long serviceIncome; // servis ücretlerinin toplamı
         public int serviceUpsells; // servisten sonra yeni saate bakmaya razı olan müşteriler
+        public int socialSales;    // Saatgram'da mesajla satılan saatler
+        public int socialBuys;     // Saatgram'da mesajla alınan saatler
+        public int filmRentals;    // film setine kiralanan saatler
+        public int filmHits;       // kiraladığın saatle tutan diziler
+        public int bulkDelivered;  // teslim edilen toplu siparişler
+        public int hallWins;       // mezat salonunda kazanılan saatler
         /// <summary>Yapılan bakım sayıları (Repairs.KindIndex sırasıyla: temizlik, pasta-polisaj, kayış, tamir). Aletleri açar.</summary>
         public int[] repairsDone = new int[Repairs.SupplyKinds];
     }
@@ -426,7 +447,7 @@ namespace SaatOyunu.Core
     [Serializable]
     public class GameState
     {
-        public const int CurrentVersion = 16;
+        public const int CurrentVersion = 17;
 
         public int saveVersion = CurrentVersion;
         public int seed;
@@ -564,6 +585,30 @@ namespace SaatOyunu.Core
         public int craftSold;           // satılan kendi saatlerin
         public int nextDesignNo = 1;
 
+        // Saatgram'dan mesajla alım satım (SocialTrade)
+        public List<SocialDeal> socialDeals = new List<SocialDeal>();
+        public int nextSocialId = 1;
+        public int nextBuyerDay;         // paylaştığın bir saate en erken bu gün talip çıkar
+        public int nextListingDay;       // başka biri en erken bu gün saatini satılığa koyar
+
+        // Film setine kiralık saat (FilmSets)
+        public List<FilmJob> films = new List<FilmJob>();
+        public int nextFilmDay;
+
+        // Şirketlerden toplu sipariş (BulkOrders)
+        public List<BulkOrder> bulkOrders = new List<BulkOrder>();
+        public int nextBulkDay;
+
+        // Mezat salonu: pazar günleri (AuctionHall)
+        public int hallDay;              // hallLots hangi pazarın
+        public List<AuctionLot> hallLots = new List<AuctionLot>();
+        public int ownAuctionDay;        // son düzenlediğin müzayedenin günü
+        public int ownAuctions;          // düzenlediğin müzayede sayısı
+        public long ownAuctionTotal;     // müzayedelerinde yapılan satışların toplamı
+
+        // Saat kulesi (ClockTower)
+        public TowerState tower = new TowerState();
+
         public DayReport today = new DayReport();
         public DayReport lastReport = new DayReport(); // day == 0 ise henüz yok
         public LifetimeStats stats = new LifetimeStats();
@@ -620,6 +665,52 @@ namespace SaatOyunu.Core
             craftFame = Math.Max(0, Math.Min(Crafting.MaxFame, craftFame));
             if (craftSold < 0) craftSold = 0;
             if (nextDesignNo < 1) nextDesignNo = 1;
+        }
+
+        /// <summary>Mesajlaşmalar, film seti, toplu siparişler, mezat salonu ve saat kulesi.</summary>
+        private void NormalizeCity()
+        {
+            if (socialDeals == null) socialDeals = new List<SocialDeal>();
+            foreach (var d in socialDeals)
+            {
+                if (d == null) continue;
+                if (d.messages == null) d.messages = new List<SocialMessage>();
+                d.messages.RemoveAll(m => m == null);
+                d.watch = ValidWatch(d.watch);
+            }
+            // Karşıdan alınan saatte saatin kendisi kayıtlı olmalı; yoksa konuşma anlamsızdır.
+            socialDeals.RemoveAll(d => d == null || Catalog.Get(d.modelId) == null || (d.IsBuy && d.watch == null) || string.IsNullOrEmpty(d.who));
+            foreach (var d in socialDeals) if (d.id >= nextSocialId) nextSocialId = d.id + 1;
+
+            if (films == null) films = new List<FilmJob>();
+            foreach (var f in films) if (f != null) f.watch = ValidWatch(f.watch);
+            films.RemoveAll(f => f == null || string.IsNullOrEmpty(f.title) || (f.Status == FilmStatus.Away && f.watch == null));
+
+            if (bulkOrders == null) bulkOrders = new List<BulkOrder>();
+            bulkOrders.RemoveAll(o => o == null || !Crafting.ValidParts(o.parts) || o.count <= 0);
+            foreach (var o in bulkOrders)
+            {
+                if (o.packed == null) o.packed = new List<WatchItem>();
+                NormalizeWatches(o.packed);
+            }
+
+            if (hallLots == null) hallLots = new List<AuctionLot>();
+            foreach (var l in hallLots) if (l != null) l.modelId = Catalog.UpgradeId(l.modelId);
+            hallLots.RemoveAll(l => l == null || l.IsBox || Catalog.Get(l.modelId) == null);
+            if (ownAuctions < 0) ownAuctions = 0;
+
+            if (tower == null) tower = new TowerState();
+            tower.Normalize();
+        }
+
+        /// <summary>Kayıttan gelen tek saat: JsonUtility boş (null) alanı boş nesne yapar, o yüzden modeli olmayan saat yok sayılır.</summary>
+        private static WatchItem ValidWatch(WatchItem w)
+        {
+            if (w == null || string.IsNullOrEmpty(w.modelId)) return null;
+            w.modelId = Catalog.UpgradeId(w.modelId);
+            if (Catalog.Get(w.modelId) == null) return null;
+            w.defects &= Repairs.AllMask;
+            return w;
         }
 
         /// <summary>Saat listesini düzeltir: eski model kimliklerini günceller, bilinmeyenleri ve boşları atar.</summary>
@@ -885,7 +976,17 @@ namespace SaatOyunu.Core
                     body = "Kasada biriken parayı nereye harcayacağını bilmiyor musun? Sarı Site'nin yeni Vasıta sekmesinde Tofuş'tan " +
                            "Reync Rovır'a yedi araba satılık. Garajındaki her araba prestij katar: zengin müşteri gelir, ilk alışta itibar kazanırsın." });
 
+            NormalizeCity();
+            if (saveVersion < 17 && day > 1)
+                news.Add(new NewsItem { day = day, title = "ŞEHİR HAREKETLENDİ", icon = "gavel", bad = false,
+                    body = "Haritada mezat salonu açıldı: her pazar iyi saatler satılıyor, itibarın yeterse kendi müzayedeni de yaparsın. " +
+                           "Saatgram'da mesajla alım satım başladı. Dizi setleri kiralık saat, şirketler toplu sipariş için uğrayabilir. " +
+                           "Fabrikası olanı belediye başkanı da arıyor..." });
+
             int maxId = 0;
+            foreach (var d in socialDeals) if (d.watch != null) maxId = Math.Max(maxId, d.watch.id);
+            foreach (var o in bulkOrders) foreach (var w in o.packed) maxId = Math.Max(maxId, w.id);
+            foreach (var f in films) if (f.watch != null) maxId = Math.Max(maxId, f.watch.id);
             foreach (var w in inventory) maxId = Math.Max(maxId, w.id);
             foreach (var site in craftSites) foreach (var w in site.output) maxId = Math.Max(maxId, w.id);
             foreach (var shop in shops) foreach (var w in shop.stock) maxId = Math.Max(maxId, w.id);

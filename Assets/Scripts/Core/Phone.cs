@@ -245,8 +245,12 @@ namespace SaatOyunu.Core
         public bool PlayerWon { get; internal set; }
         public string ResultText { get; internal set; }
 
-        internal AuctionSession(int lotIndex, AuctionLot lot, Rng rng, long rivalMax)
+        /// <summary>Mezat salonunda mı (değilse telefondaki Canlı Mezat)?</summary>
+        public readonly bool Hall;
+
+        internal AuctionSession(int lotIndex, AuctionLot lot, Rng rng, long rivalMax, bool hall = false)
         {
+            Hall = hall;
             LotIndex = lotIndex;
             Lot = lot;
             Rng = rng;
@@ -396,17 +400,20 @@ namespace SaatOyunu.Core
         private static readonly string[] ChatPlayer = { "Dükkân sahibi de girdi, iş ciddileşti.", "Saatçi bırakmaz bunu.", "Esnaf geldi, fiyat uçar şimdi." };
         private static readonly string[] ChatHigh = { "Bu fiyat piyasanın üstüne çıktı, delilik!", "Bu paraya sıfırı alınır bence.", "Kim bu kadar veriyor ya?" };
 
+        private static readonly string[] HallNames = Array.ConvertAll(AuctionHall.People, p => p.Name);
+
         /// <summary>Mezata katılan rakipleri kurar: biri en yüksek sınıra (top) sahiptir, ötekiler daha aşağıda kalır.</summary>
-        internal static List<AuctionRival> MakeRivals(Rng rng, long top, long floor)
+        internal static List<AuctionRival> MakeRivals(Rng rng, long top, long floor, bool hall = false)
         {
-            int count = rng.NextInt(MinRivals, MaxRivals + 1);
+            int count = rng.NextInt(hall ? MinRivals + 1 : MinRivals, MaxRivals + 1);
+            var pool = hall ? HallNames : Nicknames;
             var rivals = new List<AuctionRival>();
             var used = new HashSet<string>();
             for (int i = 0; i < count; i++)
             {
-                string name = rng.Pick(Nicknames);
-                for (int k = 0; used.Contains(name) && k < Nicknames.Length; k++)
-                    name = Nicknames[(Array.IndexOf(Nicknames, name) + 1) % Nicknames.Length];
+                string name = rng.Pick(pool);
+                for (int k = 0; used.Contains(name) && k < pool.Length; k++)
+                    name = pool[(Array.IndexOf(pool, name) + 1) % pool.Length];
                 used.Add(name);
                 var style = i == 0
                     ? (rng.Chance(0.5) ? RivalStyle.Temkinli : RivalStyle.Agresif)

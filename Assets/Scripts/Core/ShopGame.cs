@@ -59,6 +59,7 @@ namespace SaatOyunu.Core
             State.Normalize();
             if (Phase == DayPhase.Open) BeginCurrentCustomer();
             EnsureAuctionLots();
+            EnsureHallLots();
             AbandonChase();
         }
 
@@ -245,6 +246,7 @@ namespace SaatOyunu.Core
             State.customersToday = Math.Max(MinCustomersPerDay, min + (int)Math.Floor(roll * (max - min + 1)));
             if (State.customersToday > max) State.customersToday = max;
             if (PartyToday) State.customersToday += Vehicles.PartyExtraCustomers; // dünkü yat partisi dilden dile
+            State.customersToday += TowerCustomers; // meydandaki kuleyi görmeye gelenler
             State.customerIndex = 0;
             var offered = OfferedOrder;
             if (offered != null) offered.status = (int)OrderStatus.Declined; // cevap vermeden dükkânı açtın: gitti
@@ -364,6 +366,11 @@ namespace SaatOyunu.Core
             FxMorning();
             HeirloomMorning();
             UpdateOrders();
+            SocialMorning();
+            FilmMorning();
+            BulkMorning();
+            EnsureHallLots();
+            TowerMorning();
             NotifyChanged();
             return ActionResult.Success();
         }

@@ -304,7 +304,7 @@ namespace SaatOyunu.Core
         }
 
         /// <summary>Bu tasarımdan count saat yapmanın dökümü: kutudaki parçalar önce kullanılır, eksikler sipariş edilir.</summary>
-        public CraftQuote Quote(CraftSite site, string[] parts, int count)
+        public CraftQuote Quote(CraftSite site, string[] parts, int count, bool rush = false)
         {
             var q = new CraftQuote { Count = Math.Max(0, count) };
             var s = Site(site);
@@ -317,7 +317,7 @@ namespace SaatOyunu.Core
                 return q;
             }
             if (count <= 0) { q.Problem = "En az bir saat."; return q; }
-            if (count > MaxOrderCount(site))
+            if (!rush && count > MaxOrderCount(site)) // toplu sipariş sıraya bakmaz
             {
                 q.Problem = MaxOrderCount(site) == 0 ? "Sıra dolu: önce bekleyen işler bitsin." : "Sıraya en fazla " + MaxOrderCount(site) + " saat daha girer.";
                 return q;
@@ -352,10 +352,10 @@ namespace SaatOyunu.Core
         }
 
         /// <summary>İş emri ver: parçalar kutudan alınır / sipariş edilir, işçilik peşin ödenir. Saatler her gece yapılır.</summary>
-        public ActionResult OrderCraft(CraftSite site, string[] parts, int count)
+        public ActionResult OrderCraft(CraftSite site, string[] parts, int count, bool rush = false)
         {
             if (_current != null && _current.IsOpen) return ActionResult.Fail("Önce içerideki müşteriyle işini bitir.");
-            var q = Quote(site, parts, count);
+            var q = Quote(site, parts, count, rush);
             if (!q.Ok) return ActionResult.Fail(q.Problem);
 
             var copy = (string[])parts.Clone();
@@ -379,7 +379,7 @@ namespace SaatOyunu.Core
             }
 
             var s = Site(site);
-            s.queue.Add(new CraftOrder
+            s.queue.Insert(rush ? 0 : s.queue.Count, new CraftOrder
             {
                 name = design.name, brand = CraftBrand, parts = copy, count = count, unitCost = q.UnitCost, day = State.day,
             });
@@ -422,9 +422,13 @@ namespace SaatOyunu.Core
                 int capacity = SiteCapacity(site);
                 int room = Crafting.OutputCapacity[(int)site] - s.output.Count;
                 int value = ValuePercentAt(site);
-                while (capacity > 0 && room > 0 && s.queue.Count > 0)
+                var bulk = ActiveBulk;
+                while (capacity > 0 && s.queue.Count > 0)
                 {
                     var o = s.queue[0];
+                    // Toplu siparişin saatleri doğrudan koliye konur: depo dolu olsa da yapılır.
+                    bool pack = bulk != null && bulk.packed.Count < bulk.count && SameParts(o.parts, bulk.parts);
+                    if (!pack && room <= 0) break;
                     string id = Crafting.BuildId(o.parts, value, o.brand, o.name);
                     var model = Catalog.Get(id);
                     if (model == null)
@@ -444,13 +448,12 @@ namespace SaatOyunu.Core
                         serial = Fakes.MakeSerial(model, State.seed ^ (State.nextWatchId * 7919)),
                     };
                     w.listPrice = DefaultListPrice(w);
-                    s.output.Add(w);
+                    if (pack) bulk.packed.Add(w); else { s.output.Add(w); room--; }
                     o.done++;
                     s.made++;
                     s.madeLastNight++;
                     State.today.crafted++;
                     capacity--;
-                    room--;
                     var design = FindDesign(o.parts);
                     if (design != null) design.made++;
                     if (o.done >= o.count) s.queue.RemoveAt(0);

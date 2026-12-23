@@ -119,6 +119,12 @@ namespace SaatOyunu.Core
                 s => s.craftSold, 1),
             new AchievementDef("marka", "Marka Oldun", "Markanın bilinirliği 100'e ulaşsın.", "sparkle", 25_000, 10,
                 s => s.craftFame, Crafting.MaxFame),
+            new AchievementDef("mesajla", "Mesajla Ticaret", "Saatgram'da 5 saati mesajla al ya da sat.", "camera", 1_500, 2,
+                s => s.stats.socialSales + s.stats.socialBuys, 5),
+            new AchievementDef("dizide", "Dizideki Saat", "Kiraladığın saatle bir yapım tutsun.", "camera", 5_000, 3, s => s.stats.filmHits, 1),
+            new AchievementDef("toplu", "Seri Üretim", "3 toplu sipariş teslim et.", "box", 20_000, 5, s => s.stats.bulkDelivered, 3),
+            new AchievementDef("muzayede", "Çekiç Sende", "Mezat salonunda kendi müzayedeni düzenle.", "gavel", 10_000, 3, s => s.ownAuctions, 1),
+            new AchievementDef("kule", "Zamanın Bekçisi", "Şehrin saat kulesini yap.", "clock", 0, 10, s => s.tower != null && s.tower.Done ? 1 : 0, 1),
             new AchievementDef("itibar_300", "Adı Çıkmış Saatçi", "300 itibara ulaş.", "star", 3_000, 0, s => s.reputation, 300),
             new AchievementDef("esnaf_100", "Yüz Günlük Esnaf", "100. güne ulaş.", "calendar", 5_000, 5, s => s.day, 100),
         };

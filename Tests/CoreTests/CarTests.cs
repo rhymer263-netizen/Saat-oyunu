@@ -98,7 +98,7 @@ namespace SaatOyunu.Tests
             st.Normalize();
             Check(st.cars.Count == 2 && st.cars.Distinct().Count() == 2, "Garaj temizlendi");
             Check(st.carHistory.Contains(cheap.Id) && st.carHistory.Contains(pricey.Id), "Garajdakiler geçmişe yazılır");
-            Check(st.news.Count == news + 1 && st.news.Last().title.Contains("VASITA"), "Vasıta haberi");
+            Check(st.news.Count > news && st.news.Exists(n => n.title.Contains("VASITA")) && st.news.Exists(n => n.title.Contains("ŞEHİR")), "Vasıta haberi");
             var old = new GameState { saveVersion = 15, cars = null, carHistory = null };
             old.Normalize();
             Check(old.cars != null && old.cars.Count == 0 && old.carHistory != null, "Eski kayıtta boş garaj");

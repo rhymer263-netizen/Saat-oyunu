@@ -401,6 +401,7 @@ namespace SaatOyunu.Core
                 gained = gained,
                 likes = SocialMedia.PostLikes(rng, gained, State.followers),
                 caption = PostScenes.Caption(rng, where, watch.Model),
+                watchId = watch.id,
             };
             if (where == PostScene.Tepsi) post.extras = string.Join(",", TrayExtras(watch));
             State.lastPostDay = State.day;
@@ -543,12 +544,13 @@ namespace SaatOyunu.Core
         {
             var hours = CheckBusinessHours();
             if (!hours.Ok) return hours;
+            if (_own != null && !_own.Finished) return ActionResult.Fail("Önce müzayedeni bitir.");
             if (lotIndex < 0 || lotIndex >= State.auctionLots.Count) return ActionResult.Fail("Böyle bir saat yok.");
             var lot = State.auctionLots[lotIndex];
             if (lot.Done) return ActionResult.Fail("Bu saatin mezatı bitti.");
             if (_auction != null && !_auction.Finished)
             {
-                if (_auction.LotIndex == lotIndex) return ActionResult.Success();
+                if (!_auction.Hall && _auction.LotIndex == lotIndex) return ActionResult.Success();
                 return ActionResult.Fail("Önce süren mezatı bitir.");
             }
 
@@ -719,7 +721,18 @@ namespace SaatOyunu.Core
                         purchasePrice = price,
                         listPrice = Money.RoundNice(lot.MarketValue * FxMultiplier(lot.Model) * DefaultMarkup),
                         acquiredDay = State.day,
+                        // Salonun saatleri ekspertizli; kutusu, belgesi ve hikâyesiyle gelir.
+                        verified = a.Hall,
+                        box = lot.fullBox,
+                        papers = lot.papers,
+                        fame = lot.fame,
+                        fameNote = lot.fame > 0 ? lot.story : null,
                     });
+                    if (a.Hall)
+                    {
+                        State.stats.hallWins++;
+                        if (lot.fame > 0) AddReputation(2);
+                    }
                 }
                 State.today.bought++;
                 State.today.spent += price;
