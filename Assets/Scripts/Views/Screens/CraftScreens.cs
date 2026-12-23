@@ -67,6 +67,7 @@ namespace SaatOyunu.Views
                 return;
             }
 
+            BulkCard(list);
             BrandCard(list);
             var design = UIKit.MakeButton(list, "YENİ SAAT TASARLA", ButtonStyle.Gold, () => OpenDesigner(null), "wrench", 130f, 40,
                 Site == CraftSite.Atolye ? "Günde 1 saat · el işçiliği" : "Günde " + g.SiteCapacity(Site) + " saat · seri üretim");
@@ -219,6 +220,68 @@ namespace SaatOyunu.Views
                 var b = UIKit.MakeButton(card, "VİTRİNE AL", ButtonStyle.Gold, Act(() => g.TakeCrafted(Site, id)), "cabinet", 90f, 30);
                 UIKit.SetInteractable(b, g.State.inventory.Count < g.DisplayCapacity);
             }
+        }
+
+        /// <summary>Süren toplu sipariş: kaçı hazır, kaçı sırada, kalan gün; eksikleri üretime ver, bitince teslim et.</summary>
+        private void BulkCard(RectTransform list)
+        {
+            var g = Game;
+            var o = g.ActiveBulk;
+            if (o == null) return;
+            int ready = Mathf.Min(o.count, g.BulkReady(o)), queued = g.BulkQueued(o), missing = g.BulkMissing(o), left = o.DaysLeft(g.State.day);
+            var card = UIKit.MakeCard(list, Theme.Hex(0x3B2A12), 26, 12);
+            UIKit.MakeOutline(card, Theme.WithAlpha(Theme.Gold, 0.55f), Theme.CardRadius);
+            var head = UIKit.MakeRow(card, 16f);
+            var model = g.BulkModel(o);
+            if (model != null)
+            {
+                var icon = WatchIcon.Create(head, model, 96f);
+                UIKit.FixedSize(icon.gameObject, 96f, 96f * WatchIcon.Aspect);
+            }
+            var col = UIKit.MakeColumn(head, 2f, 1f);
+            UIKit.MakeBold(col, "TOPLU SİPARİŞ", 24, Theme.GoldLight);
+            UIKit.MakeBold(col, o.company, 34, Theme.TextWarm);
+            UIKit.MakeLabel(col, o.count + " adet \"" + o.design + "\" · teslimde " + Money.Format(o.Remaining), 25, Theme.TextSoft);
+            UIKit.MakeTag(head, left <= 1 ? "SON GÜN" : left + " gün", left <= 1 ? Theme.Negative : Theme.Warning, Theme.Text, 24, 46f, "calendar");
+
+            var bar = UIKit.MakeRow(card, 0f, true);
+            UIKit.SetLayout(bar.gameObject, minHeight: 26f, preferredHeight: 26f);
+            var bg = UIKit.MakePanel(bar, Theme.Well, 13f, "Bar");
+            UIKit.SetLayout(bg.gameObject, flexibleWidth: 1f, minHeight: 26f, preferredHeight: 26f);
+            BulkFill(bg.transform, (ready + queued) / (float)o.count, Theme.WithAlpha(Theme.Info, 0.8f));
+            BulkFill(bg.transform, ready / (float)o.count, Theme.Positive);
+            UIKit.MakeLabel(card, ready + " hazır" + (queued > 0 ? " · " + queued + " sırada" : "") + (missing > 0 ? " · " + missing + " eksik" : ""), 27, Theme.TextSoft,
+                TextAnchor.MiddleLeft, FontStyle.Bold);
+
+            if (ready >= o.count)
+            {
+                var give = UIKit.MakeButton(card, "TESLİM ET  ·  +" + Money.Format(o.Remaining), ButtonStyle.Green, Act(g.DeliverBulk), "truck", 116f, 38, "itibar +" + o.reputation);
+                UIKit.SetInteractable(give, g.Phase != DayPhase.Evening);
+                return;
+            }
+            if (missing <= 0)
+            {
+                UIKit.MakeWarning(card, "Hepsi sırada. Gece yapıldıkça koliye konur.", Theme.PositiveText, "check");
+                return;
+            }
+            if (g.BulkSite(o) != Site)
+            {
+                UIKit.MakeWarning(card, g.BulkSite(o) == CraftSite.Fabrika ? "Bu iş fabrikada daha hızlı biter, oradan üretime ver." : "Bu iş atölyede yapılıyor, oradan üretime ver.", Theme.TextSoft, "info");
+                return;
+            }
+            var q = g.BulkQuote(o);
+            var b = UIKit.MakeButton(card, missing + " SAATİ ÜRET  ·  " + Money.Format(q.Cash), ButtonStyle.Gold, Act(g.OrderForBulk), "gear", 116f, 36, "sıranın başına girer");
+            UIKit.SetInteractable(b, q.Ok && g.State.money >= q.Cash);
+            if (!q.Ok) UIKit.MakeWarning(card, q.Problem);
+        }
+
+        private static void BulkFill(Transform bar, float value, Color color)
+        {
+            if (value <= 0f) return;
+            var fill = UIKit.MakePanel(bar, color, 13f, "Fill");
+            fill.rectTransform.anchorMin = Vector2.zero;
+            fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp(value, 0.05f, 1f), 1f);
+            fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
         }
 
         private void QueueSection(RectTransform list)

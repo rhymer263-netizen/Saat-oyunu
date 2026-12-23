@@ -358,6 +358,8 @@ namespace SaatOyunu.Views
             HourChime();
         }
 
+        public PhoneScreen Phone => (PhoneScreen)_screens[(int)Place.Phone];
+
         private int _chimeHour = -1;
 
         /// <summary>Saat kulesi bittiyse gerçek saatte saat başı çalar (oyun açıkken, hafifçe).</summary>

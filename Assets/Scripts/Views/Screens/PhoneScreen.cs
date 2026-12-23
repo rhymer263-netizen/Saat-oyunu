@@ -92,11 +92,12 @@ namespace SaatOyunu.Views
 
         public override string StateKey =>
             "phone|" + _app + "|" + _sellTab + "|" + Game.State.day + "|" + (Game.Auction != null) + "|" + (_sale != null) + "|" +
-            _calendarOffset + "|" + _siteTab + "|" + _openAd;
+            _calendarOffset + "|" + _siteTab + "|" + _openAd + "|" + ChatKey;
 
         public override void OnHide()
         {
             CloseAd();
+            CloseChat();
             FinishAuctionNow();
             _sale = null;
             _freshPosts.Clear();
@@ -114,6 +115,7 @@ namespace SaatOyunu.Views
             if (_app == App.Auction && app != App.Auction) FinishAuctionNow();
             if (app != App.Auction) _sale = null;
             if (app != App.Social) _freshPosts.Clear();
+            CloseChat();
             if (app != App.Calendar) _calendarOffset = 0;
             CloseAd();
             _app = app;
@@ -256,6 +258,14 @@ namespace SaatOyunu.Views
             if (SariSiteBadge > 0)
                 Notification(list, App.SariSite, SariSiteAlert(), true);
 
+            if (g.SocialUnread > 0)
+            {
+                var deal = g.SocialInbox.Find(d => !d.seen);
+                if (deal != null) Notification(list, App.Social, "@" + deal.who + " mesaj attı: " + deal.Last.text, true, OpenMessages);
+            }
+            if (g.HallOpen && g.HallLotsLeft > 0 && news.Count == 0)
+                Notification(list, App.Calendar, "Bugün " + AuctionHall.Name + "'nda " + g.HallLotsLeft + " seçme saat satılıyor. Haritadan git!", true);
+
             var results = g.UnseenPostResults;
             if (results.Count > 0)
             {
@@ -278,7 +288,8 @@ namespace SaatOyunu.Views
                 Notification(list, App.Social, social);
             }
 
-            foreach (var t in g.VisibleTrends.GetRange(0, Math.Min(1, g.VisibleTrends.Count)))
+            // (Ekran dolmasın: önemliler çoksa gündem ve takvim satırı atlanır)
+            foreach (var t in g.VisibleTrends.GetRange(0, list.childCount < 5 ? Math.Min(1, g.VisibleTrends.Count) : 0))
             {
                 bool rumor = t.Rumor(g.State.day);
                 Notification(list, App.Social, (rumor ? "SÖYLENTİ: " : "GÜNDEM: ") + Trends.Name(t.Category) + " " +
@@ -287,7 +298,7 @@ namespace SaatOyunu.Views
 
             // Takvim: sıradaki önemli olay
             var upcoming = g.CalendarEntries(g.State.day, g.State.day + 13);
-            if (upcoming.Count > 0 && news.Count == 0)
+            if (upcoming.Count > 0 && news.Count == 0 && list.childCount < 5)
             {
                 var e = upcoming[0];
                 Notification(list, App.Calendar, UIKit.UpperTr(Calendar.Relative(e.Day, g.State.day)) + ": " + e.Title +
@@ -311,7 +322,7 @@ namespace SaatOyunu.Views
                         : open > 0
                             ? "Bugün " + open + " saat açık artırmada. Kaçırma!"
                             : "Bugünün mezatı bitti. Yarın yeni saatler gelecek.";
-            Notification(list, App.Auction, auction, stolenLot || heirloomLot);
+            if (list.childCount < 6 || stolenLot || heirloomLot) Notification(list, App.Auction, auction, stolenLot || heirloomLot);
 
             string bank = g.State.bankDebt > 0
                 ? "Kredi borcun " + Money.Format(g.State.bankDebt) + ". Her gün %1 faiz işler."
@@ -339,7 +350,7 @@ namespace SaatOyunu.Views
             UIKit.PlaceTop(icon.rectTransform, 0f, 22f, 112f, 112f);
             icon.raycastTarget = true;
             Tutorial.Tag(UIKit.AddButton(icon, () => Open(app)), "phone." + AppIds[(int)app]);
-            int badge = app == App.Social ? Game.UnseenPostResults.Count + Game.UnseenTrends
+            int badge = app == App.Social ? Game.UnseenPostResults.Count + Game.UnseenTrends + Game.SocialUnread
                 : app == App.Badges ? Game.UnclaimedAchievements
                 : app == App.Calendar ? Game.TodayNews.Count
                 : app == App.SariSite ? SariSiteBadge : 0;
@@ -356,7 +367,7 @@ namespace SaatOyunu.Views
             UIKit.PlaceTop(label.rectTransform, 0f, 152f, 140f, 40f);
         }
 
-        private void Notification(RectTransform list, App app, string text, bool highlight = false)
+        private void Notification(RectTransform list, App app, string text, bool highlight = false, Action onClick = null)
         {
             var card = UIKit.MakePanel(list, highlight ? Theme.WithAlpha(AppColors[(int)app], 0.88f) : new Color(0.08f, 0.07f, 0.12f, 0.72f),
                 36f, "Notification");
@@ -371,7 +382,7 @@ namespace SaatOyunu.Views
             UIKit.MakeBold(col, UIKit.UpperTr(AppNames[(int)app]), 22, Theme.TextMuted);
             var t = UIKit.MakeLabel(col, text, 28, Theme.Text);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UIKit.AddButton(card, () => Open(app));
+            UIKit.AddButton(card, onClick ?? (() => Open(app)));
         }
 
         // ------------------------------------------------------------------
@@ -406,7 +417,8 @@ namespace SaatOyunu.Views
             tr.childForceExpandWidth = false;
             if (!site) UIKit.MakeIcon(title, AppGlyphs[(int)_app], 52f, Theme.Text);
             int size = site ? 52 : 44;
-            var label = UIKit.MakeBold(title, site ? "sarı site" : AppNames[(int)_app], size, ink, TextAnchor.MiddleCenter);
+            string head2 = _app != App.Social || !_inbox && _chatId == 0 ? AppNames[(int)_app] : _chatId != 0 ? "@" + Game.FindSocialDeal(_chatId)?.who : "Mesajlar";
+            var label = UIKit.MakeBold(title, site ? "sarı site" : head2, size, ink, TextAnchor.MiddleCenter);
             if (!site) UIKit.AddShadow(label, new Color(0f, 0f, 0f, 0.3f), 2f);
             UIKit.FitTextHeight(label, size);
 
@@ -420,7 +432,7 @@ namespace SaatOyunu.Views
             UIKit.AddButton(back, () =>
             {
                 if (_openAd != null) BackToList(); // açık ilandan önce listeye dönülür
-                else Open(App.Home);
+                else if (!ChatBack()) Open(App.Home);
             });
 
             var area = UIKit.MakeRect("AppArea", screen);
@@ -456,6 +468,18 @@ namespace SaatOyunu.Views
         private void BuildSocial(ScreenHost host, RectTransform area)
         {
             var g = Game;
+            var chat = _chatId != 0 ? g.FindSocialDeal(_chatId) : null;
+            if (chat != null)
+            {
+                BuildChat(host, area, chat);
+                return;
+            }
+            _chatId = 0;
+            if (_inbox)
+            {
+                BuildInbox(host, area);
+                return;
+            }
             var list = host.MakeScrollIn(area, 26f, 40f, 22f, 26);
 
             // Gece gelen beğeniler: Saatgram açılınca bir kez gösterilir.
@@ -466,6 +490,7 @@ namespace SaatOyunu.Views
                 g.MarkPostResultsSeen();
             }
             if (_freshPosts.Count > 0) Results(list);
+            MessagesRow(list);
 
             // Gündem: trend haberleri
             var trends = g.VisibleTrends;
@@ -540,6 +565,7 @@ namespace SaatOyunu.Views
 
             // Akış: başkalarının bugünkü ve dünkü gönderileri; senin gönderin de aralarında
             Section(list, "Akış");
+            ListingPost(list);
             Feed(list);
         }
 
@@ -655,7 +681,7 @@ namespace SaatOyunu.Views
             public WatchModel Model;
             public int Defects, Look, Comments;
             public IList<string> Extras;
-            public bool Mine, Shop, Fresh;
+            public bool Mine, Shop, Fresh, Sale;
         }
 
         /// <summary>Akış: bugünün ve dünün gönderileri (başkalarının; senin o günkü gönderin de araya girer).</summary>
@@ -748,10 +774,10 @@ namespace SaatOyunu.Views
         private static IList<string> ExtrasOf(SocialPost post) =>
             string.IsNullOrEmpty(post.extras) ? null : post.extras.Split(',');
 
-        /// <summary>Gönderi kartı: hesap ve çekim yeri, fotoğraf, beğeniler, saatin adı, açıklama ve ilk yorum.</summary>
-        private static void PostCard(RectTransform parent, PostView v, float photoHeight)
+        /// <summary>Gönderi kartı: hesap ve çekim yeri, fotoğraf, beğeniler, saatin adı, açıklama ve ilk yorum. Dönen sütun fotoğrafın altıdır.</summary>
+        private static RectTransform PostCard(RectTransform parent, PostView v, float photoHeight)
         {
-            if (v == null) return;
+            if (v == null) return null;
             var card = Card(parent, 0, 0f);
             var head = UIKit.MakeRow(card, 16f);
             head.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(24, 24, 18, 14);
@@ -762,6 +788,7 @@ namespace SaatOyunu.Views
             if (v.Mine) UIKit.MakeTag(nameRow, "SEN", Theme.Gold, Theme.OnGold, 18, 34f);
             else if (v.Shop) UIKit.MakeTag(nameRow, "DÜKKÂN", AppColors[(int)App.Social], Theme.Text, 18, 34f);
             if (v.Fresh) UIKit.MakeTag(nameRow, "YENİ", Theme.Positive, Theme.Text, 18, 34f);
+            if (v.Sale) UIKit.MakeTag(nameRow, "SATILIK", Theme.Positive, Theme.Text, 18, 34f, "tag");
             UIKit.MakeLabel(names, PostScenes.Name(v.Scene), 22, Theme.TextMuted);
             UIKit.MakeLabel(head, v.When, 22, Theme.TextMuted, TextAnchor.MiddleRight);
 
@@ -790,6 +817,7 @@ namespace SaatOyunu.Views
                 var comment = UIKit.MakeLabel(body, Rich(v.CommentAuthor, v.Comment), 24, Theme.TextMuted);
                 comment.horizontalOverflow = HorizontalWrapMode.Wrap;
             }
+            return body;
         }
 
         private static void Avatar(Transform row, PostView v)
@@ -1071,6 +1099,7 @@ namespace SaatOyunu.Views
             switch (kind)
             {
                 case CalendarKind.OrderDeadline: return 0;
+                case CalendarKind.Return: return 1;
                 case CalendarKind.Special: return 1;
                 case CalendarKind.Fair: return 2;
                 case CalendarKind.Competition: return 3;
@@ -1092,6 +1121,8 @@ namespace SaatOyunu.Views
                 case CalendarKind.FleaMarket: return Theme.Hex(0xC79A6B);
                 case CalendarKind.MasterVisit: return Theme.Hex(0x8FB4FF);
                 case CalendarKind.OrderDeadline: return Theme.NegativeText;
+                case CalendarKind.Hall: return Theme.Hex(0xD9706A);
+                case CalendarKind.Return: return Theme.Info;
                 default: return Theme.PositiveText;
             }
         }

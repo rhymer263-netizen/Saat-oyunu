@@ -55,6 +55,25 @@ namespace SaatOyunu.Core
                     Day = order.LastDay, Kind = CalendarKind.OrderDeadline, Title = "Sipariş son gün",
                     Detail = order.name + ": " + Orders.Summary(order) + " (" + Money.Format(order.reward) + ")", Icon = "star",
                 });
+            var bulk = ActiveBulk;
+            if (bulk != null && bulk.LastDay >= from && bulk.LastDay <= to)
+                list.Add(new CalendarEntry
+                {
+                    Day = bulk.LastDay, Kind = CalendarKind.OrderDeadline, Title = "Toplu sipariş son gün",
+                    Detail = bulk.company + ": " + bulk.count + " adet \"" + bulk.design + "\"", Icon = "box",
+                });
+            var film = FilmAway;
+            if (film != null && film.backDay >= from && film.backDay <= to)
+                list.Add(new CalendarEntry
+                {
+                    Day = film.backDay, Kind = CalendarKind.Return, Title = "Saatin setten dönüyor",
+                    Detail = "\"" + film.title + "\" çekimleri bitiyor.", Icon = "camera",
+                });
+            if (State.tower.Stage == TowerStage.Building && State.tower.readyDay >= from && State.tower.readyDay <= to)
+                list.Add(new CalendarEntry
+                {
+                    Day = State.tower.readyDay, Kind = CalendarKind.Return, Title = "Kule bitiyor", Detail = TowerName + " açılışa hazır olacak.", Icon = "clock",
+                });
             foreach (var t in VisibleTrends)
                 for (int d = Math.Max(from, t.startDay); d <= Math.Min(to, t.endDay); d++)
                     list.Add(new CalendarEntry

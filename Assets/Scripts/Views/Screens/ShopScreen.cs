@@ -1468,6 +1468,7 @@ namespace SaatOyunu.Views
             bool bank = g.CollectorVisitToday || g.SeizureToday; // bankanın tahsilat görevlisi her şeyden önce konuşur
             var offer = bank ? null : g.OfferedOrder;
             bool master = !bank && offer == null && g.MasterVisitToday;
+            var guest = bank || offer != null || master ? Guest.None : MorningGuest(g);
             if (bank)
             {
                 CollectorScene(back, front, g);
@@ -1485,6 +1486,7 @@ namespace SaatOyunu.Views
                 SpeechBubble(back, Contests.MasterName + "  ·  Usta", "Evlat, bakalım ellerin ne kadar hızlı! Şu saati 3 yıldızla toparlarsan " +
                                                                     "sana " + g.NextExamReward.Name + " hediye edeceğim.", 0);
             }
+            else if (guest != Guest.None) GuestScene(back, guest);
             else
             {
                 var sign = UIKit.MakeArt(back, "Shop/sign_closed", "Sign");
@@ -1522,6 +1524,11 @@ namespace SaatOyunu.Views
                 Tutorial.Tag(UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Dark, Act(g.StartDay), "shop", 100f, 40, "cevap vermezsen usta gider"), "shop.open");
                 return;
             }
+            if (guest != Guest.None)
+            {
+                GuestPanel(panel, guest);
+                return;
+            }
             if (g.CompetitionToday || g.CompetitionRunning)
             {
                 CompetitionOffer(panel);
@@ -1555,6 +1562,7 @@ namespace SaatOyunu.Views
                 UIKit.MakeTile(tiles, "people", Theme.NegativeText, "-" + Money.Digits(g.TotalWages), "maaşlar",
                     124f, 40, Theme.NegativeText);
             DirtRow(panel, g);
+            CityLines(panel);
 
             var last = g.State.lastReport;
             if (last != null && last.day > 0)

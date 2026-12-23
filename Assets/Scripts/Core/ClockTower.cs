@@ -93,7 +93,7 @@ namespace SaatOyunu.Core
     {
         public const string MayorName = "Orhan Bey";
         public const string MayorTitle = "Belediye Başkanı";
-        public const int MayorLook = 6259;
+        public const int MayorLook = 1073;       // gümüş saç ve bıyık, lacivert takım (Persona.Emekli ile)
         public const int PartCount = 7;
         public const int CastCount = 4;
         public const int MoldsPerDay = 2;          // fabrikada günde iki kalıp dökülür

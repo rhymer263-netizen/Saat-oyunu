@@ -102,8 +102,14 @@ namespace SaatOyunu.Views
             if (Game.FairOpen) VenueMarker(map.rectTransform, "fuar", "Saat Fuarı", FairPoint, GameUI.Place.Fair, true);
             if (Game.FleaOpen) VenueMarker(map.rectTransform, "bitpazari", "Bit Pazarı", FleaPoint, GameUI.Place.Flea, true);
             // Atölye ve fabrika, semtlerinde dükkân açılınca görünür.
-            if (Game.SiteUnlocked(CraftSite.Atolye)) VenueMarker(map.rectTransform, "atolye", "Atölye", WorkshopPoint, GameUI.Place.Workshop);
-            if (Game.SiteUnlocked(CraftSite.Fabrika)) VenueMarker(map.rectTransform, "fabrika", "Fabrika", FactoryPoint, GameUI.Place.Factory);
+            // Toplu sipariş hazırsa yapıldığı yer "Teslim Et!" der.
+            var bulk = Game.ActiveBulk;
+            bool deliver = bulk != null && Game.BulkReady(bulk) >= bulk.count;
+            bool factory = deliver && Game.BulkSite(bulk) == CraftSite.Fabrika;
+            if (Game.SiteUnlocked(CraftSite.Atolye))
+                VenueMarker(map.rectTransform, "atolye", deliver && !factory ? "Teslim Et!" : "Atölye", WorkshopPoint, GameUI.Place.Workshop, deliver && !factory);
+            if (Game.SiteUnlocked(CraftSite.Fabrika))
+                VenueMarker(map.rectTransform, "fabrika", factory ? "Teslim Et!" : "Fabrika", FactoryPoint, GameUI.Place.Factory, factory);
             // Mezat salonu hep yerinde durur; pazar günü açılınca öne çıkar.
             VenueMarker(map.rectTransform, "mezat", Game.HallOpen && Game.HallLotsLeft > 0 ? "Mezat Bugün!" : "Mezat Salonu", HallPoint, GameUI.Place.AuctionHall,
                 Game.HallOpen && Game.HallLotsLeft > 0);

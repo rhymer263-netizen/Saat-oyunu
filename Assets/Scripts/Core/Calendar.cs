@@ -61,6 +61,7 @@ namespace SaatOyunu.Core
         OrderDeadline = 6,
         Trend = 7,
         Hall = 8,
+        Return = 9,   // setten dönen saat, biten kule
     }
 
     public sealed class CalendarEntry

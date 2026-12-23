@@ -505,6 +505,16 @@ namespace SaatOyunu.Views
                 UIKit.PlaceTL((RectTransform)inspect.transform, 24f, 184f, 152f, 62f);
             }
 
+            if (watch.fame > 0)
+            {
+                // Dizide göründü ya da ünlü birinindi: değeri kalıcı artar (nedenine dokununca bakılır)
+                var fame = UIKit.MakeTag(sheet, "ÜNLÜ  +%" + watch.fame, Theme.Gold, Theme.OnGold, 24, 44f, "star");
+                UIKit.IgnoreLayout(fame.gameObject);
+                UIKit.PlaceTL(fame, 24f, 132f, 252f, 44f);
+                string why = string.IsNullOrEmpty(watch.fameNote) ? "Bu saatin bir hikâyesi var." : "Ünü: " + watch.fameNote + ".";
+                UIKit.AddButton(fame.GetComponent<Image>(), () => Ui.ShowMessage(why + " Değeri %" + watch.fame + " fazla.", true));
+            }
+
             var brandRow = UIKit.MakeRow(sheet, 16f);
             UIKit.PlaceTL(brandRow, 290f, 40f, 754f, 48f);
             UIKit.MakeBold(brandRow, BrandText(model), 28, Theme.TierColor(model.Tier));
