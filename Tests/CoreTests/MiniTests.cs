@@ -13,7 +13,7 @@ namespace SaatOyunu.Tests
     /// "mini" komutu aynı oyuncunun oynadığı karelerin çizim listesini verir (Tests/MiniPreview/render.js bunları çizer):
     ///   dotnet run --project Tests/CoreTests -- mini repair 1771 --at 1,4,8 --seed 3 --model t4_roler_gunluk
     /// </summary>
-    internal static class MiniTests
+    internal static partial class MiniTests
     {
         private const float Dt = 1f / 60f;
 
@@ -425,11 +425,12 @@ namespace SaatOyunu.Tests
             var inv = CultureInfo.InvariantCulture;
             float height = float.Parse(args[2], inv);
             var model = Catalog.Get(Opt("model", "t2_mango_dalgic65"));
-            var g = Make(args[1], model, int.Parse(Opt("seed", "7"), inv), int.Parse(Opt("dirt", "80"), inv), args.Contains("--guard"), 0f, args.Contains("--old"));
+            var city = MakeCity(args[1], model, int.Parse(Opt("seed", "7"), inv), Opt);
+            var g = city ?? Make(args[1], model, int.Parse(Opt("seed", "7"), inv), int.Parse(Opt("dirt", "80"), inv), args.Contains("--guard"), 0f, args.Contains("--old"));
             var at = Opt("at", "1").Split(',').Select(s => float.Parse(s, inv)).ToList();
             var sb = new StringBuilder("{\"height\":" + height.ToString(inv) + ",\"frames\":[");
             int n = 0;
-            Drive(g, height, args.Contains("--idle") ? Idle() : Bot(g), t =>
+            Drive(g, height, args.Contains("--idle") ? Idle() : city != null ? CityBot(g) : Bot(g), t =>
             {
                 if (n >= at.Count) return false;
                 if (t < at[n]) return true;
