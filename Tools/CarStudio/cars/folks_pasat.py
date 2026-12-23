@@ -1,76 +1,80 @@
 from kit import *
 
 class Car_(Kit):
-    """Folks Pasat 1.6 TDI: 4,77 m sedan, gümüş gri, krom çıtalar, beş kollu jant."""
-    L, H = 477, 147
-    wz = 33.5; wheels = [(101, 33.5), (380, 33.5)]; xmid = 235
-    bf, pf, br, pr = 26, 2.7, 15, 2.8
-    k_low, k_gh, k_belt = 6.0, 5.5, 2.0
-    paint = dict(color='#8F979F', metal=.85, rough=.3, flake=.35)
+    """Folks Pasat 1.6 TDI: 4,77 m sedan, gümüş gri; alçak yatay burun, farlarla birleşen krom ızgara, boydan boya omuz çizgisi."""
+    L, H = 477, 146
+    wz = 33.5; wheels = [(108, 33.5), (387, 33.5)]; xmid = 235
+    bf, pf, br, pr = 30, 2.5, 18, 2.6
+    k_low, k_gh, k_belt = 4.2, 5.0, 1.6
+    crown = 3.0; gcrown = 3.5
+    smooth_low, smooth_gh = 1.8, 3.0
+    flare, flare_w = 1.3, 6.0
+    oran = (.96, 1, 1.03)
+    paint = dict(color='#A9B0B7', metal=.85, rough=.3, flake=.35)
     glass_tint, glass_reflect = '#66737A', 1.5
     def __init__(s):
         s.S = Side(0, 1, 0); d = s.S.d; s.F = View(0, [(-146, 146), (0, 0)], 1); s.R = s.F; F = s.F
-        low = d('M8 -34 L3 -48 Q0 -62 2 -76 L4 -94 Q6 -101 14 -104 L64 -106 L104 -103 L240 -101 L360 -103 L400 -101 L444 -96 Q466 -92 473 -84 Q478 -76 477 -64 L476 -44 Q475 -28 464 -22 L420 -19 L130 -18 L34 -23 Z')
-        gh = d('M66 -104 Q86 -107 100 -112 C132 -132 166 -146 210 -147 L272 -147 Q300 -146 318 -138 C338 -126 360 -108 384 -101 L384 -86 L66 -86 Z')
-        zk = [14, 24, 36, 50, 64, 78, 90, 100, 112]
-        s.setup(low, gh, {0: [78, 84, 87.5, 89, 89.5, 88.5, 85, 79, 72], 101: [80, 87, 90, 91.5, 91.8, 90.5, 87, 81, 73], 240: [79, 87.5, 88.5, 89.5, 91.2, 91, 88, 83, 75],
-                          380: [80, 87, 90, 91.5, 91.8, 90, 86, 80, 72], 477: [80, 85, 87, 88, 87.5, 85, 80, 73, 66]}, zk,
-                {90: [80, 73, 65, 55, 48], 150: [83, 77, 67.5, 57.5, 51], 240: [84.5, 79, 70, 60, 53.5], 330: [83, 78, 68, 58, 51], 400: [81, 75, 65, 55, 48]}, [86, 100, 116, 138, 148])
-        s.crease([(8, 95.5), (120, 93.5), (300, 91.5), (465, 88)], 1.2, 2.5, 9, 14)
-        s.crease([(150, 45), (250, 45), (345, 47)], .8, 4, 10, 30)
-        s.hl = F.d('M-33 -73 L-36 -82.5 Q-60 -86 -82 -86.5 Q-94 -87 -96 -80 L-92 -75 Q-60 -72 -33 -73 Z')
-        s.grl = F.d('M-37 -84.5 L37 -84.5 L36 -69 L-36 -69 Z'); s.low_ = F.d('M-46 -45 L46 -45 L42 -26 L-42 -26 Z'); s.duct = F.d('M-49 -46 L-79 -46 Q-85 -46 -84 -41 L-81 -30 L-51 -27.5 Z')
-        s.engrave('front', s.hl, 4.5, .35, 444); s.engrave('front', s.grl, 3, .5, 440, sym=False); s.engrave('front', s.low_, 5, .8, 420, sym=False); s.engrave('front', s.duct, 3.5, .8, 410)
-        s.tl = [F.d('M-98 -91 Q-92 -99.5 -78 -100 L-57 -100 L-57 -86.5 L-96 -84.5 Z'), F.d('M-55 -100 L-33 -99 Q-30.5 -96 -32.5 -92 L-55 -86.5 Z')]
-        for q in s.tl: s.engrave('rear', q, .9, .35, 36)
-        s.engrave('rear', F.d('M-29 -68.5 L29 -68.5 L31 -54 L-31 -54 Z'), 1.6, 1.4, 60, sym=False)
+        low = d('M10 -27 L4 -38 Q1 -46 1 -55 Q2 -64 6 -70 L9 -84 Q9 -96 8 -103 Q9 -108 17 -108 L44 -107 L104 -105.5 L240 -103 L368 -101.5 L400 -97.5 Q430 -93 450 -86.5 Q463 -81.5 468 -76 L472 -64 Q477 -56 477 -47 L475 -33 Q472 -24 460 -21 L420 -19.5 L130 -19.5 L40 -22 Q18 -23 10 -27 Z')
+        gh = d('M50 -104 L58 -107 Q84 -114 104 -124.5 Q130 -138 166 -143.5 Q200 -146.5 236 -146.5 Q268 -146 292 -140 Q316 -132 338 -119.5 L374 -99.5 L374 -86 L50 -86 Z')
+        zk = [14, 24, 36, 50, 62, 74, 84, 92, 100, 110]
+        s.setup(low, gh, {0: [76, 84, 87.0, 87.6, 87.9, 88.2, 88.4, 86.5, 82, 75], 108: [82, 88.5, 91.0, 91.3, 91.6, 91.9, 92.1, 89.2, 85, 77], 240: [80, 87.5, 89.6, 90, 90.4, 90.8, 91.2, 89.4, 86, 80],
+                          387: [82, 88.5, 91.0, 91.3, 91.6, 91.9, 91.2, 87.4, 80, 72], 477: [80, 86, 88, 88, 87.4, 86.4, 82, 76, 68, 60]}, zk,
+                {80: [79, 71, 62, 52, 46], 150: [83.5, 76.5, 67, 57, 50.5], 240: [85, 78.5, 69.5, 59.5, 53], 330: [83, 77, 67.5, 57.5, 51], 390: [80, 73, 63, 53, 47]}, [86, 102, 118, 136, 147])
+        s.crease([(6, 96.5), (110, 93.5), (240, 91), (387, 88.5), (462, 80)], 2.6, 1.6, 9, 8)
+        s.crease([(146, 41), (240, 34.5), (346, 38)], 1.3, 7, 4.5, 26)
+        s.hl = F.d('M-36 -77 L-60 -79.5 L-86 -82.5 Q-92 -82.5 -91 -77 Q-88 -70 -78 -66.8 L-58 -64.6 L-36 -63.6 Z')
+        s.grl = F.d('M-36 -77.4 Q0 -79.4 36 -77.4 L36 -62 Q0 -61 -36 -62 Z'); s.low_ = F.d('M-52 -43 L52 -43 L45 -25 L-45 -25 Z'); s.duct = F.d('M-57 -43 L-82 -46 Q-86 -46 -85 -41 L-80 -29 L-52 -25 Z')
+        s.engrave('front', s.hl, 1.6, .35, 430); s.engrave('front', s.grl, 2.2, .4, 440, sym=False); s.engrave('front', s.low_, 4.5, .7, 420, sym=False); s.engrave('front', s.duct, 3.2, .7, 410)
+        s.tl = [F.d('M-92 -98 Q-84 -101 -72 -101 L-56 -100.5 L-56 -85 L-80 -83.5 Q-92 -84 -92 -98 Z'), F.d('M-54 -100.5 L-33 -99.5 Q-28 -96 -34 -91 L-54 -85.2 Z')]
+        for q in s.tl: s.engrave('rear', q, .7, .35, 23)
+        s.engrave('rear', F.d('M-29 -76.5 L29 -76.5 L32 -61 L-32 -61 Z'), 1.6, 1.2, 60, sym=False)
         s.draw()
     def draw(s):
-        d, F = s.S.d, s.F; CH = dict(color='#E4E6E8', metal=1, rough=.12)
+        d, F = s.S.d, s.F
         m = s.sidemap()
-        m.add(d('M108 -105 C128 -121 150 -135 172 -141 Q190 -144.5 212 -144.5 L270 -144.5 Q298 -143.5 314 -136 L358 -104 Z'), BLK, rough=.12)
-        for g in ('M116 -107 C127 -117 140 -126 153 -131 L155 -107 Z', 'M161 -133 C176 -139 192 -141 212 -141 L240 -141 L240 -107 L161 -107 Z', 'M249 -141 L270 -141 Q296 -140 310 -134 L348 -108 L249 -107 Z'): m.add(d(g), glass=1)
-        m.add(d('M108 -104 L357 -104.5'), **CH, stroke=1.3); m.add(d('M107 -104.5 C140 -132 172 -145 212 -145.5 L270 -145.5 Q300 -144.5 315 -137 L358 -105'), **CH, stroke=1.1)
-        for g in ('M244.5 -104 L246 -24', 'M356 -104 Q352 -60 344 -24', 'M156 -104 L151 -78 Q146 -54 151 -24'): m.add(d(g), **gap(.85))
-        m.add(d('M374 -101 Q420 -97.5 452 -90'), **gap(.6)); m.add(d('M70 -76 L88 -76 L88 -60 L70 -60 Z'), **gap(.4))
-        m.add(d('M140 -28 L345 -30 L345 -18 L140 -18 Z'), '#0B0B0C', rough=.5); m.add(d('M146 -30 L344 -32'), **CH, stroke=1.5)
-        f = s.frontmap((444, 235, 96))
-        g = 'M-70 102 Q0 107 70 102 L54 139 Q0 143 -54 139 Z'
-        f.add(g, BLK, rough=.12, stroke=2.4); f.add(g, glass=1)
+        m.add(d('M92 -106.5 Q120 -126 152 -136 Q186 -143 226 -143 Q264 -143 288 -137 Q312 -129.5 332 -118 L356 -103.2 Z'), BLK, rough=.12)
+        for g in ('M103 -108.6 Q118 -119.5 139 -128.5 L144 -107.6 Z', 'M147 -131.3 Q184 -139.8 226 -139.8 L229 -105.8 L151 -107.4 Z', 'M239 -139.8 Q266 -139 285 -133.8 Q306 -126.8 326 -115.4 L345 -104 L240 -105.6 Z'): m.add(d(g), glass=1)
+        m.add(d('M90 -106.4 L240 -103.9 L357 -102.6'), **CHR, stroke=2.4); m.add(d('M90 -106.8 Q119 -127.4 152 -137.6 Q186 -144.4 226 -144.4 Q265 -144.4 289 -138.4 Q313 -131 333 -119.2 L357 -102.8'), **CHR, stroke=2.0)
+        for g in ('M235 -103.5 L238 -60 L236 -23', 'M349 -102 Q346 -62 338 -23', 'M147 -106 Q151 -84 150 -66 Q152 -42 164 -23'): m.add(d(g), **gap(.85))
+        m.add(d('M368 -100.5 Q418 -95 452 -84'), **gap(.6)); m.add(d('M62 -84 L80 -84.5 L79 -69 L63 -68.5 Z'), **gap(.4))
+        m.add(d('M150 -27 L344 -28.5'), **CHR, stroke=1.8); m.add(d('M146 -21.5 L345 -21.5 L345 -17 L146 -17 Z'), '#0B0B0C', rough=.5)
+        m.add(d('M374 -80 L392 -81.4'), **CHR, stroke=1.6)
+        m.add(d('M-4 -102 L25 -101 L20 -92 L23 -84 L-4 -84 Z'), '#B3141D', rough=.12); m.add(d('M0 -96.6 L19 -97.4'), **REDL, stroke=2)
+        f = s.frontmap((430, 235, 98))
+        g = 'M-73 102.5 Q0 108 73 102.5 L55.5 139 Q0 143.5 -55.5 139 Z'
+        f.add(g, BLK, rough=.12, stroke=2.2); f.add(g, glass=1)
         f.add(s.hl, '#0A0C0F', 0, .12, both=True)
-        f.add(F.d('M-90 -84 Q-60 -85.5 -37 -82'), '#8FA0B0', 1, .2, stroke=.5, both=True)
-        f.add(F.d('M-92 -76.4 Q-60 -73.6 -36 -74.4'), '#F4F8FF', 0, .3, 7, stroke=1.2, both=True)
+        f.add(F.d('M-88 -76.5 L-80 -70.4 L-58 -67.2 L-38 -66'), **LED, stroke=1.9, both=True)
+        f.add(F.d('M-86 -80.3 L-60 -77.4 L-38 -75.4'), '#8FA0B0', 1, .2, stroke=.6, both=True)
+        for y in (50, 67): f.add(circ(y, 72.8 + (y - 50) * .07, 3.6), '#DCE8F6', .2, .1, 3, both=True); f.add(circ(y, 72.8 + (y - 50) * .07, 3.7), '#7D8894', 1, .2, stroke=.7, both=True)
         f.add(s.grl, '#070809', rough=.5)
+        for z in (64.6, 68.6, 72.6, 76.4): f.add(f'M-36 {z} L36 {z}', **CHR, stroke=1.35)
+        f.add('M-90 72 Q-84 64.6 -60 62.4 L-36 61.2 L36 61.2 L60 62.4 Q84 64.6 90 72', **CHR, stroke=1.5)
         f.add(s.low_, '#08090A', rough=.55); f.add(s.duct, '#08090A', rough=.5, both=True)
-        for z in (31, 36, 41): f.add(f'M-44 {z} L44 {z}', '#1D2024', rough=.5, stroke=.8)
-        f.add('M-79 34.5 L-54 32.5', **CH, stroke=1.3, both=True); f.add('M-74 22.5 L74 22.5', **CH, stroke=1.5)
-        f.add('M-78 19 L78 19 L76 12 L-76 12 Z', '#0A0A0B', rough=.5)
-        f.add('M-80 88.5 Q-50 88 -38 86 Q0 87.5 38 86 Q50 88 80 88.5', **gap(.8))
-        r = s.rearmap((36, 200, 105))
-        g = 'M-66 107 Q0 104 66 107 L50 138.5 Q0 142 -50 138.5 Z'
-        r.add(g, BLK, rough=.12, stroke=2.4); r.add(g, glass=1); r.add('M-14 137.4 L14 137.4 L14 136 L-14 136 Z', '#C4121A', emit=1.2, rough=.3)
-        for q in s.tl: r.add(q, '#2A0508', rough=.12, both=True)
-        r.add('M-92 95.5 L-66 95.5 L-61 92 L-66 88.5 L-92 88.5', '#FF2016', emit=6, stroke=1.4, both=True); r.add('M-53 96.5 L-40 96.5 L-36 93.5 L-40 90.5 L-53 90', '#FF2016', emit=6, stroke=1.4, both=True)
-        r.add('M-56 104 L-56 74 Q-56 69 -50 69 L50 69 Q56 69 56 74 L56 104', **gap(.85)); r.add('M-86 50 L-72 50 L-72 47.6 L-86 47.6 Z', '#9A1014', rough=.2, emit=.2, both=True)
-        r.add('M-66 32 L66 32 L62 19 L-66 19 Z', '#08090B', rough=.4); r.add('M-85 32 L85 32', **CH, stroke=1.5)
-        r.add('M-83 30.5 L-58 30.5 L-60 23 L-80 23 Z', **CH, both=True); r.add('M-79.5 29 L-61.5 29 L-63 24.6 L-77.5 24.6 Z', '#050506', rough=.6, both=True)
-        r.text(0, 76.5, 5, 'PASAT', spacing=3.4); r.text(40, 76.5, 3.6, 'TDI', italic=True)
+        for z in (29.5, 33.5, 37.5): f.add(f'M-47 {z} L47 {z}', '#24272C', rough=.5, stroke=.8)
+        f.add('M-82 43 L-78 31 L-54 27.6 L54 27.6 L78 31 L82 43', **CHR, stroke=1.7)
+        f.add('M-76 37.6 L-62 36.4', **LED, stroke=2.2, both=True)
+        f.add('M-80 20.5 L80 20.5 L76 15 L-76 15 Z', '#0A0A0B', rough=.5)
+        f.add('M-88 84.6 Q-62 82 -37 79.6 Q0 81.4 37 79.6 Q62 82 88 84.6', **gap(.8))
+        r = s.rearmap((40, 200, 108))
+        g = 'M-68 109 Q0 106.5 68 109 L52 137 Q0 141.5 -52 137 Z'
+        r.add(g, BLK, rough=.12, stroke=2.2); r.add(g, glass=1); r.add('M-14 136 L14 136 L14 134.4 L-14 134.4 Z', '#C4121A', emit=1.2, rough=.3)
+        for q in s.tl: r.add(q, '#6E0A12', rough=.12, both=True)
+        r.add('M-87 96.6 L-60 97.4', **REDL, stroke=2.0, both=True); r.add('M-86 88.4 L-66 88 L-60 91.6 L-66 94', **REDL, stroke=1.6, both=True); r.add('M-51 97.2 L-36 96.6', **REDL, stroke=2.0, both=True); r.add('M-51 89.4 L-42 92', **REDL, stroke=1.6, both=True)
+        r.add('M-55 105 L-55 62 Q-55 57.5 -49 57.5 L49 57.5 Q55 57.5 55 62 L55 105', **gap(.85)); r.add('M-86 47 L-70 46 L-70 43.4 L-86 44.4 Z', '#B0141C', rough=.2, emit=.2, both=True)
+        r.add('M-70 33 L70 33 L64 19 L-64 19 Z', '#08090B', rough=.4); r.add('M-84 33.6 L84 33.6', **CHR, stroke=1.6)
+        r.add('M-82 31.8 L-56 31.8 L-58 23.4 L-79 23.4 Z', **CHR, both=True); r.add('M-79 30 L-59 30 L-60.4 25.2 L-77 25.2 Z', '#050506', rough=.6, both=True)
+        r.text(0, 81.5, 5, 'PASAT', color='#23262B', metal=0, spacing=3.4); r.text(42, 79.5, 3.6, 'TDI', color='#23262B', metal=0, italic=True)
         t = s.topmap()
-        for q in (1, -1): t.add(f'M388 {74 * q} Q440 {71 * q} 470 {44 * q}', **gap(.7)); t.add(f'M385 {30 * q} Q430 {27 * q} 468 {22 * q}', color='#000', stroke=1.2, height=.38, h_only=True)
+        for q in (1, -1): t.add(f'M374 {76 * q} Q424 {74 * q} 458 {62 * q}', **gap(.6))
     def dress(s, root):
-        blk, body, ch = mat(BLK, 0, .15, coat=1), mat('#8F979F', .85, .28, coat=1), mat('#E8EAEC', 1, .1)
-        wheels(s, root, dict(rr=23.2, w=22, kind='twin5', face='#D0D3D7', side='#6D7176', caliper='#3A3B3E', cap='#101114', dish=3))
-        mirrors(s, root, 336, s.ysurf(336, 103) - 4, 110.5, body, blk, size=(9, 10, 6.8))
-        handles(s, root, (170, 262), 87.5, body, 20); 
-        for x in (170, 262):
-            for q in (1, -1): prim('kol krom', 'box', (x, q * (s.ysurf(x, 87.5) + 2.7), 88.2), (18.5, .3, .5), ch, root)
-        for z in (71.6, 75, 78.4, 81.8):
-            for a, b in ((-37, -8.2), (8.2, 37)): slat(root, 'ızgara', [(s.xsurf(abs(y), z) - .6, y, z) for y in np.linspace(a, b, 10)], 1.15, ch, 1.8)
-        s.lens(root, 'front', s.hl, lim=444); s.lens(root, 'rear', s.tl, '#D8404A', lim=36)
-        for y in (58, 71): 
-            x = s.xsurf(y, 79.5)
-            for q in (1, -1): prim('mercek', 'sphere', (x - 3.5, q * y, 79.6), (5, 6.8, 6.8), mat('#DCE8F6', .2, .06, emit=1.6), root); tube('halka', [(x - 2, q * y + 3.7 * math.cos(a), 79.6 + 3.7 * math.sin(a)) for a in np.linspace(0, 6.28, 25)[:-1]], .35, ch, root, True)
-        plate(root, s.xsurf(0, 54) + .5, 54.5, '34 SRS 34'); plate(root, s.xsurf(0, 61, False) + 1.2, 61.3, '34 SRS 34', front=False)
-        logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><circle cx="100" cy="100" r="100" fill="#0E1116"/><circle cx="100" cy="100" r="90" fill="none" stroke="#E6E8EA" stroke-width="13"/><text x="100" y="134" font-family="Liberation Sans" font-weight="bold" font-size="96" fill="#fff" text-anchor="middle">FV</text></svg>'
-        badge(root, s.xsurf(0, 76.8) + .4, 76.8, 7.6, draw=logo); badge(root, s.xsurf(0, 90.5, False), 90.5, 5.6, front=False, draw=logo)
+        blk, body, ch = mat(BLK, 0, .15, coat=1), mat('#A9B0B7', .85, .28, coat=1), mat('#E8EAEC', 1, .1)
+        wheels(s, root, dict(rr=24.2, w=22, kind='twin5', face='#DDE0E4', side='#4A4E56', caliper='#3A3B3E', cap='#101114', dish=3))
+        mirrors(s, root, 332, s.ysurf(332, 102) - 4, 109.5, body, blk, size=(9, 10, 6.6))
+        handles(s, root, (168, 254), 85.5, body, 20)
+        for x in (168, 254):
+            for q in (1, -1): prim('kol krom', 'box', (x, q * (s.ysurf(x, 85.5) + 2.7), 86.2), (18.5, .3, .5), ch, root)
+        plate(root, s.xsurf(0, 51.5) + .5, 51.5, '34 SRS 34'); plate(root, s.xsurf(0, 68.6, False) + 1.2, 68.8, '34 SRS 34', front=False)
+        logo = letter_logo('FV', 92, 133, fill='#0E1116')
+        badge(root, s.xsurf(0, 70.4) + .6, 70.4, 8.4, draw=logo); badge(root, s.xsurf(0, 93, False), 93, 5.8, front=False, draw=logo)
         cabin(s, root, 250, 160, 56, 76, mat('#2A2C30', 0, .6), mat('#17181A', 0, .6))

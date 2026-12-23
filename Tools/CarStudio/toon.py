@@ -97,17 +97,17 @@ if __name__ == '__main__':
     pal = getattr(c, 'pal', ('#5A0F22', '#861A2C', '#B4263A', '#D94B4C', '#F58A6E'))
     for o in list(bpy.data.objects):
         if o.name.startswith(('lens', 'far camı', 'stop camı', 'koltuk', 'arka koltuk', 'arka orta', 'torpido', 'ekran', 'konsol', 'simit')) or (o.parent and o.parent.name == 'direksiyon'): o.hide_render = not getattr(c, 'acik', False) or o.name.startswith(('lens', 'far', 'stop'))
-        if o.name.startswith('teker'): o.scale = (1.06 / .93, 1.05, 1.06 / 1.05); o.location.z += .02
+        if o.name.startswith('teker'): _o = getattr(c, 'oran', (.93, 1, 1.05)); o.scale = (1.06 / _o[0], 1.05, 1.06 / _o[2]); o.location.z += .02
         if o.name.startswith('ayna'):
             for m in o.data.materials:
                 if m and o.name.startswith('ayna') and 'cam' not in o.name and 'kolu' not in o.name: m['boya'] = 1
-    root.scale = (.93, 1, 1.05)                                               # hafif tombul oran
+    oran = getattr(c, 'oran', (.93, 1, 1.05)); root.scale = oran                                               # hafif tombul oran
     for sh in views:
         rot, dist, cz, tz, lens = SHOTS[sh]; ol = getattr(c, 'olcek', {}); olcek = max(c.L / 419.5, c.H / 141 * .84) * ol.get(sh, 1); dist, cz, tz = dist * olcek, cz * olcek, tz * olcek; a = math.radians(rot); cx = ol.get('x', c.L / 2) * S * .93
         root.rotation_euler = (0, 0, a); root.location = (-cx * math.cos(a), -cx * math.sin(a), 0); cam = camera((0, -dist, cz), (0, 0, tz), lens)
         passes(f'{OUT}/{name}_{sh}', W, H, k)
         # yerdeki gölge: tabanın izdüşümü
-        bpy.context.view_layer.update(); hl, hw = c.L / 2 * .93 * S * .98, c.Wm * S * .98; pts = []
+        bpy.context.view_layer.update(); hl, hw = c.L / 2 * oran[0] * S * .98, c.Wm * S * .98; pts = []
         for t in np.linspace(0, 2 * math.pi, 80, endpoint=False):
             x, y = [math.copysign(abs(f(t))**.35, f(t)) * q for f, q in ((math.cos, hl), (math.sin, hw))]
             w = Vector((x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a), 0)); u = world_to_camera_view(sc, cam, w); pts.append((u.x * W, (1 - u.y) * H))

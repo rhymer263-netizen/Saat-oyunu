@@ -6,7 +6,7 @@ src = open(os.path.join(H0, 'toon.py')).read(); exec(src[src.index('def ramp('):
 PAL = {
     'agustos_av109': ('#5E0A14', '#971320', '#C81E28', '#EA443A', '#FFB49A'), 'sansiker_75': ('#7C93AC', '#B4C5D6', '#EAF0F5', '#FCFDFE', '#FFFFFF'),
     'renol_klio': ('#0A1A55', '#12309A', '#1F4FD0', '#4E86EE', '#C6DCFF'),
-    'folks_pasat': ('#22262D', '#3A4049', '#59616D', '#7F8995', '#D8D2C8'),
+    'folks_pasat': ('#434952', '#737B85', '#A3ABB4', '#CBD1D7', '#FFF4E2'),
     'bmv_520i': ('#191D24', '#2A3039', '#404855', '#626D7E', '#D6D0C6'),
     'porse_kayen': ('#6A7180', '#A3ACBA', '#DDE2E9', '#F6F8FA', '#FFFFFF'),
     'bmv_z4': ('#1E0B38', '#38165F', '#582590', '#7A42B6', '#B07ADC'),
