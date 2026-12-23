@@ -32,6 +32,10 @@ namespace SaatOyunu.Core
         public float Build = 1f;
         /// <summary>Kadrandaki saat (ekran cihazın saatini verir).</summary>
         public float Hour = 10f, Minute = 9f;
+        /// <summary>Çalışan kuleye dokunuldu.</summary>
+        public Action Tapped;
+        /// <summary>Açılışta kurdele kesildi mi?</summary>
+        public bool Cut => _cut >= 1f;
 
         private static readonly int[] Clothes = { 0xC8553D, 0x3E6FA3, 0x4F8F6A, 0xE0A93B, 0x7C5BA6, 0xD37FA0, 0x4A4F5C, 0xE8E2D4 };
         private static readonly int[] Skins = { 0xF2C9A1, 0xDDA77B, 0xB57D53, 0x8A5A38 };
@@ -70,6 +74,7 @@ namespace SaatOyunu.Core
         protected override void Down(MiniVec p)
         {
             _scissors = p;
+            if (Mode == Scene.Done && MathF.Abs(p.X) < 260f) Tapped?.Invoke();
             if (Mode == Scene.Opening && _cut < 1f && p.X < -260f + 760f * _cut + 120f && MathF.Abs(p.Y - RibbonY) < 150f) _cutting = true;
         }
 
@@ -305,6 +310,33 @@ namespace SaatOyunu.Core
                 D.Restore();
             }
             D.Disc(x, y, 8f, C(0x7C8790));
+        }
+    }
+
+    /// <summary>Haritadaki küçük kule: inşaatta iskeleli, bitince cihazın saatini gösterir.</summary>
+    public sealed class MiniTowerIcon : MiniPlay
+    {
+        private readonly TowerState _t;
+        public float Hour = 10f, Minute = 9f, Build = 1f;
+
+        public MiniTowerIcon(TowerState tower, int seed) : base(seed)
+        {
+            _t = tower;
+            Limit = 1e9f;
+            Used = true;
+        }
+
+        protected override void Tick(float dt) { }
+
+        protected override void Draw()
+        {
+            float k = (Height - 24f) / (TowerArt.Height(_t.choice) + (Build < 1f ? 130f : 20f));
+            D.Box(-150f * k * 1.4f, Height / 2f - 20f, 300f * k * 1.4f, 18f, 9f, C(0x000000, 0.3f));
+            D.Save();
+            D.Translate(0f, Height / 2f - 10f);
+            D.Scale(k, k);
+            TowerArt.Draw(D, _t.choice, Hour, Minute, Build, 0f, false, Clock);
+            D.Restore();
         }
     }
 }

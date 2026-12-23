@@ -80,6 +80,11 @@ namespace SaatOyunu.Views
         {
         }
 
+        /// <summary>Çizilmiş ekran silinmeden hemen önce çağrılır (yaşamaya devam edecek sahneyi kenara almak için).</summary>
+        public virtual void BeforeClear()
+        {
+        }
+
         /// <summary>Ekranı çizer.</summary>
         public abstract void Build(ScreenHost host);
 

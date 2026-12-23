@@ -41,6 +41,8 @@ namespace SaatOyunu.Views
             Menu = 11,     // ana menü (oyun buradan başlar; üst çubuktaki menü düğmesi ve geri tuşu da açar)
             Workshop = 12, // saat atölyesi (Bağdat Caddesi)
             Factory = 13,  // saat fabrikası (Nişantaşı)
+            AuctionHall = 14, // mezat salonu (pazar günleri)
+            Tower = 15,    // saat kulesi meydanı (belediye başkanının görevi)
         }
 
         private static readonly string[] TabNames = { "Dükkân", "Harita", "Telefon" };
@@ -69,6 +71,7 @@ namespace SaatOyunu.Views
         private Text _menuBadgeText;
         private RectTransform _overlay;
         private ScreenHost _host;
+        private ScreenView _built; // şu an çizili ekran
         private string _lastScreenKey;
         private bool _refreshQueued;
         private Toast _toast;
@@ -175,6 +178,8 @@ namespace SaatOyunu.Views
                 new MenuScreen(this),          // Place.Menu
                 new AtolyeScreen(this),        // Place.Workshop
                 new FabrikaScreen(this),       // Place.Factory
+                new AuctionHallScreen(this),   // Place.AuctionHall
+                new TowerScreen(this),         // Place.Tower
             };
 
             // Göstererek öğreten el (her şeyin üstünde, kendi tuvali)
@@ -350,6 +355,20 @@ namespace SaatOyunu.Views
         {
             if (KeyInput.Back) HandleBack();
             _guide.Tick(OverlayBusy);
+            HourChime();
+        }
+
+        private int _chimeHour = -1;
+
+        /// <summary>Saat kulesi bittiyse gerçek saatte saat başı çalar (oyun açıkken, hafifçe).</summary>
+        private void HourChime()
+        {
+            var now = System.DateTime.Now;
+            if (now.Hour == _chimeHour) return;
+            bool first = _chimeHour < 0;
+            _chimeHour = now.Hour;
+            if (first || now.Minute != 0 || _place == Place.Menu || !Game.Tower.Done) return;
+            Sfx.Chime(Game.Tower.Choice(TowerPart.Melodi), 0.45f);
         }
 
         /// <summary>Açık pencere ya da mini oyun var mı (bildirimler sayılmaz)?</summary>
@@ -496,6 +515,8 @@ namespace SaatOyunu.Views
                 : 0f;
             _lastScreenKey = key;
 
+            if (_built != null) _built.BeforeClear();
+            _built = screen;
             UIKit.Clear(_content);
             _host = new ScreenHost(_content, TopInset);
             screen.Build(_host);

@@ -11,7 +11,7 @@ namespace SaatOyunu.Views
     /// </summary>
     public static class Sfx
     {
-        public enum Kind { Tick, Pop, Ding, Buzz, Whoosh, Scrub, Sizzle, Star, Fanfare, Click, Thud, Boing, Meow, Coo, Spray, Squeak }
+        public enum Kind { Tick, Pop, Ding, Buzz, Whoosh, Scrub, Sizzle, Star, Fanfare, Click, Thud, Boing, Meow, Coo, Spray, Squeak, Gavel, Applause }
 
         private const int Rate = 44100;
         private const int Voices = 6;
@@ -100,6 +100,74 @@ namespace SaatOyunu.Views
             if (_loop == null) return;
             _loop.Stop();
             _loop.volume = 0f;
+        }
+
+        // ------------------------------------------------------------------
+        //  Saat kulesinin çanı: seçilen melodi, sonra tek derin vuruş
+
+        private static readonly AudioClip[] Chimes = new AudioClip[3];
+
+        private static readonly float[][] ChimeNotes =
+        {
+            new[] { 329.63f, 261.63f, 293.66f, 196f },                                  // Klasik çan
+            new[] { 293.66f, 311.13f, 369.99f, 392f, 369.99f, 311.13f, 293.66f },       // Boğaz havası (hicaz)
+            new[] { 523.25f, 659.25f, 783.99f, 1046.5f, 783.99f, 1046.5f },             // Neşeli zil
+        };
+
+        private static readonly float[] ChimeStep = { 0.62f, 0.36f, 0.2f };
+
+        /// <summary>Kulenin melodisini çalar; ne kadar sürdüğünü (sn) döndürür.</summary>
+        public static float Chime(int melody, float volume = 1f)
+        {
+            melody = Mathf.Clamp(melody, 0, Chimes.Length - 1);
+            float seconds = ChimeNotes[melody].Length * ChimeStep[melody] + 3.4f;
+            if (Muted) return seconds;
+            try
+            {
+                EnsureSources();
+                if (Chimes[melody] == null)
+                {
+                    float[] data = SynthChime(melody, seconds);
+                    Chimes[melody] = AudioClip.Create("chime_" + melody, data.Length, 1, Rate, false);
+                    Chimes[melody].SetData(data, 0);
+                }
+                foreach (var s in _sources) if (s.isPlaying && s.clip == Chimes[melody]) return seconds; // üst üste binmesin
+                var src = _sources[_next];
+                _next = (_next + 1) % _sources.Length;
+                src.pitch = 1f;
+                src.volume = Mathf.Clamp01(volume) * 0.6f * Level;
+                src.clip = Chimes[melody];
+                src.Play();
+            }
+            catch (Exception)
+            {
+                // Ses sistemi yoksa sessizce geç.
+            }
+            return seconds;
+        }
+
+        private static float[] SynthChime(int melody, float seconds)
+        {
+            var data = new float[(int)(seconds * Rate)];
+            float[] notes = ChimeNotes[melody];
+            float step = ChimeStep[melody];
+            for (int n = 0; n < notes.Length; n++) Strike(data, n * step, notes[n], melody == 2 ? 0.9f : 1.6f, 0.3f);
+            Strike(data, notes.Length * step + 0.25f, melody == 2 ? 261.63f : 130.81f, 3f, 0.5f);
+            for (int i = 0; i < data.Length; i++) data[i] = Mathf.Clamp(data[i], -1f, 1f);
+            return data;
+        }
+
+        /// <summary>Tek çan vuruşu: temel sesin yanında çana özgü (tam kat olmayan) titreşimler, tizler önce söner.</summary>
+        private static void Strike(float[] data, float at, float hz, float ring, float gain)
+        {
+            float[] ratio = { 0.5f, 1f, 1.19f, 1.5f, 2f, 2.74f, 4.1f }, amp = { 0.35f, 0.7f, 0.32f, 0.2f, 0.4f, 0.18f, 0.1f };
+            int start = (int)(at * Rate), n = Mathf.Min(data.Length - start, (int)(ring * 1.6f * Rate));
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate, v = 0f;
+                for (int k = 0; k < ratio.Length; k++) v += amp[k] * Mathf.Exp(-t * (1.1f + k * 0.9f) * 2f / ring) * Sine(hz * ratio[k], t);
+                data[start + i] += v * gain * Mathf.Min(1f, t * 400f) * Mathf.Clamp01((n - i) / (0.08f * Rate));
+            }
         }
 
         private static AudioClip LoopClip(MiniLoop kind)
@@ -270,6 +338,33 @@ namespace SaatOyunu.Views
                         turn += (1150f + 300f * up) / Rate;
                         return Sine(1f, turn) * up * 0.3f;
                     });
+                }
+                case Kind.Gavel:
+                {
+                    // Ahşap tokmak: kuru vuruş, altından kütüğün tınısı, ardından küçük sekme
+                    return Make(0.42f, (t, i) =>
+                    {
+                        float v = (Noise(rnd) * 0.5f * Env(t, 0.0004f, 0.018f) + Sine(310f, t) * 0.7f * Env(t, 0.0006f, 0.09f) + Sweep(150f, 92f, 0.12f, t) * 0.8f * Env(t, 0.001f, 0.16f));
+                        float u = t - 0.17f;
+                        if (u < 0f) return v;
+                        return v + (Noise(rnd) * 0.2f * Env(u, 0.0004f, 0.012f) + Sine(330f, t) * 0.25f * Env(u, 0.0006f, 0.06f));
+                    });
+                }
+                case Kind.Applause:
+                {
+                    // Yüzlerce kısa alkış üst üste
+                    const float length = 2.2f;
+                    var data = new float[(int)(length * Rate)];
+                    for (int c = 0; c < 260; c++)
+                    {
+                        float at = (float)rnd.NextDouble() * (length - 0.1f), loud = Mathf.Min(1f, at * 5f) * Mathf.Clamp01((length - 0.1f - at) * 1.1f);
+                        var band = new Band(900f + (float)rnd.NextDouble() * 1500f, 1.4f);
+                        int start = (int)(at * Rate), n = (int)(0.03f * Rate);
+                        float gain = loud * (0.12f + 0.2f * (float)rnd.NextDouble());
+                        for (int i = 0; i < n && start + i < data.Length; i++) data[start + i] += band.Next(Noise(rnd)) * Env(i / (float)Rate, 0.0008f, 0.022f) * gain;
+                    }
+                    for (int i = 0; i < data.Length; i++) data[i] = Mathf.Clamp(data[i], -1f, 1f);
+                    return data;
                 }
                 case Kind.Fanfare:
                 {

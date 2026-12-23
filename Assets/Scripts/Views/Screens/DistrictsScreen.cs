@@ -57,6 +57,8 @@ namespace SaatOyunu.Views
         private static readonly Vector2 FairPoint = new Vector2(700f, 570f);
         private static readonly Vector2 WorkshopPoint = new Vector2(1005f, 820f);  // Bağdat Caddesi'nin üstünde
         private static readonly Vector2 FactoryPoint = new Vector2(250f, 560f);    // Nişantaşı'nın batısında
+        private static readonly Vector2 HallPoint = new Vector2(585f, 330f);       // Boğaz'ın kıyısında
+        private static readonly Vector2 TowerPoint = new Vector2(560f, 640f);      // meydan
         private static readonly Vector2 FleaPoint = new Vector2(380f, 250f);
 
         private string _selectedId;
@@ -102,6 +104,10 @@ namespace SaatOyunu.Views
             // Atölye ve fabrika, semtlerinde dükkân açılınca görünür.
             if (Game.SiteUnlocked(CraftSite.Atolye)) VenueMarker(map.rectTransform, "atolye", "Atölye", WorkshopPoint, GameUI.Place.Workshop);
             if (Game.SiteUnlocked(CraftSite.Fabrika)) VenueMarker(map.rectTransform, "fabrika", "Fabrika", FactoryPoint, GameUI.Place.Factory);
+            // Mezat salonu hep yerinde durur; pazar günü açılınca öne çıkar.
+            VenueMarker(map.rectTransform, "mezat", Game.HallOpen && Game.HallLotsLeft > 0 ? "Mezat Bugün!" : "Mezat Salonu", HallPoint, GameUI.Place.AuctionHall,
+                Game.HallOpen && Game.HallLotsLeft > 0);
+            if (Game.Tower.Started) TowerMarker(map.rectTransform);
             for (int i = 0; i < districts.Count; i++) PinHit(map.rectTransform, districts[i], points[i]);
 
             bool animate = selected.Id != _shownId;
@@ -248,6 +254,48 @@ namespace SaatOyunu.Views
             var go = UIKit.AddButton(marker, () => Ui.GoTo(place));
             UIKit.AddButton(label.GetComponent<Image>(), () => Ui.GoTo(place));
             Tutorial.Tag(go, "map." + place.ToString().ToLowerInvariant()); // map.supplier, map.furniture, map.ads, map.security
+        }
+
+        /// <summary>Saat kulesi: inşaat başlayınca kulenin kendisi haritada yükselir, bitince gerçek saati gösterir.</summary>
+        private void TowerMarker(RectTransform map)
+        {
+            var g = Game;
+            var t = g.Tower;
+            if (t.Stage < TowerStage.Building)
+            {
+                VenueMarker(map, "kule", t.Stage == TowerStage.Design ? "Kule Alanı" : g.CastingReady ? "Makineyi Kur!" : "Kule Dökümü", TowerPoint, GameUI.Place.Tower,
+                    t.Stage == TowerStage.Design || g.CastingReady || g.MoldsLeft > 0);
+                return;
+            }
+            const float width = 170f, height = 330f;
+            var area = UIKit.MakeRect("Tower", map);
+            At(area, TowerPoint, new Vector2(width, height), new Vector2(0.5f, 10f / height));
+            var icon = new MiniTowerIcon(t, 1);
+            if (t.Stage == TowerStage.Building)
+            {
+                int total = ClockTower.BuildDays(t.choice);
+                icon.Build = Mathf.Lerp(0.18f, 0.94f, Mathf.Clamp01((total - Mathf.Max(1, t.readyDay - g.State.day)) / (float)total + 0.12f));
+            }
+            SetTime(icon);
+            var stage = MiniHost.Create(area, icon, width, height, height, false);
+            stage.Every = 5f;
+            stage.Tick = () => SetTime(icon);
+            bool special = t.Stage == TowerStage.Opening;
+            var label = UIKit.MakeTag(map, special ? "Açılış Bugün!" : t.Stage == TowerStage.Building ? "İnşaat sürüyor" : g.TowerName,
+                special ? Theme.WithAlpha(Theme.Hex(0x8A2E2E), 0.92f) : Theme.WithAlpha(Theme.Well, 0.85f), special ? Theme.Text : Theme.TextWarm, 26, 46f);
+            UIKit.FitContent(label.gameObject, true, false);
+            At(label, new Vector2(TowerPoint.x, TowerPoint.y + 4f), new Vector2(0f, 46f), new Vector2(0.5f, 1f));
+            UIKit.AddButton(label.GetComponent<Image>(), () => Ui.GoTo(GameUI.Place.Tower));
+            var hit = UIKit.MakeImage(map, null, new Color(0f, 0f, 0f, 0f), "TowerHit");
+            At(hit.rectTransform, TowerPoint, new Vector2(width * 0.8f, height), new Vector2(0.5f, 0f));
+            UIKit.AddButton(hit, () => Ui.GoTo(GameUI.Place.Tower));
+        }
+
+        private static void SetTime(MiniTowerIcon icon)
+        {
+            var now = System.DateTime.Now;
+            icon.Hour = now.Hour + now.Minute / 60f;
+            icon.Minute = now.Minute;
         }
 
         private void PinHit(RectTransform map, District d, Vector2 p)

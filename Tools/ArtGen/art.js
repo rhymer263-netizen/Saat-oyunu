@@ -1235,6 +1235,12 @@
     bitpazari: { color: '#8A6A4A', icon: 'search' },
     atolye: { color: '#B07A2A', icon: 'wrench' },
     fabrika: { color: '#4F6475', icon: 'gear' },
+    mezat: { color: '#8A2438', icon: 'gavel' },
+  };
+
+  // Yalnız haritada tabelası olanlar (ekranı başka türlü çizilir)
+  const MARKERS = {
+    kule: { color: '#2D6CA8', icon: 'clock' },
   };
 
   function venueDefs(extra) {
@@ -1562,6 +1568,39 @@
     return svg(1080, 1300, b, defs);
   }
 
+  function venueMezat() {
+    const defs = venueDefs('<linearGradient id="mzw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A2D39"/><stop offset="1" stop-color="#4A1822"/></linearGradient>' +
+      '<linearGradient id="mzp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7F1724"/><stop offset="0.5" stop-color="#B02A3C"/><stop offset="1" stop-color="#7F1724"/></linearGradient>');
+    let b = '<rect width="1080" height="1300" fill="url(#mzw)"/>';
+    for (let r = 0; r < 8; r++) for (let i = 0; i < 11; i++) {
+      const x = 10 + i * 108 + (r % 2) * 54, y = 90 + r * 84;
+      b += `<path d="M${x} ${y - 20} L${x + 13} ${y} L${x} ${y + 20} L${x - 13} ${y} Z" fill="#8F3A47" opacity="0.45"/>`;
+    }
+    // Lambri
+    b += '<rect x="0" y="620" width="1080" height="180" fill="#5E3820"/><rect x="0" y="612" width="1080" height="12" fill="#A9763F"/>';
+    for (let i = 0; i < 7; i++) b += `<rect x="${14 + i * 154}" y="644" width="136" height="134" rx="8" fill="none" stroke="#8C5C36" stroke-width="5"/>`;
+    // Perdeler ve püsküllü pervaz
+    for (const s of [0, 1]) for (let i = 0; i < 5; i++) {
+      const x = s ? 1080 - i * 32 - 34 : i * 32;
+      b += `<rect x="${x}" y="0" width="34" height="790" fill="url(#mzp)" opacity="${1 - i * 0.04}"/>`;
+    }
+    b += '<rect x="0" y="0" width="1080" height="120" fill="#8C1A28"/>';
+    for (let i = 0; i < 12; i++) b += `<path d="M${i * 90} 116 Q${i * 90 + 45} 190 ${i * 90 + 90} 116" fill="#A32638" stroke="#D9A441" stroke-width="7"/>`;
+    // Avize
+    b += '<rect x="536" y="0" width="8" height="190" fill="#D9A441"/><path d="M380 210 Q540 370 700 210" fill="none" stroke="#D9A441" stroke-width="10"/><path d="M440 200 Q540 280 640 200" fill="none" stroke="#D9A441" stroke-width="8"/>';
+    for (let i = -3; i <= 3; i++) {
+      const x = 540 + i * 53, y = 285 - Math.abs(i) * 26;
+      b += `<rect x="${x - 6}" y="${y - 38}" width="12" height="34" fill="#FFF7E6"/><circle cx="${x}" cy="${y - 48}" r="10" fill="#FFF3C0"/><ellipse cx="${x}" cy="${y - 48}" rx="80" ry="80" fill="url(#vglow)"/><path d="M${x} ${y + 34} L${x + 8} ${y + 16} L${x} ${y} L${x - 8} ${y + 16} Z" fill="#BFE0F2" opacity="0.85"/>`;
+    }
+    // Kürsünün yanında kadife kaide ve spot
+    b += '<path d="M800 120 L860 120 L950 660 L710 660 Z" fill="#FFF0BE" opacity="0.12"/><rect x="740" y="640" width="180" height="150" rx="14" fill="#4A0F1A"/><rect x="728" y="620" width="204" height="44" rx="20" fill="#A32638"/><rect x="740" y="700" width="180" height="8" fill="#D9A441"/>';
+    // Zemin
+    b += '<rect x="0" y="790" width="1080" height="510" fill="#6E4526"/><rect x="0" y="790" width="1080" height="12" fill="#C68C52"/>';
+    for (let y = 850, r = 0; y < 1300; y += 70, r++) b += `<rect x="0" y="${y}" width="1080" height="4" fill="#4E2F18" opacity="0.7"/>`;
+    b += '<rect width="1080" height="1300" fill="url(#vvig)"/>';
+    return svg(1080, 1300, b, defs);
+  }
+
   function venueBackground(id) {
     switch (id) {
       case 'toptanci': return venueToptanci();
@@ -1571,6 +1610,7 @@
       case 'bitpazari': return venueBitpazari();
       case 'atolye': return venueAtolye();
       case 'fabrika': return venueFabrika();
+      case 'mezat': return venueMezat();
       default: return venueGuvenlik();
     }
   }
@@ -1586,6 +1626,7 @@
       bitpazari: { top: '#A67C52', body: '#7A5638', dark: '#4E3524', trim: '#C9A06A' },
       atolye: { top: '#3E6B4E', body: '#7A4E2C', dark: '#4E3018', trim: '#C9A24A' },
       fabrika: { top: '#9AA5B1', body: '#46525E', dark: '#2A323A', trim: '#E0A43A' },
+      mezat: { top: '#9A6236', body: '#6B3E22', dark: '#42240F', trim: '#D9A441' },
     }[id];
     let b = `<rect x="0" y="80" width="1080" height="50" fill="${st.top}"/><rect x="0" y="80" width="1080" height="6" fill="#FFF" opacity="0.3"/>`;
     b += `<rect x="0" y="130" width="1080" height="170" fill="${st.body}"/><rect x="0" y="130" width="1080" height="10" fill="${st.dark}"/>`;
@@ -1615,6 +1656,11 @@
       b += '<path d="M300 78 L380 50 M302 74 L384 58" stroke="#B8BEC6" stroke-width="5" stroke-linecap="round"/>';
       b += '<path d="M960 82 L960 30 L900 22" stroke="#2B2B2B" stroke-width="8" fill="none"/><circle cx="878" cy="28" r="26" fill="#2B2B2B"/><circle cx="878" cy="28" r="19" fill="#BFE3F2" opacity="0.85"/><path d="M866 20 Q872 14 880 14" stroke="#FFF" stroke-width="3" fill="none" opacity="0.7"/>';
       b += '<rect x="920" y="70" width="80" height="14" rx="4" fill="#2B2B2B"/>';
+    } else if (id === 'mezat') {
+      // Tokmak, katalog ve numaralı pankartlar
+      b += '<rect x="60" y="62" width="120" height="22" rx="8" fill="#4A2B17"/><rect x="60" y="56" width="120" height="16" rx="8" fill="#8C5C36"/>';
+      b += '<g transform="rotate(-14 200 40)"><rect x="120" y="30" width="190" height="16" rx="8" fill="#9A6236"/><rect x="74" y="4" width="60" height="68" rx="12" fill="#6B3E1E"/><rect x="74" y="18" width="60" height="8" fill="#D9A441"/><rect x="74" y="50" width="60" height="8" fill="#D9A441"/></g>';
+      for (let i = 0; i < 3; i++) b += '<rect x="' + (853 + i * 66) + '" y="50" width="10" height="34" rx="4" fill="#8C5C36"/><circle cx="' + (858 + i * 66) + '" cy="34" r="31" fill="#A9763F"/><circle cx="' + (858 + i * 66) + '" cy="34" r="26" fill="#F3E6C4"/><text x="' + (858 + i * 66) + '" y="44" text-anchor="middle" ' + FONT + ' font-size="30" font-weight="bold" fill="#3A2410">' + [7, 12, 21][i] + '</text>';
     } else if (id === 'fabrika') {
       // Kontrol paneli ve kask
       b += '<rect x="50" y="14" width="200" height="68" rx="8" fill="#2A323A"/>';
@@ -1631,7 +1677,7 @@
 
   /** Haritadaki mekân işareti (tabela direği), 150 x 190 */
   function venueMarker(id) {
-    const v = VENUES[id];
+    const v = VENUES[id] || MARKERS[id];
     let b = `<ellipse cx="75" cy="182" rx="26" ry="7" fill="#000" opacity="0.35"/>`;
     b += `<rect x="70" y="110" width="10" height="72" fill="#4A3A2A"/>`;
     b += `<rect x="13" y="12" width="124" height="112" rx="26" fill="${shade(v.color, -0.35)}"/>`;
@@ -2198,6 +2244,7 @@
       add('Venues/' + id, 'venueBackground', [id], 1080, 1300);
       add('Venues/' + id + '_counter', 'venueCounter', [id], 1080, 300);
     }
+    for (const id of Object.keys(MARKERS)) add('Map/venue_' + id, 'venueMarker', [id], 150, 190);
     for (const k of ['owned', 'active', 'locked', 'open']) add('Map/pin_' + k, 'pin', [k], 140, 176);
     add('Cabinet/crown', 'cabCrown', [], 1000, 100);
     add('Cabinet/frame', 'cabFrame', [], 1000, 16);

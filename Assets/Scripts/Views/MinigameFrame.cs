@@ -22,6 +22,7 @@ namespace SaatOyunu.Views
         private readonly Image _time;
         private readonly Image _progress;
         private readonly RectTransform _mark;
+        private readonly GameObject _timeBar, _clock;
         private readonly Image[] _stars = new Image[3];
         private bool _starsLit = true;
 
@@ -61,6 +62,8 @@ namespace SaatOyunu.Views
             _time = Fill(bar.transform, Theme.Gold);
             var clock = UIKit.MakeIcon(Card, "clock", 44f);
             UIKit.PlaceTop(clock.rectTransform, barX - BarWidth / 2f - 40f, 176f, 44f, 44f);
+            _timeBar = bar.gameObject;
+            _clock = clock.gameObject;
             _mark = UIKit.MakeRect("StarMark", bar.transform);
             _mark.anchorMin = _mark.anchorMax = new Vector2(0f, 0.5f);
             _mark.sizeDelta = Vector2.zero;
@@ -82,6 +85,14 @@ namespace SaatOyunu.Views
             var button = UIKit.MakeButton(Card, quitLabel, ButtonStyle.Dark, quit, "x", 80f, 30);
             UIKit.PlaceBottom((RectTransform)button.transform, 0f, 14f, 400f, 80f);
             SlideIn.Play(card.rectTransform, new Vector2(0f, -40f), 0.22f);
+        }
+
+        /// <summary>Süresi olmayan oyunlar (döküm, makine kurma): süre çubuğu gizlenir, oyun alanı büyür.</summary>
+        public void HideTime()
+        {
+            _timeBar.SetActive(false);
+            _clock.SetActive(false);
+            UIKit.Stretch(Area, 0f, 0f, 190f, 190f);
         }
 
         private static Image Fill(Transform bar, Color color)
