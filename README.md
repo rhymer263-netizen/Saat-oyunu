@@ -770,6 +770,46 @@ akrep-yelkovanı... Kadrana **kendi logon** basılır.
 - Gün sonu fişinde "Saat ve parça alımları" satırına parça siparişleri, "Diğer" satırına işçilik yazılır; ayrıca
   o gün yapılan saat sayısı görünür. (Ayarlar: `Core/Crafting.cs`; kurallar `Core/ShopGame.Crafting.cs`.)
 
+### Şehirden gelen işler: film seti, toplu sipariş, mezat salonu
+
+Bazı sabahlar tezgâha müşteri değil iş gelir. Aynı sabah en fazla bir misafir olur; hepsi seyrektir.
+
+- **Film seti (nadir, ~3-4 haftada bir, 14. günden sonra):** set sorumlusu birkaç günlüğüne saat kiralar. Panelde vitrindeki uygun
+  saatler yan yana durur, her birinin **peşin kirası** yazar (günde değerinin %2'si; aradıkları tarzsa **TAM ARADIKLARI**
+  etiketi ve %35 fazlası). Saat birkaç gün vitrinden eksilir. Çizilirse tazminat, çok nadiren kaybolursa değerinin
+  %125'i ödenir. Yapım tutarsa saat **ünlü** olur: değeri kalıcı %15-30 artar, vitrin sayfasında altın **ÜNLÜ** etiketi çıkar.
+- **Toplu sipariş (atölye açıldıktan en az 8 gün sonra, 2-4 haftada bir):** bir şirketin temsilcisi senin tasarımlarından
+  birinden çok sayıda ister (personel hediyesi, yıl dönümü...). **Kapora (%25) hemen** gelir. Atölye ya da fabrikadaki
+  **TOPLU SİPARİŞ** kartında kaç saatin hazır, kaçının sırada olduğu görünür: **ÜRET** eksikleri sıranın başına koyar,
+  hepsi hazır olunca **TESLİM ET**. Haritada yapıldığı yerin tabelası "Teslim Et!" der. Yetişmezse kapora geri gider, itibar düşer.
+- **Çınaraltı Mezat Salonu (haritada, her pazar):** Müzeyyen Hanım beş ekspertizli saat satar; sonuncusu **GÜNÜN YILDIZI**,
+  hikâyesi olan ve değeri artmış bir parçadır. **SALONA GEÇ** ve pankart kaldır: rakipler önünde oturur, teklif veren
+  ayağa kalkar, "satıyorum" lambaları yanar, tokmak iner. Saatler telefondakinden iyidir ama açılış fiyatları da değerlerine yakındır.
+- **Kendi müzayeden:** itibarın **1200** olunca aynı salonda (iki haftada bir) kürsüye sen çıkarsın. Vitrininden 3-6 saat seç,
+  sırala; salon artırır, **tokmağı ne zaman indireceğine sen karar verirsin**. **Hikâyesini anlat** salonu bir kez daha
+  ısıtır. Çok beklersen öndeki alıcı vazgeçebilir; fiyatı beğenmezsen saati geri çekersin. Salon satışın **%20**'sini alır.
+
+(Ayarlar: `Core/FilmSets.cs`, `Core/BulkOrders.cs`, `Core/AuctionHall.cs`; kurallar aynı adlı `Core/ShopGame.*.cs`; paneller
+`Views/Screens/ShopScreen.Visitors.cs`, salon `Views/Screens/AuctionHallScreen.cs`; canlı mezat sahnesi `Core/Mini/MiniAuction.cs`.)
+
+### Saat kulesi (belediye başkanının görevi)
+
+**Nişantaşı'nda dükkânın ve açık fabrikan** olunca birkaç gün içinde Belediye Başkanı **Orhan Bey** dükkâna gelir ve meydana
+bir saat kulesi yapmanı ister. "Sonra" dersen birkaç güne yine uğrar; görev kaçmaz, süre sınırı yoktur. Kule alanı haritada
+açılır:
+
+1. **Tasarla:** gövde, boy, çatı, kadran, akrep-yelkovan, süsleme ve saat başı melodisi. Kule karşında anında değişir, melodiye
+   dokununca çalar. Kulenin adını sen koyarsın. Masrafın yarısı belediyedendir; ekranda yazan senin payındır.
+2. **Dök:** fabrikada üç büyük çark ve bir çan. Potayı basılı tutup kalıba metal dökersin; çizgide bırakan 3 yıldız alır, sonra
+   kum kırılır, parça çıkar. Günde 2 kalıp dökülür, parça ertesi gün soğur; beğenmediğini yeniden dökebilirsin.
+3. **Makineyi kur:** çarkları doğru millerine takıp kolu çevir.
+4. **İnşaat:** kule haritada ve meydanda günden güne yükselir.
+5. **Açılış:** başkan seni çağırır, kurdeleyi makasla kesersin.
+
+Biten kule haritada durur ve **telefonunun gerçek saatini** gösterir; oyun açıkken saat başı seçtiğin melodiyi çalar. Çalıştığın
+dükkâna günde +2 müşteri, her pazar +3 itibar getirir. (Ayarlar: `Core/ClockTower.cs`; kurallar `Core/ShopGame.ClockTower.cs`;
+çizim ve oyunlar `Core/Mini/TowerArt.cs`, `MiniTower.cs`, `MiniCast.cs`, `MiniGears.cs`; ekran `Views/Screens/TowerScreen.cs`.)
+
 ### Takvim, hava ve özel günler
 
 Oyunun bir takvimi var: **bir ay 28 gün** (4 hafta, her ay pazartesi başlar), oyun **1 Şubat**'ta başlar. Sabah
@@ -902,6 +942,12 @@ görünür (`AchievementDef.Progress` / `ProgressText`); hedefe en yakın kilitl
   - **Profil:** gönderilerin kare küçük fotoğraflar olarak dizilir (beğeni sayısıyla); dokununca büyür.
     (Ayarlar: yerler, uyum ve yazılar `Core/PostScenes.cs`; fotoğraf çizimleri `Tools/ArtGen/saatgram-art.js`;
     saatin fotoğraftaki yeri `Views/PostPhoto.cs`.)
+  - **Mesajlar (alım satım):** paylaştığın bir saate haftada bir kadar talip çıkar, mesaj atar; pazarlık yazışarak yapılır (daha
+    fazlasını iste, kabul et ya da vazgeç). Akışta da arada bir **SATILIK** etiketli gönderi görünür: **MESAJ AT**, sonra "Çalışıyor
+    mu?", kadranın yakın fotoğrafı, seri numarası ve kutu/belge sor, fiyat öner. **Söylenen her zaman doğru değildir:** kimi satıcı
+    kusuru saklar, kimi taklit satar (kadrandaki marka yazısını oku, seri numarasının kaydına bak, fazla ucuza şaşır). İkiden fazla
+    soru satıcıyı sıkar. Anlaşınca kurye saati ertesi sabah getirir. Sahte saati mesajla satarsan alıcı geri yollayabilir.
+    (Ayarlar: `Core/SocialTrade.cs`; kurallar `Core/ShopGame.SocialTrade.cs`; ekran `Views/Screens/PhoneScreen.Messages.cs`.)
 - **Zaman Bank**: kredi çek, borcunu öde; vadeli hesaba para yatır, çek. Kredi limiti itibarın ve dükkânlarınla
   büyür. Borca her gece %1 faiz işler, hesaba %0,2. Gün sonu fişinde banka hareketleri ve faizler görünür.
   **Kredi kuralları:** aynı anda **tek kredi** çekilir (borcun varken yeni kredi yok); kredi kapanınca **2 gün** yeni
@@ -916,7 +962,9 @@ görünür (`AchievementDef.Progress` / `ProgressText`); hedefe en yakın kilitl
   **Döviz kuru** da buradadır: frank, yen ve dolar; günlük değişim, 30 günlük grafik, kulis (bkz. Döviz kuru).
 - **Canlı Mezat** (açık artırma):
   - *Saat al*: her gün 3 saat mezata çıkar (çoğu bakım ister). **Mezata katıl**'a bas: rakipler açılış fiyatını
-    verir, sen **Teklif ver** ile artırırsın. Her teklifte süre yenilenir; süre bittiğinde en yüksek teklif kazanır.
+    verir, sen **Teklif ver** ile artırırsın. Ekranda canlı yayın vardır: sunucu kürsüde, saat dönen standda, kalpler ve
+    yorumlar akar, teklif veren kalabalıkta belirir. Geri sayım yoktur; teklif durunca **SATIYORUM** lambaları sırayla
+    yanar, sonuncusunda tokmak iner. Her yeni teklif lambaları söndürür.
     Rakiplerin gizli bir üst sınırı vardır, sabırlı ol!
   - **Canlı mezat:** her mezatta 3-5 rakip vardır ve **sen beklesen de kendi aralarında artırırlar**; fiyat sen
     dokunmadan da yükselir. Her rakibin bir tarzı var: **temkinli** adım adım artırır, **agresif** bazen 2-4 adım
@@ -975,6 +1023,8 @@ Altta üç sekme var: **Dükkân**, **Harita** ve **Telefon**.
 | **Bit Pazarı** (haritada, ayın 7'si ve 28'i) | Büyüteç tabelası | Hurdaların arasında değerli saat ara |
 | **Atölye** (haritada, Bağdat'ta dükkânın varsa) | İngiliz anahtarı tabelası | Saat sök, parçalardan kendi saatini yap (günde 1), logo, geliştirmeler |
 | **Fabrika** (haritada, Nişantaşı'nda dükkânın varsa) | Dişli tabelası | Bant hattında toplu saat üretimi (günde 3+), toplu parça alımı, geliştirmeler |
+| **Mezat Salonu** (haritada) | Tokmak tabelası | Pazar günleri beş seçme saat; itibarın yetince kendi müzayeden (yukarıda) |
+| **Saat Kulesi** (haritada, görev başlayınca) | Saat tabelası, sonra kulenin kendisi | Tasarım, döküm, makine, inşaat, açılış; bitince çalışan kule |
 | **Ana menü** | Oyun açılınca; oyunda sol üstteki menü düğmesi ya da geri tuşu | Dükkâna gir, Başarımlar, Koleksiyon, Ayarlar (yukarıda) |
 | **Koleksiyon** | Vitrin dolabının üstündeki **Koleksiyon** çipi ya da ana menüdeki **Koleksiyon** | Müze duvarı: sergilenen saatler, prestij, bilet geliri ve setler |
 | **Telefon** | Telefon sekmesi | Saatgram, Zaman Bank, Canlı Mezat, Takvim, Rozetler, Sarı Site (yukarıda) |
@@ -1355,6 +1405,7 @@ Assets/Scripts/
     ShopGame.Crafting.cs Atölye/fabrika kurulumu, parça kutusu, söküm, iş emri ve iptal, gece üretimi, teslim, marka ünü
     WatchParts.cs    Saat parçası çizimlerinin bilgisi (WatchParts.Generated.cs çizim üreticisinden gelir)
     Heirloom.cs      Dedenin kayıp saati: adımlar, saatin kendisi, defter ve haber yazıları
+    SocialTrade.cs, FilmSets.cs, BulkOrders.cs, AuctionHall.cs, ClockTower.cs Şehir işleri: ayarlar ve yazılar (kuralları aynı adlı ShopGame.*.cs)
     ShopGame.Heirloom.cs Görevin akışı (Rahmi Usta, Kerem, Rüştü Bey, mezat, geri satın alma, onarım, son sahne)
     MusicSynth.cs    Müzik: üç parçanın notaları ve çalgı sentezi (Unity'siz, WAV olarak da dışa aktarılır)
     Clips.cs         "Nasıl oynanır" filmleri (sahne, hareket, kısa yazılar)
@@ -1389,6 +1440,8 @@ Assets/Scripts/
     RepairMinigame.cs, CleaningMinigame.cs, ChaseMinigame.cs Mini oyun pencereleri: açar, süreyi yürütür, sonucu işler
     StrapGame.cs     Kayış değişimi oyunu (RepairMinigame penceresinde)
     MinigameFrame.cs Mini oyun penceresinin çerçevesi (başlık, süre, ilerleme) ve yıldızlı sonuç kartı
+    MiniHost.cs      Bir ekranın içinde yaşayan canlı sahne (kule, mezat); AuctionLive.cs: süren mezatın sahnesi ve zamanlaması;
+                     SceneGame.cs: süresiz mini oyun penceresi (döküm, makine)
     MiniStage.cs, MiniMesh.cs Core/Mini oyunlarının çizim listesini ekrana basar, dokunmayı ve sesleri iletir
     Music.cs         Arka plan müziği: parçaları arka planda üretir, geçiş yapar, aç/kapa ve seviye ayarı
     KeyInput.cs      Editörde mini oyunlar için klavye (ok tuşları, WASD, boşluk; eski ve yeni Input System) ve geri tuşu
@@ -1455,6 +1508,9 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Saat kusurları, bakım bedelleri, kusur olasılıkları, malzeme fiyatları | `Core/Repairs.cs` |
 | Gizemli kutu türleri, riskleri, içerikleri ve nadirlik eşikleri | `Core/MysteryBoxes.cs` |
 | Saatgram, banka faizleri ve kredi limiti, mezat kuralları | `Core/Phone.cs` |
+| Saatgram'dan mesajla alım satım: sıklık, satıcı dürüstlüğü, konuşma yazıları | `Core/SocialTrade.cs` |
+| Film seti, toplu sipariş, mezat salonu, kendi müzayeden: sıklık, pay, ödüller, kişiler | `Core/FilmSets.cs`, `Core/BulkOrders.cs`, `Core/AuctionHall.cs` |
+| Saat kulesi: seçenekler ve bedelleri, döküm sayısı, inşaat süresi, getirisi | `Core/ClockTower.cs` |
 | Haritadaki mekânların yeri | `Views/Screens/DistrictsScreen.cs` |
 | Başlangıç parası, pazarlık davranışı, itibar kuralları | `Core/ShopGame.cs` |
 | Müşteri isimleri ve konuşmaları | `Core/Dialogue.cs` (genel), `Core/Personas.cs` (tipe özgü), `Core/Stories.cs` (hikâyeli) |

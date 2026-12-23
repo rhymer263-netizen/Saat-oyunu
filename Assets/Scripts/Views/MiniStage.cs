@@ -30,6 +30,7 @@ namespace SaatOyunu.Views
         private Vector2 _size;
         private int _finger = int.MinValue;
         private Vector2 _last;
+        private bool _looping;
 
         public MiniPlay Play { get; private set; }
 
@@ -83,7 +84,12 @@ namespace SaatOyunu.Views
             Upload();
             foreach (var s in Play.Sounds) Sfx.Play(KindOf(s.Kind), s.Volume, s.Pitch, 0.03f);
             Play.Sounds.Clear();
-            Sfx.Loop(Play.Loop, dt > 0f ? Play.LoopLevel : 0f, Play.LoopPitch);
+            // Sürekli ses tektir: sesi olmayan sahne (arkadaki kule, haritadaki saat) başkasınınkini susturmasın.
+            if (Play.Loop != MiniLoop.None || _looping)
+            {
+                Sfx.Loop(Play.Loop, dt > 0f ? Play.LoopLevel : 0f, Play.LoopPitch);
+                _looping = Play.Loop != MiniLoop.None;
+            }
             if (Play.Shake > 0f)
             {
                 Shaken?.Invoke(Play.Shake);
@@ -94,7 +100,10 @@ namespace SaatOyunu.Views
         /// <summary>Oyun bitti: sürekli sesleri kes.</summary>
         public void Hush() => Sfx.StopLoop();
 
-        private void OnDisable() => Sfx.StopLoop();
+        private void OnDisable()
+        {
+            if (_looping) Sfx.StopLoop();
+        }
 
         // ------------------------------------------------------------------
         //  Dokunma: tek parmak geçerli; ikinci parmak basarsa sıra ona geçer

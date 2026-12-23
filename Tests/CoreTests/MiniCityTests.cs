@@ -142,5 +142,124 @@ namespace SaatOyunu.Tests
             f.Up();
             while (!g.Done) yield return 0;
         }
+
+        // ------------------------------------------------------------------
+        //  Testler
+
+        /// <summary>Şehir sahneleri: her tasarım çizilir, oyunlar biter, mezat teklifleri bozulmadan akar, çizimler var.</summary>
+        public static void RunCity(Action<bool, string> check)
+        {
+            LoadPeople();
+            check(MiniPerson.Parts.Count > 30, "müşteri katmanları okunamadı");
+            var art = new HashSet<string>();
+            int most = 0;
+
+            // Kule: her bölümün her seçeneği, bütün sahnelerde ve ekran boylarında
+            for (int part = 0; part < ClockTower.PartCount; part++)
+                for (int o = 0; o < ClockTower.Options[part].Length; o++)
+                    foreach (MiniTower.Scene mode in Enum.GetValues(typeof(MiniTower.Scene)))
+                    {
+                        var t = new TowerState();
+                        for (int i = 0; i < t.choice.Length; i++) t.choice[i] = (o + i) % ClockTower.Options[i].Length;
+                        t.choice[part] = o;
+                        var g = new MiniTower(t, mode, part * 10 + o) { Build = 0.1f + 0.25f * o, Hour = 3f * o + 0.5f, Minute = 17f * part % 60 };
+                        string who = "kule " + ClockTower.PartNames[part] + " " + o + " " + mode;
+                        g.Resize(new[] { 860f, 1200f, 1900f }[(part + o) % 3]);
+                        for (int f = 0; f < 60; f++) { g.Advance(Dt); g.Step(Dt); }
+                        g.Bump();
+                        g.Ring(1f);
+                        Inspect(g, who, art, check, ref most);
+                        check(!g.Done, who + ": kendi kendine bitti");
+                        var icon = new MiniTowerIcon(t, 1) { Build = g.Build };
+                        icon.Resize(330f);
+                        icon.Step(Dt);
+                        Inspect(icon, who + " harita", art, check, ref most);
+                    }
+            {
+                var g = new MiniTower(TowerOf("1-1-1-1-1-1-1"), MiniTower.Scene.Opening, 3);
+                float end = 0f;
+                Drive(g, 1300f, CityBot(g), t => { end = t; if ((int)(t * 60f) % 20 == 0) Inspect(g, "açılış", art, check, ref most); return true; });
+                check(g.Done && g.Cut && end < 20f, "açılış: kurdele kesilince tören bitmeli (" + end + " sn)");
+                bool tapped = false;
+                var done = new MiniTower(TowerOf("1-1-1-1-1-1-1"), MiniTower.Scene.Done, 3) { Tapped = () => tapped = true };
+                done.Resize(1300f);
+                done.PointerDown(0f, 0f);
+                check(tapped, "çalışan kule dokununca çalmalı");
+            }
+
+            // Döküm: düzgün döken iyi yıldız alır, hiç dokunmayan bitiremez, taşıran kötü alır
+            for (int piece = 0; piece < ClockTower.CastCount; piece++)
+            {
+                int best = 0;
+                for (int seed = 1; seed <= 6; seed++)
+                {
+                    var g = new MiniCast(piece, seed);
+                    Drive(g, seed % 2 == 0 ? 1200f : 1800f, CityBot(g), t => { if ((int)(t * 60f) % 45 == 0) Inspect(g, "döküm " + piece, art, check, ref most); return t < 60f; });
+                    check(g.Done && g.Stars >= 1 && g.Stars <= 3, "döküm " + piece + "/" + seed + ": bitmedi ya da yıldız bozuk");
+                    best = Math.Max(best, g.Stars);
+                }
+                check(best >= 2, "döküm " + piece + ": düzgün döken en fazla " + best + " yıldız aldı");
+                var idle = new MiniCast(piece, 5);
+                Drive(idle, 1400f, Idle(), t => t < 15f);
+                check(!idle.Done, "döküm " + piece + ": dokunmadan bitti");
+            }
+
+            // Makine: yanlış mile oturmaz, üç çark takılınca kol çevrilir
+            for (int shape = 0; shape < ClockTower.Options[0].Length; shape++)
+            {
+                var g = new MiniGears(TowerOf(shape + "-1-0-1-0-0-0"), 4 + shape);
+                Drive(g, 1500f, CityBot(g), t => { if ((int)(t * 60f) % 45 == 0) Inspect(g, "makine", art, check, ref most); return t < 60f; });
+                check(g.Done && g.Assembled, "makine " + shape + ": kurulamadı");
+                var idle = new MiniGears(TowerOf("0-0-0-0-0-0-0"), 2);
+                Drive(idle, 1500f, Idle(), t => t < 10f);
+                check(!idle.Done && !idle.Assembled, "makine: dokunmadan kuruldu");
+            }
+
+            // Mezat: üç sahne, saat ve kutu; salonun bütün kişileri
+            var models = Catalog.Models.ToList();
+            foreach (MiniAuction.Stage stage in Enum.GetValues(typeof(MiniAuction.Stage)))
+                for (int run = 0; run < 4; run++)
+                {
+                    var model = models[(run * 37 + 5) % models.Count];
+                    var g = new MiniAuction(stage, 11 + run);
+                    g.SetLot(run == 3 ? null : model, run == 3, model.FullName, 1 + run, 5, run == 2);
+                    string who = "mezat " + stage + " " + run;
+                    float last = 0f;
+                    Drive(g, stage == MiniAuction.Stage.Stream ? 760f : 1100f + 150f * run, CityBot(g), t =>
+                    {
+                        last = t;
+                        if ((int)(t * 60f) % 30 == 0) Inspect(g, who, art, check, ref most);
+                        return t < 14f;
+                    });
+                    check(!g.Done && last >= 13.9f, who + ": kendi kendine bitti");
+                    // Sıradaki parça, geri çekilen teklif, satılmayan saat
+                    g.SetLot(models[run], false, models[run].FullName, 2, 5, false);
+                    g.SetPrice(1000, "", false);
+                    g.Bid(AuctionHall.People[0].Name, 1100, false, 2, true);
+                    g.Silence(2);
+                    g.Withdraw(AuctionHall.People[0].Name, 1000, "");
+                    g.Excite();
+                    g.Passed();
+                    for (int f = 0; f < 90; f++) { g.Advance(Dt); g.Step(Dt); if (f % 30 == 0) Inspect(g, who + " sonra", art, check, ref most); }
+                }
+            for (int i = 0; i + 4 <= AuctionHall.People.Length; i++)
+            {
+                var g = new MiniAuction(MiniAuction.Stage.Own, i, AuctionHall.People.Skip(i).Take(4).ToList());
+                g.SetLot(models[i], false, models[i].FullName, 1, 3, false);
+                int hits = 0;
+                g.GavelTapped = () => hits++;
+                g.Resize(1300f);
+                for (int f = 0; f < 60; f++) { g.Advance(Dt); g.Step(Dt); }
+                g.PointerDown(0f, -400f);
+                check(hits == 0, "kürsü: boş yere dokununca tokmak indi");
+                Inspect(g, "kürsü " + i, art, check, ref most);
+            }
+            check(most > 500, "sahneler boş");
+
+            string root = OnboardingTests.Root();
+            if (root != null)
+                foreach (string a in art)
+                    check(File.Exists(Path.Combine(root, "Assets", "Resources", "Art", a.Replace('/', Path.DirectorySeparatorChar) + ".png")), "sahne çizimi yok: " + a);
+        }
     }
 }

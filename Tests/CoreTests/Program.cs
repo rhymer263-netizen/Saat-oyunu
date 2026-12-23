@@ -175,6 +175,8 @@ namespace SaatOyunu.Tests
 
         private static void TestMini() => MiniTests.Run(Check, _verboseMini ? Console.WriteLine : (Action<string>)null);
 
+        private static void TestMiniCity() => MiniTests.RunCity(Check);
+
         private static readonly bool _verboseMini = Environment.GetEnvironmentVariable("MINI_LOG") != null;
 
         // ------------------------------------------------------------------
@@ -292,6 +294,7 @@ namespace SaatOyunu.Tests
             TestClockTower();
             TestPolish();
             TestMini();
+            TestMiniCity();
         }
 
         private static void TestMoney()

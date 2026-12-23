@@ -88,7 +88,7 @@ namespace SaatOyunu.Views
 
         private void Design(ScreenHost host)
         {
-            const float height = 770f;
+            const float height = 690f;
             var g = Game;
             var t = g.Tower;
             Square(host, MiniTower.Scene.Design, height);
@@ -197,7 +197,7 @@ namespace SaatOyunu.Views
 
         private void Casting(ScreenHost host)
         {
-            const float height = 850f;
+            const float height = 820f;
             var g = Game;
             var t = g.Tower;
             Square(host, MiniTower.Scene.Build, height);
@@ -280,7 +280,7 @@ namespace SaatOyunu.Views
 
         private void Building(ScreenHost host)
         {
-            const float height = 330f;
+            const float height = 280f;
             var g = Game;
             var t = g.Tower;
             Square(host, MiniTower.Scene.Build, height);
@@ -301,7 +301,7 @@ namespace SaatOyunu.Views
 
         private void Opening(ScreenHost host)
         {
-            const float height = 250f;
+            const float height = 220f;
             var g = Game;
             var h = Square(host, MiniTower.Scene.Opening, height, true);
             var scene = _scene;
@@ -327,7 +327,7 @@ namespace SaatOyunu.Views
 
         private void Finished(ScreenHost host)
         {
-            const float height = 440f;
+            const float height = 420f;
             var g = Game;
             var t = g.Tower;
             var h = Square(host, MiniTower.Scene.Done, height);

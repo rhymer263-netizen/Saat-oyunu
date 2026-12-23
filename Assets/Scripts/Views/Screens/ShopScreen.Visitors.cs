@@ -107,7 +107,6 @@ namespace SaatOyunu.Views
                 var strip = HorizontalStrip(holder, 0f, 0f, 1008f, height);
                 foreach (var w in candidates) FilmCard(strip, j, w, height - 6f);
             }
-            UIKit.MakeButton(panel, "KİRALIK SAATİM YOK", ButtonStyle.Red, Act(g.DeclineFilm), "x", 96f, 32);
         }
 
         private void FilmCard(RectTransform strip, FilmJob j, WatchItem w, float height)
@@ -152,9 +151,9 @@ namespace SaatOyunu.Views
             GuestTitle(panel, "box", "TOPLU SİPARİŞ  ·  " + o.count + " ADET \"" + UIKit.UpperTr(o.design) + "\"");
             var row = UIKit.MakeRow(panel, 14f);
             var frame = UIKit.MakePanel(row, Theme.Shade, 24f, "Frame");
-            UIKit.FixedSize(frame.gameObject, 124f, 150f);
+            UIKit.FixedSize(frame.gameObject, 104f, 128f);
             var model = g.BulkModel(o);
-            if (model != null) UIKit.Place(WatchIcon.Create(frame.transform, model, 104f), 104f, 104f * WatchIcon.Aspect);
+            if (model != null) UIKit.Place(WatchIcon.Create(frame.transform, model, 86f), 86f, 86f * WatchIcon.Aspect);
             var tiles = UIKit.MakeRow(row, 12f, true);
             UIKit.SetLayout(tiles.gameObject, flexibleWidth: 1f);
             UIKit.MakeTile(tiles, null, null, Money.Format(o.Total), "toplam, tanesi " + Money.Format(o.unitPrice), 128f, 34, Theme.PositiveText);
