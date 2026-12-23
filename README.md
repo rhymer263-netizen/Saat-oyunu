@@ -784,7 +784,8 @@ Bazı sabahlar tezgâha müşteri değil iş gelir. Aynı sabah en fazla bir mis
   hepsi hazır olunca **TESLİM ET**. Haritada yapıldığı yerin tabelası "Teslim Et!" der. Yetişmezse kapora geri gider, itibar düşer.
 - **Çınaraltı Mezat Salonu (haritada, her pazar):** Müzeyyen Hanım beş ekspertizli saat satar; sonuncusu **GÜNÜN YILDIZI**,
   hikâyesi olan ve değeri artmış bir parçadır. **SALONA GEÇ** ve pankart kaldır: rakipler önünde oturur, teklif veren
-  ayağa kalkar, "satıyorum" lambaları yanar, tokmak iner. Saatler telefondakinden iyidir ama açılış fiyatları da değerlerine yakındır.
+  ayağa kalkar, "satıyorum" lambaları yanar, tokmak iner. Saatler telefondakinden iyidir ama açılış da yüksektir ve
+  salondakiler değerini bilir: ucuza kapmak zordur.
 - **Kendi müzayeden:** itibarın **1200** olunca aynı salonda (iki haftada bir) kürsüye sen çıkarsın. Vitrininden 3-6 saat seç,
   sırala; salon artırır, **tokmağı ne zaman indireceğine sen karar verirsin**. **Hikâyesini anlat** salonu bir kez daha
   ısıtır. Çok beklersen öndeki alıcı vazgeçebilir; fiyatı beğenmezsen saati geri çekersin. Salon satışın **%20**'sini alır.

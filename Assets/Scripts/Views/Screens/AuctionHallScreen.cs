@@ -282,8 +282,7 @@ namespace SaatOyunu.Views
             var lot = a.Lot;
             var wall = UIKit.MakeImage(host.Root, null, Theme.Hex(0x3A1520), "Wall");
             UIKit.Stretch(wall.rectTransform);
-            var area = _live.Place(host.Root, a, a.LotIndex + 1, g.HallLots.Count);
-            UIKit.Stretch(area, 0f, 0f, host.HudBottom + 16f, LivePanel - 24f);
+            _live.Place(host.Root, a, a.LotIndex + 1, g.HallLots.Count, area => UIKit.Stretch(area, 0f, 0f, host.HudBottom + 16f, LivePanel - 24f));
 
             var panel = UIKit.MakeBottomPanel(host.Root, 0f, LivePanel, 30, 14f);
             var head = UIKit.MakeRow(panel, 14f);
@@ -353,8 +352,7 @@ namespace SaatOyunu.Views
                 return;
             }
             var lot = o.Current;
-            PlaceStage(host.Root, o, lot);
-            UIKit.Stretch(_stageArea, 0f, 0f, host.HudBottom + 16f, LivePanel - 24f);
+            PlaceStage(host, o, lot);
 
             var panel = UIKit.MakeBottomPanel(host.Root, 0f, LivePanel, 30, 14f);
             var g = Game;
@@ -413,14 +411,16 @@ namespace SaatOyunu.Views
             return "Artırıyorlar! Önde " + lot.Leader + ".";
         }
 
-        private void PlaceStage(RectTransform root, OwnAuction o, OwnLot lot)
+        private void PlaceStage(ScreenHost host, OwnAuction o, OwnLot lot)
         {
+            var root = host.Root;
             if (_stageOf != o || _stageArea == null)
             {
                 DropStage();
                 _stageOf = o;
                 _stage = new MiniAuction(MiniAuction.Stage.Own, Game.State.day, o.Crowd) { GavelTapped = Hammer, Struck = () => Sfx.Play(Sfx.Kind.Gavel) };
                 _stageArea = UIKit.MakeRect("OwnStage", root);
+                UIKit.Stretch(_stageArea, 0f, 0f, host.HudBottom + 16f, LivePanel - 24f);
                 MiniHost.Create(_stageArea, _stage, MiniPlay.AreaWidth, 1000f, 1600f).Tick = OwnTick;
             }
             else _stageArea.SetParent(root, false);

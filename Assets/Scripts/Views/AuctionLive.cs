@@ -36,8 +36,11 @@ namespace SaatOyunu.Views
 
         private ShopGame Game => _ui.Game;
 
-        /// <summary>Sahneyi parent altına koyar (gerekirse kurar) ve yeni olanları oynatır.</summary>
-        public RectTransform Place(Transform parent, AuctionSession a, int number, int count)
+        /// <summary>
+        /// Sahneyi parent altına koyar (gerekirse kurar) ve yeni olanları oynatır. layout sahnenin yerini verir; sahne
+        /// kurulmadan önce çağrılır ki ilk karede de doğru boyda çizilsin.
+        /// </summary>
+        public void Place(Transform parent, AuctionSession a, int number, int count, Action<RectTransform> layout)
         {
             if (_session != a || _area == null)
             {
@@ -56,12 +59,16 @@ namespace SaatOyunu.Views
                     _scene.ShowSold(a.PlayerWon);
                 }
                 _area = UIKit.MakeRect("AuctionStage", parent);
+                layout(_area);
                 bool stream = _mode == MiniAuction.Stage.Stream;
                 MiniHost.Create(_area, _scene, MiniPlay.AreaWidth, stream ? 740f : 900f, stream ? 900f : 1500f).Tick = Tick;
             }
-            else _area.SetParent(parent, false);
+            else
+            {
+                _area.SetParent(parent, false);
+                layout(_area);
+            }
             Sync();
-            return _area;
         }
 
         /// <summary>Ekran temizlenmeden önce sahneyi kenara alır (silinmesin).</summary>

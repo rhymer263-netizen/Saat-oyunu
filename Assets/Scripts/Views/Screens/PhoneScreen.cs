@@ -1690,8 +1690,7 @@ namespace SaatOyunu.Views
             }
             else
             {
-                var stage = _live.Place(list, a, 0, 0);
-                UIKit.SetLayout(stage.gameObject, minHeight: 720f, preferredHeight: 720f);
+                _live.Place(list, a, 0, 0, stage => UIKit.SetLayout(stage.gameObject, minHeight: 720f, preferredHeight: 720f));
             }
 
             var info = UIKit.MakeRow(list, 12f);
@@ -1829,12 +1828,12 @@ namespace SaatOyunu.Views
         private bool _saleSold;
 
         /// <summary>Saatin yayında satılışı: teklifler sırayla gelir, sonunda tokmak iner.</summary>
-        private RectTransform PlaceSale(RectTransform list, AuctionSale sale, WatchModel model)
+        private void PlaceSale(RectTransform list, AuctionSale sale, WatchModel model)
         {
             if (_saleShown == sale && _saleArea != null)
             {
                 _saleArea.SetParent(list, false);
-                return _saleArea;
+                return;
             }
             DropSale();
             _saleShown = sale;
@@ -1847,8 +1846,8 @@ namespace SaatOyunu.Views
             _saleScene.SetLot(model, false, sale.ModelName, 0, 0, false);
             _saleScene.Say(sale.Fake ? "Ekspertizden SAHTE çıktı!" : "Sırada bir dükkândan gelen saat!");
             _saleArea = UIKit.MakeRect("SaleStage", list);
+            UIKit.SetLayout(_saleArea.gameObject, minHeight: 720f, preferredHeight: 720f);
             MiniHost.Create(_saleArea, _saleScene, MiniPlay.AreaWidth, 740f, 900f);
-            return _saleArea;
         }
 
         private void ParkSale()
@@ -1871,8 +1870,7 @@ namespace SaatOyunu.Views
             var list = host.MakeScrollIn(area, 22f, 40f, 18f, 26);
             var model = Catalog.Get(sale.ModelId);
 
-            var stage = PlaceSale(list, sale, model);
-            UIKit.SetLayout(stage.gameObject, minHeight: 720f, preferredHeight: 720f);
+            PlaceSale(list, sale, model);
 
             UIKit.MakeBold(list, sale.ModelName, 34, Theme.Text, TextAnchor.MiddleCenter);
             var price = UIKit.MakePanel(list, CardDark, 30f, "Price");
