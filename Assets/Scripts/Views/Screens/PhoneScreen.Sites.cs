@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace SaatOyunu.Views
 {
-    // Sarı Site'de atölye ve fabrika: Emlak'ta satılık ilanı, alınınca Dükkânlarım'da kendi kartı ve sayfası.
+    // Sarı Site'de atölye ve fabrika: Emlak'ta satılık ilanı, alınınca Mülklerim'de kendi kartı ve sayfası.
     // (Haritadaki tabelaları da çalışır; kurulum aynı kuraldır: ShopGame.OpenSite.)
     public sealed partial class PhoneScreen
     {
@@ -107,7 +107,7 @@ namespace SaatOyunu.Views
         }
 
         // ------------------------------------------------------------------
-        //  Dükkânlarım: senin atölyen, fabrikan
+        //  Mülklerim: senin atölyen, fabrikan
 
         private void MySites(ScreenHost host, RectTransform list)
         {
@@ -140,7 +140,7 @@ namespace SaatOyunu.Views
             var s = g.Site(site);
             var d = Districts.Get(Crafting.SiteDistricts[index]);
 
-            var list = AdPage(host, area, "Dükkânlarım", d.Name);
+            var list = AdPage(host, area, "Mülklerim", d.Name);
             SiteTag(SitePhotos(host, list, index, SiteAtWork, SiteAtWorkNames), s);
 
             var body = AdBody(list);

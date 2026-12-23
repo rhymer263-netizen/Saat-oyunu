@@ -409,7 +409,8 @@ namespace SaatOyunu.Tests
             g.OrderCraft(CraftSite.Atolye, Parts(g), 1);
             Use(g, Place.Phone);
             OpenApp("Sarı Site");
-            Tap("Dükkânlarım");
+            Tap("Mülklerim");
+            Shot("mulk_1_hepsi");
             Scroll(1f);
             Shot("emlak_7_dukkanlarim");
             Tap("Atölyen");
@@ -418,6 +419,31 @@ namespace SaatOyunu.Tests
             Tap("Atölyeye git");
             Shot("emlak_9_atolye");
             Use(g, Place.Phone);
+            Home();
+        }
+
+        private static void Sahne_mulk()
+        {
+            var g = Rich(5, true);
+            foreach (var id in new[] { "tofus_sahin", "bmv_z4" }) g.BuyCar(id);
+            Fill(g, WatchTier.OrtaSegment, WatchTier.Premium);
+            Use(g, Place.Phone);
+            OpenApp("Sarı Site");
+            Tap("Mülklerim");
+            Scroll(1f);
+            Shot("mulk_2_alt");
+            g.DebugAddMoney(200_000_000);
+            foreach (var id in new[] { "ferari_f12", "mersedis_s680", "sansiker_75", "agustos_av109", "folks_pasat" }) g.BuyCar(id);
+            g.ParkCar("ferari_f12", g.State.activeShop);
+            _ui.RefreshNow();
+            Tap("Vasıta", 1f, 1); // sekme değil, listenin süzgeci
+            Shot("mulk_3_vasita");
+            Tap("Ferari");
+            Scroll(1f);
+            Shot("mulk_4_ferari");
+            Tap("Mülklerim", 1f, 0);
+            Tap("Hepsi");
+            Shot("mulk_5_hepsi");
             Home();
         }
 

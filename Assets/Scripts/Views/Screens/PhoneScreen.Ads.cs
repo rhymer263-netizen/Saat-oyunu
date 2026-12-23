@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace SaatOyunu.Views
 {
     // Sarı Site ilanlarının ortak parçaları: fotoğraflı liste kartı, ilan sayfası, etiketler, yuvarlak yüzler.
-    // Dört sekme de bunları kullanır: PhoneScreen.SariSite.cs (dükkânlarım), .Estate.cs (emlak), .Staff.cs (eleman), .Cars.cs (vasıta).
+    // Dört sekme de bunları kullanır: PhoneScreen.SariSite.cs (mülklerim), .Estate.cs (emlak), .Staff.cs (eleman), .Cars.cs (vasıta).
     public sealed partial class PhoneScreen
     {
         private const int AdSide = 24; // listelerin iki yanındaki boşluk
@@ -24,7 +24,7 @@ namespace SaatOyunu.Views
             _listScroll = host.Scroll != null ? host.Scroll.content.anchoredPosition.y : 0f;
             _openAd = id;
             // Kendi dükkânın akşamsa akşam fotoğrafıyla açılır
-            _adPhoto = _siteTab == SiteTab.Shops && Game.Phase == DayPhase.Evening ? 1 : 0;
+            _adPhoto = _siteTab == SiteTab.Shops && Cars.Get(id) == null && Game.Phase == DayPhase.Evening ? 1 : 0;
             Ui.RefreshNow();
         }
 

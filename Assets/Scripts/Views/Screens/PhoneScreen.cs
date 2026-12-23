@@ -92,7 +92,7 @@ namespace SaatOyunu.Views
 
         public override string StateKey =>
             "phone|" + _app + "|" + _sellTab + "|" + Game.State.day + "|" + (Game.Auction != null) + "|" + (_sale != null) + "|" +
-            _calendarOffset + "|" + _siteTab + "|" + _openAd + "|" + ChatKey;
+            _calendarOffset + "|" + _siteTab + "|" + _mine + "|" + _openAd + "|" + ChatKey;
 
         public override void OnHide()
         {

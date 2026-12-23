@@ -1195,15 +1195,17 @@ içinde kasa bu tutarın altına inince bir kez mesaj gelir. Kurtulmak için gü
 
 Dükkânlar artık **Sarı Site**'den (telefon uygulaması ya da haritada semte dokununca) alınır:
 
-Uygulamanın dört sekmesi (**Dükkânlarım, Emlak, Eleman, Vasıta**) fotoğraflı ilan kartlarından oluşur; karta dokununca ilanın
+Uygulamanın dört sekmesi (**Mülklerim, Emlak, Eleman, Vasıta**) fotoğraflı ilan kartlarından oluşur; karta dokununca ilanın
 sayfası açılır, geri oku listede kaldığın yere döner:
-- **Dükkânlarım**: her dükkânın kendi semtindeki resmiyle görünür, tabelasında senin verdiğin ad yazar. Açıksa vitrini ışıklı
+- **Mülklerim**: sahip olduğun her şey burada: dükkânların, atölyen, fabrikan ve **vasıtaların** (araba, yat, helikopter; nerede
+  durduğu yazar, dokununca park, parti, Cenevre ve satma düğmeleri açılır). Üstteki **Hepsi / Dükkân / Üretim / Vasıta** düğmeleri
+  listeyi süzer. Her dükkân kendi semtindeki resmiyle görünür, tabelasında senin verdiğin ad yazar. Açıksa vitrini ışıklı
   (akşam olunca akşam resmi), tezgâhtarsız şubede kepenk iniktir. Sayfasında vitrin, kâr, kir, **ekip**, ev sahibi (zam
   isteği burada cevaplanır), tezgâhtarın defteri ve **Satın al / Kurye / Kapat** düğmeleri var.
 - **Emlak**: boş dükkânın 3 fotoğrafı (dışarıdan, içeriden, akşam), günlük müşterisi, ev sahibi, fiyatları, **Kirala / Satın al**.
   Tutunca yeni dükkânının sayfası açılır; tezgâhtarı oradaki **Eleman bul** ile aranır. **Saat atölyesi** ve **saat
   fabrikası** da burada satılıktır (3 fotoğraf, fiyat, günlük üretim). Semtinde dükkânın varsa listenin en üstünde durur ve
-  hemen alınır; yoksa en altta kilitli görünür ve ilan seni o semtin dükkânına götürür. Alınca **Dükkânlarım**'da kendi
+  hemen alınır; yoksa en altta kilitli görünür ve ilan seni o semtin dükkânına götürür. Alınca **Mülklerim**'de kendi
   kartı olur (hazır ve sıradaki saatler, **Atölyeye git / Fabrikaya git**). Haritadaki tabelalarından da kurulabilir.
 - **Eleman**: herkesin fotoğrafı var; arkasındaki yer yıldızına göre değişir (1 sokak tezgâhı ... 5 lüks butik). Sayfasında
   yetenek çubukları ve dükkânlarının her biri için maaşıyla **İşe al** (kendi elemanında **Gönder**, **İşten çıkar**).
@@ -1248,7 +1250,7 @@ Kurallar:
   İki bölüm de biterse dükkân neredeyse tertemiz olur; yarıda bırakırsan (**YETER, BIRAK**) o ana kadarki temizlik sayılır.
 
 Ayarlar `Core/Property.cs`'te (şube işletme ayarları `Core/ShopGame.Branches.cs`'te), eylemler `Core/ShopGame.Staff.cs` ve `Core/ShopGame.Branches.cs`'te.
-Ekranlar `Views/Screens/PhoneScreen.SariSite.cs` (sekmeler, Dükkânlarım), `.Estate.cs`, `.Staff.cs`, `.Cars.cs`; ortak kart ve sayfa
+Ekranlar `Views/Screens/PhoneScreen.SariSite.cs` (sekmeler, Mülklerim), `.Estate.cs`, `.Staff.cs`, `.Cars.cs`; ortak kart ve sayfa
 parçaları `.Ads.cs`. Resimler `Art/Site/`: `<semt>_open|closed|evening|empty|inside|night.jpg` ve `staff_t1..t5, c1, c2`
 (arka plan + öndeki tezgâh; kişiyi oyun `CustomerAvatar` ile araya çizer). Hepsi `python3 Tools/CarStudio/sarisite.py` ile üretilir.
 

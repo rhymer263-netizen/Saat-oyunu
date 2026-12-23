@@ -5,12 +5,16 @@ using UnityEngine.UI;
 
 namespace SaatOyunu.Views
 {
-    // Telefon: Sarı Site — sekmeler ve Dükkânlarım (şube kartları, şubenin sayfası: ekip, ev sahibi, defter). Diğer sekmeler: .Estate.cs, .Staff.cs, .Cars.cs; ortak parçalar: .Ads.cs.
+    // Telefon: Sarı Site — sekmeler ve Mülklerim (dükkân, atölye, fabrika ve vasıta kartları; şubenin sayfası: ekip, ev sahibi, defter). Diğer sekmeler: .Estate.cs, .Staff.cs, .Cars.cs; ortak parçalar: .Ads.cs.
     public sealed partial class PhoneScreen
     {
         private enum SiteTab { Shops = 0, Listings = 1, Staff = 2, Cars = 3 }
 
+        /// <summary>Mülklerim'de gösterilen çeşit.</summary>
+        private enum MineKind { All, Shops, Sites, Cars }
+
         private SiteTab _siteTab;
+        private MineKind _mine;
 
         private static readonly Color SiteYellow = Theme.Hex(0xFFD43B);
         private static readonly Color SiteInk = Theme.Hex(0x2A2200);
@@ -69,7 +73,7 @@ namespace SaatOyunu.Views
             var h = UIKit.HStack(tabs.gameObject, 10f, 0, TextAnchor.MiddleCenter, true);
             h.padding = new RectOffset(16, 16, 4, 14);
             h.childForceExpandHeight = true;
-            SiteTabButton(tabs.rectTransform, SiteTab.Shops, "Dükkânlarım", "shop");
+            SiteTabButton(tabs.rectTransform, SiteTab.Shops, "Mülklerim", "home");
             SiteTabButton(tabs.rectTransform, SiteTab.Listings, "Emlak", "key");
             SiteTabButton(tabs.rectTransform, SiteTab.Staff, "Eleman", "people");
             SiteTabButton(tabs.rectTransform, SiteTab.Cars, "Vasıta", "car");
@@ -79,7 +83,7 @@ namespace SaatOyunu.Views
             var list = host.MakeScrollIn(listArea, 22f, 40f, 22f, AdSide);
             switch (_siteTab)
             {
-                case SiteTab.Shops: BuildMyShops(host, list); break;
+                case SiteTab.Shops: BuildMine(host, list); break;
                 case SiteTab.Listings: BuildListings(host, list); break;
                 case SiteTab.Cars: BuildCars(host, list); break;
                 default: BuildStaff(host, list); break;
@@ -98,6 +102,13 @@ namespace SaatOyunu.Views
                     {
                         if (!g.SiteOpen((CraftSite)mine)) return false;
                         BuildSitePage(host, area, mine);
+                        return true;
+                    }
+                    var myCar = Cars.Get(_openAd);
+                    if (myCar != null)
+                    {
+                        if (!g.OwnsCar(_openAd)) return false; // satıldı
+                        BuildCarListing(host, area, myCar);
                         return true;
                     }
                     int index = g.State.shops.FindIndex(s => s.districtId == _openAd);
@@ -148,18 +159,29 @@ namespace SaatOyunu.Views
         }
 
         // ------------------------------------------------------------------
-        //  Dükkânlarım: liste
+        //  Mülklerim: liste
 
-        private void BuildMyShops(ScreenHost host, RectTransform list)
+        private void BuildMine(ScreenHost host, RectTransform list)
         {
             var g = Game;
             var head = UIKit.MakePanel(list, SiteYellow, 26f, "Summary");
             var h = UIKit.HStack(head.gameObject, 0f, 0, TextAnchor.MiddleCenter, true);
             h.padding = new RectOffset(8, 8, 16, 16);
-            Sum(head.transform, g.State.shops.Count.ToString(), "dükkânın var");
-            Sum(head.transform, Money.Format(g.RentDueThisWeek), g.DaysToRent == 0 ? "kira, bu akşam" : "kira, pazar akşamı");
+            Sum(head.transform, g.State.shops.Count.ToString(), "dükkân");
+            if (g.State.cars.Count > 0) Sum(head.transform, g.State.cars.Count.ToString(), "vasıta");
+            Sum(head.transform, Money.Format(g.RentDueThisWeek), g.DaysToRent == 0 ? "kira, bu akşam" : "kira, pazar günü");
             Sum(head.transform, Money.Format(g.TotalWages), "günlük maaş");
 
+            MineFilters(list);
+            if (ShowMine(MineKind.Shops)) MyShopCards(host, list);
+            if (ShowMine(MineKind.Sites)) MySites(host, list);
+            if (ShowMine(MineKind.Cars)) MyCars(host, list);
+            if (g.State.cars.Count == 0) AdNote(list, "Aldığın araba, yat ve helikopter de burada durur.");
+        }
+
+        private void MyShopCards(ScreenHost host, RectTransform list)
+        {
+            var g = Game;
             float width = AdCardWidth(host);
             foreach (var shop in g.State.shops)
             {
@@ -202,8 +224,38 @@ namespace SaatOyunu.Views
                 if (!active && teller == null)
                     AdStrip(body, shop.owned ? "Tezgâhtar yok! Vitrindeki saatler satılmıyor." : "Tezgâhtar yok! Kira işliyor ama satış yok.", AdRed, "warning");
             }
-            MySites(host, list);
         }
+
+        /// <summary>Listeyi süzen düğmeler; tek çeşit mülkün varsa görünmez.</summary>
+        private void MineFilters(RectTransform list)
+        {
+            var g = Game;
+            bool sites = g.AnySiteOpen, cars = g.State.cars.Count > 0;
+            if ((_mine == MineKind.Sites && !sites) || (_mine == MineKind.Cars && !cars)) _mine = MineKind.All;
+            if (!sites && !cars) return;
+            var row = UIKit.MakeRow(list, 12f, true);
+            MineFilter(row, MineKind.All, "Hepsi");
+            MineFilter(row, MineKind.Shops, "Dükkân");
+            if (sites) MineFilter(row, MineKind.Sites, "Üretim");
+            if (cars) MineFilter(row, MineKind.Cars, "Vasıta");
+        }
+
+        private void MineFilter(RectTransform row, MineKind kind, string label)
+        {
+            bool on = _mine == kind;
+            var b = UIKit.MakePanel(row, on ? SiteYellow : AdInner, 30f, "Filter");
+            UIKit.SetLayout(b.gameObject, flexibleWidth: 1f, minHeight: 72f, preferredHeight: 72f);
+            UIKit.EqualWidth(b);
+            var t = UIKit.MakeBold(b.transform, label, 27, on ? SiteInk : Theme.Text, TextAnchor.MiddleCenter);
+            UIKit.Stretch(t.rectTransform);
+            UIKit.AddButton(b, () =>
+            {
+                _mine = kind;
+                Ui.RefreshNow();
+            });
+        }
+
+        private bool ShowMine(MineKind kind) => _mine == MineKind.All || _mine == kind;
 
         private static void Sum(Transform row, string value, string caption)
         {
@@ -249,7 +301,7 @@ namespace SaatOyunu.Views
         }
 
         // ------------------------------------------------------------------
-        //  Dükkânlarım: şubenin sayfası
+        //  Mülklerim: şubenin sayfası
 
         private void BuildShopPage(ScreenHost host, RectTransform area, int index)
         {
@@ -258,7 +310,7 @@ namespace SaatOyunu.Views
             bool active = shop == g.ActiveShop, open = g.BranchOpen(shop);
             var teller = g.TellerOf(shop);
 
-            var list = AdPage(host, area, "Dükkânlarım", shop.District.Name);
+            var list = AdPage(host, area, "Mülklerim", shop.District.Name);
             float width = PhotoWidth(host);
             var photo = PhotoFrame(list, width * 0.75f);
             PhotoStrip.Create(photo, host.Scroll, width, open ? 2 : 1, _adPhoto, i => ShopPhoto(shop, i == 1),

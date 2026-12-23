@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace SaatOyunu.Views
 {
-    // Sarı Site'nin Vasıta sekmesi: araç listesi ve resme dokununca açılan ilan sayfası (kaydırmalı fotoğraflar, satın alma).
+    // Sarı Site'nin Vasıta sekmesi: araç listesi (Mülklerim'deki vasıtaların da) ve resme dokununca açılan ilan sayfası (kaydırmalı fotoğraflar, satın alma).
     public sealed partial class PhoneScreen
     {
         private static readonly string[] CarPhotoNames = { "Önden", "Yandan", "Burnu", "Arkadan", "İçeriden" };
@@ -40,10 +40,61 @@ namespace SaatOyunu.Views
             }
         }
 
-        private static string OwnedTag(CarDef car, bool owned)
+        private string OwnedTag(CarDef car, bool owned)
         {
             if (!owned) return "SAHİBİNDEN";
-            return car.IsBoat ? "MARİNADA" : car.IsHeli ? "HELİPATTA" : "GARAJINDA";
+            return car.IsBoat ? "MARİNADA" : car.IsHeli ? "HELİPATTA" : Game.ParkedShopOf(car.Id) >= 0 ? "KAPIDA" : "GARAJINDA";
+        }
+
+        // ------------------------------------------------------------------
+        //  Mülklerim: garajın, marinan, helipatın
+
+        /// <summary>Senin vasıtaların, en gösterişlisi başta: ikişer ikişer; sayı tekse ilki geniş durur.</summary>
+        private void MyCars(ScreenHost host, RectTransform list)
+        {
+            var cars = Game.OwnedCars;
+            cars.Sort((a, b) => b.Prestige.CompareTo(a.Prestige));
+            float width = AdCardWidth(host);
+            int i = 0;
+            if (cars.Count % 2 == 1) MyCar(host, list, cars[i++], width * 0.56f, 34);
+            for (; i + 1 < cars.Count; i += 2)
+            {
+                var row = UIKit.MakeRow(list, 18f, true);
+                for (int k = 0; k < 2; k++) UIKit.EqualWidth(MyCar(host, row, cars[i + k], width * 0.34f, 27));
+            }
+        }
+
+        private Component MyCar(ScreenHost host, RectTransform parent, CarDef car, float photoHeight, int size)
+        {
+            bool small = size < 30;
+            RectTransform photo;
+            var body = AdCard(host, parent, car.Id, photoHeight, out photo, small ? 18 : 26);
+            CoverPhoto(UIKit.MakeArt(photo, car.Photo(0), "Photo"));
+            if (small)
+            {
+                var name = UIKit.MakeBold(body, car.Name, size, Theme.Text);
+                UIKit.FitTextHeight(name, size);
+                var where = UIKit.MakeLabel(body, WhereIs(car), 23, WhereColor(car));
+                UIKit.FitTextHeight(where, 23);
+            }
+            else AdTitle(body, car.Name, WhereIs(car), WhereColor(car));
+            return body.parent;
+        }
+
+        /// <summary>Vasıtanın şu an nerede olduğu ya da bugün ne işe yarayacağı.</summary>
+        private string WhereIs(CarDef car)
+        {
+            var g = Game;
+            if (car.IsBoat) return g.PartyWait == 0 ? "Marinada, parti verilebilir" : "Marinada";
+            if (car.IsHeli) return g.GenevaToday ? "Bugün Cenevre fuarı var" : "Helipatta";
+            int at = g.ParkedShopOf(car.Id);
+            return at >= 0 ? g.State.shops[at].District.Name + " kapısında" : "Garajda";
+        }
+
+        private Color WhereColor(CarDef car)
+        {
+            var g = Game;
+            return (car.IsHeli ? g.GenevaToday : car.IsBoat ? g.PartyWait == 0 : g.ParkedShopOf(car.Id) >= 0) ? Theme.PositiveText : Theme.TextMuted;
         }
 
         // ------------------------------------------------------------------
@@ -55,7 +106,9 @@ namespace SaatOyunu.Views
             string id = car.Id;
             bool owned = g.OwnsCar(id);
 
-            var list = AdPage(host, area, "Bütün ilanlar", "İlan No " + ListingNo(id));
+            var list = _siteTab == SiteTab.Shops
+                ? AdPage(host, area, "Mülklerim", WhereIs(car))
+                : AdPage(host, area, "Bütün ilanlar", "İlan No " + ListingNo(id));
 
             float width = PhotoWidth(host);
             var photo = PhotoFrame(list, width * 0.75f);
