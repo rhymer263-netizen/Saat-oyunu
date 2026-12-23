@@ -122,6 +122,33 @@ Oyun kaydın proje klasöründe değil, ayrı bir yerde tutulur; güncelleme yap
 
 iPhone için Mac ve Xcode gerekir (aynı pencereden **iOS** seçilir).
 
+### APK'yı GitHub çıkarsın
+
+`.github/workflows/apk.yml`, oyun her güncellendiğinde APK'yı GitHub'ın sunucusunda derler ve hep aynı adrese koyar:
+`https://github.com/<hesap>/<depo>/releases/download/apk/SaatDukkani.apk`. Depo herkese açıksa bu adres de herkese açıktır.
+Aşağıdaki gizli ayarlar girilmeden hiçbir şey derlemez.
+
+1. Bilgisayarda Unity Hub → **Preferences → Licenses → Add → Get a free personal license**. Listede lisans görünüyor ama
+   2. adımdaki dosya yoksa lisansı buradan yeniden ekle.
+2. `C:\ProgramData\Unity\Unity_lic.ulf` dosyasını Not Defteri'yle aç (`ProgramData` gizli klasördür, adresi elle yaz).
+3. GitHub'da depo → **Settings → Secrets and variables → Actions → New repository secret** ile şunları ekle:
+
+   | Ad | Değer |
+   |---|---|
+   | `UNITY_LICENSE` | `Unity_lic.ulf` dosyasının içindeki yazının tamamı |
+   | `UNITY_EMAIL` | Unity hesabının e-postası |
+   | `UNITY_PASSWORD` | Unity hesabının şifresi (Google ile giriyorsan önce Unity hesabına şifre belirle) |
+   | `APK_ANAHTARI` | İmza anahtarı, `parola:base64` biçiminde; anahtarın adı `saatdukkani` olmalı |
+
+4. **Actions → APK → Run workflow**. Bitince APK, deponun **Releases** bölümünde durur.
+
+`APK_ANAHTARI` isteğe bağlıdır ama ekle: hep aynı anahtarla imzalanan APK eskisinin üstüne kurulur, kayıt silinmez. Anahtarı
+kaybetme. Kendi bilgisayarından kurduğun oyun başka anahtarla imzalıdır; GitHub'ın APK'sını kurmadan önce onu telefondan silmek
+gerekir (kaydı da gider). APK 64 bit Android telefonlar içindir.
+
+Lisans, şifre ve anahtar yalnız bu gizli ayarlara yazılır; depoya hiçbir dosya olarak konmaz. İstemezsen `apk.yml`'yi silmen
+yeterli, oyuna etkisi olmaz.
+
 ---
 
 ## 3. Oyun nasıl oynanır?
@@ -1378,7 +1405,8 @@ Assets/Scripts/
                      SupplierScreen.Workshop.cs: atölye rafı, malzeme penceresi ve malzeme çizimleri;
                      CraftScreens.cs: saat atölyesi ve fabrika (tasarım penceresi, parça seçici, söküm, depo);
                      Tutorial.cs, ClipCard.cs, GuideStrip.cs (Views/): gösteren el, kısa film, görev şeridi
-  Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı
+  Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı,
+               GitHub'daki APK derlemesi (ApkBuild.cs; Unity'de çalışırken bir şey yapmaz)
 Assets/Resources/Art/  Çizimler (PNG): WatchParts (saat parça katmanları), Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Cars (ilan fotoğrafları), Site (dükkân ve eleman ilanları), Map, Phone, Icons, UI, Mini (mini oyunlar), Minigame (kayış aletleri, çöpler, kamera hırsızı), Watch3D (3D saat dokuları), Menu (menüdeki başlık yazısı)
 Assets/Resources/Materials/, Assets/Shaders/  3D saatin malzemeleri ve yazı gölgelendiricisi
 Tools/ArtGen/          Çizim üretici: çizimler SVG olarak kodda tanımlı, PNG'ye çevrilip yukarıdaki klasöre yazılır

@@ -39,6 +39,13 @@
 *.unitypackage
 *.app
 crashlytics-build.properties
+
+# Lisans ve imza anahtarı: depoya asla girmesin
+*.keystore
+*.jks
+*.ulf
+*.alf
+APK_ANAHTARI*
 /[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
