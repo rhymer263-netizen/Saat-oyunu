@@ -307,12 +307,7 @@ namespace SaatOyunu.Views
             while (say.fontSize > BubbleMinFont && TextHeight(say, textWidth) > room) say.fontSize -= 2;
 
             var who = UIKit.MakeTag(bubble.transform, name, Theme.NameTag, Theme.Text, 30, 56f);
-            UIKit.IgnoreLayout(who.gameObject);
-            UIKit.FitContent(who.gameObject, true, false);
-            who.anchorMin = who.anchorMax = new Vector2(0f, 1f);
-            who.pivot = new Vector2(0f, 0.5f);
-            who.anchoredPosition = new Vector2(28f, 0f);
-            UIKit.AddShadow(who.GetComponent<Image>(), new Color(0f, 0f, 0f, 0.35f), 4f);
+            UIKit.PinNameTag(who, BubbleWidth, 28f);
         }
 
         /// <summary>Yazının verilen genişlikte kaplayacağı yükseklik (yerleşim hesaplanmadan önce).</summary>
@@ -1556,7 +1551,7 @@ namespace SaatOyunu.Views
             UIKit.MakeTile(tiles, "coin", null, "-" + Money.Digits(g.RentDueThisWeek),
                 g.DaysToRent == 0 ? "kira bu akşam" : "kira " + g.DaysToRent + " gün sonra", 124f, 40, Theme.NegativeText);
             if (g.State.shops.Count > 1)
-                UIKit.MakeTile(tiles, "arrowup", Theme.PositiveText, "+" + Money.Digits(g.TotalBranchIncome), "şubelerden",
+                UIKit.MakeTile(tiles, "arrowup", Theme.PositiveText, "+" + Money.Digits(g.TotalBranchIncome), "şube geliri",
                     124f, 40, Theme.PositiveText);
             if (g.State.employees.Count > 0)
                 UIKit.MakeTile(tiles, "people", Theme.NegativeText, "-" + Money.Digits(g.TotalWages), "maaşlar",

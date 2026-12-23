@@ -104,7 +104,14 @@ namespace SaatOyunu.Views
                 const float height = 226f;
                 var holder = UIKit.MakeRect("Films", panel);
                 UIKit.SetLayout(holder.gameObject, minHeight: height, preferredHeight: height);
-                var strip = HorizontalStrip(holder, 0f, 0f, 1008f, height);
+                // Aradıkları saatler başta, sonra kirası yüksek olanlar. Üç kart ekrana tam sığar, fazlası kaydırılır.
+                candidates = new List<WatchItem>(candidates);
+                candidates.Sort((a, b) =>
+                {
+                    int fit = FilmSets.Fits(j, b).CompareTo(FilmSets.Fits(j, a));
+                    return fit != 0 ? fit : g.FilmFee(j, b).CompareTo(g.FilmFee(j, a));
+                });
+                var strip = HorizontalStrip(holder, -36f, 0f, 1080f, height);
                 foreach (var w in candidates) FilmCard(strip, j, w, height - 6f);
             }
         }
@@ -115,14 +122,17 @@ namespace SaatOyunu.Views
             bool fits = FilmSets.Fits(j, w);
             var card = UIKit.MakePanel(strip, Theme.Shade, 24f, "FilmWatch");
             UIKit.MakeOutline(card.transform, fits ? Theme.WithAlpha(Theme.Gold, 0.8f) : Theme.ShadeBorder, 24f, "Border", fits);
-            UIKit.FixedSize(card.gameObject, 330f, height);
+            UIKit.FixedSize(card.gameObject, 326f, height);
             var icon = WatchIcon.Create(card.transform, w.Model, 104f, w.defects);
             UIKit.PlaceTL(icon, 14f, 16f, 104f, 104f * WatchIcon.Aspect);
             long fee = g.FilmFee(j, w);
             var money = UIKit.MakeBold(card.transform, "+" + Money.Format(fee), 34, Theme.PositiveText);
-            UIKit.PlaceTL(money.rectTransform, 130f, 22f, 196f, 44f);
+            money.resizeTextForBestFit = true; // milyonluk kira da sığsın
+            money.resizeTextMinSize = 20;
+            money.resizeTextMaxSize = 34;
+            UIKit.PlaceTL(money.rectTransform, 130f, 22f, 186f, 44f);
             var sub = UIKit.MakeLabel(card.transform, "peşin kira", 22, Theme.TextMuted);
-            UIKit.PlaceTL(sub.rectTransform, 130f, 64f, 196f, 30f);
+            UIKit.PlaceTL(sub.rectTransform, 130f, 64f, 186f, 30f);
             if (fits)
             {
                 var tag = UIKit.MakeTag(card.transform, "TAM ARADIKLARI", Theme.Gold, Theme.OnGold, 18, 34f);
@@ -132,7 +142,7 @@ namespace SaatOyunu.Views
             var name = UIKit.MakeBold(card.transform, w.Model.FullName, 23, Theme.Text, TextAnchor.MiddleCenter);
             name.horizontalOverflow = HorizontalWrapMode.Wrap;
             name.verticalOverflow = VerticalWrapMode.Truncate;
-            UIKit.PlaceTL(name.rectTransform, 8f, height - 62f, 314f, 58f);
+            UIKit.PlaceTL(name.rectTransform, 8f, height - 62f, 310f, 58f);
             card.raycastTarget = true;
             int id = w.id;
             UIKit.AddButton(card, () => Modal.Confirm(Ui.OverlayLayer, "Sete gönderilsin mi?",

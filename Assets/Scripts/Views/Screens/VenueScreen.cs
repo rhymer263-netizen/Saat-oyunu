@@ -109,12 +109,7 @@ namespace SaatOyunu.Views
             tail.transform.SetAsFirstSibling();
 
             var who = UIKit.MakeTag(bubble.transform, name, Theme.NameTag, Theme.Text, 28, 54f);
-            UIKit.IgnoreLayout(who.gameObject);
-            UIKit.FitContent(who.gameObject, true, false);
-            who.anchorMin = who.anchorMax = new Vector2(0f, 1f);
-            who.pivot = new Vector2(0f, 0.5f);
-            who.anchoredPosition = new Vector2(26f, 0f);
-            UIKit.AddShadow(who.GetComponent<Image>(), new Color(0f, 0f, 0f, 0.35f), 4f);
+            UIKit.PinNameTag(who, 440f, 26f);
         }
 
         // ------------------------------------------------------------------

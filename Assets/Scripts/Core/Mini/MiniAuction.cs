@@ -95,6 +95,9 @@ namespace SaatOyunu.Core
             }
         }
 
+        /// <summary>Kısa ekranda salondakiler küçülür: arka sıranın isimleri öndekilerin arkasında kalmasın.</summary>
+        private float OwnFit => Math.Clamp(Height / 1374f, 0.7f, 1f);
+
         protected override void Layout()
         {
             for (int i = 0; i < _seats.Count; i++)
@@ -105,7 +108,7 @@ namespace SaatOyunu.Core
                     bool back = i < 3;
                     s.X = back ? -290f + i * 290f : -310f + (i - 3) * 310f;
                     s.Y = back ? -Height * 0.085f : Height * 0.205f;
-                    s.S = back ? 0.86f : 1.06f;
+                    s.S = (back ? 0.86f : 1.06f) * OwnFit;
                 }
                 else
                 {
@@ -311,8 +314,8 @@ namespace SaatOyunu.Core
         // ------------------------------------------------------------------
 
         private float GavelX => _mode == Stage.Own ? 330f : _mode == Stage.Hall ? 372f : 350f;
-        private float GavelY => _mode == Stage.Own ? Height * 0.5f - 96f : _mode == Stage.Hall ? DeskY - 6f : Height * 0.5f - 120f;
-        private float DeskY => _mode == Stage.Own ? Height * 0.5f - 84f : Height * 0.06f;
+        private float GavelY => _mode == Stage.Own ? Height * 0.5f - 126f : _mode == Stage.Hall ? DeskY - 6f : Height * 0.5f - 120f;
+        private float DeskY => _mode == Stage.Own ? Height * 0.5f - 114f : Height * 0.06f;
 
         protected override void Down(MiniVec p)
         {
@@ -575,24 +578,25 @@ namespace SaatOyunu.Core
 
             foreach (var s in _seats)
                 if (s.Name == _leader && !_over) D.Glow(s.X, s.Y - 160f * s.S, 30f, 250f * s.S, C(0xFFE08A, 0.4f + 0.1f * MathF.Sin(Clock * 5f)));
-            foreach (var s in _seats)
+            for (int i = 0; i < _seats.Count; i++)
             {
+                var s = _seats[i];
                 float y = s.Y - s.Bounce, w = 330f * s.S;
                 // Koltuk
                 D.Box(s.X - w * 0.36f, y - w * 0.62f, w * 0.72f, w * 0.75f, 34f, C(0x7F1724));
                 D.BoxLine(s.X - w * 0.36f, y - w * 0.62f, w * 0.72f, w * 0.75f, 34f, 7f, C(0xD9A441));
                 if (s.Raise > 0.01f) Paddle(s.X + w * 0.42f, y - w * 0.18f - w * 0.62f * Ease(s.Raise), s.S * 1.05f, s.Paddle.ToString(), 0xF3E6C4, s.Person.Style.Cloth, s.Person.Style.Skin, y);
                 s.Person.Bust(D, s.X, y + w * 0.12f, w, s.Mood, s.BlinkAt < 0f);
-                NameTag(s, y + w * 0.12f);
+                if (i % 3 == 2 || i == _seats.Count - 1) Bench(i - i % 3, i, s.Y + w * 0.12f - 8f, i < 3 ? 90f : h);
             }
 
             // Kürsün
             float d = DeskY;
             D.Rect(-512f, d + 6f, 1024f, 100f, C(0x000000, 0.25f));
             D.Poly(C(0x8A5A34), -512f, d + 26f, -430f, d - 20f, 430f, d - 20f, 512f, d + 26f);
-            D.Rect(-512f, d + 26f, 1024f, 80f, C(0x6B4226), C(0x42270F));
+            D.Rect(-512f, d + 26f, 1024f, 110f, C(0x6B4226), C(0x42270F));
             D.Rect(-512f, d + 22f, 1024f, 9f, C(0xC68C52));
-            Stand(-330f, d + 36f, 0.86f);
+            Stand(-330f, d + 40f, 0.71f * OwnFit);
             Board(-20f, d - 34f, 330f);
             Lamps(-20f, d + 48f);
             Gavel(GavelX, GavelY, 1.25f, 0x2E3A55, 0xE8B992);
@@ -601,6 +605,14 @@ namespace SaatOyunu.Core
                 float a = 0.5f + 0.5f * MathF.Sin(Clock * 7f);
                 D.Ring(GavelX - 50f, GavelY - 20f, 126f, 126f, 8f, C(GoldLight, a));
             }
+        }
+
+        /// <summary>Oturanların önündeki ahşap sıra: gövdeler arkasında kalır, isimler üstünde yazar.</summary>
+        private void Bench(int from, int to, float y, float height)
+        {
+            D.Rect(-512f, y, 1024f, height, C(0x7A4E2C), C(0x4A2D18));
+            D.Rect(-512f, y, 1024f, 9f, C(0xC68C52));
+            for (int i = from; i <= to; i++) NameTag(_seats[i], y + 48f);
         }
 
         private void NameTag(Seat s, float y)

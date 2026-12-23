@@ -1470,6 +1470,7 @@ Tests/
   CoreTests/         Oyun kuralları testleri (yeni sistemler: EventTests.cs, TradeTests.cs, CraftTests.cs, UltraTests.cs, CarTests.cs, FeatureTests.cs:
                      kutu/belge, bayi, koleksiyon, müzik) + ekonomi simülasyonu
   UnityCompileCheck/ Unity olmadan tüm kodun derlendiğini kontrol eden araç
+  ScreenPreview/     Unity olmadan oyunun gerçek ekranlarının fotoğrafını çeken araç
 ```
 
 Kurallar (`Core`) ile görüntü (`Views`) ayrıdır. Arayüz, oyun durumu her değiştiğinde ilgili ekranı baştan çizer;
@@ -1611,6 +1612,17 @@ Tests/UnityCompileCheck/check.sh
 
 Bu araç NuGet'ten Unity'nin referans kütüphanelerini indirir (ilk seferde internet gerekir). Sonunda
 `TAMAM: tüm kod derlendi.` yazmalıdır.
+
+**Ekran fotoğrafları** (Unity gerekmez): `Tests/ScreenPreview` oyunun gerçek arayüz kodunu küçük bir uGUI taklidiyle
+çalıştırır, oyunu gereken güne getirir, düğmelere "dokunur" ve ekranı PNG olarak yazar. Taşan yazı ve üst üste binen
+parça burada hemen görünür. Yazı tipi ve kenar yumuşatma telefondakinden biraz farklıdır, 3D inceleme ekranı yoktur.
+
+```bash
+cd Tests/ScreenPreview
+dotnet run -c Release -- cikti                       # bütün sahneler
+dotnet run -c Release -- cikti kule salon            # adı böyle başlayan sahneler
+dotnet run -c Release -- cikti --ekran 1080x1920     # başka ekran boyu
+```
 
 ---
 

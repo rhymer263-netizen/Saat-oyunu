@@ -238,7 +238,7 @@ namespace SaatOyunu.Views
             var v = UIKit.VStack(card.gameObject, 8f, 18, TextAnchor.UpperLeft);
             v.childForceExpandHeight = false;
             var head = UIKit.MakeRow(card.transform, 12f);
-            UIKit.MakeIcon(head, piece == MiniCast.BellPiece ? "heart" : "gear", piece == 0 ? 62f : piece == 1 ? 52f : piece == 2 ? 42f : 52f,
+            UIKit.MakeIcon(head, piece == MiniCast.BellPiece ? "music" : "gear", piece == 0 ? 62f : piece == 1 ? 52f : piece == 2 ? 42f : 52f,
                 t.cast[piece] > 0 ? Theme.GoldLight : Theme.TextDim);
             var col = UIKit.MakeColumn(head, 2f);
             UIKit.MakeBold(col, ClockTower.CastNames[piece], 32, Theme.Text);
@@ -272,7 +272,7 @@ namespace SaatOyunu.Views
                 return;
             }
             var cast = new MiniCast(piece, Environment.TickCount);
-            SceneGame.Open(Ui.OverlayLayer, ClockTower.CastNames[piece] + " Dökümü", cast, () => Ui.Report(g.FinishCast(piece, cast.Stars)));
+            SceneGame.Open(Ui.OverlayLayer, UIKit.TitleTr(ClockTower.CastNames[piece]) + " Dökümü", cast, () => Ui.Report(g.FinishCast(piece, cast.Stars)));
         }
 
         // ------------------------------------------------------------------

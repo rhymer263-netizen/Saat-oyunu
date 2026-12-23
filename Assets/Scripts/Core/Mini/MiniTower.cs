@@ -50,7 +50,7 @@ namespace SaatOyunu.Core
             for (int i = 0; i < n; i++)
                 _people.Add(new Walker
                 {
-                    X = mode == Scene.Opening ? Rand(190f, 560f) * (i % 2 == 0 ? 1f : -1f) : Rand(-560f, 560f), Speed = mode == Scene.Opening ? 0f : Rand(18f, 46f) * (Chance(0.5f) ? 1f : -1f), Size = Rand(0.82f, 1.1f),
+                    X = mode == Scene.Opening ? -530f + 1060f * (i + Rand(0.2f, 0.8f)) / n : Rand(-560f, 560f), Speed = mode == Scene.Opening ? 0f : Rand(18f, 46f) * (Chance(0.5f) ? 1f : -1f), Size = Rand(0.82f, 1.1f),
                     Phase = Rand(0f, 6f), Y = Rand(0f, 1f), Cloth = Pick(Clothes), Skin = Pick(Skins), Hair = Pick(Hairs), Balloons = Pick(0xD23A36, 0xE8B830, 0x4E8AC8, 0x3FA563, 0xD37FA0), Balloon = Chance(mode == Scene.Opening ? 0.4f : 0.12f),
                 });
             _people.Sort((a, b) => a.Y.CompareTo(b.Y));
@@ -69,7 +69,7 @@ namespace SaatOyunu.Core
 
         private float Ground => Height / 2f - Height * 0.17f;
 
-        private float RibbonY => Ground + Height * 0.055f;
+        private float RibbonY => Ground + Height * 0.034f;
 
         protected override void Down(MiniVec p)
         {
@@ -200,8 +200,9 @@ namespace SaatOyunu.Core
                 }
             }
 
+            // Açılışta kalabalık kurdelenin önünde, arkası bize dönük; makas ve kurdele hep üstte görünür
+            foreach (var w in _people) Person(w, ground, Mode == Scene.Opening ? 0.94f + w.Y * 0.34f : 0.15f + w.Y * 0.85f);
             if (Mode == Scene.Opening) Ribbon(ground);
-            foreach (var w in _people) Person(w, ground, Mode == Scene.Opening ? 0.45f + w.Y * 0.55f : 0.15f + w.Y * 0.85f);
         }
 
         private void Skyline(float ground, bool night)

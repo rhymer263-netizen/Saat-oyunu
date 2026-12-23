@@ -311,6 +311,13 @@ namespace SaatOyunu.Views
             UIKit.SetLayout(bubble.gameObject, minWidth: width, preferredWidth: width, flexibleWidth: 0f);
             if (m.photo == "kadran") DialPhoto(bubble, d, m.note);
             else if (m.photo == "seri") SerialCard(bubble, m.note);
+            else
+            {
+                // Yuvarlak köşeli resmin kendi en küçük boyu tek satırlık mesajı boş gösterir; boyu yazı belirler
+                label.rectTransform.sizeDelta = new Vector2(width - 48f, 0f);
+                float height = Mathf.Max(66f, label.preferredHeight + 32f);
+                UIKit.SetLayout(bubble.gameObject, minHeight: height, preferredHeight: height);
+            }
         }
 
         /// <summary>Kadranın yakın fotoğrafı: marka yazısını harf harf okumak oyuncuya kalır.</summary>

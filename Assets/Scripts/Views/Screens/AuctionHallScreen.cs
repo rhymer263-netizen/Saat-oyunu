@@ -148,7 +148,7 @@ namespace SaatOyunu.Views
             UIKit.Place(watch, 160f, 160f * WatchIcon.Aspect);
 
             var col = UIKit.MakeColumn(row, 5f);
-            if (star) UIKit.MakeTag(col, "GÜNÜN YILDIZI", Theme.Gold, Theme.OnGold, 22, 42f, "star");
+            if (star) UIKit.MakeTag(UIKit.MakeRow(col, 0f), "GÜNÜN YILDIZI", Theme.Gold, Theme.OnGold, 22, 42f, "star");
             var brand = UIKit.MakeRow(col, 10f);
             UIKit.MakeBold(brand, BrandText(model), 24, Theme.TierColor(model.Tier));
             TierTag(brand, model.Tier, 22, 40f);

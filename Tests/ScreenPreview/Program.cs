@@ -1,0 +1,417 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using SaatOyunu.App;
+using SaatOyunu.Core;
+using SaatOyunu.Views;
+using UnityEngine;
+using UnityEngine.UI;
+using Place = SaatOyunu.Views.GameUI.Place;
+
+namespace SaatOyunu.Tests
+{
+    /// <summary>
+    /// Oyunun ekran görüntülerini alır: her sahne oyunu gereken güne getirir, ekrana gider, düğmelere "dokunur".
+    /// Kullanım: dotnet run -c Release -- çıktı_klasörü [--genislik 1080] [--ekran 1080x2340] [sahne adları...]
+    /// </summary>
+    internal static class ScreenPreview
+    {
+        private static GameUI _ui;
+        private static string _out;
+        private static int _width = 1080;
+        private static ShopGame G => GameController.Instance.Game;
+
+        private static int Main(string[] argv)
+        {
+            var args = argv.ToList();
+            string Opt(string name)
+            {
+                int i = args.IndexOf(name);
+                if (i < 0) return null;
+                string v = args[i + 1];
+                args.RemoveRange(i, 2);
+                return v;
+            }
+            _width = int.Parse(Opt("--genislik") ?? "1080");
+            var size = (Opt("--ekran") ?? "1080x2340").Split('x').Select(int.Parse).ToArray();
+            UnityEngine.Screen.width = size[0];
+            UnityEngine.Screen.height = size[1];
+            UnityEngine.Screen.safeArea = size[1] > size[0] * 2 ? new Rect(0f, 50f, size[0], size[1] - 140f) : new Rect(0f, 0f, size[0], size[1]);
+            _out = args.Count > 0 ? args[0] : ".";
+            Directory.CreateDirectory(_out);
+            string root = AppContext.BaseDirectory;
+            while (!Directory.Exists(Path.Combine(root, "Assets", "Resources"))) root = Path.GetDirectoryName(root);
+            Lite.ArtRoot = Path.Combine(root, "Assets", "Resources");
+            UnityEngine.Application.persistentDataPath = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "saat-ekran-" + Environment.ProcessId)).FullName;
+            Tutorial.Enabled = false;
+
+            var scenes = typeof(ScreenPreview).GetMethods(BindingFlags.Static | BindingFlags.NonPublic).Where(m => m.Name.StartsWith("Sahne_")).ToList();
+            int bad = 0;
+            new GameObject("SaatOyunu").AddComponent<GameController>();
+            _ui = Object_.Find<GameUI>();
+            foreach (var m in scenes)
+            {
+                string name = m.Name.Substring(6);
+                if (args.Count > 1 && !args.Skip(1).Any(a => name.StartsWith(a, StringComparison.OrdinalIgnoreCase))) continue;
+                try
+                {
+                    m.Invoke(null, null);
+                }
+                catch (TargetInvocationException e)
+                {
+                    bad++;
+                    Console.WriteLine("HATA " + name + ": " + e.InnerException);
+                }
+            }
+            Directory.Delete(UnityEngine.Application.persistentDataPath, true);
+            return bad > 0 || Lite.Warnings > 0 ? 1 : 0;
+        }
+
+        // ------------------------------------------------------------------
+        //  Yardımcılar
+
+        private static class Object_
+        {
+            public static T Find<T>() where T : UnityEngine.Object => UnityEngine.Object.FindAnyObjectByType<T>();
+        }
+
+        /// <summary>Oyunu verilen duruma getirir ve arayüzü ona bağlar.</summary>
+        private static void Use(ShopGame g, Place place)
+        {
+            g.State.guideOn = false;
+            foreach (var shop in g.State.shops) if (string.IsNullOrEmpty(shop.name)) shop.name = "Zaman Ustası";
+            g.MarkNamePrompted();
+            var c = GameController.Instance;
+            typeof(GameController).GetMethod("SetGame", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(c, new object[] { g });
+            ((Action)typeof(GameController).GetField("GameReplaced", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(c))();
+            _ui.GoTo(place);
+            Lite.Frames(6f); // eski bildirimler kaybolsun
+        }
+
+        private static void Shot(string name)
+        {
+            Painter.Save(Path.Combine(_out, name + ".png"), _width);
+            Console.WriteLine(name);
+        }
+
+        private static string TextOf(Component c) => string.Join(" ", c.GetComponentsInChildren<Text>().Select(t => t.text));
+
+        /// <summary>Yazısında bu geçen ilk düğmeye dokunur.</summary>
+        private static void Tap(string label, float wait = 1f, int nth = 0)
+        {
+            var b = _ui.GetComponentsInChildren<Button>().Where(x => TextOf(x).Contains(label)).Skip(nth).FirstOrDefault();
+            if (b == null) throw new Exception("düğme yok: " + label);
+            if (!b.interactable) throw new Exception("düğme kapalı: " + label);
+            b.onClick.Invoke();
+            Lite.Frames(wait);
+        }
+
+        private static bool Has(string label) => _ui.GetComponentsInChildren<Button>().Any(x => TextOf(x).Contains(label));
+
+        /// <summary>Telefondaki uygulama simgesi (düğmenin kendisi yazısızdır).</summary>
+        private static void OpenApp(string name)
+        {
+            var label = _ui.GetComponentsInChildren<Text>().First(t => t.text == name);
+            label.transform.parent.GetComponentInChildren<Button>().onClick.Invoke();
+            Lite.Frames(0.5f);
+        }
+
+        /// <summary>Ekrandaki en uzun listeyi kaydırır (0: baş, 1: son).</summary>
+        private static void Scroll(float at)
+        {
+            var s = _ui.GetComponentsInChildren<ScrollRect>().Where(x => x.vertical).OrderByDescending(x => x.content.rect.height).FirstOrDefault();
+            if (s == null) throw new Exception("liste yok");
+            s.verticalNormalizedPosition = 1f - at;
+            Lite.Frame(0.03f);
+        }
+
+        private static WatchItem Give(ShopGame g, string model, WatchCondition c = WatchCondition.CokIyi)
+        {
+            var w = new WatchItem { id = g.State.nextWatchId++, modelId = model, condition = (int)c, acquiredDay = g.State.day };
+            w.purchasePrice = Math.Max(10, w.MarketValue / 2);
+            w.listPrice = Math.Max(20, w.MarketValue);
+            g.State.inventory.Add(w);
+            return w;
+        }
+
+        private static void Fill(ShopGame g, params WatchTier[] tiers)
+        {
+            g.State.inventory.Clear();
+            int i = 0;
+            foreach (var t in tiers)
+            {
+                var models = Catalog.ModelsOfTier(t).Where(m => !m.Id.StartsWith("ozel")).ToList();
+                Give(g, models[(i++ * 5 + 1) % models.Count].Id);
+            }
+        }
+
+        private static void PassDay(ShopGame g)
+        {
+            g.StartDay();
+            int guard = 0;
+            while (g.Phase == DayPhase.Open && guard++ < 500)
+            {
+                if (g.PendingChase != null) g.FinishChase(true);
+                var n = g.Current;
+                if (n != null && n.IsOpen) { if (!g.Reject().Ok && !g.ReturnServiceUnfinished().Ok) g.TakeBackWatch(); }
+                else if (!g.NextCustomer().Ok) break;
+            }
+            if (g.Phase == DayPhase.Open) g.CloseDay();
+            g.AdvanceToNextDay();
+        }
+
+        private static bool Until(ShopGame g, Func<bool> when, int days = 90)
+        {
+            for (int i = 0; i < days; i++)
+            {
+                if (when()) return true;
+                PassDay(g);
+            }
+            return when();
+        }
+
+        private static ShopGame Rich(int seed, bool factory, bool craft = true)
+        {
+            var g = ShopGame.NewGame(seed);
+            g.DebugAddMoney(factory ? 90_000_000 : 6_000_000);
+            g.DebugAddReputation(1350);
+            foreach (var id in factory ? new[] { "carsi", "kadikoy", "bagdat", "nisantasi" } : new[] { "carsi", "kadikoy", "bagdat" }) g.RentShop(id);
+            g.SwitchActiveShop(g.IndexOfShop(factory ? "nisantasi" : "bagdat"));
+            if (craft) g.OpenSite(CraftSite.Atolye);
+            if (factory) g.OpenSite(CraftSite.Fabrika);
+            return g;
+        }
+
+        private static string[] Parts(ShopGame g)
+        {
+            foreach (var id in WatchParts.Donors) if (!g.State.soldModels.Contains(id)) g.State.soldModels.Add(id);
+            var d = WatchParts.Donors.Select(Catalog.Get).Where(m => g.CanBuyPart(m) && m.Tier == WatchTier.OrtaSegment).OrderBy(m => m.BasePrice).First();
+            return Enumerable.Repeat(d.Id, Crafting.PartCount).ToArray();
+        }
+
+        // ------------------------------------------------------------------
+        //  Sahneler (adları dosya adıdır)
+
+        private static void Sahne_dukkan()
+        {
+            var g = Rich(5, false, false);
+            Fill(g, WatchTier.OrtaSegment, WatchTier.Premium, WatchTier.Premium, WatchTier.Ekonomik, WatchTier.OrtaSegment);
+            Use(g, Place.Shop);
+            Shot("dukkan");
+        }
+
+        private static void Sahne_saatgram_alis()
+        {
+            // Akışta satılık gönderi ve satıcıyla yazışma
+            for (int seed = 1; seed < 80; seed++)
+            {
+                var g = Rich(seed * 313, false, false);
+                Fill(g, WatchTier.OrtaSegment, WatchTier.Premium, WatchTier.OrtaSegment);
+                if (!Until(g, () => g.SocialListing != null && g.SocialListing.day == g.State.day && !g.SocialListing.watch.fake && g.SocialListing.watch.Model.Tier >= WatchTier.OrtaSegment, 25)) continue;
+                while (g.State.inventory.Count > 3) g.State.inventory.RemoveAt(3);
+                Use(g, Place.Phone);
+                Shot("saatgram_alis_0_telefon");
+                OpenApp("Saatgram");
+                Shot("saatgram_alis_1_akis");
+                Tap("MESAJ AT", 0.3f);
+                Shot("saatgram_alis_2_yaziyor");
+                Lite.Frames(2f);
+                Tap(SocialTrade.AskLabels[(int)SocialAsk.Kadran], 2.5f);
+                Shot("saatgram_alis_3_kadran");
+                Tap(SocialTrade.AskLabels[(int)SocialAsk.Seri], 2.5f);
+                Shot("saatgram_alis_4_seri");
+                Tap("AL  ·", 3f);
+                Shot("saatgram_alis_5_anlasma");
+                return;
+            }
+            throw new Exception("satılık gönderi çıkmadı");
+        }
+
+        private static void Sahne_saatgram_satis()
+        {
+            for (int seed = 1; seed < 60; seed++)
+            {
+                var g = Rich(seed * 71, false, false);
+                Fill(g, WatchTier.Premium, WatchTier.OrtaSegment, WatchTier.Premium, WatchTier.OrtaSegment);
+                var w = g.State.inventory[0];
+                SocialDeal deal = null;
+                for (int d = 0; d < 12 && deal == null; d++)
+                {
+                    if (g.FindWatch(w.id) == null) break;
+                    g.PostWatch(w.id);
+                    PassDay(g);
+                    deal = g.State.socialDeals.Find(x => !x.IsBuy && x.Talking && x.watchId == w.id);
+                }
+                if (deal == null) continue;
+                Use(g, Place.Phone);
+                _ui.Phone.OpenMessages();
+                Lite.Frames(0.5f);
+                Shot("saatgram_satis_1_kutu");
+                Tap("@" + deal.who, 1f);
+                Tap(Money.Format(g.SocialPrices(deal)[0]), 2.5f);
+                Shot("saatgram_satis_2_pazarlik");
+                return;
+            }
+            throw new Exception("alıcı çıkmadı");
+        }
+
+        private static void Sahne_film()
+        {
+            var g = Rich(97, false, false);
+            if (!Until(g, () => { if (g.State.inventory.Count < 4) Fill(g, WatchTier.Premium, WatchTier.OrtaSegment, WatchTier.Premium, WatchTier.Luks); return g.FilmOffer != null; })) throw new Exception("film gelmedi");
+            Use(g, Place.Shop);
+            Shot("film_seti");
+        }
+
+        private static void Sahne_toplu()
+        {
+            var g = Rich(41, false);
+            g.OrderCraft(CraftSite.Atolye, Parts(g), 1);
+            if (!Until(g, () => g.BulkOffer != null)) throw new Exception("sipariş gelmedi");
+            Use(g, Place.Shop);
+            Shot("toplu_siparis_1_teklif");
+            g.AcceptBulk();
+            g.OrderForBulk();
+            PassDay(g);
+            PassDay(g);
+            Use(g, Place.Workshop);
+            Shot("toplu_siparis_2_atolye");
+        }
+
+        private static ShopGame Sunday(int seed)
+        {
+            var g = Rich(seed, true);
+            Until(g, () => g.HallOpen && g.State.day > 6);
+            Fill(g, WatchTier.Luks, WatchTier.Premium, WatchTier.Luks, WatchTier.Premium, WatchTier.Luks);
+            g.State.inventory[2].fame = 22;
+            g.State.inventory[2].fameNote = "Kordon dizisinde başrolün kolundaydı.";
+            return g;
+        }
+
+        private static void Sahne_harita()
+        {
+            var g = Sunday(131);
+            g.State.tower.stage = (int)TowerStage.Done;
+            Use(g, Place.Map);
+            Shot("harita");
+            // En kalabalık hâli: fuar kurulu, her kapıda araba (fuar ile bit pazarı aynı güne gelmez)
+            var cars = Cars.All.Where(c => c.Kind == VehicleKind.Car).ToList();
+            for (int i = 0; i < g.State.shops.Count; i++)
+            {
+                g.State.cars.Add(cars[i].Id);
+                g.State.shops[i].parkedCar = cars[i].Id;
+                g.State.employees.Add(new Employee { id = 900 + i, name = "Kemal", role = (int)EmployeeRole.Tezgahtar, shop = g.State.shops[i].districtId, stars = 4, look = 12 });
+            }
+            for (int d = 0; d < 400 && !g.FairOpen; d++) g.State.day++;
+            Use(g, Place.Map);
+            Shot("harita_dolu");
+        }
+
+        private static void Sahne_salon()
+        {
+            var g = Sunday(131);
+            Use(g, Place.AuctionHall);
+            Shot("mezat_salonu_1_giris");
+            Scroll(0.62f);
+            Shot("mezat_salonu_2_yildiz");
+            Scroll(1f);
+            Shot("mezat_salonu_3_kendi");
+            Scroll(0f);
+            Tap("SALONA GEÇ", 6f, 4);
+            Shot("mezat_salonu_4_canli");
+            for (int i = 0; i < 40 && !g.Auction.Finished; i++)
+            {
+                if (Has("PANKART KALDIR") && !g.Auction.PlayerLeads) Tap("PANKART KALDIR", 0.1f);
+                Lite.Frames(1f);
+                if (g.Auction.PlayerLeads && i > 3) { Shot("mezat_salonu_5_teklif"); break; }
+            }
+            Lite.Frames(14f);
+            Shot("mezat_salonu_6_sonuc");
+        }
+
+        private static void Sahne_muzayede()
+        {
+            var g = Sunday(131);
+            Use(g, Place.AuctionHall);
+            Scroll(1f);
+            Tap("MÜZAYEDE DÜZENLE", 0.5f);
+            foreach (var w in g.State.inventory.Take(4).ToList()) Tap(w.Model.Name, 0.2f);
+            Shot("kendi_muzayeden_1_secim");
+            Tap("BAŞLAT", 7.4f);
+            Shot("kendi_muzayeden_2_kursu");
+            for (int lot = 0; lot < 4; lot++)
+            {
+                Lite.Frames(6f);
+                Tap("SAT!", 1f);
+                if (lot == 0) Shot("kendi_muzayeden_3_satildi");
+                Tap(lot == 3 ? "MÜZAYEDEYİ KAPAT" : "SIRADAKİ SAAT", 1f);
+            }
+            Shot("kendi_muzayeden_4_sonuc");
+        }
+
+        private static void Sahne_telefon_mezat()
+        {
+            var g = Rich(9, false, false);
+            PassDay(g);
+            Fill(g, WatchTier.Premium, WatchTier.OrtaSegment);
+            Use(g, Place.Phone);
+            OpenApp("Canlı Mezat");
+            Shot("telefon_mezat_1_liste");
+            Tap("MEZATA KATIL", 7f);
+            Shot("telefon_mezat_2_yayin");
+        }
+
+        private static void Sahne_kule()
+        {
+            var g = Rich(29, true);
+            if (!Until(g, () => g.MayorVisitToday, 20)) throw new Exception("başkan gelmedi");
+            Fill(g, WatchTier.Luks, WatchTier.Premium, WatchTier.Luks, WatchTier.Premium);
+            Use(g, Place.Shop);
+            Shot("kule_1_baskan");
+            g.AcceptTower();
+            g.SetTowerPart(TowerPart.Govde, 0);
+            g.SetTowerPart(TowerPart.Boy, 1);
+            g.SetTowerPart(TowerPart.Kadran, 2);
+            g.SetTowerPart(TowerPart.Ibre, 1);
+            g.SetTowerName("Koca Saat");
+            Use(g, Place.Tower);
+            Shot("kule_2_tasarim");
+            Tap("Çatı", 0.5f);
+            Shot("kule_2_tasarim_cati");
+            g.ApproveTower();
+            g.FinishCast(0, 3);
+            g.FinishCast(1, 2);
+            PassDay(g);
+            Use(g, Place.Tower);
+            Shot("kule_3_dokum");
+            Tap("DÖK", 0.5f, 1);
+            var game = Object_.Find<SceneGame>();
+            var finger = new UnityEngine.EventSystems.PointerEventData(null) { pointerId = 0, position = new Vector2(540f, 900f) };
+            game.OnPointerDown(finger);
+            Lite.Frames(1.6f);
+            Shot("kule_4_dokum_oyunu");
+            game.OnPointerUp(finger);
+            Tap("BIRAK", 0.3f);
+            g.FinishCast(2, 3);
+            g.FinishCast(3, 3);
+            PassDay(g);
+            Use(g, Place.Tower);
+            Tap("MAKİNEYİ KUR", 1f);
+            Shot("kule_5_makine");
+            Tap("BIRAK", 0.3f);
+            g.FinishTowerMovement();
+            PassDay(g);
+            PassDay(g);
+            Use(g, Place.Tower);
+            Shot("kule_6_insaat");
+            Until(g, () => g.Tower.Stage == TowerStage.Opening);
+            Use(g, Place.Tower);
+            Shot("kule_7_acilis");
+            g.OpenTower();
+            Use(g, Place.Tower);
+            Shot("kule_8_bitti");
+        }
+    }
+}

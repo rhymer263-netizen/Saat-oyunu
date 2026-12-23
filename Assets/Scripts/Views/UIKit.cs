@@ -774,6 +774,33 @@ namespace SaatOyunu.Views
             return text.Replace('i', 'İ').Replace('ı', 'I').ToUpperInvariant();
         }
 
+        /// <summary>Baş harfleri büyütür: "Küçük çark" -> "Küçük Çark".</summary>
+        public static string TitleTr(string text)
+        {
+            var words = (text ?? "").Split(' ');
+            for (int i = 0; i < words.Length; i++)
+                if (words[i].Length > 0) words[i] = UpperTr(words[i].Substring(0, 1)) + words[i].Substring(1);
+            return string.Join(" ", words);
+        }
+
+        /// <summary>
+        /// Konuşma balonunun sol üst kenarına oturan isim etiketi. Uzun isimde ("Orhan Bey · Belediye Başkanı") yazı biraz
+        /// küçülür, yine sığmazsa etiket sola kayar: sağ kenarı balondan (ve ekrandan) taşmaz.
+        /// </summary>
+        public static void PinNameTag(RectTransform tag, float bubbleWidth, float indent)
+        {
+            IgnoreLayout(tag.gameObject);
+            FitContent(tag.gameObject, true, false);
+            var label = tag.GetComponentInChildren<Text>();
+            float pad = tag.sizeDelta.y * 0.84f + 2f;
+            int smallest = label.fontSize - 4;
+            while (label.fontSize > smallest && label.preferredWidth + pad > bubbleWidth - indent) label.fontSize--;
+            tag.anchorMin = tag.anchorMax = new Vector2(0f, 1f);
+            tag.pivot = new Vector2(0f, 0.5f);
+            tag.anchoredPosition = new Vector2(Mathf.Min(indent, bubbleWidth - 4f - label.preferredWidth - pad), 0f);
+            AddShadow(tag.GetComponent<Image>(), new Color(0f, 0f, 0f, 0.35f), 4f);
+        }
+
         /// <summary>Bir nesnenin tüm çocuklarını siler (yeniden çizimden önce).</summary>
         public static void Clear(Transform parent)
         {

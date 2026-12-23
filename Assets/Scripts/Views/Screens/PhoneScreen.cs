@@ -379,7 +379,7 @@ namespace SaatOyunu.Views
             var icon = UIKit.MakeArt(card.transform, "Phone/app_" + AppIds[(int)app], "Icon");
             UIKit.FixedSize(icon.gameObject, 76f, 76f);
             var col = UIKit.MakeColumn(card.transform, 2f);
-            UIKit.MakeBold(col, UIKit.UpperTr(AppNames[(int)app]), 22, Theme.TextMuted);
+            UIKit.MakeBold(col, UIKit.UpperTr(AppNames[(int)app]), 22, highlight ? new Color(1f, 1f, 1f, 0.78f) : Theme.TextMuted);
             var t = UIKit.MakeLabel(col, text, 28, Theme.Text);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             UIKit.AddButton(card, onClick ?? (() => Open(app)));

@@ -105,7 +105,7 @@ namespace SaatOyunu.Core
         public const string DefaultName = "Meydan Saat Kulesi";
 
         public static readonly string[] PartNames = { "Gövde", "Boy", "Çatı", "Kadran", "Akrep-yelkovan", "Süsleme", "Melodi" };
-        public static readonly string[] PartIcons = { "home", "arrowup", "crown", "clock", "clock", "sparkle", "heart" };
+        public static readonly string[] PartIcons = { "home", "arrowup", "crown", "clock", "clock", "sparkle", "music" };
 
         public static readonly TowerOption[][] Options =
         {

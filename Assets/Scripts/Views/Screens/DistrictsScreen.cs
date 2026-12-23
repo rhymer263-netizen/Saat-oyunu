@@ -24,11 +24,21 @@ namespace SaatOyunu.Views
         /// <summary>Raptiyelerin haritadaki uç noktaları (haritanın sol üstünden).</summary>
         private static readonly Dictionary<string, Vector2> Positions = new Dictionary<string, Vector2>
         {
-            { "mahalle", new Vector2(170f, 640f) },
-            { "carsi", new Vector2(372f, 846f) },
-            { "nisantasi", new Vector2(404f, 520f) },
-            { "kadikoy", new Vector2(704f, 906f) },
-            { "bagdat", new Vector2(884f, 958f) },
+            { "mahalle", new Vector2(106f, 655f) },
+            { "carsi", new Vector2(372f, 852f) },
+            { "nisantasi", new Vector2(415f, 565f) },
+            { "kadikoy", new Vector2(692f, 880f) },
+            { "bagdat", new Vector2(846f, 985f) },
+        };
+
+        /// <summary>Kapıya park edilen arabanın raptiyeye göre yeri ve (z) genişliği: yazıların üstüne gelmesin, denize düşmesin.</summary>
+        private static readonly Dictionary<string, Vector3> CarSpots = new Dictionary<string, Vector3>
+        {
+            { "mahalle", new Vector3(134f, -10f, 150f) },
+            { "carsi", new Vector3(-126f, -10f, 156f) },
+            { "nisantasi", new Vector3(-66f, 8f, 122f) },
+            { "kadikoy", new Vector3(24f, 118f, 150f) },
+            { "bagdat", new Vector3(124f, -10f, 156f) },
         };
 
         private static readonly Dictionary<string, string> ShortNames = new Dictionary<string, string>
@@ -48,18 +58,18 @@ namespace SaatOyunu.Views
         /// <summary>Haritadaki mekânlar: tabelanın dibi (haritanın sol üstünden), adı, gidilecek yer.</summary>
         private static readonly (string Id, string Name, Vector2 Point, GameUI.Place Place)[] Venues =
         {
-            ("toptanci", "Toptancı", new Vector2(200f, 340f), GameUI.Place.Supplier),
-            ("mobilyaci", "Mobilyacı", new Vector2(790f, 330f), GameUI.Place.Furniture),
-            ("reklam", "Reklam Ajansı", new Vector2(935f, 600f), GameUI.Place.Ads),
+            ("toptanci", "Toptancı", new Vector2(98f, 285f), GameUI.Place.Supplier),
+            ("mobilyaci", "Mobilyacı", new Vector2(978f, 310f), GameUI.Place.Furniture),
+            ("reklam", "Reklam Ajansı", new Vector2(966f, 590f), GameUI.Place.Ads),
             ("guvenlik", "Güvenlik", new Vector2(100f, 900f), GameUI.Place.Security),
         };
 
-        private static readonly Vector2 FairPoint = new Vector2(700f, 570f);
-        private static readonly Vector2 WorkshopPoint = new Vector2(1005f, 820f);  // Bağdat Caddesi'nin üstünde
-        private static readonly Vector2 FactoryPoint = new Vector2(250f, 560f);    // Nişantaşı'nın batısında
-        private static readonly Vector2 HallPoint = new Vector2(585f, 330f);       // Boğaz'ın kıyısında
-        private static readonly Vector2 TowerPoint = new Vector2(560f, 640f);      // meydan
-        private static readonly Vector2 FleaPoint = new Vector2(380f, 250f);
+        private static readonly Vector2 FairPoint = new Vector2(646f, 270f);
+        private static readonly Vector2 WorkshopPoint = new Vector2(1004f, 850f);  // Bağdat Caddesi'nin üstünde
+        private static readonly Vector2 FactoryPoint = new Vector2(246f, 506f);    // Nişantaşı'nın batısında
+        private static readonly Vector2 HallPoint = new Vector2(436f, 252f);       // Boğaz'ın kıyısında
+        private static readonly Vector2 TowerPoint = new Vector2(765f, 520f);      // karşı yakada meydan
+        private static readonly Vector2 FleaPoint = new Vector2(255f, 252f);
 
         private string _selectedId;
         private string _shownId;
@@ -201,14 +211,16 @@ namespace SaatOyunu.Views
 
             int index = g.IndexOfShop(d.Id);
             if (index < 0) return;
-            // Kapının önüne park edilen araba raptiyenin solunda durur.
+            // Kapının önüne park edilen araba raptiyenin yanında durur.
             var parked = ShopGame.ParkedCarAt(g.State.shops[index]);
             if (parked != null)
             {
                 var car = UIKit.MakeArt(map, "Cars/" + parked.Id, "ParkedCar");
                 car.preserveAspect = true;
                 car.raycastTarget = false;
-                At(car.rectTransform, new Vector2(p.x - 120f, p.y - 10f), new Vector2(168f, 70f), new Vector2(0.5f, 0f));
+                Vector3 spot;
+                if (!CarSpots.TryGetValue(d.Id, out spot)) spot = new Vector3(-120f, -10f, 156f);
+                At(car.rectTransform, p + new Vector2(spot.x, spot.y), new Vector2(spot.z, spot.z * 0.42f), new Vector2(0.5f, 0f));
             }
             if (index == g.State.activeShop)
             {
@@ -222,8 +234,8 @@ namespace SaatOyunu.Views
                 var branch = g.State.shops[index];
                 long income = g.ExpectedBranchProfit(branch);
                 bool staffed = g.TellerOf(branch) != null;
-                var chip = UIKit.MakeTag(map, staffed ? "+" + Money.Digits(income) + "/gün" : "Kapalı: eleman yok",
-                    staffed ? IncomeColor : Theme.Negative, Theme.Text, 28, 50f);
+                var chip = UIKit.MakeTag(map, staffed ? "+" + Money.Digits(income) + "/gün" : "Kapalı",
+                    staffed ? IncomeColor : Theme.Negative, Theme.Text, 26, 48f);
                 UIKit.FitContent(chip.gameObject, true, false);
                 At(chip, new Vector2(p.x, p.y - 226f), new Vector2(0f, 50f), new Vector2(0.5f, 1f));
                 UIKit.AddShadow(chip.GetComponent<Image>(), new Color(0f, 0f, 0f, 0.4f), 4f);

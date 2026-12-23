@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Oyunun gerçek ekran kodunu (Assets/Scripts/Views) Unity olmadan çalıştırıp ekran görüntüsü alır.
+    Unity'nin yerini bu klasördeki küçük taklit (Lite*.cs) tutar: nesneler, uGUI yerleşim kuralları, çizim.
+    Çalıştırma: dotnet run -c Release - - çıktı_klasörü [ekran adları]   (README'deki "Testler" bölümü)
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CS0067;CS0649;CS0660;CS0661;CS0414;CS0108;CS1591</NoWarn>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DefineConstants>$(DefineConstants);UNITY_ANDROID</DefineConstants>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="../../Assets/Scripts/Core/**/*.cs" Link="Core/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../Assets/Scripts/App/**/*.cs" Link="App/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../Assets/Scripts/Views/**/*.cs" Exclude="../../Assets/Scripts/Views/Watch3D.cs;../../Assets/Scripts/Views/Watch3DViewer.cs" Link="Views/%(RecursiveDir)%(Filename)%(Extension)" />
+    <PackageReference Include="SkiaSharp" Version="2.88.8" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="2.88.8" />
+  </ItemGroup>
+
+</Project>
