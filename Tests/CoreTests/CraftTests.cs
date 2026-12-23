@@ -92,6 +92,12 @@ namespace SaatOyunu.Tests
             g.DebugAddMoney(10_000_000);
             Check(!g.SiteUnlocked(CraftSite.Atolye) && !g.CanOpenSite(CraftSite.Atolye).Ok, "Bağdat'ta dükkân yokken atölye kurulmaz");
             Check(!g.Quote(CraftSite.Atolye, SampleParts(), 1).Ok, "Kurulmadan iş verilmez");
+            Check(g.CanOpenSite(CraftSite.Atolye).Message.Contains("Bağdat Caddesi'nde") && g.CanOpenSite(CraftSite.Fabrika).Message.Contains("Nişantaşı'nda"), "Kurulacağı semt doğru ekle yazılır");
+            string root = OnboardingTests.Root();
+            if (root != null)
+                foreach (string site in new[] { "atolye", "fabrika" })
+                    foreach (string photo in new[] { "empty", "inside", "night", "open", "evening", "work" })
+                        Check(System.IO.File.Exists(System.IO.Path.Combine(root, "Assets", "Resources", "Art", "Site", site + "_" + photo + ".jpg")), "Sarı Site fotoğrafı yok: " + site + "_" + photo);
 
             g = CraftGame(78);
             Check(g.SiteUnlocked(CraftSite.Atolye) && g.SiteUnlocked(CraftSite.Fabrika), "Dükkânla yer açılabilir");

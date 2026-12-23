@@ -964,7 +964,7 @@ namespace SaatOyunu.Core
             NormalizeCrafting();
             if (saveVersion < 14 && day > 1)
                 news.Add(new NewsItem { day = day, title = "YENİLİKLER", icon = "wrench", bad = false,
-                    body = "Kendi saatini yap! Bağdat Caddesi'nde dükkânın varsa haritadan Atölye'yi kur: başka saatlerin kasasını, " +
+                    body = "Kendi saatini yap! Bağdat Caddesi'nde dükkânın varsa Sarı Site'den ya da haritadan Atölye'yi kur: başka saatlerin kasasını, " +
                            "bezelini, kadranını, akrep-yelkovanını ve kayışını birleştir, kendi logonu bas. Nişantaşı'nda Fabrika açılıyor." });
             if (saveVersion < 15 && day > 1)
                 news.Add(new NewsItem { day = day, title = "ULTRA LÜKS SAATLER", icon = "crown", bad = false,

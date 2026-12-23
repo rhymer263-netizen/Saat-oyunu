@@ -53,6 +53,19 @@ namespace SaatOyunu.Views
             return rt;
         }
 
+        /// <summary>
+        /// Ortada, telefon genişliğinde (1080 - yan paylar) sütun; yüksekliği ebeveyni kadar. Geniş ekranda (tablet, Unity
+        /// penceresi) mini oyunlar bütün ekrana yayılıp basıklaşmasın.
+        /// </summary>
+        public static void StretchColumn(RectTransform rt, float side = 0f, float top = 0f, float bottom = 0f)
+        {
+            rt.anchorMin = new Vector2(0.5f, 0f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(SafeAreaFitter.ReferenceWidth - side * 2f, -(top + bottom));
+            rt.anchoredPosition = new Vector2(0f, (bottom - top) * 0.5f);
+        }
+
         /// <summary>Ebeveynini tamamen kaplar (kenar boşluklarıyla).</summary>
         public static void Stretch(RectTransform rt, float left = 0f, float right = 0f, float top = 0f, float bottom = 0f)
         {

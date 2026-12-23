@@ -735,9 +735,9 @@ kurallar `Core/ShopGame.Heirloom.cs`.)
 Oyundaki saatlerin parçalarından kendi saatini yaparsın: bir Sekio'nun bezeli, başka bir saatin kadranı, üçüncüsünün
 akrep-yelkovanı... Kadrana **kendi logon** basılır.
 
-- **Atölye (Bağdat Caddesi)**: Bağdat'ta dükkânın olunca haritada **ATÖLYE** tabelası çıkar. Kurulum 150.000 TL.
+- **Atölye (Bağdat Caddesi)**: Bağdat'ta dükkânın olunca haritada **ATÖLYE** tabelası çıkar (Sarı Site'nin Emlak sekmesinde de satılıktır). Kurulum 150.000 TL.
   Usta tezgâhı **günde 1 saat** yapar. Saat **sökmek** yalnızca atölyede olur.
-- **Fabrika (Nişantaşı)**: Nişantaşı'nda dükkânın olunca **FABRİKA** tabelası çıkar. Kurulum 2.500.000 TL. Bant hattı
+- **Fabrika (Nişantaşı)**: Nişantaşı'nda dükkânın olunca **FABRİKA** tabelası çıkar (o da Emlak'ta). Kurulum 2.500.000 TL. Bant hattı
   günde **3 saat** yapar (bant geliştirmesiyle 5, 7, 9). Sıraya 60 saate kadar iş verilir.
 - **Parçalar**: her saat 5 parçadan oluşur: **kasa, bezel, kadran, akrep-yelkovan, kayış**. Parçayı ya parça kutundan
   (sökülen saatlerden) kullanırsın ya da sipariş edersin. **Sadece bayi kataloğunda açık saatlerin** (o modelden
@@ -1201,7 +1201,10 @@ sayfası açılır, geri oku listede kaldığın yere döner:
   (akşam olunca akşam resmi), tezgâhtarsız şubede kepenk iniktir. Sayfasında vitrin, kâr, kir, **ekip**, ev sahibi (zam
   isteği burada cevaplanır), tezgâhtarın defteri ve **Satın al / Kurye / Kapat** düğmeleri var.
 - **Emlak**: boş dükkânın 3 fotoğrafı (dışarıdan, içeriden, akşam), günlük müşterisi, ev sahibi, fiyatları, **Kirala / Satın al**.
-  Tutunca yeni dükkânının sayfası açılır; tezgâhtarı oradaki **Eleman bul** ile aranır.
+  Tutunca yeni dükkânının sayfası açılır; tezgâhtarı oradaki **Eleman bul** ile aranır. **Saat atölyesi** ve **saat
+  fabrikası** da burada satılıktır (3 fotoğraf, fiyat, günlük üretim). Semtinde dükkânın varsa listenin en üstünde durur ve
+  hemen alınır; yoksa en altta kilitli görünür ve ilan seni o semtin dükkânına götürür. Alınca **Dükkânlarım**'da kendi
+  kartı olur (hazır ve sıradaki saatler, **Atölyeye git / Fabrikaya git**). Haritadaki tabelalarından da kurulabilir.
 - **Eleman**: herkesin fotoğrafı var; arkasındaki yer yıldızına göre değişir (1 sokak tezgâhı ... 5 lüks butik). Sayfasında
   yetenek çubukları ve dükkânlarının her biri için maaşıyla **İşe al** (kendi elemanında **Gönder**, **İşten çıkar**).
 
@@ -1449,7 +1452,7 @@ Assets/Scripts/
     RepairWorkshop.cs Atölye penceresi (servis saatleri ve dedenin saati: KENDİN YAP / USTAYA VER), dedenin saatinin
                      ipucu kartları ve son sahnesi
     Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik, fuar ve
-                     bit pazarı: MarketScreens.cs), telefon (Sarı Site: PhoneScreen.SariSite.cs, .Estate.cs, .Staff.cs, .Ads.cs);
+                     bit pazarı: MarketScreens.cs), telefon (Sarı Site: PhoneScreen.SariSite.cs, .Estate.cs, .Sites.cs, .Staff.cs, .Ads.cs);
                      MenuScreen.cs: ana menü (giriş ekranı: arkada dükkân, başlık, tezgâh, fiyat etiketi düğmeler),
                      MenuScreen.Pages.cs: Başarımlar/Ayarlar penceresi ve geliştirici tuşları;
                      PhoneScreen.Cars.cs: vasıta listesi ve ilan sayfası;

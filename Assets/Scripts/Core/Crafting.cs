@@ -153,6 +153,7 @@ namespace SaatOyunu.Core
 
         public static readonly string[] SiteNames = { "Atölye", "Fabrika" };
         public static readonly string[] SiteDistricts = { AtolyeDistrict, FabrikaDistrict };
+        private static readonly string[] SitePlaces = { "Bağdat Caddesi'nde", "Nişantaşı'nda" };
         public static readonly long[] OpenCosts = { 150_000, 2_500_000 };
         /// <summary>Saat başına işçilik (usta yevmiyesi / bant işçileri).</summary>
         public static readonly long[] LaborCosts = { 1_000, 2_500 };
@@ -192,6 +193,9 @@ namespace SaatOyunu.Core
         public static CraftUpgradeDef[] UpgradesOf(CraftSite site) => site == CraftSite.Fabrika ? FabrikaUpgrades : AtolyeUpgrades;
 
         public static string SiteName(CraftSite site) => SiteNames[(int)site];
+
+        /// <summary>Kurulduğu semt, ekiyle: "Nişantaşı'nda".</summary>
+        public static string SitePlace(CraftSite site) => SitePlaces[(int)site];
 
         public static string PartName(PartKind kind) => PartNames[(int)kind];
 

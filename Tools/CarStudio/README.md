@@ -16,8 +16,9 @@ oyunun çizim tarzında birkaç düz tonla boyanır. Arka planlar ve iç fotoğr
 | `kare.py` | Aracı kendi arka planına oturtur |
 | `aktar.py` | `Assets/Resources/Art/Cars` klasörüne yazar: `<araç>_1..5.jpg` (960×720) ve `<araç>.png` (960×400) |
 | `dukkan.py` | Beş semtin dükkânı: açık, kepenk inik, kiralık, akşam ve içeriden (tabelayı oyun yazar) |
+| `atolye.py` | Atölye ve fabrika: satılık, çalışırken, akşam ve içeriden |
 | `kisi.py` | Eleman fotoğraflarının arkası ve öndeki tezgâh (kişiyi oyun çizer) |
-| `sarisite.py` | Dükkân ve eleman resimlerini `Assets/Resources/Art/Site` klasörüne yazar |
+| `sarisite.py` | Dükkân, atölye, fabrika ve eleman resimlerini `Assets/Resources/Art/Site` klasörüne yazar |
 
 ```bash
 pip install bpy numpy scipy scikit-image numba pillow resvg_py   # Python 3.13

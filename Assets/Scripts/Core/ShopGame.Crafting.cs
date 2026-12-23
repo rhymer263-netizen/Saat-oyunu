@@ -69,8 +69,7 @@ namespace SaatOyunu.Core
         {
             var s = Site(site);
             if (s.open) return ActionResult.Fail(Crafting.SiteName(site) + " zaten kurulu.");
-            var d = Districts.Get(Crafting.SiteDistricts[(int)site]);
-            if (!Owns(d.Id)) return ActionResult.Fail(Crafting.SiteName(site) + " için önce " + d.Name + "'nde dükkân açmalısın.");
+            if (!Owns(Crafting.SiteDistricts[(int)site])) return ActionResult.Fail(Crafting.SiteName(site) + " için önce " + Crafting.SitePlace(site) + " dükkân açmalısın.");
             if (State.money < SiteOpenCost(site)) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(SiteOpenCost(site)) + ").");
             return ActionResult.Success();
         }

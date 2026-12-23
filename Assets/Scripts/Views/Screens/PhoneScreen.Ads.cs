@@ -55,6 +55,7 @@ namespace SaatOyunu.Views
         public override void AfterLayout(ScreenHost host)
         {
             ChatScroll(host);
+            TrimNotifications();
             if (!_restoreList) return;
             _restoreList = false;
             if (_app != App.SariSite || host.Scroll == null) return;

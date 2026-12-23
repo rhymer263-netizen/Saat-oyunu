@@ -388,6 +388,13 @@ namespace UnityEngine.UI
 
     public class Outline : Shadow { }
 
+    public static class LayoutUtility
+    {
+        public static float GetMinHeight(RectTransform rect) => 0f;
+        public static float GetPreferredHeight(RectTransform rect) => 0f;
+        public static float GetPreferredWidth(RectTransform rect) => 0f;
+    }
+
     public static class LayoutRebuilder
     {
         public static void ForceRebuildLayoutImmediate(RectTransform layoutRoot) { }

@@ -35,11 +35,10 @@ namespace SaatOyunu.Views
         {
             var g = Game;
             var s = g.Site(Site);
-            var d = Districts.Get(Crafting.SiteDistricts[(int)Site]);
             if (!g.SiteUnlocked(Site))
                 return Site == CraftSite.Atolye
-                    ? "Kendi saatini yapmak mı? " + d.Name + "'nde bir dükkânın olsun, atölyeyi beraber kuralım."
-                    : "Seri üretim için " + d.Name + "'nda bir dükkân lazım. Orada kendi fabrikanı kurarsın.";
+                    ? "Kendi saatini yapmak mı? " + Crafting.SitePlace(Site) + " bir dükkânın olsun, atölyeyi beraber kuralım."
+                    : "Seri üretim için " + Crafting.SitePlace(Site) + " bir dükkân lazım. Orada kendi fabrikanı kurarsın.";
             if (!s.open)
                 return Site == CraftSite.Atolye
                     ? "Tezgâh, mikroskop, cımbız... Her şey hazır. Atölyeyi kuralım, günde bir saat yaparız."
@@ -95,12 +94,11 @@ namespace SaatOyunu.Views
 
         private void LockedCard(RectTransform list)
         {
-            var d = Districts.Get(Crafting.SiteDistricts[(int)Site]);
             var card = UIKit.MakeCard(list, null, 30, 12);
             var head = UIKit.MakeRow(card, 16f);
             UIKit.MakeIcon(head, "lock", 60f, Theme.TextMuted);
             UIKit.MakeBold(head, Crafting.SiteName(Site) + " kapalı", 38, Theme.TextWarm);
-            UIKit.MakeLabel(card, d.Name + "'nde dükkân açınca " + Crafting.SiteName(Site).ToLowerInvariant() + " kurulabilir.", Theme.FontSmall,
+            UIKit.MakeLabel(card, Crafting.SitePlace(Site) + " dükkân açınca " + Crafting.SiteName(Site).ToLowerInvariant() + " kurulabilir.", Theme.FontSmall,
                 Theme.TextMuted);
             Explain(card);
         }

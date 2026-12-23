@@ -388,6 +388,18 @@ namespace SaatOyunu.Tests
                 check(g.Index == 1 && g.Errors >= 1f && g.Marks[0].Burnt, "polisaj: fazla tutunca metal yanmalı");
             }
 
+            // Her sahne boyunda gösterge yayı ve noktalar sahnenin içinde kalmalı (tablet ve geniş pencerede tepesi kesiliyordu)
+            foreach (float height in new[] { 1100f, 1288f, 1500f, 1900f })
+            {
+                var g = new MiniPolish(new MiniWatch(models[5]), 3);
+                g.Resize(height);
+                g.Paint();
+                float top = 0f;
+                foreach (var it in g.D.Items.Take(g.D.Count).Where(i => string.IsNullOrEmpty(i.Art) && i.Text == null))
+                    foreach (var v in it.Verts) top = MathF.Min(top, v.Y);
+                check(top > -height / 2f, "polisaj: " + height + " boyunda gösterge taşıyor: " + top);
+            }
+
             // Her kataloğun saati ve atölye saati çizilebilmeli
             foreach (var m in models)
             {

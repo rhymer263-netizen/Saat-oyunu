@@ -15,12 +15,14 @@ namespace SaatOyunu.Views
         {
             var g = Game;
             var listings = g.ShopListings;
+            if (listings.Count > 0 || !g.SiteOpen(CraftSite.Atolye) || !g.SiteOpen(CraftSite.Fabrika))
+                AdNote(list, "Dükkân fiyatları her pazartesi değişir. Fotoğraflar, kiralamak ve satın almak için ilana dokun.");
+            SiteListings(host, list, true); // semtinde dükkânın varsa atölye ve fabrika en üstte
             if (listings.Count == 0)
             {
                 UIKit.MakeLabel(Card(list), "Bütün semtlerde dükkânın var. Tebrikler!", 28, Theme.TextSoft);
                 return;
             }
-            AdNote(list, "Fiyatlar her pazartesi değişir. Fotoğraflar, kiralamak ve satın almak için ilana dokun.");
             foreach (var l in listings)
             {
                 var d = l.District;
@@ -34,6 +36,7 @@ namespace SaatOyunu.Views
                 AdTitle(body, d.Name, l.Title, Theme.TextMuted);
                 AdPair(body, "Haftalık kira", Money.Format(l.WeeklyRent), Theme.Text, "Satılık", Money.Format(l.BuyPrice), Theme.GoldLight);
             }
+            SiteListings(host, list, false);
         }
 
         private static string EstatePhoto(District d, int index) => "Site/" + d.Id + "_" + EstatePhotos[index];

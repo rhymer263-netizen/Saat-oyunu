@@ -93,11 +93,25 @@ namespace SaatOyunu.Views
             switch (_siteTab)
             {
                 case SiteTab.Shops:
+                    int mine = SiteOfAd(_openAd);
+                    if (mine >= 0)
+                    {
+                        if (!g.SiteOpen((CraftSite)mine)) return false;
+                        BuildSitePage(host, area, mine);
+                        return true;
+                    }
                     int index = g.State.shops.FindIndex(s => s.districtId == _openAd);
                     if (index < 0) return false;
                     BuildShopPage(host, area, index);
                     return true;
                 case SiteTab.Listings:
+                    int site = SiteOfAd(_openAd);
+                    if (site >= 0)
+                    {
+                        if (g.SiteOpen((CraftSite)site)) return false;
+                        BuildSiteListing(host, area, site);
+                        return true;
+                    }
                     var listing = g.ShopListings.Find(l => l.District.Id == _openAd);
                     if (listing == null) return false;
                     BuildListingPage(host, area, listing);
@@ -188,6 +202,7 @@ namespace SaatOyunu.Views
                 if (!active && teller == null)
                     AdStrip(body, shop.owned ? "Tezgâhtar yok! Vitrindeki saatler satılmıyor." : "Tezgâhtar yok! Kira işliyor ama satış yok.", AdRed, "warning");
             }
+            MySites(host, list);
         }
 
         private static void Sum(Transform row, string value, string caption)

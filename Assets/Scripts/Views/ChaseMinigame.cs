@@ -51,7 +51,8 @@ namespace SaatOyunu.Views
             var mg = bg.gameObject.AddComponent<ChaseMinigame>();
             _active = mg;
             mg._root = root.gameObject;
-            mg._area = bg.rectTransform;
+            mg._area = UIKit.MakeRect("Area", bg.transform);
+            UIKit.StretchColumn(mg._area);
             mg._layer = layer;
             mg._watch = watch;
             mg._guard = guard;

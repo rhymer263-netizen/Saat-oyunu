@@ -68,7 +68,7 @@ namespace SaatOyunu.Core
 
         protected override void Layout()
         {
-            _s = Clamp(Height / 1288f, 1f, 1.2f);
+            _s = Clamp(Height / 1288f, 0.8f, 1.2f); // kısa sahnede her şey küçülür, göstergenin tepesi kesilmez
             _r = 270f * _s;
             _u = 470f * _s / 380f;
             _wheelY = Height / 2f - 365f * _s;

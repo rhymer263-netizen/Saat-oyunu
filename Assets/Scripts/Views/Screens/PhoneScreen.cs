@@ -332,6 +332,7 @@ namespace SaatOyunu.Views
                         ? "Vitrinin değerli! Saatlerini tek tek sigortalayıp hırsızlığa karşı kendini koru."
                         : "Kredi limitin " + Money.Format(g.LoanLimit) + ". İhtiyacın olursa buradayız.";
             if (list.childCount < 6) Notification(list, App.Bank, bank);
+            _notes = list;
 
             // Uygulama simgeleri (alt rafta)
             var dock = UIKit.MakePanel(screen, new Color(1f, 1f, 1f, 0.16f), 60f, "Dock");
@@ -340,6 +341,31 @@ namespace SaatOyunu.Views
             h.childControlHeight = false;
             for (int i = 1; i <= AppCount; i++) AppIcon(dock.transform, (App)i);
         }
+
+        /// <summary>Kısa ekranda sığmayan bildirimler sondan gizlenir (önce renksiz olanlar); yoksa yazılar üst üste biner.</summary>
+        private void TrimNotifications()
+        {
+            if (_app != App.Home || _notes == null) return;
+            var list = _notes;
+            _notes = null;
+            Canvas.ForceUpdateCanvases(); // telefonun ölçüsü ekran kurulduktan sonra belli olur
+            float room = list.rect.height;
+            if (room < 200f) return;
+            var cards = new List<GameObject>();
+            for (int i = 0; i < list.childCount; i++) cards.Add(list.GetChild(i).gameObject);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(list);
+            while (cards.Count > 1 && LayoutUtility.GetPreferredHeight(list) > room)
+            {
+                int drop = cards.FindLastIndex(c => c.name != ImportantNote);
+                if (drop < 0) drop = cards.Count - 1;
+                cards[drop].SetActive(false);
+                cards.RemoveAt(drop);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(list);
+            }
+        }
+
+        private const string ImportantNote = "ImportantNotification";
+        private RectTransform _notes; // ana ekrandaki bildirimler (yerleşimden sonra sığmayanlar gizlenir)
 
         private void AppIcon(Transform parent, App app)
         {
@@ -370,7 +396,7 @@ namespace SaatOyunu.Views
         private void Notification(RectTransform list, App app, string text, bool highlight = false, Action onClick = null)
         {
             var card = UIKit.MakePanel(list, highlight ? Theme.WithAlpha(AppColors[(int)app], 0.88f) : new Color(0.08f, 0.07f, 0.12f, 0.72f),
-                36f, "Notification");
+                36f, highlight ? ImportantNote : "Notification");
             card.raycastTarget = true;
             var h = UIKit.HStack(card.gameObject, 18f, 0, TextAnchor.MiddleLeft);
             h.padding = new RectOffset(22, 26, 20, 20);

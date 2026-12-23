@@ -38,7 +38,7 @@ namespace SaatOyunu.Views
 
             var card = UIKit.MakePanel(root, Theme.Brass, 44f, "Card");
             card.raycastTarget = true;
-            UIKit.Stretch(card.rectTransform, 24f, 24f, 90f, 90f);
+            UIKit.StretchColumn(card.rectTransform, 24f, 90f, 90f);
             var inner = UIKit.MakePanel(card.transform, Theme.Panel, 38f, "Inner");
             UIKit.Stretch(inner.rectTransform, 6f, 6f, 6f, 6f);
             Card = inner.rectTransform;

@@ -363,6 +363,106 @@ namespace SaatOyunu.Tests
             Shot("telefon_mezat_2_yayin");
         }
 
+        /// <summary>Bakım, temizlik ve kovalamaca mini oyunları (açılış ve oynarken).</summary>
+        private static void Sahne_emlak()
+        {
+            var g = Rich(5, true, false);
+            g.Site(CraftSite.Fabrika).open = false; // semtinde dükkân var, kendisi satılık
+            Fill(g, WatchTier.OrtaSegment, WatchTier.Premium);
+            Use(g, Place.Phone);
+            OpenApp("Sarı Site");
+            Tap("Emlak");
+            Shot("emlak_1_liste");
+            Tap("Saat fabrikası");
+            Shot("emlak_2_fabrika");
+            Scroll(1f);
+            Shot("emlak_2_fabrika_alt");
+            Tap("Satın al");
+            Shot("emlak_3_fabrikan");
+            Scroll(1f);
+            Shot("emlak_3_fabrikan_alt");
+            Home();
+        }
+
+        private static void Sahne_emlak_kilitli()
+        {
+            var g = ShopGame.NewGame(9);
+            g.DebugAddMoney(400_000);
+            Fill(g, WatchTier.Ekonomik);
+            Use(g, Place.Phone);
+            OpenApp("Sarı Site");
+            Tap("Emlak");
+            Scroll(1f);
+            Shot("emlak_4_kilitli_liste");
+            Tap("Saat atölyesi");
+            Scroll(1f);
+            Shot("emlak_5_kilitli");
+            Tap("dükkânına bak");
+            Shot("emlak_6_bagdat");
+            Home();
+        }
+
+        private static void Sahne_emlak_benim()
+        {
+            var g = Rich(5, true);
+            Fill(g, WatchTier.OrtaSegment, WatchTier.Premium);
+            g.OrderCraft(CraftSite.Atolye, Parts(g), 1);
+            Use(g, Place.Phone);
+            OpenApp("Sarı Site");
+            Tap("Dükkânlarım");
+            Scroll(1f);
+            Shot("emlak_7_dukkanlarim");
+            Tap("Atölyen");
+            Scroll(1f);
+            Shot("emlak_8_atolyen");
+            Tap("Atölyeye git");
+            Shot("emlak_9_atolye");
+            Use(g, Place.Phone);
+            Home();
+        }
+
+        /// <summary>Telefonu ana ekranına döndürür (sonraki sahne uygulamayı simgesinden açabilsin).</summary>
+        private static void Home()
+        {
+            _ui.GetComponentsInChildren<Button>().First(b => b.name == "HomeBar").onClick.Invoke();
+            Lite.Frames(0.3f);
+        }
+
+        private static void Sahne_mini()
+        {
+            var g = Rich(5, false);
+            Fill(g, WatchTier.Luks, WatchTier.Premium, WatchTier.OrtaSegment);
+            Use(g, Place.Shop);
+            var w = Give(g, "t5_hublo_morsafir");
+            void Bakim(WatchDefect d, string name, float x, float y, float hold)
+            {
+                w.defects = (int)d;
+                RepairMinigame.Open(_ui.OverlayLayer, w, d, score => ActionResult.Success(), null);
+                Lite.Frames(0.8f);
+                Shot(name);
+                var stage = _ui.GetComponentsInChildren<MiniStage>().LastOrDefault();
+                if (stage != null && hold > 0f)
+                {
+                    stage.Play.PointerDown(x, y);
+                    Lite.Frames(hold);
+                    Shot(name + "_oynarken");
+                    stage.Play.PointerUp(x, y);
+                }
+                Tap("VAZGEÇ");
+            }
+            Bakim(WatchDefect.Cizik, "mini_polisaj", 0f, 200f, 1.2f);
+            Bakim(WatchDefect.Kirli, "mini_temizlik", 0f, 0f, 0f);
+            Bakim(WatchDefect.Bozuk, "mini_tamir", 0f, 0f, 0f);
+            Bakim(WatchDefect.KayisEski, "mini_kayis", 0f, 0f, 0f);
+            CleaningMinigame.Open(_ui.OverlayLayer, 80, g.State.inventory, score => ActionResult.Success(), null);
+            Lite.Frames(0.8f);
+            Shot("mini_dukkan");
+            Tap("YETER");
+            ChaseMinigame.Open(_ui.OverlayLayer, w, false, 0.0, ok => ActionResult.Success(), null, true);
+            Lite.Frames(4f);
+            Shot("mini_kovalamaca");
+        }
+
         private static void Sahne_kule()
         {
             var g = Rich(29, true);
