@@ -1,0 +1,129 @@
+# Oyunun Android APK'sını GitHub'da çıkarır ve "APK" sürüm sayfasına koyar. Kurulum: README, "APK'yı GitHub çıkarsın".
+# Unity lisansı gizli ayarlara eklenmeden hiçbir şey derlemez. İstemezsen bu dosyayı silmen yeterli.
+name: APK
+
+on:
+  push:
+    branches: [ccr-7571f01b-uj0xqi]
+    paths:
+      - 'Assets/**'
+      - 'Packages/**'
+      - 'ProjectSettings/**'
+      - '.github/workflows/apk.yml'
+  workflow_dispatch:
+
+# Yeni güncelleme gelirse süren eski derleme durur
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  kontrol:
+    name: Lisans var mı?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      hazir: ${{ steps.bak.outputs.hazir }}
+    steps:
+      - id: bak
+        env:
+          LISANS: ${{ secrets.UNITY_LICENSE }}
+          EPOSTA: ${{ secrets.UNITY_EMAIL }}
+          SIFRE: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          eksik=""
+          [ -n "$LISANS" ] || eksik="$eksik UNITY_LICENSE"
+          [ -n "$EPOSTA" ] || eksik="$eksik UNITY_EMAIL"
+          [ -n "$SIFRE" ] || eksik="$eksik UNITY_PASSWORD"
+          if [ -z "$eksik" ]; then
+            echo "hazir=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "hazir=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=APK çıkarılmadı::Gizli ayarlarda eksik:$eksik. Nasıl ekleneceği README'de yazıyor."
+          fi
+
+  apk:
+    name: APK çıkar
+    needs: kontrol
+    if: needs.kontrol.outputs.hazir == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      contents: write # APK'yı sürüm sayfasına koymak için
+    env:
+      SURUM: 1.0.${{ github.run_number }}
+    steps:
+      - name: Yer aç
+        run: |
+          # Unity büyük yer kaplar; sunucuda hazır gelen ve kullanılmayan araçlar silinir
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Unity önbelleği
+        uses: actions/cache@v6
+        with:
+          path: Library
+          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-Android-
+
+      - name: İmza anahtarı
+        id: imza
+        env:
+          ANAHTAR: ${{ secrets.APK_ANAHTARI }}
+        run: |
+          if [ -z "$ANAHTAR" ]; then
+            echo "::warning title=İmza anahtarı yok::APK geçici anahtarla imzalanacak; yeni sürümü kurmak için eskisini silmek gerekir. APK_ANAHTARI ekle."
+            exit 0
+          fi
+          # Biçim: parola:base64
+          parola="${ANAHTAR%%:*}"
+          echo "::add-mask::$parola"
+          printf '%s' "${ANAHTAR#*:}" | base64 --decode > apk.keystore
+          keytool -list -keystore apk.keystore -storepass "$parola" -alias saatdukkani > /dev/null
+          {
+            echo "dosya=apk.keystore"
+            echo "parola=$parola"
+            echo "ad=saatdukkani"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Unity ile derle
+        uses: game-ci/unity-builder@adaf7cd8f42fd48fbbf2d4f5f67ca30d87f819f1 # v5.0.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          buildName: SaatDukkani
+          buildMethod: SaatOyunu.EditorTools.ApkBuild.Build
+          versioning: Custom
+          version: ${{ env.SURUM }}
+          androidVersionCode: ${{ github.run_number }}
+          androidExportType: androidPackage
+          androidKeystoreName: ${{ steps.imza.outputs.dosya }}
+          androidKeystorePass: ${{ steps.imza.outputs.parola }}
+          androidKeyaliasName: ${{ steps.imza.outputs.ad }}
+          androidKeyaliasPass: ${{ steps.imza.outputs.parola }}
+          allowDirtyBuild: true
+
+      - name: APK'yı sürüm sayfasına koy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          apk=build/Android/SaatDukkani.apk
+          ls -lh "$apk"
+          not="Android telefonda aşağıdaki **SaatDukkani.apk** dosyasına dokun, indir ve kur. Sürüm $SURUM"
+          if ! gh release view apk > /dev/null 2>&1; then
+            gh release create apk --title "Saat Dükkânı APK" --notes "$not" --target "$GITHUB_SHA"
+          fi
+          gh release upload apk "$apk" --clobber
+          gh release edit apk --notes "$not"
+          echo "İndirme adresi: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/apk/SaatDukkani.apk" >> "$GITHUB_STEP_SUMMARY"
