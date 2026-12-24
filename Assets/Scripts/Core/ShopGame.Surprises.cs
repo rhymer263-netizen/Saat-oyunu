@@ -129,7 +129,7 @@ namespace SaatOyunu.Core
         {
             if (State.bankrupt) return;
             if (State.nextKnockDay <= 0)
-                State.nextKnockDay = Math.Max(NightKnocks.FirstDay, State.day + 1) + Rng.For(State.seed, 0, SaltKnockGap).NextInt(0, 7);
+                State.nextKnockDay = Math.Max(NightKnocks.FirstDay, State.day + 1) + Rng.For(State.seed, 0, SaltKnockGap).NextInt(0, NightKnocks.FirstSpread);
             if (State.day < State.nextKnockDay || State.money < 400) return;
             var k = RollKnock();
             if (k == null) return;

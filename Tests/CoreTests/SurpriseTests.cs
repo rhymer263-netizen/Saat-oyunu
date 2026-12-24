@@ -15,7 +15,7 @@ namespace SaatOyunu.Tests
             {
                 var days = Enumerable.Range(1, 260).Where(d => PowerCuts.On(seed, d)).ToList();
                 total += days.Count;
-                Check(days.Count >= 6 && days.Count <= 10, $"Kesinti nadir olmalı (tohum {seed}: {days.Count})");
+                Check(days.Count >= 2 && days.Count <= 5, $"Kesinti nadir olmalı (tohum {seed}: {days.Count})");
                 Check(days.All(d => d >= PowerCuts.FirstDay && Calendar.SpecialOn(d) == null), "Kesinti ilk günlere ya da özel güne denk geldi");
                 for (int i = 1; i < days.Count; i++)
                     Check(days[i] - days[i - 1] > PowerCuts.Period - PowerCuts.Window, "İki kesinti çok yakın");
@@ -23,7 +23,7 @@ namespace SaatOyunu.Tests
 
             // Kesinti ancak o sabah haber olur; o gün az müşteri gelir, ertesi gün biter.
             const int start = 5;
-            int cut = Enumerable.Range(1, 40).First(d => PowerCuts.On(start, d));
+            int cut = Enumerable.Range(1, 160).First(d => PowerCuts.On(start, d));
             var g = ShopGame.NewGame(start);
             while (g.State.day < cut - 1) { CloseToEvening(g); g.AdvanceToNextDay(); }
             Check(!g.PowerCutToday && g.State.news.All(n => !n.title.Contains("ELEKTRİK")), "Kesinti önceden haber olmaz");
@@ -134,13 +134,13 @@ namespace SaatOyunu.Tests
 
         private static void TestNightKnocks()
         {
-            // Sıklık: ilk haftadan sonra, üç haftada bir kadar; açılmayan kapı oyunu tıkamaz
+            // Sıklık: ilk günlerden sonra, bir buçuk ayda bir kadar; açılmayan kapı oyunu tıkamaz
             var kinds = new Dictionary<KnockKind, int>();
             for (int seed = 1; seed <= 16; seed++)
             {
                 var g = ShopGame.NewGame(seed * 77);
                 var nights = new List<int>();
-                for (int d = 1; d <= 130; d++)
+                for (int d = 1; d <= 200; d++)
                 {
                     if (g.State.money < 5_000) g.State.money = 5_000;
                     CloseToEvening(g);
@@ -155,8 +155,8 @@ namespace SaatOyunu.Tests
                     Check(g.AdvanceToNextDay().Ok && !g.KnockPending, "Kapı çalınca sabah olmadı");
                 }
                 if (g.Bankrupt) continue;
-                Check(nights.Count >= 4 && nights.Count <= 8, $"Gece kapısı nadir çalmalı (tohum {seed}: {nights.Count})");
-                Check(nights[0] >= NightKnocks.FirstDay, "İlk hafta kapı çalmaz");
+                Check(nights.Count >= 3 && nights.Count <= 5, $"Gece kapısı nadir çalmalı (tohum {seed}: {nights.Count})");
+                Check(nights[0] >= NightKnocks.FirstDay, "İlk günlerde kapı çalmaz");
                 for (int i = 1; i < nights.Count; i++) Check(nights[i] - nights[i - 1] >= NightKnocks.GapMin, "Kapı çok sık çaldı");
             }
             Check(kinds.Count >= 5, "Kapıyı hep aynı kişiler çalıyor");

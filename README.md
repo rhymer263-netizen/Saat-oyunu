@@ -1168,7 +1168,7 @@ Her gün aynı sayıda müşteri gelmez. Müşteri sayısı ortalamanın ±%25'i
 
 ### Elektrik kesintisi (nadir)
 
-6. günden sonra yaklaşık **26 günde bir** olur. Takvimde önceden görünmez, **o sabah öğrenirsin**: duvardaki notta
+10. günden sonra yaklaşık **iki ayda bir** (60 günde bir) olur. Takvimde önceden görünmez, **o sabah öğrenirsin**: duvardaki notta
 "ELEKTRİKLER KESİK!" yazar. O gün:
 
 - Dükkân karanlıktır; tezgâhtaki gaz feneri çevresini aydınlatır.
@@ -1180,7 +1180,7 @@ Kesinti özel günlere (bayram, yılbaşı...) denk gelmez. (`Core/PowerCuts.cs`
 
 ### Gece kapı çalıyor (nadir)
 
-8. günden sonra yaklaşık **üç haftada bir**, dükkânı kapatınca gün sonu fişinden önce kapı çalar. Camda bir gölge
+12. günden sonra yaklaşık **bir buçuk ayda bir** (38-57 günde bir), dükkânı kapatınca gün sonu fişinden önce kapı çalar. Camda bir gölge
 vardır: yüzünü görmezsin, yalnızca **sesi, gölgesi ve elindeki saat** bellidir (kapüşon, valiz, baston, arkada ikinci bir
 gölge...). Açmadan önce **tek soru** hakkın var:
 

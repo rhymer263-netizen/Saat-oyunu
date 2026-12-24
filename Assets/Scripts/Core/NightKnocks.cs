@@ -74,13 +74,15 @@ namespace SaatOyunu.Core
     }
 
     /// <summary>
-    /// Gece kapı çalıyor: üç haftada bir kadar, dükkânı kapattıktan sonra camda bir gölge belirir. Yüzü görünmez; sesi,
+    /// Gece kapı çalıyor: bir buçuk ayda bir kadar, dükkânı kapattıktan sonra camda bir gölge belirir. Yüzü görünmez; sesi,
     /// gölgesi ve elindeki saat görünür. Tek bir soru sorma hakkın var. Açarsan ya büyük fırsat ya büyük bela.
     /// </summary>
     public static class NightKnocks
     {
-        public const int FirstDay = 8;
-        public const int GapMin = 16, GapSpread = 12;
+        public const int FirstDay = 12;
+        /// <summary>İlk gece, ilk günden sonraki bu kadar güne yayılır.</summary>
+        public const int FirstSpread = 14;
+        public const int GapMin = 38, GapSpread = 20;
         public const double HaggleRatio = 0.75;
         /// <summary>Pazarlığı geri çevirenin çekip gitme olasılığı.</summary>
         public const double WalkChance = 0.5;

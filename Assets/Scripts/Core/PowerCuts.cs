@@ -1,17 +1,17 @@
 namespace SaatOyunu.Core
 {
     /// <summary>
-    /// Elektrik kesintisi: ayda bir kadar olan, ancak o sabah öğrenilen olay. Dükkân karanlıktır, saatlere fenerle
+    /// Elektrik kesintisi: iki ayda bir kadar olan, ancak o sabah öğrenilen olay. Dükkân karanlıktır, saatlere fenerle
     /// bakılır. Az müşteri gelir; çizik görünmediği için alıcı cömerttir ama sahteci de karanlığı fırsat bilir.
     /// Tohum + günden hesaplanır (kayda yazılmaz).
     /// </summary>
     public static class PowerCuts
     {
-        public const int FirstDay = 6;
+        public const int FirstDay = 10;
         /// <summary>Her bu kadar günde bir kesinti olur.</summary>
-        public const int Period = 26;
+        public const int Period = 60;
         /// <summary>Kesinti dönemin ilk bu kadar gününden birine düşer: iki kesinti hiç art arda gelmez.</summary>
-        public const int Window = 18;
+        public const int Window = 30;
         /// <summary>Karanlıkta sahte saat getiren satıcı bu kat daha sık.</summary>
         public const double FakeFactor = 2.0;
 
