@@ -1,25 +1,36 @@
+using System;
 using SaatOyunu.Core;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace SaatOyunu.Views
 {
     /// <summary>
-    /// Toptancı (haritadaki depo): her sabah yenilenen sıfır, kutulu saat teklifleri (pazarlıksız), yetkili bayi kataloğu
-    /// ve atölye malzemesi.
+    /// Toptancı (haritadaki depo). Saatler: raftaki açık kutulardan seçilir, alınan kutu el arabasına konur (her sabah
+    /// yenilenir, pazarlıksız). Atölye: raftan sepete malzeme, kasada ödeme. Bayi: yetkili bayinin basılı kataloğu.
     /// </summary>
-    public sealed partial class SupplierScreen : VenueScreen
+    public sealed partial class SupplierScreen : StoreScreen
     {
         public enum Tab
         {
             Watches = 0,
-            Dealer = 1,
-            Workshop = 2,
+            Workshop = 1,
+            Dealer = 2,
         }
-
-        private static readonly Color Velvet = Theme.Hex(0x3A1424);
 
         /// <summary>Açık sekme. Bakım penceresinden gelince Atölye açılır.</summary>
         public static Tab CurrentTab = Tab.Watches;
+
+        /// <summary>Boş vitrinden gelince: hangi sekmede kalındıysa kalınsın saat rafı açılır.</summary>
+        public static void OpenWatches(GameUI ui)
+        {
+            CurrentTab = Tab.Watches;
+            ui.GoTo(GameUI.Place.Supplier);
+        }
+
+        private MiniVenue _scene;
+        private string _sceneKey;
+        private int _offer = -1; // raftan seçilen kutu
 
         public SupplierScreen(GameUI ui) : base(ui)
         {
@@ -32,163 +43,181 @@ namespace SaatOyunu.Views
         protected override string Icon => "truck";
         protected override string VendorName => "Rıza Usta";
         protected override Customer Vendor => new Customer { Female = false, Look = 1907, Tier = WatchTier.Markasiz };
+        protected override float PanelHeight => CurrentTab == Tab.Workshop ? 520f : 550f;
+        protected override bool AsList => CurrentTab == Tab.Dealer;
 
-        protected override string Greeting()
+        protected override string Greeting() => DealerGreeting();
+
+        public override void OnShow()
+        {
+            _scene = null;
+            _sceneKey = null;
+            _offer = -1;
+            Array.Clear(_basket, 0, _basket.Length);
+            _supply = -1;
+            if (_openSupply < 0) return;
+            _supply = _openSupply;
+            int missing = 0;
+            foreach (var n in Game.MissingSupplies())
+                if (Repairs.SupplySlot(n.Defect, n.Grade) == _supply) missing = n.Count;
+            _basket[_supply] = Math.Max(1, missing);
+            _openSupply = -1;
+        }
+
+        public override void OnHide()
+        {
+            _openSupply = -1;
+            _returnWatchId = 0;
+        }
+
+        // ------------------------------------------------------------------
+        //  Sahne
+
+        protected override MiniVenue Stage()
         {
             var g = Game;
-            if (CurrentTab == Tab.Workshop) return WorkshopGreeting();
-            if (CurrentTab == Tab.Dealer) return DealerGreeting();
-            if (g.ReadyDealerOrders > 0) return "Bayiden siparişin geldi, arkada bekliyor! BAYİ sekmesinden teslim al.";
-            bool any = false;
-            foreach (var o in g.State.supplierOffers)
-                if (!o.sold && o.Model != null) any = true;
-            if (!any) return "Bugünlük mal bitti evlat. Yarın sabah kamyon yine gelir!";
-            if (g.InventoryFull) return "Vitrinin tıka basa dolu! Önce biraz sat, sonra gel.";
-            return "Hoş geldin! Sıfır saatler kutusunda (garanti belgesi bayide olur). Pazarlık yok ama fiyatım piyasanın altında.";
+            string key = CurrentTab + "|" + g.State.day;
+            if (CurrentTab == Tab.Watches)
+                foreach (var o in g.State.supplierOffers) key += "|" + o.modelId;
+            if (_scene == null || key != _sceneKey)
+            {
+                _sceneKey = key;
+                _scene = CurrentTab == Tab.Workshop ? Shelves() : Depot();
+            }
+            var supply = _scene as MiniSupply;
+            if (supply != null) supply.Update(g);
+            return _scene;
         }
+
+        private MiniVenue Depot()
+        {
+            var g = Game;
+            var offers = g.State.supplierOffers;
+            var depot = new MiniDepot(Vendor, offers, Environment.TickCount);
+            depot.Picked = i =>
+            {
+                _offer = i;
+                var o = offers[i];
+                depot.Say(o.sold ? "Onu aldın ya evlat, arabanda duruyor." : BoxPitch(o, i));
+                Ui.RefreshNow();
+            };
+            bool any = offers.Exists(o => !o.sold && o.Model != null);
+            depot.Say(g.ReadyDealerOrders > 0 ? "Bayiden siparişin geldi! BAYİ sekmesinden teslim al."
+                : !any ? "Bugünlük mal bitti evlat. Yarın sabah kamyon yine gelir!"
+                : g.InventoryFull ? "Vitrinin tıka basa dolu! Önce biraz sat, sonra gel."
+                : "Hoş geldin! Beğendiğin kutuya dokun, raftan indireyim.");
+            return depot;
+        }
+
+        private static string BoxPitch(SupplierOffer o, int i)
+        {
+            if (o.Model.Tier >= WatchTier.Luks) return "Aman dikkat, o kutu dükkân parası!";
+            switch (i % 3)
+            {
+                case 0: return "Güzel parça. Sıfır, jelatini üstünde.";
+                case 1: return "Bundan bir tane kaldı, sonra demedi deme.";
+                default: return "Pazarlık yok ama fiyatım piyasanın altında!";
+            }
+        }
+
+        // ------------------------------------------------------------------
+        //  Panel
+
+        private static readonly (string, string)[] Sections = { ("SAATLER", "watch"), ("ATÖLYE", "wrench"), ("BAYİ", "doc") };
+
+        private void Sekmeler(RectTransform parent) => Tabs(parent, (int)CurrentTab, i =>
+        {
+            CurrentTab = (Tab)i;
+            Ui.RefreshNow();
+        }, Sections);
 
         protected override void BuildList(RectTransform list)
         {
-            var tabs = UIKit.MakeRow(list, 12f, true);
-            TabButton(tabs, Tab.Watches, "SAATLER", "watch", null);
-            int ready = Game.ReadyDealerOrders;
-            TabButton(tabs, Tab.Dealer, "BAYİ", "truck", ready > 0 ? ready + " sipariş geldi" : "katalog");
-            TabButton(tabs, Tab.Workshop, "ATÖLYE", "wrench", "malzeme");
-
-            switch (CurrentTab)
-            {
-                case Tab.Workshop:
-                    BuildWorkshop(list);
-                    break;
-                case Tab.Dealer:
-                    BuildDealer(list);
-                    break;
-                default:
-                    BuildWatches(list);
-                    break;
-            }
+            Sekmeler(list);
+            BuildDealer(list);
         }
 
-        private void TabButton(RectTransform row, Tab tab, string label, string icon, string sub)
+        protected override void BuildPanel(RectTransform panel)
         {
-            var b = UIKit.MakeButton(row, label, CurrentTab == tab ? ButtonStyle.Gold : ButtonStyle.Dark, () =>
-            {
-                if (CurrentTab == tab) return;
-                CurrentTab = tab;
-                Ui.RefreshNow();
-            }, icon, 96f, 30, sub);
-            UIKit.EqualWidth(b);
+            Sekmeler(panel);
+            if (CurrentTab == Tab.Workshop) SupplyPanel(panel);
+            else WatchPanel(panel);
         }
 
-        // ------------------------------------------------------------------
-        //  Saatler
-        // ------------------------------------------------------------------
-
-        private void BuildWatches(RectTransform list)
+        private void WatchPanel(RectTransform panel)
         {
             var g = Game;
-            var tiles = UIKit.MakeRow(list, 14f, true);
-            UIKit.MakeTile(tiles, "cabinet", Theme.TextSoft, g.StockCount + " / " + g.DisplayCapacity, "vitrindeki saat",
-                112f, 38, g.InventoryFull ? Theme.Warning : Theme.Text);
-            UIKit.MakeTile(tiles, "coin", null, Money.Format(g.State.money), "kasan", 112f, 38,
-                g.State.money < 0 ? Theme.NegativeText : Theme.Text);
-            if (g.InventoryFull)
-                UIKit.MakeWarning(list, "Vitrin dolu: yeni saat almak için önce satış yap ya da mobilyacıdan vitrin dolabını büyüt.");
-
             var offers = g.State.supplierOffers;
-            int shown = 0;
-            _tagBuy = true;
-            for (int i = 0; i < offers.Count; i++)
+            if (_offer < 0 || _offer >= offers.Count || offers[_offer].Model == null)
             {
-                var offer = offers[i];
-                if (offer.Model == null) continue;
-                OfferCard(list, offer, i);
-                shown++;
+                _offer = offers.FindIndex(o => !o.sold && o.Model != null);
+                if (_offer < 0) _offer = offers.FindIndex(o => o.Model != null);
             }
-            if (shown == 0)
+            (_scene as MiniDepot)?.Select(_offer);
+            if (_offer < 0)
             {
-                var empty = UIKit.MakeCard(list, null, 30, 8);
-                UIKit.MakeWarning(empty, "Bugün toptancıda saat kalmadı. Yarın sabah yeni teklifler gelir.", Theme.TextSoft, "info");
+                Head(panel, "truck", "RAFLAR BOŞ", "Bugün toptancıda saat kalmadı. Yarın sabah yeni teklifler gelir.");
+                return;
             }
-            else if (!_tagBuy)
-                Tutorial.Offer("supplier", TutorialStep.Tap("sup.buy",
-                    "Buradan al, dükkânda kârla sat"));
-        }
-
-        private bool _tagBuy;
-
-        private void OfferCard(RectTransform list, SupplierOffer offer, int index)
-        {
-            var g = Game;
+            var offer = offers[_offer];
+            int index = _offer;
             var model = offer.Model;
             bool boxed = FullSet.Applies(model); // toptancı malı kutulu gelir, garanti belgesi yoktur
             long value = FullSet.Value(model, WatchCondition.Sifir, 0, boxed, false);
-
-            var card = UIKit.MakeCard(list, null, 28, 20);
-            var row = UIKit.MakeRow(card, 26f);
-            row.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
-
-            // Kadife zeminli küçük vitrin kutusu içinde saat
-            var display = UIKit.MakePanel(row, Velvet, 24f, "Display");
-            UIKit.FixedSize(display.gameObject, 220f, 300f);
-            var spot = UIKit.MakeArt(display.transform, "Cabinet/spot", "Spot");
-            UIKit.Stretch(spot.rectTransform, 0f, 0f, 0f, 30f);
-            var watch = WatchIcon.Create(display.transform, model, 180f);
-            UIKit.Place(watch, 180f, 180f * WatchIcon.Aspect, 0f, 10f);
-            if (offer.sold)
-            {
-                var dim = UIKit.MakePanel(display.transform, new Color(0f, 0f, 0f, 0.55f), 24f, "Sold");
-                UIKit.Stretch(dim.rectTransform);
-            }
-
-            var info = UIKit.MakeColumn(row, 8f, 1f, TextAnchor.UpperLeft);
-            var brandRow = UIKit.MakeRow(info, 12f);
-            UIKit.MakeBold(brandRow, BrandText(model), 26, Theme.TierColor(model.Tier));
-            TierTag(brandRow, model.Tier, 24, 44f);
-            var name = UIKit.MakeLabel(info, model.Name, 46, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIKit.AddShadow(name);
-            CategoryRow(info, model, 22, 40f);
-            var stars = UIKit.MakeRow(info, 10f);
-            UIKit.MakeStars(stars, Stars(WatchCondition.Sifir), 5, 34f);
-            UIKit.MakeBold(stars, Catalog.ConditionName(WatchCondition.Sifir) + (boxed ? "  ·  kutulu, belgesiz" : ""), 26, Theme.TextMuted);
-            UIKit.MakeSpacer(info, 6f);
             double fx = g.FxMultiplier(model); // ithal saatin fiyatı bugünkü kurla oynar
-            InfoLine(info, "search", "Piyasa değeri", Money.Format(Money.RoundNice(value * fx)));
-            InfoLine(info, "tag", "Önerilen etiket", Money.Format(Money.RoundNice(value * fx * ShopGame.DefaultMarkup)));
+
+            var row = UIKit.MakeRow(panel, 14f);
+            var col = UIKit.MakeColumn(row, 2f);
+            UIKit.MakeBold(col, BrandText(model), 26, Theme.TierColor(model.Tier));
+            var name = UIKit.MakeBold(col, model.Name, 42, Theme.Text);
+            UIKit.AddShadow(name);
+            var tags = UIKit.MakeColumn(row, 8f, 0f, TextAnchor.MiddleRight);
+            TierTag(tags, model.Tier, 25, 44f);
+            CategoryTag(tags, model, 21, 40f, 2);
+
+            var tiles = UIKit.MakeRow(panel, 12f, true);
+            UIKit.MakeTile(tiles, "search", Theme.TextSoft, Money.Format(Money.RoundNice(value * fx)), "piyasa değeri", 100f, 31);
+            UIKit.MakeTile(tiles, "tag", Theme.GoldLight, Money.Format(Money.RoundNice(value * fx * ShopGame.DefaultMarkup)), "önerilen etiket", 100f, 31, Theme.PositiveText);
+            UIKit.MakeTile(tiles, "cabinet", Theme.TextSoft, g.StockCount + " / " + g.DisplayCapacity, "vitrinin", 100f, 31, g.InventoryFull ? Theme.Warning : Theme.Text);
+
+            var note = UIKit.MakeRow(panel, 10f, false, TextAnchor.MiddleCenter);
             if (g.FxNotable(model))
             {
-                var fxColor = fx > 1.0 ? Theme.FxUp : Theme.FxDown;
-                var fxRow = UIKit.MakeRow(info, 10f);
-                UIKit.MakeIcon(fxRow, fx > 1.0 ? "arrowup" : "arrowdown", 34f, fxColor);
-                UIKit.MakeBold(fxRow, "Kur: " + Fx.EffectText(model, fx), 26, fxColor);
+                var color = fx > 1.0 ? Theme.FxUp : Theme.FxDown;
+                UIKit.MakeIcon(note, fx > 1.0 ? "arrowup" : "arrowdown", 32f, color);
+                UIKit.MakeBold(note, "Kur: " + Fx.EffectText(model, fx), 25, color);
             }
+            else UIKit.MakeLabel(note, "Sıfır saat" + (boxed ? ", kutulu ama garanti belgesiz" : "") + ". Raflar her sabah yenilenir.", 25, Theme.TextMuted);
 
+            var buttons = UIKit.MakeRow(panel, 14f, true);
+            var look = UIKit.MakeButton(buttons, "3D İNCELE", ButtonStyle.Dark, () => Watch3DViewer.Open(Ui.OverlayLayer, model, WatchCondition.Sifir, 0, g.State.day * 7 + index), "search", 112f, 32);
+            UIKit.SetLayout(look.gameObject, preferredWidth: 0f, flexibleWidth: 1f);
             if (offer.sold)
             {
-                var sold = UIKit.MakeButton(card, "SATIN ALINDI", ButtonStyle.Dark, null, "check", 116f, 40);
-                UIKit.SetInteractable(sold, false);
+                var done = UIKit.MakeButton(buttons, "ARABANDA", ButtonStyle.Green, null, "check", 112f, 36);
+                UIKit.SetLayout(done.gameObject, preferredWidth: 0f, flexibleWidth: 1.5f);
+                UIKit.SetInteractable(done, false);
                 return;
             }
-
             var can = g.CanBuyWatch(offer.price);
-            var buy = UIKit.MakeButton(card, "SATIN AL  ·  " + Money.Format(offer.price), ButtonStyle.Gold,
-                Act(() => g.BuySupplierOffer(index)), "coin", 116f, 42);
-            UIKit.SetInteractable(buy, can.Ok);
-            if (_tagBuy && can.Ok)
+            var buy = UIKit.MakeButton(buttons, "RAFTAN AL  ·  " + Money.Format(offer.price), ButtonStyle.Gold, () =>
             {
-                _tagBuy = false;
-                Tutorial.Tag(buy, "sup.buy");
-            }
-            if (!can.Ok && !g.InventoryFull && !string.IsNullOrEmpty(can.Message))
-                UIKit.MakeWarning(card, can.Message, Theme.TextMuted, "info");
-        }
-
-        private static void InfoLine(Transform parent, string icon, string label, string value)
-        {
-            var row = UIKit.MakeRow(parent, 10f);
-            UIKit.MakeIcon(row, icon, 34f, Theme.TextMuted);
-            UIKit.MakeBold(row, label + ":", 28, Theme.TextMuted);
-            UIKit.MakeBold(row, value, 30, Theme.TextWarm);
+                var r = g.BuySupplierOffer(index);
+                Ui.Report(r);
+                if (!r.Ok) return;
+                var depot = _scene as MiniDepot;
+                if (depot != null)
+                {
+                    depot.Take(index);
+                    depot.Say(offers.Exists(o => !o.sold && o.Model != null) ? "Hayrını gör! Arabana koydum." : "Rafı boşalttın evlat, helal olsun!");
+                }
+                Ui.RefreshNow();
+            }, "coin", 112f, 34, can.Ok ? null : g.InventoryFull ? "vitrinin dolu" : "kasada yeterli para yok");
+            UIKit.SetLayout(buy.gameObject, preferredWidth: 0f, flexibleWidth: 1.5f);
+            UIKit.SetInteractable(buy, can.Ok);
+            if (!can.Ok) return;
+            Tutorial.Tag(buy, "sup.buy");
+            Tutorial.Offer("supplier", TutorialStep.Tap("sup.buy", "Raftan al, dükkânda kârla sat"));
         }
     }
 }

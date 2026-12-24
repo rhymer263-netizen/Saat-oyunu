@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using SaatOyunu.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,54 +6,30 @@ using UnityEngine.UI;
 namespace SaatOyunu.Views
 {
     /// <summary>
-    /// Toptancının Atölye sekmesi: üstte Rıza Usta'nın eksik malzeme listesi ve aletler şeridi, ortada raf (dört malzeme,
-    /// büyük çizimli kartlar), altta hediye paketi ve nadir aletler. Bir malzemeye dokununca kalite sekmeli satın alma
-    /// penceresi açılır. Bakım penceresinden "MALZEME YOK" ile gelince o malzemenin penceresi saatin kalitesiyle açılır
-    /// ve "BAKIMA DÖN" ile aynı saatin bakımına geri dönülür.
+    /// Toptancının Atölye sekmesi: raftaki malzemeye dokununca sepete düşer, kasada hepsi bir seferde ödenir. Soldaki
+    /// levhalardan aletler alınır. Bakım penceresinden "MALZEME YOK" ile gelince o saatin malzemesi sepette hazır bekler ve
+    /// "BAKIMA DÖN" ile aynı saatin bakımına geri dönülür.
     /// </summary>
     public sealed partial class SupplierScreen
     {
-        private const float MaterialCardHeight = 410f;
         private const int MaxQuantity = 99;
 
-        private static readonly Color RackWood = Theme.Hex(0x2B1B11);
-        private static readonly Color Plank = Theme.Hex(0x7A4E2C);
-        private static readonly Color PlankTop = Theme.Hex(0x9C6A3F);
-        private static readonly Color PlankShadow = new Color(0f, 0f, 0f, 0.45f);
-        private static readonly Color Bin = Theme.Hex(0x3D2B1F);
-
-        // Bakım penceresinden gelince açılacak malzeme ve kalitesi; dönülecek saat (0: yok)
-        private static WatchDefect? _openSupply;
-        private static int _openGrade;
+        // Bakım penceresinden gelince sepete konacak malzeme (-1: yok); dönülecek saat (0: yok)
+        private static int _openSupply = -1;
         private static int _returnWatchId;
         private static GameUI.Place _returnPlace = GameUI.Place.Cabinet;
 
-        // Her malzemede en son bakılan kalite (pencere yeniden açılınca oradan başlar)
-        private static readonly int[] LastGrade = { -1, -1, -1, -1 };
+        private readonly int[] _basket = new int[Repairs.SupplySlots];
+        private int _supply = -1; // seçili malzeme
 
-        /// <summary>Bakım penceresinden: atölye rafına git, bu malzemenin penceresini saatin kalitesiyle aç.</summary>
+        /// <summary>Bakım penceresinden: atölye rafına git, saatin kalitesinde malzeme sepete konmuş olsun.</summary>
         public static void OpenForRepair(GameUI ui, WatchDefect defect, int grade, int watchId, GameUI.Place from)
         {
             CurrentTab = Tab.Workshop;
-            _openSupply = defect;
-            _openGrade = grade;
+            _openSupply = Repairs.SupplySlot(defect, Mathf.Clamp(grade, 0, Repairs.SupplyGrades - 1));
             _returnWatchId = watchId;
             _returnPlace = from;
             ui.GoTo(GameUI.Place.Supplier);
-        }
-
-        public override void OnHide()
-        {
-            _openSupply = null;
-            _returnWatchId = 0;
-        }
-
-        public override void AfterLayout(ScreenHost host)
-        {
-            if (!_openSupply.HasValue) return;
-            var defect = _openSupply.Value;
-            _openSupply = null;
-            OpenMaterial(defect, _openGrade);
         }
 
         /// <summary>Bakımına dönülecek saat (hâlâ vitrinde, servis rafında ya da atölyede ve kusurluysa).</summary>
@@ -65,186 +40,171 @@ namespace SaatOyunu.Views
             return w != null && w.defects != 0 ? w : null;
         }
 
-        private void ReturnToRepair(Modal modal)
+        private void ReturnToRepair()
         {
             int id = _returnWatchId;
             _returnWatchId = 0;
-            if (modal != null) modal.Close();
             RepairWorkshop.Return(Ui, id, _returnPlace);
         }
 
-        private string WorkshopGreeting()
-        {
-            if (ReturnWatch() != null) return "Malzemeni al, saatin başına dön. Rafta ne lazımsa var!";
-            if (Game.MissingSupplies().Count > 0)
-                return "Vitrinindeki saatlere bakım lazım. Eksikleri listeye yazdım, istersen hepsini bir seferde al!";
-            return "Kendi bakımını kendin yapana malzeme toptan! Ustaya verdiğin paranın yarısına gelir.";
-        }
+        private static WatchDefect KindOf(int slot) => Repairs.All[slot / Repairs.SupplyGrades].Defect;
 
-        // ------------------------------------------------------------------
-        //  Sekme
-        // ------------------------------------------------------------------
-
-        private void BuildWorkshop(RectTransform list)
-        {
-            var missing = Game.MissingSupplies();
-            var back = ReturnWatch();
-            if (back != null) ReturnCard(list, back);
-            if (missing.Count > 0) ShoppingList(list, missing);
-
-            Section(list, "Aletler");
-            var tools = UIKit.MakeRow(list, 14f, true);
-            foreach (var tool in Repairs.Tools) ToolChip(tools, tool);
-
-            Section(list, "Malzeme rafı");
-            Rack(list, missing);
-            UIKit.MakeWarning(list, "Kendin yaparken saatin sınıfına uygun malzeme harcanır: markasız saate basit, lükse lüks. " +
-                                    "Ustaya verince malzeme gerekmez ama pahalıdır.", Theme.TextMuted, "info");
-
-            Section(list, "Hediye paketi");
-            GiftBoxCard(list);
-
-            Section(list, "Nadir aletler");
-            RareToolsCard(list);
-        }
-
-        /// <summary>Bakım penceresinden gelindiyse: o saate geri dönüş kartı.</summary>
-        private void ReturnCard(RectTransform list, WatchItem watch)
-        {
-            var card = UIKit.MakeCard(list, Theme.WithAlpha(Theme.Positive, 0.16f), 22, 14);
-            UIKit.MakeOutline(card.transform, Theme.WithAlpha(Theme.Positive, 0.7f), Theme.CardRadius);
-            var row = UIKit.MakeRow(card, 18f);
-            var icon = WatchIcon.Create(row, watch.Model, 76f, watch.defects);
-            UIKit.FixedSize(icon.gameObject, 76f, 76f * WatchIcon.Aspect);
-            var col = UIKit.MakeColumn(row, 2f, 1f);
-            UIKit.MakeLabel(col, watch.Model.FullName, 30, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIKit.MakeLabel(col, "Bakım bekliyor: " + Repairs.Names(watch.defects), 24, Theme.TextMuted);
-            UIKit.MakeButton(card, "BAKIMA DÖN", ButtonStyle.Green, () => ReturnToRepair(null), "wrench", 90f, 32,
-                "kaldığın yerden devam et");
-        }
-
-        /// <summary>Rıza Usta'nın listesi: vitrindeki kusurlu saatler için eksik malzemeler, tek tuşla hepsi.</summary>
-        private void ShoppingList(RectTransform list, List<SupplyNeed> missing)
+        private MiniVenue Shelves()
         {
             var g = Game;
-            long cost = 0;
-            int count = 0;
-            foreach (var n in missing)
+            var shelves = new MiniSupply(Vendor, _basket, Environment.TickCount);
+            shelves.Picked = slot =>
             {
-                cost += n.Cost;
-                count += n.Count;
-            }
-            int watches = 0;
-            foreach (var w in g.State.inventory)
-                if (g.RepairableMask(w) != 0) watches++;
-
-            var paper = UIKit.MakePaper(list, 30, 8);
-            var head = UIKit.MakeRow(paper, 12f);
-            UIKit.MakeIcon(head, "doc", 42f, Theme.InkMuted);
-            UIKit.MakeBold(head, VendorName + "'nın listesi", 32, Theme.Ink);
-            UIKit.MakeLabel(paper, "Vitrininde bakım bekleyen " + watches + " saat var. Eksik malzeme:", 26, Theme.InkMuted);
-            const int MaxLines = 5;
-            for (int i = 0; i < missing.Count; i++)
-            {
-                if (i == MaxLines)
+                _supply = slot;
+                var defect = KindOf(slot);
+                if (g.CanDoRepair(defect)) Put(1);
+                else
                 {
-                    UIKit.MakeLabel(paper, "… ve " + (missing.Count - MaxLines) + " kalem daha", 24, Theme.InkMuted);
-                    break;
+                    // Aleti olmayan işin malzemesi yanlışlıkla sepete düşmesin: önce uyar, isterse + ile alır
+                    shelves.Say("Bunu kullanmak için önce " + Repairs.ToolFor(defect).Name + " lazım!", "annoyed");
+                    Sfx.Play(Sfx.Kind.Buzz, 0.4f);
+                    Ui.RefreshNow();
                 }
-                var n = missing[i];
-                var row = UIKit.MakeRow(paper, 12f);
-                var dot = UIKit.MakeCircle(row, Theme.TierColor((WatchTier)n.Grade), "Grade");
-                UIKit.FixedSize(dot.gameObject, 24f, 24f);
-                var name = UIKit.MakeBold(row, n.ShortText, 28, Theme.Ink);
-                UIKit.SetLayout(name.gameObject, flexibleWidth: 1f);
-                UIKit.MakeBold(row, Money.Format(n.Cost), 26, Theme.InkMuted, TextAnchor.MiddleRight);
-            }
-            UIKit.MakeSpacer(paper, 4f);
-            var buy = UIKit.MakeButton(paper, "HEPSİNİ AL  ·  " + Money.Format(cost), ButtonStyle.Gold, Act(g.BuyMissingSupplies),
-                "check", 92f, 32, g.State.money >= cost ? count + " adet malzeme" : "kasada yeterli para yok");
-            UIKit.SetInteractable(buy, g.State.money >= cost);
+            };
+            shelves.ToolPicked = OpenTool;
+            shelves.GiftPicked = BuyGifts;
+            int missing = g.MissingSupplies().Count;
+            shelves.Say(ReturnWatch() != null ? "Malzemen sepette. Öde, saatin başına dön!"
+                : missing > 0 ? "Vitrininde bakım bekleyen saat var. Eksiklerini işaretledim!" : "Raftan dokun, sepete at. Ustaya vereceğinin yarısına gelir!");
+            return shelves;
         }
 
-        // ------------------------------------------------------------------
-        //  Aletler şeridi
-        // ------------------------------------------------------------------
+        /// <summary>Seçili malzemeden sepete ekler (ya da çıkarır).</summary>
+        private void Put(int by)
+        {
+            int n = Mathf.Clamp(_basket[_supply] + by, 0, MaxQuantity);
+            if (n == _basket[_supply]) return;
+            _basket[_supply] = n;
+            if (by > 0) (_scene as MiniSupply)?.Drop(_supply);
+            else Sfx.Play(Sfx.Kind.Click, 0.5f);
+            Ui.RefreshNow();
+        }
 
-        private void ToolChip(RectTransform row, ToolDef tool)
+        /// <summary>Vitrindeki bakımlara yetecek kadar malzemeyi sepete koyar.</summary>
+        private void PutMissing()
+        {
+            foreach (var n in Game.MissingSupplies())
+            {
+                int slot = Repairs.SupplySlot(n.Defect, n.Grade);
+                if (_basket[slot] >= n.Count) continue;
+                _basket[slot] = Math.Min(MaxQuantity, n.Count);
+                (_scene as MiniSupply)?.Drop(slot);
+                _supply = slot;
+            }
+            Ui.RefreshNow();
+        }
+
+        private void Pay()
+        {
+            var r = Game.BuySupplies(_basket);
+            Ui.Report(r);
+            if (!r.Ok) return;
+            Array.Clear(_basket, 0, _basket.Length);
+            var shelves = _scene as MiniSupply;
+            if (shelves != null)
+            {
+                shelves.Pay();
+                shelves.Say(ReturnWatch() != null ? "Hadi saatin başına, soğutma!" : "Bereket versin! Ellerine sağlık.");
+            }
+            Ui.RefreshNow();
+        }
+
+        private void BuyGifts()
         {
             var g = Game;
-            bool owned = g.HasTool(tool.Id);
-            bool unlocked = owned || g.ToolUnlocked(tool);
-            var accent = owned ? Theme.Positive : unlocked ? Theme.Gold : Theme.TextDim;
-
-            var chip = UIKit.MakePanel(row, owned ? Theme.WithAlpha(Theme.Positive, 0.14f) : Theme.Shade, 24f, "Tool");
-            UIKit.MakeOutline(chip.transform, Theme.WithAlpha(accent, unlocked ? 0.8f : 0.35f), 24f);
-            UIKit.SetLayout(chip.gameObject, minHeight: 132f, preferredHeight: 132f, preferredWidth: 0f, flexibleWidth: 1f);
-            var h = UIKit.HStack(chip.gameObject, 10f, 0, TextAnchor.MiddleLeft);
-            h.padding = new RectOffset(14, 10, 8, unlocked ? 8 : 20);
-            UIKit.MakeIcon(chip.transform, unlocked ? tool.Icon : "lock", 46f,
-                owned ? Theme.PositiveText : unlocked ? Theme.GoldLight : Theme.TextDim);
-            var col = UIKit.MakeColumn(chip.transform, 0f, 1f);
-            UIKit.MakeLabel(col, tool.Name, 24, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
-            string status;
-            Color statusColor;
-            if (owned)
+            var modal = Modal.Open(Ui.OverlayLayer, "Hediye kutusu", "gift");
+            UIKit.MakeLabel(modal.Body, "Hediye arayan müşteriye sattıktan sonra paket yap: saatin fiyatının %6'sı kadar fazladan öder " +
+                                        "(en az 30 TL). Özel günlerden önce stok yap!", 30, Theme.TextSoft).horizontalOverflow = HorizontalWrapMode.Wrap;
+            UIKit.MakeInfoRow(modal.Body, "Stokta", g.State.giftBoxes + " kutu", Theme.TextWarm);
+            var buy = UIKit.MakeButton(modal.Body, ShopGame.GiftBoxPack + " KUTU AL  ·  " + Money.Format(ShopGame.GiftBoxPackCost), ButtonStyle.Gold, () =>
             {
-                status = "ATÖLYENDE";
-                statusColor = Theme.PositiveText;
-            }
-            else if (unlocked)
-            {
-                status = "AL · " + Money.Format(tool.Cost);
-                statusColor = Theme.GoldLight;
-            }
-            else
-            {
-                status = FirstNeed(g, tool);
-                statusColor = Theme.TextMuted;
-            }
-            UIKit.MakeBold(col, status, 22, statusColor);
-            if (!unlocked) ProgressLine(chip.transform, NeedProgress(g, tool));
-            UIKit.AddButton(chip, () => OpenTool(tool));
+                var r = g.BuyGiftBoxes();
+                modal.Close();
+                Ui.Report(r);
+                if (r.Ok) (_scene as MiniSupply)?.GiftBought();
+                Ui.RefreshNow();
+            }, "coin", 108f, 36);
+            UIKit.SetInteractable(buy, g.State.money >= ShopGame.GiftBoxPackCost);
+            UIKit.MakeButton(modal.Body, "Kapat", ButtonStyle.Dark, modal.Close, "x", 90f, 32);
         }
 
-        /// <summary>İlk tamamlanmamış tecrübe şartı: "temizlik 2/4".</summary>
-        private static string FirstNeed(ShopGame g, ToolDef tool)
+        // ------------------------------------------------------------------
+        //  Panel
+
+        private void SupplyPanel(RectTransform panel)
         {
-            foreach (var n in tool.Needs)
+            var g = Game;
+            var missing = g.MissingSupplies();
+            if (_supply < 0) _supply = missing.Count > 0 ? Repairs.SupplySlot(missing[0].Defect, missing[0].Grade) : 0;
+            var shelves = _scene as MiniSupply;
+            if (shelves != null) shelves.Selected = _supply;
+            var defect = KindOf(_supply);
+            int grade = _supply % Repairs.SupplyGrades;
+            int stock = g.SupplyCount(defect, grade), waiting = g.WatchesNeeding(defect, grade), inBasket = _basket[_supply];
+            var color = Theme.TierColor((WatchTier)grade);
+
+            // Seçili malzeme ve adet
+            var row = UIKit.MakeRow(panel, 14f);
+            var frame = UIKit.MakePanel(row, Theme.WithAlpha(color, 0.18f), 22f, "Goods");
+            UIKit.MakeOutline(frame.transform, color, 22f);
+            UIKit.FixedSize(frame.gameObject, 108f, 108f);
+            UIKit.Place(SupplyArt.Draw(frame.transform, defect, 92f, color), 92f, 92f);
+            var col = UIKit.MakeColumn(row, 2f);
+            var name = UIKit.MakeBold(col, Repairs.SupplyGradeName(grade) + " " + Repairs.SupplyShortName(defect), 34, Theme.TextWarm);
+            UIKit.AddShadow(name);
+            UIKit.MakeLabel(col, Catalog.TierName((WatchTier)grade) + " saate  ·  tanesi " + Money.Format(Repairs.SupplyPrice(defect, grade)), 24, Theme.TextSoft);
+            UIKit.MakeBold(col, "Stokta " + stock + (waiting > stock ? "  ·  " + (waiting - stock) + " eksik" : waiting > 0 ? "  ·  yetiyor" : ""), 24,
+                waiting > stock ? Theme.Warning : stock > 0 ? Theme.PositiveText : Theme.TextMuted);
+            var minus = UIKit.MakeRoundButton(row, "minus", () => Put(-1), 88f);
+            UIKit.SetInteractable(minus, inBasket > 0);
+            var num = UIKit.MakeBold(row, inBasket.ToString(), 50, Theme.Text, TextAnchor.MiddleCenter);
+            UIKit.SetLayout(num.gameObject, minWidth: 76f, preferredWidth: 76f);
+            var plus = UIKit.MakeRoundButton(row, "plus", () => Put(1), 88f);
+            UIKit.SetInteractable(plus, inBasket < MaxQuantity);
+
+            // Kısayollar
+            int count = 0, lacking = 0;
+            foreach (int n in _basket) count += n;
+            foreach (var n in missing) lacking += Math.Max(0, n.Count - _basket[Repairs.SupplySlot(n.Defect, n.Grade)]);
+            var tools = UIKit.MakeRow(panel, 12f, true);
+            Small(tools, lacking > 0 ? "EKSİKLERİ KOY (" + lacking + ")" : "EKSİK YOK", "check", lacking > 0 ? ButtonStyle.Blue : ButtonStyle.Dark, lacking > 0, PutMissing, 1.4f);
+            Small(tools, "BOŞALT", "x", ButtonStyle.Dark, count > 0, () =>
             {
-                int done = g.RepairsDone(n.Defect);
-                if (done < n.Count) return Repairs.CountName(n.Defect) + " " + done + "/" + n.Count;
+                Array.Clear(_basket, 0, _basket.Length);
+                Ui.RefreshNow();
+            }, 1f);
+            Small(tools, "NADİR ALET", "star", ButtonStyle.Dark, true, OpenRareTools, 1.15f);
+
+            // Kasa
+            long total = ShopGame.BasketCost(_basket);
+            var pay = UIKit.MakeRow(panel, 14f, true);
+            var back = ReturnWatch();
+            if (back != null)
+            {
+                bool ready = count == 0;
+                var ret = UIKit.MakeButton(pay, "BAKIMA DÖN", ready ? ButtonStyle.Green : ButtonStyle.Dark, ReturnToRepair, "wrench", 116f, 32, back.Model.Name);
+                UIKit.SetLayout(ret.gameObject, preferredWidth: 0f, flexibleWidth: 1f);
             }
-            return "";
+            var buy = UIKit.MakeButton(pay, count > 0 ? "KASADA ÖDE  ·  " + Money.Format(total) : "SEPET BOŞ", ButtonStyle.Gold, Pay, "coin", 116f, back != null ? 30 : 38,
+                count == 0 ? "raftaki malzemeye dokun" : g.State.money >= total ? count + " parça" : "kasada yeterli para yok");
+            UIKit.SetLayout(buy.gameObject, preferredWidth: 0f, flexibleWidth: 1.4f);
+            UIKit.SetInteractable(buy, count > 0 && g.State.money >= total);
         }
 
-        private static float NeedProgress(ShopGame g, ToolDef tool)
+        private static void Small(RectTransform row, string label, string icon, ButtonStyle style, bool on, Action act, float weight)
         {
-            int need = 0, done = 0;
-            foreach (var n in tool.Needs)
-            {
-                need += n.Count;
-                done += Math.Min(n.Count, g.RepairsDone(n.Defect));
-            }
-            return need > 0 ? done / (float)need : 1f;
+            var b = UIKit.MakeButton(row, label, style, act, icon, 82f, 26);
+            UIKit.SetLayout(b.gameObject, preferredWidth: 0f, flexibleWidth: weight);
+            UIKit.SetInteractable(b, on);
         }
 
-        /// <summary>Kartın dibinde ince ilerleme çubuğu.</summary>
-        private static void ProgressLine(Transform parent, float progress)
-        {
-            var track = UIKit.MakePanel(parent, new Color(0f, 0f, 0f, 0.4f), 4f, "Track");
-            UIKit.IgnoreLayout(track.gameObject);
-            var rt = track.rectTransform;
-            rt.anchorMin = new Vector2(0f, 0f);
-            rt.anchorMax = new Vector2(1f, 0f);
-            rt.pivot = new Vector2(0.5f, 0f);
-            rt.offsetMin = new Vector2(16f, 10f);
-            rt.offsetMax = new Vector2(-16f, 18f);
-            var fill = UIKit.MakePanel(track.transform, Theme.Gold, 4f, "Fill");
-            fill.rectTransform.anchorMin = Vector2.zero;
-            fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(progress), 1f);
-            fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
-        }
+        // ------------------------------------------------------------------
+        //  Aletler
 
         private void OpenTool(ToolDef tool)
         {
@@ -297,329 +257,23 @@ namespace SaatOyunu.Views
             }
         }
 
-        // ------------------------------------------------------------------
-        //  Raf
-        // ------------------------------------------------------------------
-
-        /// <summary>Koyu ahşap raf: iki katta ikişer malzeme bölmesi, altlarında raf tahtası.</summary>
-        private void Rack(RectTransform list, List<SupplyNeed> missing)
-        {
-            var rack = UIKit.MakePanel(list, RackWood, 28f, "Rack");
-            UIKit.MakeOutline(rack.transform, new Color(1f, 1f, 1f, 0.07f), 28f);
-            var v = UIKit.VStack(rack.gameObject, 0f, 0, TextAnchor.UpperLeft);
-            v.padding = new RectOffset(18, 18, 22, 18);
-            var all = Repairs.All;
-            for (int i = 0; i < all.Count; i += 2)
-            {
-                if (i > 0) UIKit.MakeSpacer(rack.transform, 26f);
-                var row = UIKit.MakeRow(rack.transform, 18f, true);
-                row.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(8, 8, 0, 0);
-                MaterialCard(row, all[i], missing);
-                if (i + 1 < all.Count) MaterialCard(row, all[i + 1], missing);
-                ShelfPlank(rack.transform);
-            }
-        }
-
-        private static void ShelfPlank(Transform parent)
-        {
-            var plank = UIKit.MakePanel(parent, Plank, 6f, "Plank");
-            UIKit.SetLayout(plank.gameObject, minHeight: 26f, preferredHeight: 26f);
-            var top = UIKit.MakePanel(plank.transform, PlankTop, 6f, "Top");
-            top.rectTransform.anchorMin = new Vector2(0f, 1f);
-            top.rectTransform.anchorMax = new Vector2(1f, 1f);
-            top.rectTransform.offsetMin = new Vector2(0f, -8f);
-            top.rectTransform.offsetMax = Vector2.zero;
-            var under = UIKit.MakePanel(plank.transform, PlankShadow, 6f, "Shadow");
-            under.rectTransform.anchorMin = new Vector2(0f, 0f);
-            under.rectTransform.anchorMax = new Vector2(1f, 0f);
-            under.rectTransform.offsetMin = new Vector2(10f, -12f);
-            under.rectTransform.offsetMax = new Vector2(-10f, 0f);
-            under.transform.SetAsFirstSibling();
-        }
-
-        /// <summary>Raftaki bölme: büyük çizim, adı, toplam stok rozeti, kalite başına stok noktaları.</summary>
-        private void MaterialCard(RectTransform row, RepairDef r, List<SupplyNeed> missing)
-        {
-            var g = Game;
-            var defect = r.Defect;
-            bool usable = g.CanDoRepair(defect);
-            int total = 0;
-            for (int gr = 0; gr < Repairs.SupplyGrades; gr++) total += g.SupplyCount(defect, gr);
-            int lacking = 0;
-            foreach (var n in missing)
-                if (n.Defect == defect) lacking += n.Count;
-            int grade = DefaultGrade(defect, missing);
-
-            var card = UIKit.MakePanel(row, Bin, 26f, "Material");
-            UIKit.MakeOutline(card.transform, lacking > 0 ? Theme.Warning : new Color(1f, 1f, 1f, 0.1f), 26f, "Border", lacking > 0);
-            UIKit.SetLayout(card.gameObject, minHeight: MaterialCardHeight, preferredHeight: MaterialCardHeight,
-                preferredWidth: 0f, flexibleWidth: 1f);
-
-            var glow = UIKit.MakeCircle(card.transform, new Color(1f, 0.92f, 0.75f, 0.08f), "Glow");
-            UIKit.Place(glow.rectTransform, 270f, 270f, 0f, 78f);
-            var art = SupplyArt.Draw(card.transform, defect, 210f, Theme.TierColor((WatchTier)grade));
-            UIKit.Place(art, 210f, 210f, 0f, 78f);
-
-            if (!usable)
-            {
-                var veil = UIKit.MakePanel(card.transform, new Color(0f, 0f, 0f, 0.55f), 26f, "Locked");
-                UIKit.Stretch(veil.rectTransform);
-                var badge = UIKit.MakeCircle(card.transform, Theme.Ink, "Lock");
-                UIKit.Place(badge.rectTransform, 96f, 96f, 0f, 78f);
-                var ic = UIKit.MakeIcon(badge.transform, "lock", 54f, Theme.Cream);
-                UIKit.Place(ic.rectTransform, 54f, 54f);
-            }
-
-            var name = UIKit.MakeLabel(card.transform, Repairs.SupplyName(defect), 30, Theme.Text, TextAnchor.MiddleCenter,
-                FontStyle.Bold);
-            UIKit.Place(name.rectTransform, 440f, 44f, 0f, -62f);
-            UIKit.AddShadow(name, null, 2f);
-            var tool = Repairs.ToolFor(defect);
-            var sub = UIKit.MakeLabel(card.transform, usable ? r.Name + " için" : tool.Name + " gerekli", 23,
-                usable ? Theme.TextMuted : Theme.Warning, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.Place(sub.rectTransform, 440f, 34f, 0f, -100f);
-
-            GradeDots(card.transform, g, defect, -150f);
-            StockBadge(card.transform, total);
-            if (lacking > 0)
-            {
-                var tag = UIKit.MakeTag(card.transform, lacking + " EKSİK", Theme.Warning, Theme.OnGold, 22, 44f, "warning");
-                UIKit.FitContent(tag.gameObject, true, false);
-                UIKit.Set(tag, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -16f), new Vector2(0f, 44f));
-            }
-            UIKit.AddButton(card, () => OpenMaterial(defect, DefaultGrade(defect, Game.MissingSupplies())));
-        }
-
-        /// <summary>Kalite başına stok: renkli noktalar (boşsa soluk), içinde adet.</summary>
-        private static void GradeDots(Transform parent, ShopGame g, WatchDefect defect, float y)
-        {
-            const float Size = 50f, Gap = 12f;
-            var row = UIKit.MakeRect("Grades", parent);
-            UIKit.Place(row, Repairs.SupplyGrades * Size + (Repairs.SupplyGrades - 1) * Gap, Size, 0f, y);
-            var h = UIKit.HStack(row.gameObject, Gap, 0, TextAnchor.MiddleCenter);
-            h.childControlWidth = false;
-            h.childControlHeight = false;
-            for (int gr = 0; gr < Repairs.SupplyGrades; gr++)
-            {
-                int n = g.SupplyCount(defect, gr);
-                var c = Theme.TierColor((WatchTier)gr);
-                var dot = UIKit.MakeCircle(row, n > 0 ? c : Theme.WithAlpha(c, 0.22f), "Grade");
-                UIKit.FixedSize(dot.gameObject, Size, Size);
-                if (n <= 0) continue;
-                var t = UIKit.MakeBold(dot.transform, n > 99 ? "99+" : n.ToString(), n > 99 ? 18 : 24, Theme.Text, TextAnchor.MiddleCenter);
-                UIKit.Stretch(t.rectTransform);
-                UIKit.AddShadow(t, new Color(0f, 0f, 0f, 0.5f), 2f);
-            }
-        }
-
-        /// <summary>Sağ üstte toplam stok rozeti.</summary>
-        private static void StockBadge(Transform parent, int total)
-        {
-            var badge = UIKit.MakeCircle(parent, total > 0 ? Theme.Gold : Theme.Hex(0x5E4E40), "Stock");
-            UIKit.Set(badge.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-14f, -14f), new Vector2(88f, 88f));
-            UIKit.AddShadow(badge, new Color(0f, 0f, 0f, 0.4f), 4f);
-            var color = total > 0 ? Theme.OnGold : Theme.TextSoft;
-            var n = UIKit.MakeBold(badge.transform, total > 999 ? "999+" : total.ToString(), total > 99 ? 26 : 36, color, TextAnchor.MiddleCenter);
-            UIKit.Place(n.rectTransform, 88f, 44f, 0f, 8f);
-            var c = UIKit.MakeBold(badge.transform, "stok", 18, color, TextAnchor.MiddleCenter);
-            UIKit.Place(c.rectTransform, 88f, 24f, 0f, -22f);
-        }
-
-        /// <summary>Pencere hangi kaliteyle açılsın: eksik olan, yoksa en son bakılan, yoksa en basit.</summary>
-        private static int DefaultGrade(WatchDefect defect, List<SupplyNeed> missing)
-        {
-            foreach (var n in missing)
-                if (n.Defect == defect) return n.Grade;
-            int k = Repairs.KindIndex(defect);
-            return k >= 0 && k < LastGrade.Length && LastGrade[k] >= 0 ? LastGrade[k] : 0;
-        }
-
-        // ------------------------------------------------------------------
-        //  Malzeme penceresi
-        // ------------------------------------------------------------------
-
-        /// <summary>Kalite sekmeleri, seçili kalitenin stoğu ve fiyatı, adet seçici ve tek SATIN AL.</summary>
-        private void OpenMaterial(WatchDefect defect, int grade)
-        {
-            var g = Game;
-            var r = Repairs.Get(defect);
-            if (r == null) return;
-            grade = Mathf.Clamp(grade, 0, Repairs.SupplyGrades - 1);
-            int kind = Repairs.KindIndex(defect);
-            var modal = Modal.Open(Ui.OverlayLayer, Repairs.SupplyName(defect), null);
-            var content = UIKit.MakeColumn(modal.Body, 18f, 1f, TextAnchor.UpperCenter);
-            int quantity = 0; // 0: eksik kadar (en az 1)
-
-            Action render = null;
-            render = () =>
-            {
-                UIKit.Clear(content);
-                if (kind >= 0 && kind < LastGrade.Length) LastGrade[kind] = grade;
-                var tier = (WatchTier)grade;
-                var color = Theme.TierColor(tier);
-                long price = Repairs.SupplyPrice(defect, grade);
-                int stock = g.SupplyCount(defect, grade);
-                int waiting = g.WatchesNeeding(defect, grade);
-                int lacking = Math.Max(0, waiting - stock);
-                if (quantity <= 0) quantity = Math.Max(1, lacking);
-
-                // Çizim (kaliteye göre kapak / etiket rengi)
-                var stage = UIKit.MakeRect("Art", content);
-                UIKit.SetLayout(stage.gameObject, minHeight: 230f, preferredHeight: 230f);
-                var glow = UIKit.MakeCircle(stage, Theme.WithAlpha(color, 0.2f), "Glow");
-                UIKit.Place(glow.rectTransform, 250f, 250f);
-                var art = SupplyArt.Draw(stage, defect, 220f, color);
-                UIKit.Place(art, 220f, 220f);
-
-                UIKit.MakeLabel(content, r.Name + " için  ·  her bakımda 1 adet harcanır", 26, Theme.TextMuted, TextAnchor.MiddleCenter);
-                if (!g.CanDoRepair(defect))
-                {
-                    var tool = Repairs.ToolFor(defect);
-                    UIKit.MakeWarning(content, "Kullanmak için " + tool.Name + " gerekir" +
-                                               (g.ToolUnlocked(tool) ? " (Aletler şeridinden al)." : ": önce " + g.ToolNeedText(tool) + " yap."),
-                        Theme.Warning, "lock");
-                }
-
-                // Kalite sekmeleri
-                var tabs = UIKit.MakeRow(content, 10f, true);
-                for (int i = 0; i < Repairs.SupplyGrades; i++)
-                {
-                    int gi = i;
-                    GradeTab(tabs, defect, gi, gi == grade, () =>
-                    {
-                        if (grade == gi) return;
-                        grade = gi;
-                        quantity = 0;
-                        render();
-                    });
-                }
-
-                // Seçili kalite
-                var info = UIKit.MakeCard(content, Theme.Shade, 24, 8);
-                var head = UIKit.MakeRow(info, 14f);
-                UIKit.MakeTag(head, Repairs.SupplyGradeName(grade), color, Theme.Text, 28, 52f);
-                UIKit.MakeBold(head, Catalog.TierName(tier) + " saatler için", 28, Theme.TextSoft);
-                UIKit.MakeInfoRow(info, "Stokta", stock + " adet", stock > 0 ? Theme.Text : Theme.TextMuted, 30);
-                UIKit.MakeInfoRow(info, "Adet fiyatı", Money.Format(price), Theme.TextWarm, 30);
-                if (waiting > 0)
-                    UIKit.MakeInfoRow(info, "Vitrinde bekleyen", waiting + " saat  ·  " + (lacking > 0 ? lacking + " eksik" : "stok yeter"),
-                        lacking > 0 ? Theme.Warning : Theme.PositiveText, 30);
-
-                // Adet
-                var stepper = UIKit.MakeRow(content, 24f, false, TextAnchor.MiddleCenter);
-                var minus = UIKit.MakeRoundButton(stepper, "minus", () =>
-                {
-                    if (quantity <= 1) return;
-                    quantity--;
-                    render();
-                }, 100f);
-                UIKit.SetInteractable(minus, quantity > 1);
-                var num = UIKit.MakeBold(stepper, quantity.ToString(), 64, Theme.Text, TextAnchor.MiddleCenter);
-                UIKit.SetLayout(num.gameObject, minWidth: 170f, preferredWidth: 170f, minHeight: 100f, preferredHeight: 100f);
-                UIKit.AddShadow(num);
-                var plus = UIKit.MakeRoundButton(stepper, "plus", () =>
-                {
-                    if (quantity >= MaxQuantity) return;
-                    quantity++;
-                    render();
-                }, 100f);
-                UIKit.SetInteractable(plus, quantity < MaxQuantity);
-                var five = UIKit.MakeButton(stepper, "+5", ButtonStyle.Dark, () =>
-                {
-                    quantity = Math.Min(MaxQuantity, quantity + 5);
-                    render();
-                }, null, 84f, 30);
-                UIKit.SetLayout(five.gameObject, minWidth: 130f, preferredWidth: 130f);
-                UIKit.SetInteractable(five, quantity < MaxQuantity);
-
-                long total = price * quantity;
-                var buy = UIKit.MakeButton(content, "SATIN AL  ·  " + Money.Format(total), ButtonStyle.Gold, () =>
-                    {
-                        var res = g.BuySupply(defect, grade, quantity);
-                        Ui.Report(res);
-                        if (res.Ok) quantity = 0;
-                        render();
-                    }, "coin", 108f, 36,
-                    quantity + " adet " + Repairs.SupplyGradeName(grade).ToLowerInvariant() + " " + Repairs.SupplyShortName(defect));
-                UIKit.SetInteractable(buy, g.CanBuySupply(defect, grade, quantity).Ok);
-                if (g.State.money < total)
-                    UIKit.MakeWarning(content, "Kasanda " + Money.Format(g.State.money) + " var.", Theme.TextMuted, "info");
-
-                var bottom = UIKit.MakeRow(content, 16f, true);
-                var back = ReturnWatch();
-                if (back != null)
-                {
-                    bool ready = !back.HasDefect(defect) || g.SuppliesFor(back, defect) > 0;
-                    var ret = UIKit.MakeButton(bottom, "BAKIMA DÖN", ready ? ButtonStyle.Green : ButtonStyle.Dark,
-                        () => ReturnToRepair(modal), "wrench", 96f, 32, back.Model.Name);
-                    UIKit.EqualWidth(ret);
-                }
-                var close = UIKit.MakeButton(bottom, "Kapat", ButtonStyle.Dark, modal.Close, "x", 96f, 32);
-                UIKit.EqualWidth(close);
-            };
-            render();
-        }
-
-        /// <summary>Kalite sekmesi: seçiliyse kalitenin renginde dolu, değilse soluk.</summary>
-        private void GradeTab(RectTransform row, WatchDefect defect, int grade, bool selected, Action onClick)
-        {
-            var g = Game;
-            var color = Theme.TierColor((WatchTier)grade);
-            var tab = UIKit.MakePanel(row, selected ? color : Theme.WithAlpha(color, 0.16f), 20f, "Grade");
-            UIKit.MakeOutline(tab.transform, selected ? Theme.Cream : Theme.WithAlpha(color, 0.6f), 20f, "Border", selected);
-            UIKit.SetLayout(tab.gameObject, minHeight: 104f, preferredHeight: 104f, preferredWidth: 0f, flexibleWidth: 1f);
-            var name = UIKit.MakeBold(tab.transform, Repairs.SupplyGradeName(grade), 25, selected ? Theme.Text : color, TextAnchor.MiddleCenter);
-            UIKit.Place(name.rectTransform, 160f, 34f, 0f, 16f);
-            if (selected) UIKit.AddShadow(name, new Color(0f, 0f, 0f, 0.5f), 2f);
-            int stock = g.SupplyCount(defect, grade);
-            var s = UIKit.MakeBold(tab.transform, stock > 0 ? "stok " + stock : "yok", 20, selected ? Theme.Text : Theme.TextMuted,
-                TextAnchor.MiddleCenter);
-            UIKit.Place(s.rectTransform, 160f, 28f, 0f, -22f);
-            if (g.WatchesNeeding(defect, grade) > stock)
-            {
-                var dot = UIKit.MakeCircle(tab.transform, Theme.Warning, "Lacking");
-                UIKit.Set(dot.rectTransform, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-14f, -14f), new Vector2(20f, 20f));
-            }
-            UIKit.AddButton(tab, onClick);
-        }
-
-        // ------------------------------------------------------------------
-        //  Hediye paketi ve nadir aletler
-        // ------------------------------------------------------------------
-
-        private void GiftBoxCard(RectTransform list)
-        {
-            var g = Game;
-            var card = UIKit.MakeCard(list, null, 24, 10);
-            var row = UIKit.MakeRow(card, 18f);
-            UIKit.MakeIcon(row, "gift", 64f, Theme.Hex(0xE07AA0));
-            var col = UIKit.MakeColumn(row, 2f, 1f);
-            UIKit.MakeBold(col, "Kurdeleli hediye kutusu  ·  stok " + g.State.giftBoxes, 32, Theme.Text);
-            var d = UIKit.MakeLabel(col, "Hediye arayan müşteriye sattıktan sonra paket yap: saatin fiyatının %6'sı kadar fazladan öder " +
-                                         "(en az 30 TL). Özel günlerden önce stok yap!", 24, Theme.TextMuted);
-            d.horizontalOverflow = HorizontalWrapMode.Wrap;
-            var buy = UIKit.MakeButton(card, ShopGame.GiftBoxPack + " KUTU AL  ·  " + Money.Format(ShopGame.GiftBoxPackCost), ButtonStyle.Gold,
-                Act(g.BuyGiftBoxes), "coin", 88f, 32);
-            UIKit.SetInteractable(buy, g.State.money >= ShopGame.GiftBoxPackCost);
-        }
-
         /// <summary>Satılmayan, sadece Hikmet Usta'nın sınavından kazanılan aletler.</summary>
-        private void RareToolsCard(RectTransform list)
+        private void OpenRareTools()
         {
             var g = Game;
-            var card = UIKit.MakeCard(list, null, 24, 10);
-            UIKit.MakeLabel(card, "Bunlar satılmaz! Hikmet Usta ayda bir uğrar; sınavını 3 yıldızla geçersen hediye eder.", 24, Theme.TextMuted)
+            var modal = Modal.Open(Ui.OverlayLayer, "Nadir aletler", "star");
+            UIKit.MakeLabel(modal.Body, "Bunlar satılmaz! Hikmet Usta ayda bir uğrar; sınavını 3 yıldızla geçersen hediye eder.", 28, Theme.TextSoft)
                 .horizontalOverflow = HorizontalWrapMode.Wrap;
             foreach (var t in Contests.RareTools)
             {
                 bool owned = g.State.rareTools.Contains(t.Id);
-                var row = UIKit.MakeRow(card, 16f);
+                var row = UIKit.MakeRow(modal.Body, 16f);
                 UIKit.MakeIcon(row, owned ? t.Icon : "lock", 52f, owned ? Theme.Positive : Theme.TextDim);
                 var col = UIKit.MakeColumn(row, 0f, 1f);
                 UIKit.MakeBold(col, t.Name + (owned ? "  ·  ATÖLYENDE" : ""), 28, owned ? Theme.PositiveText : Theme.TextSoft);
-                var d = UIKit.MakeLabel(col, t.Description, 22, Theme.TextMuted);
-                d.horizontalOverflow = HorizontalWrapMode.Wrap;
+                UIKit.MakeLabel(col, t.Description, 24, Theme.TextMuted).horizontalOverflow = HorizontalWrapMode.Wrap;
             }
+            UIKit.MakeButton(modal.Body, "Kapat", ButtonStyle.Dark, modal.Close, "x", 90f, 32);
         }
     }
 

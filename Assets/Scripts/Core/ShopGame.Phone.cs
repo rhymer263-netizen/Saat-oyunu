@@ -164,6 +164,30 @@ namespace SaatOyunu.Core
                                         Repairs.SupplyName(defect).ToLowerInvariant() + " atölyene geldi.");
         }
 
+        /// <summary>Sepetteki malzemenin tutarı (adetler Repairs.SupplySlot sırasında).</summary>
+        public static long BasketCost(int[] counts)
+        {
+            long cost = 0;
+            for (int i = 0; i < Repairs.SupplySlots && i < counts.Length; i++)
+                if (counts[i] > 0) cost += Repairs.SupplyPrice(Repairs.All[i / Repairs.SupplyGrades].Defect, i % Repairs.SupplyGrades) * counts[i];
+            return cost;
+        }
+
+        /// <summary>Toptancının kasası: sepetteki bütün malzemeyi tek seferde al.</summary>
+        public ActionResult BuySupplies(int[] counts)
+        {
+            int count = 0;
+            foreach (int n in counts) count += Math.Max(0, n);
+            if (count == 0) return ActionResult.Fail("Sepet boş: raftan bir şey al.");
+            long cost = BasketCost(counts);
+            if (State.money < cost) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(cost) + ").");
+            for (int i = 0; i < Repairs.SupplySlots && i < counts.Length; i++) State.supplies[i] += Math.Max(0, counts[i]);
+            State.money -= cost;
+            State.today.repairs += cost;
+            NotifyChanged();
+            return ActionResult.Success(count + " parça malzeme atölyene geldi.");
+        }
+
         /// <summary>Bu malzeme hangi kusurlu saatlerin bakımında kullanılır (aleti olan bakımlar)?</summary>
         public int WatchesNeeding(WatchDefect defect, int grade)
         {

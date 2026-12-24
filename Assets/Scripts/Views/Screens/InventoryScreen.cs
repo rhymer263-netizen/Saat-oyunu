@@ -468,7 +468,7 @@ namespace SaatOyunu.Views
             UIKit.PlaceTL(dashed.rectTransform, x0 + 22f, y0 + 30f, ColumnWidth - 44f, RowHeight - 64f);
             var plus = UIKit.MakeIcon(dashed.transform, "plus", 60f, new Color(1f, 1f, 1f, 0.22f));
             UIKit.Place(plus.rectTransform, 60f, 60f);
-            UIKit.AddButton(dashed, () => Ui.GoTo(GameUI.Place.Supplier));
+            UIKit.AddButton(dashed, () => SupplierScreen.OpenWatches(Ui));
         }
 
         /// <summary>Vitrin kapasitesinin dışındaki raf yeri: vitrini büyütünce açılır.</summary>
@@ -478,7 +478,11 @@ namespace SaatOyunu.Views
             UIKit.PlaceTL(hit.rectTransform, x0 + 22f, y0 + 30f, ColumnWidth - 44f, RowHeight - 64f);
             var icon = UIKit.MakeIcon(hit.transform, "lock", 52f, new Color(1f, 1f, 1f, 0.16f));
             UIKit.Place(icon.rectTransform, 52f, 52f);
-            UIKit.AddButton(hit, () => Ui.GoTo(GameUI.Place.Furniture));
+            UIKit.AddButton(hit, () =>
+            {
+                FurnitureStoreScreen.OpenSection = 1; // mobilyacının vitrin reyonu
+                Ui.GoTo(GameUI.Place.Furniture);
+            });
         }
 
         // ------------------------------------------------------------------

@@ -124,57 +124,6 @@ namespace SaatOyunu.Views
             UIKit.SetLayout(t.gameObject, minHeight: 56f, preferredHeight: 56f);
         }
 
-        /// <summary>Seviyeli bir geliştirme kartı (vitrin dolabı, kalıcı reklam, güvenlik).</summary>
-        protected void UpgradeCard(RectTransform list, UpgradeType type, string icon)
-        {
-            var g = Game;
-            var def = Upgrades.Get(type);
-            int level = g.ActiveShop.Level(type);
-            bool maxed = level >= def.MaxLevel;
-
-            var card = UIKit.MakeCard(list, null, 30, 16);
-
-            var head = UIKit.MakeRow(card, 22f);
-            var badge = UIKit.MakeCircle(head, maxed ? Theme.Positive : Theme.Brass, "Badge");
-            UIKit.FixedSize(badge.gameObject, 104f, 104f);
-            var inner = UIKit.MakeCircle(badge.transform, maxed ? Theme.Hex(0x2E8B4E) : Theme.PanelLight, "Inner");
-            UIKit.Stretch(inner.rectTransform, 6f, 6f, 6f, 6f);
-            var ic = UIKit.MakeIcon(badge.transform, icon, 60f, maxed ? Theme.Text : Theme.GoldLight);
-            UIKit.Place(ic.rectTransform, 60f, 60f);
-
-            var col = UIKit.MakeColumn(head, 4f);
-            var name = UIKit.MakeLabel(col, def.Name, Theme.FontLarge, Theme.TextWarm, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIKit.AddShadow(name);
-            UIKit.MakeBold(col, "Seviye " + level + " / " + def.MaxLevel, 28, maxed ? Theme.PositiveText : Theme.TextMuted);
-
-            LevelBar(card, level, def.MaxLevel);
-            UIKit.MakeLabel(card, def.Description, Theme.FontSmall, Theme.TextMuted);
-
-            var effects = UIKit.MakeRow(card, 14f, true);
-            UIKit.SetLayout(effects.gameObject, minHeight: 112f);
-            effects.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
-            Effect(effects, "Şu an", Upgrades.EffectText(type, level), Theme.Text, Theme.Shade);
-            if (!maxed)
-            {
-                var arrow = UIKit.MakeIcon(effects, "arrowup", 44f, Theme.PositiveText);
-                arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -90f);
-                Effect(effects, "Sonraki", Upgrades.EffectText(type, level + 1), Theme.PositiveText,
-                    Theme.WithAlpha(Theme.Positive, 0.16f));
-            }
-
-            if (maxed)
-            {
-                var done = UIKit.MakeButton(card, "EN ÜST SEVİYE", ButtonStyle.Dark, null, "check", 110f, 38);
-                UIKit.SetInteractable(done, false);
-                return;
-            }
-
-            long cost = g.UpgradeCost(type);
-            var buy = UIKit.MakeButton(card, "SATIN AL  ·  " + Money.Format(cost), ButtonStyle.Gold,
-                Act(() => g.BuyUpgrade(type)), "coin", 110f, 38);
-            UIKit.SetInteractable(buy, g.State.money >= cost);
-        }
-
         protected static void Effect(Transform row, string caption, string text, Color color, Color background)
         {
             var box = UIKit.MakePanel(row, background, 22f, "Effect");
@@ -195,56 +144,6 @@ namespace SaatOyunu.Views
                 UIKit.SetLayout(seg.gameObject, minHeight: 22f, preferredHeight: 22f, preferredWidth: 0f, flexibleWidth: 1f);
                 if (i < level) UIKit.AddShadow(seg, new Color(0f, 0f, 0f, 0.35f), 2f);
             }
-        }
-
-        /// <summary>Resimli ürün kartı: solda resim (ya da ikon), sağda ad, etki etiketi, açıklama; altta buton.</summary>
-        protected RectTransform ProductCard(RectTransform list, string artPath, Vector2 artSize, string icon, string name,
-            string effect, string description)
-        {
-            var card = UIKit.MakeCard(list, null, 28, 14);
-            var head = UIKit.MakeRow(card, 24f);
-            var frame = UIKit.MakePanel(head, Theme.Shade, 24f, "Picture");
-            UIKit.FixedSize(frame.gameObject, 180f, 180f);
-            if (artPath != null)
-            {
-                float k = 156f / Mathf.Max(artSize.x, artSize.y);
-                var pic = UIKit.MakeArt(frame.transform, artPath, "Art");
-                pic.preserveAspect = true;
-                UIKit.Place(pic.rectTransform, artSize.x * k, artSize.y * k);
-            }
-            else
-            {
-                var ic = UIKit.MakeIcon(frame.transform, icon, 100f, Theme.GoldLight);
-                UIKit.Place(ic.rectTransform, 100f, 100f);
-            }
-
-            var col = UIKit.MakeColumn(head, 6f);
-            var title = UIKit.MakeLabel(col, name, Theme.FontLarge, Theme.TextWarm, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIKit.AddShadow(title);
-            if (!string.IsNullOrEmpty(effect))
-            {
-                var tagRow = UIKit.MakeRow(col, 0f);
-                UIKit.MakeTag(tagRow, effect, Theme.WithAlpha(Theme.Positive, 0.22f), Theme.PositiveText, 26, 50f);
-            }
-            var desc = UIKit.MakeLabel(col, description, Theme.FontTiny, Theme.TextMuted);
-            desc.horizontalOverflow = HorizontalWrapMode.Wrap;
-            return card;
-        }
-
-        /// <summary>Ürün kartının altındaki satın alma (ya da "alındı") butonu.</summary>
-        protected void BuyButton(RectTransform card, bool done, string doneLabel, long cost, bool enabled,
-            System.Func<ActionResult> action, string disabledReason = null, string tag = null)
-        {
-            if (done)
-            {
-                var b = UIKit.MakeButton(card, doneLabel, ButtonStyle.Green, null, "check", 104f, 36);
-                UIKit.SetInteractable(b, false);
-                return;
-            }
-            var buy = UIKit.MakeButton(card, "SATIN AL  ·  " + Money.Format(cost), ButtonStyle.Gold, Act(action), "coin",
-                104f, 36, enabled ? null : disabledReason);
-            UIKit.SetInteractable(buy, enabled && Game.State.money >= cost);
-            if (tag != null) Tutorial.Tag(buy, tag);
         }
     }
 }

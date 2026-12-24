@@ -1591,7 +1591,7 @@ namespace SaatOyunu.Views
             }
             if (g.StockCount == 0)
                 UIKit.MakeWarningAction(panel, "Vitrin boş: alıcılar eli boş döner.", "warning", Theme.Warning,
-                    "TOPTANCI", "truck", ButtonStyle.Gold, () => Ui.GoTo(GameUI.Place.Supplier));
+                    "TOPTANCI", "truck", ButtonStyle.Gold, () => SupplierScreen.OpenWatches(Ui));
 
             Tutorial.Tag(UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Gold, Act(g.StartDay), "shop", Theme.ButtonHeight, 52), "shop.open");
         }

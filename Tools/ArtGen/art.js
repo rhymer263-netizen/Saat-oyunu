@@ -2171,8 +2171,10 @@
     add('Map/istanbul', 'istanbulMap', [], 1080, 1160);
     for (const id of Object.keys(VENUES)) {
       add('Map/venue_' + id, 'venueMarker', [id], 150, 190);
+      // Reklam ajansı ve güvenlik oyunda canlı çizilir (Core/Mini); mobilyacının resmi sadece kısa filmde durur
+      if (id === 'reklam' || id === 'guvenlik') continue;
       add('Venues/' + id, 'venueBackground', [id], 1080, 1300);
-      add('Venues/' + id + '_counter', 'venueCounter', [id], 1080, 300);
+      if (id !== 'mobilyaci') add('Venues/' + id + '_counter', 'venueCounter', [id], 1080, 300);
     }
     for (const id of Object.keys(MARKERS)) add('Map/venue_' + id, 'venueMarker', [id], 150, 190);
     for (const k of ['owned', 'active', 'locked', 'open']) add('Map/pin_' + k, 'pin', [k], 140, 176);

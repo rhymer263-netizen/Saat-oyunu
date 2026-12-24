@@ -492,23 +492,19 @@ Her bakımı iki şekilde yaptırabilirsin:
 vardır: *Temizlik Solüsyonu*, *Polisaj Pastası*, *Yedek Kayış*, *Yedek Parça Kiti*. Malzemenin kalitesi saatin sınıfına
 uymalıdır: markasız saate **Basit**, ekonomiğe **Standart**, orta segmente **Kaliteli**, premiuma **Premium**, lükse
 **Lüks** malzeme. Malzeme, ustaya vereceğin paranın yaklaşık **%60**'ına gelir. Yeni oyunda atölyede 3 basit ve
-2 standart temizlik solüsyonu hazırdır. Atölye sekmesi yukarıdan aşağı şöyledir:
+2 standart temizlik solüsyonu hazırdır. Alışveriş **raftan sepete** yapılır:
 
-- **Rıza Usta'nın listesi** (kâğıt not): vitrinindeki kusurlu saatlerin hepsini kendin yapmak için eksik kalan
-  malzemeler (stoktakiler düşülür, aleti olmayan bakımlar sayılmaz), ör. *2 Standart solüsyon, 1 Kaliteli pasta*.
-  **HEPSİNİ AL** tek seferde alır (para yetmezse hiçbiri alınmaz).
-- **Aletler şeridi**: üç ince kart (atölyende / fiyatı / kilitliyse ilk şart ve ilerleme çubuğu). Dokununca aletin
-  penceresi açılır: açıklama, tecrübe çubukları ve **ALETİ AL**.
-- **Malzeme rafı**: iki katlı ahşap rafta dört büyük çizimli bölme (şişe, tüp, kayış, parça kutusu). Her bölmede toplam
-  stok rozeti, kalite başına renkli stok noktaları, vitrin için eksik varsa turuncu **EKSİK** etiketi; aleti yoksa
-  kilitli görünür. Bölmeye dokununca malzeme penceresi açılır: beş **kalite sekmesi** (kalite renkleriyle), seçili
-  kalitenin stoğu, adet fiyatı ve vitrinde bekleyen saat sayısı, **− adet + / +5** seçici ve tek **SATIN AL** düğmesi
-  (adet, vitrinde eksik olan kadar başlar).
-- En altta hediye paketi ve nadir aletler.
+- **Raf**: dört sırada temizlik, kayış, polisaj ve tamir malzemesi, soldan sağa beş kalite, altında fiyat şeridi.
+  Dokunulan ürün sepete düşer. Yeşil rozet atölyendeki stoğu, turuncu **LAZIM** etiketi vitrinindeki kusurlu saatler
+  için eksik olanı gösterir. Aleti olmayan işin malzemesi soluk durur; dokununca Rıza Usta uyarır, istersen **+** ile alırsın.
+- **Levhalar** (rafın solunda): o işin aleti; satılıksa fiyatı, kilitliyse kilidi. Dokununca aletin penceresi açılır:
+  açıklama, tecrübe çubukları ve **ALETİ AL**.
+- **Panel**: seçili malzemenin stoğu, **− adet +**, **EKSİKLERİ KOY** (vitrindeki bütün bakımların malzemesini sepete
+  koyar), **BOŞALT**, **NADİR ALET** ve **KASADA ÖDE** (sepetin hepsi tek seferde ödenir, para yetmezse hiçbiri alınmaz).
+- Tezgâhtaki paketler hediye kutusudur.
 
-Bakım penceresinde malzeme yoksa **MALZEME YOK** düğmesi seni toptancının rafına götürür ve o malzemenin penceresini
-saatin kalitesi seçili olarak açar. Aldıktan sonra **BAKIMA DÖN** (pencerede ve sekmenin tepesinde) vitrine döner ve
-aynı saatin bakım penceresini yeniden açar.
+Bakım penceresinde malzeme yoksa **MALZEME YOK** düğmesi seni toptancının rafına götürür; o saatin malzemesi sepette
+hazır bekler. Ödedikten sonra **BAKIMA DÖN** aynı saatin bakım penceresini yeniden açar.
 (Ayarlar: `Repairs.SupplyPrice`, `Repairs.SupplyDiscount`; eksik listesi: `ShopGame.MissingSupplies`.)
 
 Mini oyunlar (süre ilk dokunuşta başlar, ilk hamleyi bir el gösterir):
@@ -927,7 +923,8 @@ içinde `ContestScreen.cs`, `MasterScreen.cs`, `ShowScreen.cs`, `BrandScreen.cs`
 
 ### Dükkânın görünüşü
 
-Mobilyacıda **Dükkânın görünüşü** bölümü: **duvar rengi** (krem badana, adaçayı yeşili, gece mavisi, bordo, antrasit,
+Mobilyacının **DUVAR**, **CAM** ve **TABELA** sekmeleri: seçenek büyük bir örnekte senin saatlerinle ve dükkânının adıyla
+görünür. **Duvar rengi** (krem badana, adaçayı yeşili, gece mavisi, bordo, antrasit,
 altın varak), **tezgâh camı** (düz, füme, kristal) ve **tabela** (boyalı tahta, pirinç levha, altın harfli). Her dükkân
 kendininkini seçer. Kaliteli seçenekler zengin müşterinin gözünü dükkâna çeker (her kalite puanı +%2,5 zengin müşteri
 şansı). Her yeni seçim ödenir (pahalı semtte daha pahalı); hazır gelen seçeneğe dönmek ücretsiz.
@@ -1056,10 +1053,10 @@ Altta üç sekme var: **Dükkân**, **Harita** ve **Telefon**.
 | **Dükkân** | Dükkân sekmesi | Dükkânın içi: sabah hazırlığı, tezgâhta müşterilerle pazarlık, akşam gün sonu fişi |
 | **Vitrin dolabı** | Dükkânda tezgâhın camına (ya da sağ üstteki **Vitrin** çipine) dokun | Saatlerin etiket fiyatları: bir saate dokun, − / + ile ayarla; **Etiketler** ile hepsini birden ayarla. Boş rafa dokunmak toptancıya, kilitli rafa dokunmak mobilyacıya götürür |
 | **Harita** | Harita sekmesi | İstanbul haritası: semt raptiyesine dokun, dükkân aç ya da o gün hangi dükkânında çalışacağını seç. Mekân tabelasına dokun, oraya git |
-| **Toptancı** (haritada) | Kamyon tabelası | Üç sekme: **SAATLER** (her sabah yenilenen sıfır saat teklifleri, pazarlıksız), **BAYİ** (yetkili bayi kataloğu), **ATÖLYE** (aletler ve bakım malzemesi) |
-| **Mobilyacı** (haritada) | Koltuk tabelası | Vitrin dolabını büyüt (daha çok saat), dükkâna o semte özel eşya al (mahallede semaver ve tavla, çarşıda çini, Nişantaşı'nda piyano...) ve dükkânın görünüşünü değiştir |
-| **Reklam Ajansı** (haritada) | Megafon tabelası | Kalıcı reklam (her gün +müşteri) ve sabahları bugüne özel kampanya |
-| **Güvenlik** (haritada) | Kalkan tabelası | Kasa, alarm, kamera: Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir (Ultra Lüks: 3. seviye) |
+| **Toptancı** (haritada) | Kamyon tabelası | Üç sekme: **SAATLER** (depo rafı: kutuya dokun, **RAFTAN AL**, kutu el arabana gelsin; her sabah yenilenir, pazarlıksız), **ATÖLYE** (raftan sepete bakım malzemesi, aletler), **BAYİ** (yetkili bayi kataloğu) |
+| **Mobilyacı** (haritada) | Koltuk tabelası | Gezilen mağaza: parmağınla kaydır, o semte özel eşyalara dokun (mahallede semaver ve tavla, çarşıda çini, Nişantaşı'nda piyano...), **DÜKKÂNDA GÖR** ile almadan önce kendi dükkânında dene. Vitrin dolabı, duvar, cam ve tabela da sekmelerde |
+| **Reklam Ajansı** (haritada) | Megafon tabelası | Reklamlar dükkânının adıyla basılmış hâlde görünür: el ilanı, gazete, radyo, fenomen (sabahları, günde bir) ve mahalleye asılan kalıcı reklam (afiş, sosyal medya, tabela, otobüs, ışıklı pano: her gün +müşteri). Masadaki makette gelecek müşteriler yürür |
+| **Güvenlik** (haritada) | Kalkan tabelası | Kontrol odası: ekranda dükkânının gece hâli, takılan cihazlar ve sıradaki paketin planı. **HIRSIZ DENEMESİ** o güvenlikle ne olacağını canlandırır. Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir (Ultra Lüks: 3. seviye) |
 | **Saat Fuarı** (haritada, ayda bir hafta sonu) | Çadır tabelası | Stant stant gezip fuar fiyatına saat ve indirimli malzeme al |
 | **Bit Pazarı** (haritada, ayın 7'si ve 28'i) | Büyüteç tabelası | Hurdaların arasında değerli saat ara |
 | **Atölye** (haritada, Bağdat'ta dükkânın varsa) | İngiliz anahtarı tabelası | Saat sök, parçalardan kendi saatini yap (günde 1), logo, geliştirmeler |
@@ -1495,8 +1492,10 @@ Assets/Scripts/
     KeyInput.cs      Editörde mini oyunlar için klavye (ok tuşları, WASD, boşluk; eski ve yeni Input System) ve geri tuşu
     RepairWorkshop.cs Atölye penceresi (servis saatleri ve dedenin saati: KENDİN YAP / USTAYA VER), dedenin saatinin
                      ipucu kartları ve son sahnesi
-    Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik, fuar ve
-                     bit pazarı: MarketScreens.cs), telefon (PhoneScreen.cs: gövde ve süren mezat; .Home.cs ana ekran, .Social.cs ve
+    Screens/         Dükkân, vitrin dolabı, harita, mekânlar (StoreScreen.cs: canlı sahneli dükkânların ortak düzeni;
+                     FurnitureScreen.cs mobilyacı, SupplierScreen.cs toptancı, VenueScreens.cs reklam ajansı ve güvenlik;
+                     sahneleri Core/Mini: MiniVenue.cs, MiniShowroom.cs, MiniFitting.cs, MiniDepot.cs, MiniAgency.cs,
+                     MiniGuard.cs; fuar ve bit pazarı: MarketScreens.cs), telefon (PhoneScreen.cs: gövde ve süren mezat; .Home.cs ana ekran, .Social.cs ve
                      .Messages.cs Saatgram, .Auction.cs mezat listeleri, .Badges.cs madalyalar; .Bank.cs, .Calendar.cs;
                      Sarı Site: .SariSite.cs, .Estate.cs, .Sites.cs, .Staff.cs, .Ads.cs);
                      MenuScreen.cs: ana menü (giriş ekranı: arkada dükkân, başlık, tezgâh, fiyat etiketi düğmeler),
@@ -1508,7 +1507,7 @@ Assets/Scripts/
                      ShopScreen.Staff.cs: kir görünümü, Temizle düğmesi, şubeden gelen arama;
                      CourierModal.cs (Views/): dükkânlar arasında saat getir / gönder;
                      CollectionScreen.cs: müze duvarı; SupplierScreen.Dealer.cs: toptancıdaki bayi kataloğu;
-                     SupplierScreen.Workshop.cs: atölye rafı, malzeme penceresi ve malzeme çizimleri;
+                     SupplierScreen.Workshop.cs: atölye rafı, sepet, aletler ve malzeme çizimleri;
                      CraftScreens.cs: saat atölyesi ve fabrika (tasarım penceresi, parça seçici, söküm, depo);
                      Tutorial.cs, ClipCard.cs, GuideStrip.cs (Views/): gösteren el, kısa film, görev şeridi
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı,

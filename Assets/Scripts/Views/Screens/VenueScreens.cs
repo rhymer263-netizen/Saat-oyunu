@@ -1,290 +1,146 @@
+using System;
+using System.Collections.Generic;
 using SaatOyunu.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace SaatOyunu.Views
 {
-    /// <summary>Mobilyacı: vitrin dolabını büyütme ve dükkâna eşya (tablo, dış vitrin, koltuk...) alma.</summary>
-    public sealed class FurnitureStoreScreen : VenueScreen
+    /// <summary>
+    /// Reklam ajansı: her reklamın dükkânının adıyla basılmış hâli görünür. Sabahları o güne özel bir kampanya, ayrıca
+    /// mahalleye asılan kalıcı reklam (her gün +müşteri).
+    /// </summary>
+    public sealed class AdAgencyScreen : StoreScreen
     {
-        public FurnitureStoreScreen(GameUI ui) : base(ui)
-        {
-        }
+        private MiniAgency _scene;
+        private int _tab;
 
-        protected override string VenueId => "mobilyaci";
-        protected override string Title => "Mobilyacı";
-        protected override string Icon => "sofa";
-        protected override string VendorName => "Selin Hanım";
-        protected override Customer Vendor => new Customer { Female = true, Look = 4242, Tier = WatchTier.OrtaSegment };
-
-        protected override string Greeting()
-        {
-            var shop = Game.ActiveShop;
-            int forSale = Game.FurnitureForSale.Count;
-            if (forSale > 0 && Furniture.OwnedInDistrict(shop) >= forSale && Game.IsMaxed(UpgradeType.Vitrin))
-                return "Dükkânında eksik bir şey kalmadı, maşallah! Saray gibi oldu.";
-            if (Furniture.OwnedInDistrict(shop) == 0)
-                return DistrictPitch(shop.districtId);
-            return "Yine hoş geldin! Bu semte özel parçalarım var, dükkânına çok yakışır.";
-        }
-
-        /// <summary>Her semtin mobilyacısı kendi tarzını över (eşyalar semte özel).</summary>
-        private static string DistrictPitch(string districtId)
-        {
-            switch (districtId)
-            {
-                case "mahalle": return "Mahalle dükkânına sıcacık parçalarım var: semaver, tavla, guguklu saat... Tekir'in sepeti bile!";
-                case "carsi": return "Çarşıya yakışır işler getirdim: İznik çinisi, mozaik fenerler, sedef kakmalı sehpa...";
-                case "kadikoy": return "Kadıköy'e bohem bir hava lazım: sokak sanatı, vapur maketi, espresso... Bir de bronz boğa!";
-                case "bagdat": return "Caddeye şıklık lazım: akvaryum, makaron ikramlığı, parmak izli kasa... Hepsi son moda.";
-                case "nisantasi": return "Nişantaşı'na ancak en iyisi yakışır: kuyruklu piyano, mermer büst, kırmızı halı...";
-                default: return "Dükkânını güzelleştirelim! Bu semte özel parçalarım var.";
-            }
-        }
-
-        protected override void BuildList(RectTransform list)
-        {
-            Tutorial.Offer("furniture"); // kısa film: eşya al, dükkân güzelleşsin, müşteri gelsin
-            var quest = Game.CurrentGuide;
-            _tagBuy = true;
-            if (quest != null && quest.Id == "furniture")
-            {
-                // Rehber buraya getirdi: alabileceği eşyalar en üstte dursun
-                Section(list, Game.ActiveShop.District.Name + " eşyaları");
-                foreach (var def in Game.FurnitureForSale) Item(list, def);
-                Section(list, "Vitrin dolabı");
-                UpgradeCard(list, UpgradeType.Vitrin, "cabinet");
-                return;
-            }
-
-            Section(list, "Vitrin dolabı");
-            UpgradeCard(list, UpgradeType.Vitrin, "cabinet");
-
-            Section(list, "Dükkânın görünüşü");
-            LooksCard(list, LookPart.Wall, "Duvar rengi");
-            LooksCard(list, LookPart.Glass, "Tezgâh camı");
-            LooksCard(list, LookPart.Sign, "Tabela");
-            NameCard(list);
-
-            var shop = Game.ActiveShop;
-            Section(list, shop.District.Name + " eşyaları");
-            Bonuses(list);
-            var note = UIKit.MakeLabel(list, "Her semtin mobilyacısı kendi tarzında eşya satar; yeni semtte dükkân açınca yeni parçalar çıkar.",
-                24, Theme.TextMuted);
-            note.horizontalOverflow = HorizontalWrapMode.Wrap;
-            foreach (var def in Game.FurnitureForSale) Item(list, def);
-
-            // Eski kayıtlardan kalan, başka semtin eşyaları (etkisi sürer)
-            bool header = false;
-            foreach (var def in Furniture.All)
-            {
-                if (!shop.HasFurniture(def.Id) || Furniture.SoldIn(def, shop.districtId)) continue;
-                if (!header)
-                {
-                    Section(list, "Başka semtten gelenler");
-                    header = true;
-                }
-                Item(list, def);
-            }
-        }
-
-        /// <summary>Dükkânın adı: tabelada ne yazacağı. Ücretsiz.</summary>
-        private void NameCard(RectTransform list)
-        {
-            var g = Game;
-            var shop = g.ActiveShop;
-            var card = UIKit.MakeCard(list, null, 26, 12);
-            var head = UIKit.MakeRow(card, 14f);
-            UIKit.MakeIcon(head, "tag", 50f, Theme.GoldLight);
-            var col = UIKit.MakeColumn(head, 0f, 1f);
-            UIKit.MakeBold(col, "Dükkânın adı", 34, Theme.TextWarm);
-            UIKit.MakeLabel(col, "Tabelada yazar: " + ShopNames.Title(shop), 26,
-                string.IsNullOrEmpty(shop.name) ? Theme.TextMuted : Theme.GoldLight);
-            var b = UIKit.MakeButton(head, "AD VER", ButtonStyle.Gold, () => AskShopName(Ui, g.State.activeShop), "tag", 84f, 28);
-            UIKit.SetLayout(b.gameObject, 230f, 84f, 0f, -1f);
-        }
-
-        /// <summary>Dükkân adı penceresi (başka ekranlardan da açılır).</summary>
-        public static void AskShopName(GameUI ui, int shopIndex, bool first = false)
-        {
-            var g = ui.Game;
-            if (shopIndex < 0 || shopIndex >= g.State.shops.Count) return;
-            if (first && _firstNameInput != null) return; // pencere zaten açık (yok edildiyse Unity null sayar)
-            var shop = g.State.shops[shopIndex];
-            var modal = Modal.Open(ui.OverlayLayer, first ? "Dükkânına bir ad ver" : shop.District.Name + " dükkânının adı", "tag", !first);
-            string text = first
-                ? "Hayırlı olsun, ilk dükkânın " + shop.District.Name + "'nda! Tabelaya ne yazalım? En çok " + ShopNames.MaxLength +
-                  " harf. Sonra Mobilyacı'dan değiştirebilirsin."
-                : "Tabelaya ne yazalım? En çok " + ShopNames.MaxLength + " harf. Boş bırakırsan \"" + ShopNames.Default + "\" yazar.";
-            var hint = UIKit.MakeLabel(modal.Body, text, 30, Theme.TextSoft);
-            hint.horizontalOverflow = HorizontalWrapMode.Wrap;
-            var input = UIKit.MakeInput(modal.Body, shop.name, "Örn: Zaman Ustası", ShopNames.MaxLength);
-            var row = UIKit.MakeRow(modal.Body, 20f, true);
-            if (first) _firstNameInput = input.gameObject;
-            System.Action done = () =>
-            {
-                if (first) _firstNameInput = null;
-                modal.Close();
-                if (first) g.MarkNamePrompted();
-                ui.RefreshNow();
-            };
-            var cancel = UIKit.MakeButton(row, first ? ShopNames.Default + " kalsın" : "Vazgeç", ButtonStyle.Dark, done, null, 110f, 34);
-            UIKit.EqualWidth(cancel);
-            var ok = UIKit.MakeButton(row, "Tabelaya yaz", ButtonStyle.Gold, () =>
-            {
-                var r = g.RenameShop(shopIndex, input.text);
-                if (r.Ok) ui.Report(r);
-                done();
-            }, "check", 110f, 34);
-            UIKit.EqualWidth(ok);
-        }
-
-        private static GameObject _firstNameInput;
-
-        /// <summary>Duvar / cam / tabela seçenekleri: renk örneği, fiyat; şık seçenekler zengin müşteri çeker.</summary>
-        private void LooksCard(RectTransform list, LookPart part, string title)
-        {
-            var g = Game;
-            var shop = g.ActiveShop;
-            int selected = Looks.Selected(shop, part);
-            var card = UIKit.MakeCard(list, null, 26, 12);
-            var head = UIKit.MakeRow(card, 14f);
-            UIKit.MakeIcon(head, part == LookPart.Wall ? "home" : part == LookPart.Glass ? "sparkle" : "flag", 50f, Theme.GoldLight);
-            var col = UIKit.MakeColumn(head, 0f, 1f);
-            UIKit.MakeBold(col, title, 34, Theme.TextWarm);
-            int quality = Looks.Quality(shop);
-            UIKit.MakeLabel(col, "Şıklık " + quality + "/6  ·  zengin müşteri +%" + Mathf.RoundToInt((float)Looks.RichBonus(shop) * 100f), 24,
-                quality > 0 ? Theme.PositiveText : Theme.TextMuted);
-
-            var options = Looks.Options(part);
-            for (int i = 0; i < options.Count; i++)
-            {
-                var o = options[i];
-                int index = i;
-                bool current = i == selected;
-                var row = UIKit.MakeRow(card, 16f);
-                var swatch = UIKit.MakePanel(row, Theme.Hex((uint)o.Color), 18f, "Swatch");
-                UIKit.FixedSize(swatch.gameObject, 84f, 84f);
-                UIKit.MakeOutline(swatch.transform, current ? Theme.Gold : new Color(0f, 0f, 0f, 0.4f), 18f, "Border", current);
-                var c = UIKit.MakeColumn(row, 0f, 1f);
-                var nameRow = UIKit.MakeRow(c, 10f);
-                UIKit.MakeBold(nameRow, o.Name, 28, current ? Theme.GoldLight : Theme.Text);
-                for (int q = 0; q < o.Quality; q++) UIKit.MakeIcon(nameRow, "star", 26f, Theme.GoldLight);
-                var d = UIKit.MakeLabel(c, o.Description, 22, Theme.TextMuted);
-                d.horizontalOverflow = HorizontalWrapMode.Wrap;
-                Button b;
-                if (current)
-                {
-                    b = UIKit.MakeButton(row, "SEÇİLİ", ButtonStyle.Green, null, "check", 76f, 26);
-                    UIKit.SetInteractable(b, false);
-                }
-                else
-                {
-                    long cost = g.LookCost(part, i);
-                    b = UIKit.MakeButton(row, cost > 0 ? Money.Format(cost) : "ÜCRETSİZ", ButtonStyle.Gold, Act(() => g.BuyLook(part, index)),
-                        null, 76f, 26);
-                    UIKit.SetInteractable(b, g.State.money >= cost);
-                }
-                UIKit.SetLayout(b.gameObject, minWidth: 230f, preferredWidth: 230f, flexibleWidth: 0f);
-            }
-        }
-
-        /// <summary>Bu dükkândaki eşyaların toplam etkisi.</summary>
-        private void Bonuses(RectTransform list)
-        {
-            var shop = Game.ActiveShop;
-            if (shop.furniture.Count == 0) return;
-
-            var card = UIKit.MakeCard(list, null, 28, 10);
-            UIKit.MakeBold(card, "DÜKKÂNINDAKİ ETKİLER  ·  " + Furniture.OwnedInDistrict(shop) + "/" + Game.FurnitureForSale.Count + " EŞYA",
-                24, Theme.TextDim);
-            foreach (FurnitureEffect effect in System.Enum.GetValues(typeof(FurnitureEffect)))
-            {
-                double total = Furniture.Total(shop, effect);
-                if (total <= 0) continue;
-                var row = UIKit.MakeRow(card, 12f);
-                UIKit.MakeIcon(row, "check", 34f, Theme.PositiveText);
-                UIKit.MakeLabel(row, Furniture.EffectText(effect, total), 30, Theme.PositiveText, TextAnchor.MiddleLeft,
-                    FontStyle.Bold);
-            }
-        }
-
-        private void Item(RectTransform list, FurnitureDef def)
-        {
-            var g = Game;
-            var card = ProductCard(list, "Furniture/" + def.Id, FurnitureSize(def.Id), null, def.Name,
-                Furniture.EffectText(def), def.Description);
-            string id = def.Id;
-            bool tag = _tagBuy && !g.ActiveShop.HasFurniture(id) && g.State.money >= g.FurnitureCost(def);
-            if (tag) _tagBuy = false;
-            BuyButton(card, g.ActiveShop.HasFurniture(id), "DÜKKÂNINDA", g.FurnitureCost(def), true,
-                () => g.BuyFurniture(id), null, tag ? "shop.buyitem" : null);
-        }
-
-        private bool _tagBuy; // öğreticinin eli ilk alınabilen eşyayı gösterir
-    }
-
-    /// <summary>Reklam ajansı: kalıcı reklam (her gün +müşteri) ve sabahları o güne özel kampanyalar.</summary>
-    public sealed class AdAgencyScreen : VenueScreen
-    {
         public AdAgencyScreen(GameUI ui) : base(ui)
         {
         }
+
+        public override string StateKey => base.StateKey + "|" + _tab;
 
         protected override string VenueId => "reklam";
         protected override string Title => "Reklam Ajansı";
         protected override string Icon => "megaphone";
         protected override string VendorName => "Deniz";
-        protected override Customer Vendor => new Customer { Female = true, Look = 777, Tier = WatchTier.Ekonomik };
+        protected override Customer Vendor => new Customer { Female = true, Look = 717, Tier = WatchTier.Ekonomik };
+        protected override float PanelHeight => 540f;
 
-        protected override string Greeting()
+        public override void OnShow()
         {
+            _scene = null;
             var g = Game;
-            if (g.TodayCampaign != null) return "Kampanyan yayında! Bugün dükkânının kapısı hiç durmayacak.";
-            if (g.CampaignBoughtToday) return "Bugünkü kampanyan başka dükkânın için. Yarın yine bekleriz!";
-            if (g.Phase != DayPhase.Morning) return "Kampanyalar sabah başlar, dükkân açılmadan. Yarın erkenden uğra!";
-            return "Bugün dükkânına müşteri mi lazım? Hemen bir kampanya patlatalım!";
+            // Kampanya yapılabiliyorsa vitrinde ilan, yayındaysa o kampanya, yoksa kalıcı reklam açılır
+            _tab = g.TodayCampaign != null ? IndexOf(g.TodayCampaign.Id) : g.Phase == DayPhase.Morning && !g.CampaignBoughtToday ? 0 : MiniAgency.Permanent;
         }
 
-        protected override void BuildList(RectTransform list)
+        private static int IndexOf(string id)
         {
-            var g = Game;
-            Section(list, "Bugünlük kampanya");
-            if (g.Phase != DayPhase.Morning && !g.CampaignBoughtToday)
-                UIKit.MakeWarning(list, "Kampanya ancak sabah, dükkân açılmadan yapılabilir.", Theme.TextSoft, "info");
-            foreach (var def in Campaigns.All) Campaign(list, def);
-
-            Section(list, "Kalıcı reklam");
-            UpgradeCard(list, UpgradeType.Reklam, "megaphone");
+            for (int i = 0; i < Campaigns.All.Count; i++) if (Campaigns.All[i].Id == id) return i;
+            return 0;
         }
 
-        private void Campaign(RectTransform list, CampaignDef def)
+        protected override MiniVenue Stage()
         {
             var g = Game;
-            var card = ProductCard(list, null, Vector2.zero, CampaignIcon(def.Id), def.Name,
-                "Bugün +" + def.Customers + " müşteri", def.Description);
-            bool bought = g.CampaignBoughtToday && g.State.campaignId == def.Id;
-            bool can = g.Phase == DayPhase.Morning && !g.CampaignBoughtToday;
-            string reason = g.CampaignBoughtToday ? "bugün zaten bir kampanya yaptın" : "sadece sabah";
-            string id = def.Id;
-            BuyButton(card, bought, "BUGÜN YAYINDA", g.CampaignCost(def), can, () => g.BuyCampaign(id), reason);
-        }
-
-        private static string CampaignIcon(string id)
-        {
-            switch (id)
+            if (_scene == null)
             {
-                case "ilan": return "tag";
-                case "gazete": return "chat";
-                case "radyo": return "megaphone";
-                default: return "sparkle";
+                _scene = new MiniAgency(Vendor, ShopNames.Title(g.ActiveShop), g.ActiveShop.Level(UpgradeType.Reklam), g.TodayCampaign?.Id, StoreWatches.Of(g), Environment.TickCount);
+                _scene.Say(g.TodayCampaign != null ? "Kampanyan yayında! Kapın bugün hiç durmayacak."
+                    : g.CampaignBoughtToday ? "Bugünkü kampanyan öbür dükkânın için. Yarın yine bekleriz!"
+                    : g.Phase != DayPhase.Morning ? "Kampanyalar sabah başlar, dükkân açılmadan. Yarın erkenden uğra!"
+                    : "Bak, dükkânının adıyla bastım bile! Hangisini patlatalım?");
             }
+            _scene.Show(_tab);
+            return _scene;
+        }
+
+        private static readonly (string, string)[] Sections =
+            { ("EL İLANI", "tag"), ("GAZETE", "doc"), ("RADYO", "music"), ("FENOMEN", "camera"), ("KALICI", "megaphone") };
+
+        protected override void BuildPanel(RectTransform panel)
+        {
+            var g = Game;
+            Tabs(panel, _tab, i =>
+            {
+                _tab = i;
+                _scene.Show(i);
+                _scene.Say(Pitch(i));
+                Ui.RefreshNow();
+            }, Sections);
+            if (_tab == MiniAgency.Permanent)
+            {
+                int level = g.ActiveShop.Level(UpgradeType.Reklam);
+                bool maxed = g.IsMaxed(UpgradeType.Reklam);
+                UpgradePanel(panel, UpgradeType.Reklam, "megaphone",
+                    maxed ? "Mahallede adını duymayan kalmadı." : "Sıradaki: " + MiniAgency.Steps[Mathf.Min(level, MiniAgency.Steps.Length - 1)] + ". Kalıcıdır, her gün müşteri getirir.",
+                    Upgrades.EffectText(UpgradeType.Reklam, level), Upgrades.EffectText(UpgradeType.Reklam, level + 1), () =>
+                    {
+                        _scene.Hang();
+                        _scene.Say(g.IsMaxed(UpgradeType.Reklam) ? "Artık bütün mahalle seni konuşuyor!" : "Astık bile! Yarından tezi yok, kapın çalar.");
+                        Ui.RefreshNow();
+                    });
+                return;
+            }
+            CampaignPanel(panel, Campaigns.All[_tab]);
+        }
+
+        private static string Pitch(int tab)
+        {
+            switch (tab)
+            {
+                case 0: return "Bizim çocuklar çarşıda dağıtır. Ucuz ama iş görür.";
+                case 1: return "Yarım sayfa! Kahvede herkesin elinde sen varsın.";
+                case 2: return "Sabah programında adını üç kere söyletirim!";
+                case 3: return "Selin paylaşırsa kapında kuyruk olur, benden söylemesi.";
+                default: return "Bir kere asarız, her gün müşteri getirir. En sağlamı bu.";
+            }
+        }
+
+        private void CampaignPanel(RectTransform panel, CampaignDef def)
+        {
+            var g = Game;
+            string id = def.Id;
+            long cost = g.CampaignCost(def);
+            bool live = g.TodayCampaign != null && g.TodayCampaign.Id == id;
+            Head(panel, Sections[_tab].Item2, UIKit.UpperTr(def.Name), def.Description);
+
+            var tiles = UIKit.MakeRow(panel, 12f, true);
+            UIKit.MakeTile(tiles, "people", Theme.PositiveText, "+" + def.Customers + " müşteri", "sadece bugün", 108f, 33, Theme.PositiveText);
+            int usual = g.ExpectedCustomers - g.CampaignCustomers;
+            UIKit.MakeTile(tiles, "shop", Theme.TextSoft, usual + " yerine " + (usual + def.Customers), "beklenen müşteri", 108f, 33);
+            UIKit.MakeTile(tiles, "coin", Theme.GoldLight, Money.Format(Money.RoundNice(cost / (double)def.Customers)), "müşteri başı", 108f, 33);
+
+            bool can = g.Phase == DayPhase.Morning && !g.CampaignBoughtToday;
+            string sub = live || can && g.State.money >= cost ? null
+                : g.CampaignBoughtToday ? "günde bir kampanya yapılır" : g.Phase != DayPhase.Morning ? "sabah, dükkân açılmadan" : "kasada yeterli para yok";
+            var note = UIKit.MakeLabel(panel, live ? "Müşteriler bugün boyunca gelecek." : "Bu dükkânda, sadece bugün geçerli. Günde bir kampanya yapılır.", 25, Theme.TextMuted, TextAnchor.MiddleCenter);
+            note.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var buy = UIKit.MakeButton(panel, live ? "YAYINDA" : "YAYINLA  ·  " + Money.Format(cost), live ? ButtonStyle.Green : ButtonStyle.Gold, () =>
+            {
+                var r = g.BuyCampaign(id);
+                Ui.Report(r);
+                if (!r.Ok) return;
+                _scene.Launch(id);
+                _scene.Say("Yayındayız! Kepengi aç, geliyorlar!");
+                Ui.RefreshNow();
+            }, live ? "check" : "megaphone", 116f, 40, sub);
+            UIKit.SetInteractable(buy, !live && sub == null);
         }
     }
 
-    /// <summary>Güvenlik şirketi: kasa, alarm, kamera. Premium ve Lüks saat müşterileri için şart.</summary>
-    public sealed class SecurityScreen : VenueScreen
+    /// <summary>
+    /// Güvenlik şirketi: kontrol odasındaki ekranda dükkânının gece hâli. Cihazlar takıldıkça ekranda görünür, "hırsız
+    /// denemesi" farkı gösterir. Premium ve üstü saat müşterileri için şart.
+    /// </summary>
+    public sealed class SecurityScreen : StoreScreen
     {
+        private static readonly string[] Packs = { "", "Alarm + çelik kepenk", "Kameralar + kırılmaz cam", "Lazer, kafes + gece bekçisi" };
+
+        private MiniGuard _scene;
+
         public SecurityScreen(GameUI ui) : base(ui)
         {
         }
@@ -294,30 +150,74 @@ namespace SaatOyunu.Views
         protected override string Icon => "shield";
         protected override string VendorName => "Kemal Bey";
         protected override Customer Vendor => new Customer { Female = false, Look = 31337, Tier = WatchTier.Premium };
+        protected override float PanelHeight => 640f;
 
-        protected override string Greeting()
+        public override void OnShow() => _scene = null;
+
+        protected override MiniVenue Stage()
         {
             var g = Game;
-            if (g.IsMaxed(UpgradeType.Guvenlik)) return "Dükkânın kale gibi. Gönül rahatlığıyla lüks saat satabilirsin.";
-            if (g.SecurityLimitsCustomers)
-                return "Bu semtte pahalı saat müşterisi var ama dükkânın güvensiz. Onlar kapına gelmez!";
-            return "Pahalı saat işine girmeden önce kasa, alarm ve kamera şart. Ben buradayım.";
+            if (_scene != null) return _scene;
+            _scene = new MiniGuard(Vendor, g.ActiveShop.Level(UpgradeType.Guvenlik), ShopNames.Title(g.ActiveShop), StoreWatches.Of(g), Environment.TickCount);
+            _scene.Say(g.IsMaxed(UpgradeType.Guvenlik) ? "Dükkânın kale gibi! Gönül rahatlığıyla lüks saat sat."
+                : g.SecurityLimitsCustomers ? "Zengin müşteri bu güvenlikle kapına gelmez! Mavi çizgiler sıradaki paket."
+                : "Dükkânını canlı izliyoruz. Bir hırsız denemesi yapalım mı?");
+            return _scene;
         }
 
-        protected override void BuildList(RectTransform list)
+        protected override void BuildPanel(RectTransform panel)
         {
             var g = Game;
-            var card = UIKit.MakeCard(list, null, 28, 10);
-            UIKit.MakeBold(card, "BU DÜKKÂNA GELEN EN PAHALI SAAT", 24, Theme.TextDim);
-            var tier = (WatchTier)g.MaxTradeTier;
-            var row = UIKit.MakeRow(card, 14f);
-            TierTag(row, tier, 30, 56f);
-            if (g.SecurityLimitsCustomers)
-                UIKit.MakeWarning(card, "Semtte daha pahalı saat isteyenler var; güvenliği artırınca onlar da gelir.");
-            else
-                UIKit.MakeLabel(card, "Semtin bütün müşterileri dükkânına gelebiliyor.", Theme.FontSmall, Theme.PositiveText);
+            int level = g.ActiveShop.Level(UpgradeType.Guvenlik);
 
-            UpgradeCard(list, UpgradeType.Guvenlik, "shield");
+            // Hangi saatin müşterisi gelir: sınıf merdiveni
+            var title = UIKit.MakeRow(panel, 12f);
+            var t = UIKit.MakeBold(title, "BU DÜKKÂNA GELEN MÜŞTERİLER", 25, Theme.TextDim);
+            UIKit.SetLayout(t.gameObject, flexibleWidth: 1f);
+            var test = UIKit.MakeButton(title, "HIRSIZ DENEMESİ", ButtonStyle.Red, _scene.Test, "mask", 76f, 26);
+            UIKit.SetLayout(test.gameObject, minWidth: 340f, preferredWidth: 340f);
+            var ladder = UIKit.MakeRow(panel, 8f, true);
+            for (int tier = (int)WatchTier.OrtaSegment; tier <= (int)WatchTier.UltraLuks; tier++)
+            {
+                bool safe = tier <= Upgrades.SecurityTierCap(level), here = tier <= g.ActiveDistrict.MaxTier;
+                Step(ladder, (WatchTier)tier, safe && here, !here ? "semtte yok" : "Sv. " + (tier - (int)WatchTier.OrtaSegment) + " ister");
+            }
+
+            bool maxed = g.IsMaxed(UpgradeType.Guvenlik);
+            UpgradePanel(panel, UpgradeType.Guvenlik, "shield", maxed ? "Bütün cihazlar takılı." : "Sıradaki paket: " + Packs[level + 1] + ".",
+                Risk(level), Risk(level + 1), () =>
+                {
+                    _scene.Upgrade();
+                    _scene.Say(g.IsMaxed(UpgradeType.Guvenlik) ? "Kale oldu burası! Lazer, kafes, bekçi: hepsi tamam." : "Ekip takıyor! Bitince bir hırsız denemesi yap da gör.");
+                    Ui.RefreshNow();
+                });
+        }
+
+        private static string Risk(int level) =>
+            level == 0 ? "Hırsıza açık" : "Hırsızlık %" + Mathf.RoundToInt((float)(1.0 - Core.Security.SecurityFactor(level)) * 100f) + " daha az";
+
+        private static void Step(RectTransform row, WatchTier tier, bool open, string need)
+        {
+            var color = Theme.TierColor(tier);
+            var bg = UIKit.MakePanel(row, open ? Theme.WithAlpha(color, 0.24f) : Theme.Shade, 18f, "Tier");
+            UIKit.MakeOutline(bg.transform, open ? color : Theme.ShadeBorder, 18f);
+            UIKit.SetLayout(bg.gameObject, minHeight: 88f, preferredHeight: 88f, preferredWidth: 0f, flexibleWidth: 1f);
+            var v = UIKit.VStack(bg.gameObject, 0f, 4, TextAnchor.MiddleCenter);
+            v.childControlWidth = true;
+            UIKit.FitTextHeight(UIKit.MakeBold(bg.transform, Catalog.TierName(tier), 25, open ? Theme.Text : Theme.TextDim, TextAnchor.MiddleCenter), 27);
+            UIKit.FitTextHeight(UIKit.MakeLabel(bg.transform, open ? "gelir" : need, 21, open ? Theme.PositiveText : Theme.Warning, TextAnchor.MiddleCenter), 23);
+        }
+    }
+
+    /// <summary>Sahnelerde dükkânın gerçek saatleri görünsün: vitrindekiler, en pahalıdan başlayarak.</summary>
+    internal static class StoreWatches
+    {
+        public static List<WatchModel> Of(ShopGame g)
+        {
+            var list = new List<WatchModel>();
+            foreach (var w in g.State.inventory) if (w.Model != null && !list.Contains(w.Model)) list.Add(w.Model);
+            list.Sort((a, b) => b.BasePrice.CompareTo(a.BasePrice));
+            return list;
         }
     }
 }

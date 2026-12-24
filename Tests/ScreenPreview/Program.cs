@@ -108,6 +108,18 @@ namespace SaatOyunu.Tests
             Lite.Frames(wait);
         }
 
+        /// <summary>Ekrandaki canlı sahne.</summary>
+        private static T Play<T>() where T : MiniPlay => (T)_ui.GetComponentsInChildren<MiniStage>().First(x => x.Play is T).Play;
+
+        /// <summary>Sahnenin (x,y) noktasına dokunur.</summary>
+        private static void Poke(float x, float y, float wait = 1f)
+        {
+            var play = _ui.GetComponentsInChildren<MiniStage>().First().Play;
+            play.PointerDown(x, y);
+            play.PointerUp(x, y);
+            Lite.Frames(wait);
+        }
+
         private static bool Has(string label) => _ui.GetComponentsInChildren<Button>().Any(x => TextOf(x).Contains(label));
 
         /// <summary>Telefondaki uygulama simgesi (düğmenin kendisi yazısızdır).</summary>
@@ -840,6 +852,157 @@ namespace SaatOyunu.Tests
                 Lite.Frames(1f);
                 Shot("takvimetkinlik_" + day);
                 Home();
+            }
+        }
+
+        // ------------------------------------------------------------------
+        //  Haritadaki mekânlar
+
+        private static void Sahne_mekan_mobilya()
+        {
+            var g = Morning(11, 30);
+            g.ActiveShop.furniture.AddRange(new[] { "semaver", "bitki" });
+            g.ActiveShop.upgrades[(int)UpgradeType.Vitrin] = 3;
+            Use(g, Place.Furniture);
+            Lite.Frames(1.5f);
+            Shot("mobilya_1");
+            g.State.money = 5_000_000;
+            Tap("AL  ·", 0.9f);
+            Shot("mobilya_2_paket");
+            Lite.Frames(2.5f);
+            Tap("DÜKKÂNDA GÖR", 0.6f);
+            Shot("mobilya_3_dukkanda");
+            Tap("VİTRİN", 1f);
+            Tap("SATIN AL", 0.75f);
+            Shot("mobilya_4_vitrin");
+            Tap("DUVAR", 1f);
+            Shot("mobilya_5_duvar");
+            Tap("CAM", 1f);
+            Shot("mobilya_6_cam");
+            Tap("TABELA", 1f);
+            Shot("mobilya_7_tabela");
+        }
+
+        /// <summary>Beş semtin mobilyacısı, mağazanın iki ucu.</summary>
+        private static void Sahne_mekan_magaza()
+        {
+            foreach (var d in Districts.All)
+            {
+                var g = Morning(11, 30);
+                g.State.money = 50_000_000;
+                g.ActiveShop.districtId = d.Id;
+                g.ActiveShop.furniture.Clear();
+                Use(g, Place.Furniture);
+                Lite.Frames(1.5f);
+                Shot("magaza_" + d.Id + "_1");
+                Tap("AL  ·", 3f);
+                var room = Play<MiniShowroom>();
+                room.Select(room.Order.Last(), true);
+                Lite.Frames(2f);
+                Shot("magaza_" + d.Id + "_2");
+            }
+        }
+
+        private static void Sahne_mekan_toptanci()
+        {
+            var g = Morning(12, 30);
+            Use(g, Place.Supplier);
+            Lite.Frames(1.5f);
+            Shot("toptanci_1");
+            Poke(240f, -150f, 0.6f);
+            Tap("RAFTAN AL", 0.8f);
+            Shot("toptanci_2_alis");
+            Lite.Frames(1f);
+            Shot("toptanci_3_araba");
+        }
+
+        private static void Sahne_mekan_atolye()
+        {
+            var g = Morning(12, 30);
+            SupplierScreen.CurrentTab = SupplierScreen.Tab.Workshop;
+            Use(g, Place.Supplier);
+            Lite.Frames(1.5f);
+            Shot("atolye_1");
+            var p = Play<MiniSupply>();
+            for (int i = 0; i < 4; i++) p.Picked(i % 3 + 5 * (i % 2 * 2));
+            Lite.Frames(0.25f);
+            Shot("atolye_2_sepet");
+            Lite.Frames(1f);
+            Tap("KASADA ÖDE", 0.3f);
+            Shot("atolye_3_odeme");
+            Tap("BAYİ", 1f);
+            Shot("atolye_4_bayi");
+            SupplierScreen.CurrentTab = SupplierScreen.Tab.Watches;
+        }
+
+        /// <summary>Bakımdan toptancıya: malzeme sepette bekler, ödeyince aynı saate dönülür. Bir de yeni oyuncunun hâli.</summary>
+        private static void Sahne_mekan_donus()
+        {
+            var g = Morning(12, 30);
+            foreach (var tool in Repairs.Tools) if (!g.HasTool(tool.Id)) g.State.tools.Add(tool.Id);
+            var w = g.State.inventory[0];
+            w.defects = (int)WatchDefect.Cizik;
+            g.State.inventory[1].defects = (int)(WatchDefect.Kirli | WatchDefect.Bozuk);
+            Use(g, Place.Cabinet);
+            SupplierScreen.OpenForRepair(_ui, WatchDefect.Cizik, (int)w.Model.Tier, w.id, Place.Cabinet);
+            Lite.Frames(1.2f);
+            Shot("donus_1_sepet");
+            Tap("EKSİKLERİ KOY", 0.9f);
+            Shot("donus_2_eksikler");
+            Tap("KASADA ÖDE", 1.4f);
+            Shot("donus_3_odendi");
+            Tap("BAKIMA DÖN", 1f);
+            Shot("donus_4_bakim");
+            SupplierScreen.CurrentTab = SupplierScreen.Tab.Watches;
+        }
+
+        private static void Sahne_mekan_reklam()
+        {
+            var g = Morning(13, 30);
+            g.ActiveShop.name = "Zaman Ustası";
+            Use(g, Place.Ads);
+            Lite.Frames(1.5f);
+            Shot("reklam_1");
+            Tap("GAZETE", 1.2f);
+            Shot("reklam_2_gazete");
+            Tap("RADYO", 1.2f);
+            Shot("reklam_3_radyo");
+            Tap("FENOMEN", 1.2f);
+            Shot("reklam_4_fenomen");
+            Tap("YAYINLA", 0.5f);
+            Shot("reklam_5_yayin");
+        }
+
+        private static void Sahne_mekan_kalici()
+        {
+            var g = Morning(13, 30);
+            g.ActiveShop.name = "Zaman Ustası";
+            Use(g, Place.Ads);
+            Tap("KALICI", 1.2f);
+            Shot("kalici_1");
+            for (int i = 0; i < 4 && Has("SATIN AL"); i++) Tap("SATIN AL", 1f);
+            Shot("kalici_2");
+            while (Has("SATIN AL")) Tap("SATIN AL", 1f);
+            Lite.Frames(3f);
+            Shot("kalici_3");
+        }
+
+        private static void Sahne_mekan_guvenlik()
+        {
+            var g = Morning(14, 30);
+            g.ActiveShop.name = "Zaman Ustası";
+            Use(g, Place.Security);
+            for (int level = 0; level < 4; level++)
+            {
+                g.ActiveShop.upgrades[(int)UpgradeType.Guvenlik] = level;
+                Use(g, Place.Map);
+                Use(g, Place.Security);
+                Lite.Frames(1.2f);
+                Shot("guvenlik_" + level + "_a");
+                Tap("HIRSIZ DENEMESİ", 2.05f);
+                Shot("guvenlik_" + level + "_b");
+                Lite.Frames(level == 0 ? 2.6f : level < 3 ? 1.9f : 1.3f);
+                Shot("guvenlik_" + level + "_c");
             }
         }
 

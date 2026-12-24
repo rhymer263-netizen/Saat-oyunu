@@ -179,6 +179,28 @@ namespace SaatOyunu.Tests
 
         private static void TestMiniContests() => MiniTests.RunContests(Check);
 
+        private static void TestMiniVenues() => MiniTests.RunVenues(Check);
+
+        /// <summary>Toptancının sepeti: hepsi tek seferde ödenir; para yetmezse hiçbiri alınmaz.</summary>
+        private static void TestSupplyBasket()
+        {
+            var g = ShopGame.NewGame(91);
+            var basket = new int[Repairs.SupplySlots];
+            Check(!g.BuySupplies(basket).Ok, "Boş sepet ödenmez");
+            basket[Repairs.SupplySlot(WatchDefect.Kirli, 1)] = 3;
+            basket[Repairs.SupplySlot(WatchDefect.Bozuk, 2)] = 2;
+            long cost = Repairs.SupplyPrice(WatchDefect.Kirli, 1) * 3 + Repairs.SupplyPrice(WatchDefect.Bozuk, 2) * 2;
+            Check(ShopGame.BasketCost(basket) == cost, "Sepet tutarı doğru");
+            int clean = g.SupplyCount(WatchDefect.Kirli, 1), parts = g.SupplyCount(WatchDefect.Bozuk, 2);
+            g.State.money = cost - 1;
+            Check(!g.BuySupplies(basket).Ok && g.SupplyCount(WatchDefect.Kirli, 1) == clean && g.State.money == cost - 1, "Para yetmezse sepet alınmaz");
+            g.State.money = cost + 50;
+            long spent = g.State.today.repairs;
+            Check(g.BuySupplies(basket).Ok, "Sepet ödenir");
+            Check(g.State.money == 50 && g.State.today.repairs == spent + cost, "Sepetin parası kasadan çıkar ve deftere yazılır");
+            Check(g.SupplyCount(WatchDefect.Kirli, 1) == clean + 3 && g.SupplyCount(WatchDefect.Bozuk, 2) == parts + 2, "Sepetteki malzeme atölyeye gelir");
+        }
+
         private static readonly bool _verboseMini = Environment.GetEnvironmentVariable("MINI_LOG") != null;
 
         // ------------------------------------------------------------------
@@ -301,6 +323,8 @@ namespace SaatOyunu.Tests
             TestMini();
             TestMiniCity();
             TestMiniContests();
+            TestMiniVenues();
+            TestSupplyBasket();
         }
 
         private static void TestMoney()

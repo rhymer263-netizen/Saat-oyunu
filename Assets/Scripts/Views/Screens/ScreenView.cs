@@ -273,6 +273,13 @@ namespace SaatOyunu.Views
             return FurnitureSlots.TryGetValue(id, out r) ? r.size : new Vector2(200f, 200f);
         }
 
+        /// <summary>Eşyanın dükkân sahnesindeki yeri: x soldan, y sahnenin (arka planın alttan 1240 biriminin) tepesinden.</summary>
+        protected static Rect FurnitureSlot(string id)
+        {
+            Rect r;
+            return FurnitureSlots.TryGetValue(id, out r) ? r : new Rect(440f, 100f, 200f, 200f);
+        }
+
         /// <summary>
         /// Dükkânın içi: semte göre duvar ve dükkâna alınmış eşyalar. Alttan hizalanır; uzun ekranlarda üstte
         /// daha çok duvar görünür. brightness &lt; 1 ise karartılır (vitrin, listeler). sign: tabela duvarın tepesine
