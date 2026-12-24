@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SaatOyunu.Core;
 using UnityEngine;
@@ -14,42 +15,35 @@ namespace SaatOyunu.Views
         private const float TypingSeconds = 1.05f;
         private const float BubbleMaxWidth = 610f;
 
-        private bool _inbox;          // mesaj kutusu açık
         private int _chatId;          // açık konuşma (0: yok)
         private int _chatShown;       // ekranda görünen mesaj sayısı
         private float _typingUntil;   // karşı taraf bu ana kadar yazıyor
         private bool _chatMoved;      // yeni mesaj geldi: liste sona kaysın
         private ActionResult? _chatResult; // yazışma bitince gösterilecek bildirim
 
-        private string ChatKey => _inbox + ":" + _chatId;
+        private string ChatKey => _social + ":" + _chatId;
 
         /// <summary>Dışarıdan (dükkândaki hatırlatma) mesajlara geç.</summary>
         public void OpenMessages()
         {
             Open(App.Social);
-            _inbox = true;
-            Ui.RefreshNow();
+            GoSocial(SocialTab.Inbox);
         }
 
         private void CloseChat()
         {
             FlushChat();
             _chatId = 0;
-            _inbox = false;
+            _social = SocialTab.Feed;
         }
 
-        /// <summary>Başlıktaki geri oku: konuşmadan kutuya, kutudan akışa.</summary>
+        /// <summary>Başlıktaki geri oku: açık konuşmadan mesaj kutusuna.</summary>
         private bool ChatBack()
         {
-            if (_chatId != 0)
-            {
-                FlushChat();
-                _chatId = 0;
-                _inbox = true;
-            }
-            else if (_inbox) _inbox = false;
-            else return false;
-            Ui.RefreshNow();
+            if (_chatId == 0) return false;
+            FlushChat();
+            _chatId = 0;
+            GoSocial(SocialTab.Inbox);
             return true;
         }
 
@@ -80,31 +74,8 @@ namespace SaatOyunu.Views
         }
 
         // ------------------------------------------------------------------
-        //  Akıştaki giriş ve satılık gönderi
+        //  Akıştaki satılık gönderi
         // ------------------------------------------------------------------
-
-        /// <summary>Akışın tepesindeki "Mesajlar" satırı.</summary>
-        private void MessagesRow(RectTransform list)
-        {
-            var g = Game;
-            int unread = g.SocialUnread;
-            var inbox = g.SocialInbox;
-            var card = UIKit.MakePanel(list, unread > 0 ? Theme.WithAlpha(AppColors[(int)App.Social], 0.9f) : CardDark, 30f, "Messages");
-            var h = UIKit.HStack(card.gameObject, 18f, 0, TextAnchor.MiddleLeft);
-            h.padding = new RectOffset(24, 24, 18, 18);
-            UIKit.MakeIcon(card.transform, "chat", 56f, Theme.Text);
-            var col = UIKit.MakeColumn(card.transform, 2f);
-            UIKit.MakeBold(col, "Mesajlar", 32, Theme.Text);
-            var last = inbox.Count > 0 ? inbox[0] : null;
-            UIKit.MakeLabel(col, last == null ? "Paylaştığın saate talip çıkarsa buradan yazar." : "@" + last.who + ": " + Snippet(last), 24, unread > 0 ? Theme.Text : Theme.TextMuted);
-            if (unread > 0) UIKit.MakeTag(card.transform, unread + " YENİ", Live, Theme.Text, 24, 46f);
-            card.raycastTarget = true;
-            UIKit.AddButton(card, () =>
-            {
-                _inbox = true;
-                Ui.RefreshNow();
-            });
-        }
 
         private static string Snippet(SocialDeal d)
         {
@@ -114,23 +85,12 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>Akıştaki satılık gönderi: fotoğrafa ve yazıya bak, beğendiysen mesaj at.</summary>
-        private void ListingPost(RectTransform list)
+        private void ListingPost(RectTransform list, float photoHeight, Action close = null)
         {
             var g = Game;
             var d = g.SocialListing;
             if (d == null || d.Model == null) return;
-            var body = PostCard(list, new PostView
-            {
-                Author = d.who,
-                When = Ago(g.State.day - d.day),
-                Caption = d.caption,
-                Likes = 12 + d.look % 70 + " beğeni",
-                Scene = PostScenes.IsValid(d.scene) ? (PostScene)d.scene : PostScene.Vitrin,
-                Model = d.Model,
-                Defects = SocialTrade.PhotoDefects(d),
-                Look = d.look,
-                Sale = true,
-            }, PostPhotoHeight);
+            var body = PostCard(list, ListingView(d), photoHeight);
             if (body == null) return;
             var b = UIKit.MakeButton(body, "MESAJ AT", ButtonStyle.Gold, () =>
             {
@@ -140,6 +100,7 @@ namespace SaatOyunu.Views
                     Ui.Report(r);
                     return;
                 }
+                close?.Invoke();
                 FlushChat();
                 _chatId = d.id;
                 _chatShown = 1; // senin mesajın; cevap birazdan
@@ -147,6 +108,28 @@ namespace SaatOyunu.Views
                 Ui.RefreshNow();
             }, "chat", 104f, 36, d.day == g.State.day ? "yarın kalkabilir" : "bugün son gün");
             UIKit.SetInteractable(b, g.Phase != DayPhase.Evening);
+        }
+
+        private PostView ListingView(SocialDeal d) => new PostView
+        {
+            Author = d.who,
+            When = Ago(Game.State.day - d.day),
+            Caption = d.caption,
+            LikeCount = 12 + d.look % 70,
+            LikeKey = d.who + "|" + d.id,
+            Scene = PostScenes.IsValid(d.scene) ? (PostScene)d.scene : PostScene.Vitrin,
+            Model = d.Model,
+            Defects = SocialTrade.PhotoDefects(d),
+            Look = d.look,
+            Sale = true,
+        };
+
+        /// <summary>Hikâyeden açılan satılık gönderi.</summary>
+        private void ShowListing()
+        {
+            var modal = Modal.Open(Ui.OverlayLayer, "Satılık saat");
+            ListingPost(modal.Body, ModalPhotoHeight, modal.Close);
+            UIKit.MakeButton(modal.Body, "Kapat", ButtonStyle.Dark, modal.Close, null, 96f, 32);
         }
 
         // ------------------------------------------------------------------

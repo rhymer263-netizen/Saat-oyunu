@@ -62,7 +62,7 @@ namespace SaatOyunu.Core
             new GuideQuest("price", 1, "Bir etiketi değiştir", "Vitrindeki fiyatı sen belirlersin", "tag", 100,
                 new[] { "cab.plus", "cab.slot", "shop.cabinet", "tab.0" }, g => g.GuideMarked(Price), g => g.StockCount > 0),
             new GuideQuest("share", 1, "Saatgram'da saat paylaş", "Takipçi, yeni müşteri demek", "phone", 500,
-                new[] { "post.scene", "post.watch", "phone.social", "tab.2" }, g => g.State.lastPostDay > 0, g => g.StockCount > 0),
+                new[] { "post.scene", "post.watch", "social.share", "phone.social", "tab.2" }, g => g.State.lastPostDay > 0, g => g.StockCount > 0),
 
             // 2. gün: mobilyacı, toptancı
             new GuideQuest("furniture", 2, "Mobilyacıdan eşya al", "Eşyalar müşteri ve itibar getirir", "sofa", 200,

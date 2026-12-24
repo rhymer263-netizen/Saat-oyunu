@@ -2141,74 +2141,6 @@
   }
 
   // ------------------------------------------------------------------
-  //  Telefon: duvar kağıdı ve uygulama simgeleri
-  // ------------------------------------------------------------------
-  const APPS = {
-    social: { from: '#F58A4B', to: '#C8357A', icon: 'camera' },
-    bank: { from: '#2BA37A', to: '#11505A', icon: 'bank' },
-    auction: { from: '#E5483D', to: '#7A1430', icon: 'gavel' },
-    calendar: { from: '#F07A4A', to: '#9A2E14', icon: 'calendar' },
-    badges: { from: '#F2C14E', to: '#8A5A10', icon: 'trophy' },
-    sarisite: { from: '#FFE45C', to: '#E8B400', icon: 'home', ink: '#2A2200' },
-    dealer: { from: '#4A7BE0', to: '#16245C', icon: 'watch' },
-  };
-
-  function appIcon(id) {
-    const a = APPS[id];
-    const defs = `<linearGradient id="ag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a.from}"/><stop offset="1" stop-color="${a.to}"/></linearGradient>`;
-    let b = `<rect x="8" y="14" width="240" height="240" rx="58" fill="#000" opacity="0.25"/>`;
-    b += `<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#ag)"/>`;
-    b += `<path d="M40 44 Q70 22 140 22" stroke="#FFFFFF" stroke-width="12" fill="none" opacity="0.25" stroke-linecap="round"/>`;
-    b += `<g transform="translate(56 ${id === 'sarisite' ? 40 : id === 'dealer' ? 36 : 56}) scale(1.13)">${iconBody(a.icon, a.ink || '#FFFFFF')}</g>`;
-    if (id === 'sarisite') b += `<rect x="40" y="184" width="176" height="46" rx="10" fill="#2A2200"/><text x="128" y="217" ${FONT} font-size="27" font-weight="bold" fill="#FFE45C" text-anchor="middle">sarı site</text>`;
-    if (id === 'social') b += `<g transform="translate(150 150) scale(0.62)"><circle cx="64" cy="64" r="60" fill="#FFFFFF"/>${iconBody('heart', '#E0457B').replace('<path', '<path transform="translate(14 16) scale(0.78)"')}</g>`;
-    if (id === 'auction') b += `<rect x="124" y="176" width="118" height="46" rx="12" fill="#FFFFFF"/><circle cx="144" cy="199" r="8" fill="#E5483D"/><text x="200" y="208" ${FONT} font-size="24" font-weight="bold" fill="#7A1430" text-anchor="middle">CANLI</text>`.replace('x="200" y="208"', 'x="192" y="207"');
-    if (id === 'dealer') b += `<rect x="58" y="180" width="140" height="46" rx="12" fill="#E8C15A"/><text x="128" y="214" ${FONT} font-size="28" font-weight="bold" fill="#16245C" text-anchor="middle">BAYİ</text>`;
-    if (id === 'bank') b += `<text x="128" y="232" ${FONT} font-size="40" font-weight="bold" fill="#FFFFFF" text-anchor="middle" opacity="0.9">₺</text>`;
-    return svg(256, 256, b, defs);
-  }
-
-  /** Telefonun ana ekran duvar kağıdı: alacakaranlıkta İstanbul siluetine benzer bir şehir, 900 x 1700 */
-  function phoneWallpaper() {
-    const W = 900, H = 1700;
-    const defs = `<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#1B1F4A"/><stop offset="0.45" stop-color="#5B3A7A"/><stop offset="0.7" stop-color="#E2774F"/><stop offset="0.82" stop-color="#F6B25E"/></linearGradient>
-      <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A2F5C"/><stop offset="1" stop-color="#121433"/></linearGradient>`;
-    const r = seeded(7);
-    let b = `<rect width="${W}" height="${H}" fill="url(#sky)"/>`;
-    for (let i = 0; i < 60; i++) b += `<circle cx="${(r() * W).toFixed(0)}" cy="${(r() * 600).toFixed(0)}" r="${(1 + r() * 2).toFixed(1)}" fill="#FFFFFF" opacity="${(0.3 + r() * 0.6).toFixed(2)}"/>`;
-    b += `<circle cx="660" cy="1080" r="110" fill="#FFD27A" opacity="0.9"/>`;
-    const sky = 1240;
-    // Uzak tepeler ve şehir
-    b += `<path d="M0 ${sky - 40} Q200 ${sky - 120} 420 ${sky - 70} T900 ${sky - 90} L900 ${sky} L0 ${sky} Z" fill="#3B2850" opacity="0.8"/>`;
-    let city = `M0 ${sky}`;
-    let x = 0;
-    while (x < W) {
-      const w = 30 + r() * 60, h = 40 + r() * 90;
-      city += ` L${x.toFixed(0)} ${(sky - h).toFixed(0)} L${(x + w).toFixed(0)} ${(sky - h).toFixed(0)}`;
-      x += w;
-    }
-    city += ` L${W} ${sky} Z`;
-    b += `<path d="${city}" fill="#2A1C3C"/>`;
-    // Kubbeli bir yapı, minareler ve bir kule (genel silüet)
-    const dome = (cx, cy, rr) => `<path d="M${cx - rr} ${cy} A${rr} ${rr} 0 0 1 ${cx + rr} ${cy} Z" fill="#1E1430"/>`;
-    b += `<rect x="150" y="${sky - 150}" width="300" height="150" fill="#1E1430"/>`;
-    b += dome(300, sky - 150, 110) + dome(190, sky - 150, 46) + dome(410, sky - 150, 46);
-    b += `<rect x="296" y="${sky - 300}" width="8" height="40" fill="#1E1430"/>`;
-    for (const mx of [110, 490]) b += `<rect x="${mx}" y="${sky - 380}" width="18" height="380" fill="#1E1430"/><path d="M${mx - 4} ${sky - 380} L${mx + 9} ${sky - 430} L${mx + 22} ${sky - 380} Z" fill="#1E1430"/><rect x="${mx - 6}" y="${sky - 300}" width="30" height="10" fill="#1E1430"/>`;
-    b += `<rect x="700" y="${sky - 260}" width="70" height="260" fill="#1E1430"/><path d="M690 ${sky - 260} L735 ${sky - 350} L780 ${sky - 260} Z" fill="#1E1430"/>`;
-    for (let i = 0; i < 5; i++) b += `<rect x="${712 + (i % 2) * 30}" y="${sky - 230 + i * 40}" width="12" height="18" fill="#FFC86A" opacity="0.7"/>`;
-    for (let i = 0; i < 40; i++) b += `<rect x="${(r() * W).toFixed(0)}" y="${(sky - 10 - r() * 80).toFixed(0)}" width="6" height="8" fill="#FFC86A" opacity="${(0.4 + r() * 0.5).toFixed(2)}"/>`;
-    // Deniz ve yansımalar
-    b += `<rect x="0" y="${sky}" width="${W}" height="${H - sky}" fill="url(#sea)"/>`;
-    for (let i = 0; i < 28; i++) b += `<rect x="${(560 + r() * 200).toFixed(0)}" y="${(sky + 10 + i * 16).toFixed(0)}" width="${(20 + r() * 80).toFixed(0)}" height="4" rx="2" fill="#FFD27A" opacity="${(0.15 + r() * 0.35).toFixed(2)}"/>`;
-    // Vapur
-    b += `<path d="M180 ${sky + 120} L420 ${sky + 120} L392 ${sky + 160} L208 ${sky + 160} Z" fill="#14102A"/><rect x="230" y="${sky + 84}" width="150" height="36" fill="#14102A"/><rect x="290" y="${sky + 50}" width="20" height="36" fill="#14102A"/>`;
-    for (let i = 0; i < 6; i++) b += `<rect x="${242 + i * 22}" y="${sky + 94}" width="10" height="10" fill="#FFC86A" opacity="0.85"/>`;
-    return svg(W, H, b, defs);
-  }
-
-  // ------------------------------------------------------------------
   //  Üretilecek dosyaların listesi (build.js kullanır)
   // ------------------------------------------------------------------
   const TINTED_ICONS = ['menu', 'shop', 'cabinet', 'truck', 'hammer', 'map', 'check', 'x', 'chat', 'lock', 'people', 'search',
@@ -2235,8 +2167,6 @@
     add('Shop/briefcase', 'briefcase', [], 300, 230);
     for (const m of catalog) add('Watches/' + m.id, 'watch', [m], 400, 560);
     for (const k of ['dirt', 'scratch', 'strap', 'crack']) add('Watches/fx_' + k, 'defectOverlay', [k], 400, 560);
-    for (const id of Object.keys(APPS)) add('Phone/app_' + id, 'appIcon', [id], 256, 256);
-    add('Phone/wallpaper', 'phoneWallpaper', [], 900, 1700);
     for (const p of customerParts()) add('Customer/' + p.name, 'customerPart', [p.name], 600, 720, { scale: 1.2, trim: true, tint: p.tint });
     add('Map/istanbul', 'istanbulMap', [], 1080, 1160);
     for (const id of Object.keys(VENUES)) {
@@ -2270,7 +2200,7 @@
     customerParts, customerPart, watch, shopBackground, counter, counterGlass, furniture, FURNITURE_SLOTS, FURNITURE_ART, THEMES, venueMarker, venueBackground, venueCounter, VENUES, pillow, sign, note, briefcase,
     cabCrown, cabFrame, cabVelvet, cabSpot, cabShelf, cabBase, cabGlass,
     istanbulMap, pin, icon, iconBody, moodFace, knob, bubbleTail, dashed, softShadow, glow, zigzag, tutHand,
-    defectOverlay, appIcon, phoneWallpaper, APPS,
+    defectOverlay,
     jobs, EXPRESSIONS, shade, lum,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -828,6 +828,13 @@ namespace SaatOyunu.Tests
         private static void TestAchievements()
         {
             Check(Achievements.All.Select(a => a.Id).Distinct().Count() == Achievements.All.Count, "Başarım kimlikleri benzersiz");
+            // Madalyanın madeni ödülün büyüklüğünü izler; dört maden de dolapta var
+            Check(Achievements.All.First(a => a.Id == "ilk_satis").Metal == MedalMetal.Bronz && Achievements.All.First(a => a.Id == "imparator").Metal == MedalMetal.Elmas,
+                "İlk satış bronz, imparator elmas madalya");
+            foreach (MedalMetal m in Enum.GetValues(typeof(MedalMetal)))
+                Check(Achievements.All.Any(a => a.Metal == m), m + " madalyası var");
+            Check(Achievements.All.All(a => Achievements.All.All(b => b.Money < a.Money || b.Reputation < a.Reputation || b.Metal >= a.Metal)),
+                "Ödülü daha büyük olan rozetin madalyası daha değersiz olmaz");
             var g = ShopGame.NewGame(8);
             var unlocked = new List<string>();
             g.AchievementUnlocked += a => unlocked.Add(a.Id);

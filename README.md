@@ -169,7 +169,7 @@ belirir; başka hareket yoktur.
 
 - **Dükkâna gir:** büyük etiket, dükkâna götürür. Oyunun ortasında menüyü açtıysan geri tuşu (Esc) seni
   menüyü açtığın yere geri götürür.
-- **Başarımlar:** 32 rozet; kilitli rozetlerde ilerleme çubuğu (ör. "Satıcı: 7 / 25", "Büyük Satış: 4.200 TL /
+- **Başarımlar:** 37 rozet; kilitli rozetlerde ilerleme çubuğu (ör. "Satıcı: 7 / 25", "Büyük Satış: 4.200 TL /
   10.000 TL") ve hedefe en yakın olan en üstte. Açılan rozetin ödülü buradan (ya da telefondaki Rozetler'den) alınır.
   Ödülü bekleyen rozet varsa etiketin sağ üst köşesinde ve oyundaki menü düğmesinde kırmızı sayı görünür.
 - **Koleksiyon:** müze duvarını açar; duvarın **Menü** çipi buraya döner.
@@ -615,7 +615,7 @@ pahalı, her sınıftaki saat için geçerlidir. Kategoriler: dalgıç, kronogra
 - Mezatta satarsan trendli saat daha pahalıya gider.
 - Satıcılar da haberi duyar: trenddeki saati biraz daha pahalıya satmak ister (artışın yaklaşık %40'ı kadar).
 - Bazen haber bir gün önceden **söylenti** olarak düşer: fiyatlar yarın yükselecek. Elindeki saati bugün satma, bekle!
-- Haber telefonda bildirim ve rozet olarak, sabah dükkândaki notta ve Saatgram'ın **Gündem** bölümünde görünür
+- Haber telefonda bildirim ve rozet olarak, sabah dükkândaki notta ve Saatgram'ın akışındaki renkli **GÜNDEM** kartında görünür
   (vitrininde o tarzda kaç saat olduğu da yazar). Vitrinde trenddeki saatlerin üstünde yeşil **TREND** etiketi,
   saat kartında trendli değeri olur.
 
@@ -913,7 +913,7 @@ kendininkini seçer. Kaliteli seçenekler zengin müşterinin gözünü dükkân
 
 ### Başarımlar (rozet duvarı)
 
-Ana menüdeki **Başarımlar** penceresinde ve telefondaki **Rozetler** uygulamasında 32 başarım var: ilk satış, 500 saat, 250.000 TL'lik tek satış, sahteci ve hırsız
+Ana menüdeki **Başarımlar** penceresinde ve telefondaki **Rozetler** uygulamasında 37 başarım var: ilk satış, 500 saat, 250.000 TL'lik tek satış, sahteci ve hırsız
 yakalamak, polise çalıntı saat teslim etmek, bütün semtlerde dükkân, 1.000 takipçi, ünlüyle fotoğraf, ustanın
 sınavında 3 yıldız, yarışmada birincilik, 10 hediye paketi, bit pazarında hazine, 10 takas, 5 tam takım satış,
 5 bayi siparişi, koleksiyonda 3 set, 10 servis teslimi, dedenin saati, kendi saatini satmak, markanın ününü
@@ -921,16 +921,28 @@ sınavında 3 yıldız, yarışmada birincilik, 10 hediye paketi, bit pazarında
 gelir; **ÖDÜLÜ AL** ile (ya da akşam fişinden hepsini birden) parası ve itibarı kasana eklenir. Kilitli rozetlerde ilerleme çubuğu ve "7 / 25" gibi sayaç
 görünür (`AchievementDef.Progress` / `ProgressText`); hedefe en yakın kilitli rozet listenin üstündedir.
 
+Telefondaki **Rozetler** bir madalya dolabıdır: üstte kaç rozetin olduğu (halka) ve hangi madenden kaç madalya aldığın, altında ödülü
+bekleyenler (**AL** ya da **HEPSİNİ AL**), en az kalan üç rozet ve raflara asılı bütün madalyalar. Madalyaya dokununca büyür. Maden
+ödülün büyüklüğüne göredir (`AchievementDef.Metal`): **bronz, gümüş, altın, elmas**; kazanılmamış olanlar karanlıktır.
+
 ### Telefon
 
-Üçüncü sekme **Telefon**. Ana ekranda saat, günün bildirimleri ve altı uygulama var:
+Üçüncü sekme **Telefon**. Ana ekranı canlıdır:
+
+- **Duvar kâğıdı** Galata ve Boğaz'dır; sabah, gündüz ve akşam değişir, dışarıda yağmur ya da kar varsa orada da yağar.
+- Büyük **saat**, tarih ve hava; altında iki küçük pencere: takvimde **sırada** ne var ve **servetinin** son günlerdeki çizgisi.
+- **Bildirimler** kaydırılır: önemliler (ödül, mesaj, çalınan saat...) beyaz, sıradanlar koyu cam. Dokununca ilgili sayfa açılır.
+- Altı uygulama. **Takvim** simgesinde bugünün tarihi yazar, kırmızı sayı bekleyen işleri gösterir.
+
+Uygulamalar:
 
 - **Saatgram** (sosyal medya): günde bir kez vitrindeki bir saatin fotoğrafını paylaş. Gönderi gece boyunca beğeni
   toplar: **kaç beğeni aldığını ve kaç takipçi geldiğini ertesi gün telefonu açınca görürsün** (bildirim ve uygulama
   simgesinde kırmızı rozet; takipçiler o sabah eklenir). Beğeni ve takipçi gelir;
   pahalı ve temiz saatler daha çok beğenilir, kirli/çizik saatler az. **Her 200 takipçi dükkânına günde +1 müşteri**
-  getirir (en fazla +4).
-  - **Çekim yeri:** saate dokununca "Nerede çekelim?" penceresi açılır. Her gün **4 yer** sunulur: **bilek çekimi**
+  getirir (en fazla +4). Dört sekmesi var: **Akış**, **Paylaş**, **Mesajlar**, **Profil**.
+  - **Paylaş:** bugünkü çekim yerleri ve vitrinindeki saatler (trenddekilerde **TREND** etiketi). Saate dokununca
+    "Nerede çekelim?" penceresi açılır. Her gün **4 yer** sunulur: **bilek çekimi**
     her zaman var, gerisi günden gelir. Yağmurlu günde **yağmurlu pencere**, karlı günde **zirve** mutlaka çıkar.
     **Koleksiyon tepsisi** için vitrinde en az 3 saat gerekir; saat vitrindeki 3 saatle birlikte tepsiye dizilir.
     Pencerede her yerin saatle birlikte küçük fotoğrafı ve saate uyumu yazar: **çok yakışır +%35 beğeni**, olur,
@@ -943,10 +955,11 @@ görünür (`AchievementDef.Progress` / `ProgressText`); hedefe en yakın kilitl
     | Masa (düz serim) | Çay ve simit, Kahve ve gazete, Düz serim, Vitrinde | Ucuz saatler çay-simitte; deri kayışlı saat kahve-gazetede; çelik bilezikli saat düz serimde |
     | Özel | Makro kadran, Gece fosforu, Kutu açılışı, Koleksiyon tepsisi, Saatçi tezgâhı | Makro: pahalı ve kusursuz saat (kusur yakında belli olur). Fosfor: dalgıç ve pilot saat (karanlıkta göstergeler parlar). Kutu açılışı: yalnız kutusu olan saat. Tepsi: her saate yakışır. **Tezgâh: kusurlu saat** ("restorasyon" gönderisi, kusur cezası yok) |
 
-  - **Akış:** başka saat meraklılarının bugünkü ve dünkü gönderileri. Her biri saatine yakışan bir yerde çekilmiş
+  - **Akış:** tepede yuvarlak hikâyeler (ilki senin: **+** ile paylaş), gece aldığın beğeniler ve gündem haberi. Altında başka saat meraklılarının bugünkü ve dünkü gönderileri. Her biri saatine yakışan bir yerde çekilmiş
     (dalgıç saat su altında, pilot saat dağda...). Arada başka saatçi dükkânlarının vitrin ve tepsi gönderileri,
     altında yorumlar, bazen patlayan bir gönderi var. Senin o günkü gönderin akışta onların arasında görünür.
-  - **Profil:** gönderilerin kare küçük fotoğraflar olarak dizilir (beğeni sayısıyla); dokununca büyür.
+    Beğendiğin gönderinin kalbine dokunabilirsin (yalnız süs).
+  - **Profil:** kapakta dükkânının bugünkü hâli, takipçi hedefi ve gönderilerin; kare küçük fotoğraflar olarak dizilir (beğeni sayısıyla); dokununca büyür.
     (Ayarlar: yerler, uyum ve yazılar `Core/PostScenes.cs`; fotoğraf çizimleri `Tools/ArtGen/saatgram-art.js`;
     saatin fotoğraftaki yeri `Views/PostPhoto.cs`.)
   - **Mesajlar (alım satım):** paylaştığın bir saate haftada bir kadar talip çıkar, mesaj atar; pazarlık yazışarak yapılır (daha
@@ -969,7 +982,7 @@ görünür (`AchievementDef.Progress` / `ProgressText`); hedefe en yakın kilitl
   **Saat sigortası** da buradan yapılır: saatlerin listelenir, her birinin yanında **SİGORTALA** düğmesi ve primi var.
   **Döviz kuru** da buradadır: frank, yen ve dolar; günlük değişim, 30 günlük grafik, kulis (bkz. Döviz kuru).
 - **Canlı Mezat** (açık artırma):
-  - *Saat al*: her gün 3 saat mezata çıkar (çoğu bakım ister). **Mezata katıl**'a bas: rakipler açılış fiyatını
+  - *Saat al*: her gün birkaç saat mezata çıkar (çoğu bakım ister); her lot kadife perdeli kendi sahnesinde durur. **Mezata katıl**'a bas: rakipler açılış fiyatını
     verir, sen **Teklif ver** ile artırırsın. Ekranda canlı yayın vardır: sunucu kürsüde, saat dönen standda, kalpler ve
     yorumlar akar, teklif veren kalabalıkta belirir. Geri sayım yoktur; teklif durunca **SATIYORUM** lambaları sırayla
     yanar, sonuncusunda tokmak iner. Her yeni teklif lambaları söndürür.
@@ -1439,7 +1452,7 @@ Assets/Scripts/
   Views/       Arayüz (tamamen koddan kurulur, prefab yok)
     GameUI.cs        Üst çubuk, üç sekme, yerler arası geçiş, ana menü (menüde çubuklar gizli), geri tuşu, güvenli alan
     Prefs.cs         Oyunun adı (GameInfo) ve cihaz ayarları (ekran kararmasın, ses seviyeleri)
-    AchievementCards.cs Rozet listesi (menüdeki Başarımlar ve telefondaki Rozetler aynı listeyi çizer)
+    AchievementCards.cs Menüdeki Başarımlar listesi (telefondaki madalya dolabı: PhoneScreen.Badges.cs)
     Theme.cs         Renkler, yazı boyutları
     UIKit.cs         Panel, yazı, buton, çip, alt sayfa, liste gibi yapı taşları
     Art.cs           Çizimleri Resources/Art'tan yükler
@@ -1460,7 +1473,9 @@ Assets/Scripts/
     RepairWorkshop.cs Atölye penceresi (servis saatleri ve dedenin saati: KENDİN YAP / USTAYA VER), dedenin saatinin
                      ipucu kartları ve son sahnesi
     Screens/         Dükkân, vitrin dolabı, harita, mekânlar (toptancı, mobilyacı, reklam ajansı, güvenlik, fuar ve
-                     bit pazarı: MarketScreens.cs), telefon (Sarı Site: PhoneScreen.SariSite.cs, .Estate.cs, .Sites.cs, .Staff.cs, .Ads.cs);
+                     bit pazarı: MarketScreens.cs), telefon (PhoneScreen.cs: gövde ve süren mezat; .Home.cs ana ekran, .Social.cs ve
+                     .Messages.cs Saatgram, .Auction.cs mezat listeleri, .Badges.cs madalyalar; .Bank.cs, .Calendar.cs;
+                     Sarı Site: .SariSite.cs, .Estate.cs, .Sites.cs, .Staff.cs, .Ads.cs);
                      MenuScreen.cs: ana menü (giriş ekranı: arkada dükkân, başlık, tezgâh, fiyat etiketi düğmeler),
                      MenuScreen.Pages.cs: Başarımlar/Ayarlar penceresi ve geliştirici tuşları;
                      PhoneScreen.Cars.cs: vasıta listesi ve ilan sayfası;

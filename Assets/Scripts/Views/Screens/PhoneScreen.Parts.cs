@@ -27,7 +27,7 @@ namespace SaatOyunu.Views
         /// <summary>Başlığın alt kenarının rengi: sekme çubuğu başlıkla tek parça görünsün.</summary>
         private static Color AppShade(App app) => Color.Lerp(AppColors[(int)app], Color.black, 0.28f);
 
-        private static void TabButton(RectTransform tabs, bool on, string label, string icon, Color ink, Color onBack, Color onInk,
+        private static Button TabButton(RectTransform tabs, bool on, string label, string icon, Color ink, Color onBack, Color onInk,
             bool dot, Action open)
         {
             var c = on ? onInk : ink;
@@ -36,10 +36,12 @@ namespace SaatOyunu.Views
             UIKit.EqualWidth(b);
             var ic = UIKit.MakeIcon(b.transform, icon, 50f, IconTint(icon, c));
             UIKit.MakeBold(b.transform, label, 25, c, TextAnchor.MiddleCenter);
-            UIKit.AddButton(b, open);
-            if (!dot) return;
-            var alert = UIKit.MakeCircle(ic.transform, Live, "Alert");
-            UIKit.Set(alert.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(36f, -4f), new Vector2(22f, 22f));
+            if (dot)
+            {
+                var alert = UIKit.MakeCircle(ic.transform, Live, "Alert");
+                UIKit.Set(alert.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(36f, -4f), new Vector2(22f, 22f));
+            }
+            return UIKit.AddButton(b, open);
         }
 
         /// <summary>Altın para simgesi boyanınca çirkinleşir: hep kendi rengiyle durur.</summary>

@@ -149,6 +149,12 @@ namespace SaatOyunu.Tests
 
         private static void PassDay(ShopGame g)
         {
+            ToEvening(g);
+            g.AdvanceToNextDay();
+        }
+
+        private static void ToEvening(ShopGame g)
+        {
             g.StartDay();
             int guard = 0;
             while (g.Phase == DayPhase.Open && guard++ < 500)
@@ -159,7 +165,6 @@ namespace SaatOyunu.Tests
                 else if (!g.NextCustomer().Ok) break;
             }
             if (g.Phase == DayPhase.Open) g.CloseDay();
-            g.AdvanceToNextDay();
         }
 
         private static bool Until(ShopGame g, Func<bool> when, int days = 90)
@@ -215,6 +220,8 @@ namespace SaatOyunu.Tests
                 Shot("saatgram_alis_0_telefon");
                 OpenApp("Saatgram");
                 Shot("saatgram_alis_1_akis");
+                Scroll(0.12f);
+                Shot("saatgram_alis_1_akis_alt");
                 Tap("MESAJ AT", 0.3f);
                 Shot("saatgram_alis_2_yaziyor");
                 Lite.Frames(2f);
@@ -419,6 +426,70 @@ namespace SaatOyunu.Tests
             Tap("Atölyeye git");
             Shot("emlak_9_atolye");
             Use(g, Place.Phone);
+            Home();
+        }
+
+        /// <summary>Telefonun ana ekranı: ilk gün, sıradan gün, kalabalık gün, akşam.</summary>
+        private static void Sahne_telefon_ana()
+        {
+            Use(ShopGame.NewGame(3), Place.Phone);
+            Shot("telefon_ana_1_ilkgun");
+            foreach (var (name, days) in new[] { ("telefon_ana_2", 5), ("telefon_ana_3_kalabalik", 40) })
+            {
+                var g = PhoneGame(days);
+                Use(g, Place.Phone);
+                Shot(name);
+                if (days != 40) continue;
+                ToEvening(g);
+                Use(g, Place.Phone);
+                Shot("telefon_ana_4_aksam");
+            }
+        }
+
+        private static ShopGame PhoneGame(int day)
+        {
+            var g = Rich(5, false);
+            Fill(g, WatchTier.OrtaSegment, WatchTier.Premium, WatchTier.OrtaSegment, WatchTier.Luks);
+            while (g.State.day < day)
+            {
+                if (!g.PostedToday && g.State.inventory.Count > 0) g.PostWatch(g.State.inventory[g.State.day % g.State.inventory.Count].id, (int)g.TodayPostScenes[0]);
+                PassDay(g);
+            }
+            return g;
+        }
+
+        /// <summary>Saatgram, Canlı Mezat ve Rozetler sayfaları.</summary>
+        private static void Sahne_telefon_uygulama()
+        {
+            var g = PhoneGame(16);
+            while (g.VisibleTrends.Count == 0) PassDay(g); // gündem haberi olan bir gün
+            Use(g, Place.Phone);
+            OpenApp("Saatgram");
+            Shot("telefon_uygulama_1_saatgram");
+            for (int i = 1; i <= 3; i++)
+            {
+                Scroll(i * 0.12f);
+                Shot("telefon_uygulama_1_saatgram_" + i);
+            }
+            Tap("Paylaş");
+            Shot("telefon_uygulama_1_saatgram_paylas");
+            Tap("Profil");
+            Shot("telefon_uygulama_1_saatgram_profil");
+            Tap("Mesajlar");
+            Shot("telefon_uygulama_1_saatgram_mesaj");
+            Home();
+            OpenApp("Canlı Mezat");
+            Shot("telefon_uygulama_2_mezat");
+            Tap("Saatini sat");
+            Shot("telefon_uygulama_2_mezat_sat");
+            Home();
+            OpenApp("Rozetler");
+            Shot("telefon_uygulama_3_rozet");
+            Scroll(0.4f);
+            Shot("telefon_uygulama_3_rozet_orta");
+            Tap("Hırsız Avcısı");
+            Shot("telefon_uygulama_3_rozet_madalya");
+            Tap("Kapat");
             Home();
         }
 

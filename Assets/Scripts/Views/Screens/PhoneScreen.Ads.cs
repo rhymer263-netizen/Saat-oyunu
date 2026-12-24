@@ -55,7 +55,6 @@ namespace SaatOyunu.Views
         public override void AfterLayout(ScreenHost host)
         {
             ChatScroll(host);
-            TrimNotifications();
             RevealDay(host);
             if (!_restoreList) return;
             _restoreList = false;

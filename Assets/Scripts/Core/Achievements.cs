@@ -3,6 +3,15 @@ using System.Collections.Generic;
 
 namespace SaatOyunu.Core
 {
+    /// <summary>Rozetin madalyası: ödülü büyüdükçe madeni değerlenir.</summary>
+    public enum MedalMetal
+    {
+        Bronz = 0,
+        Gumus = 1,
+        Altin = 2,
+        Elmas = 3,
+    }
+
     /// <summary>
     /// Bir başarım (rozet): bir sayaç hedefe ulaşınca açılır (ör. 25 saat sat), küçük bir ödül verir. Sayaç, rozet
     /// duvarında ilerleme olarak gösterilir ("7 / 25").
@@ -52,6 +61,16 @@ namespace SaatOyunu.Core
         {
             long p = Progress(s);
             return MoneyGoal ? SaatOyunu.Core.Money.Format(p) + " / " + SaatOyunu.Core.Money.Format(Target) : p + " / " + Target;
+        }
+
+        /// <summary>Madalyanın madeni: para ve itibar ödülünün toplam değerine göre (1 itibar = 1.000 TL sayılır).</summary>
+        public MedalMetal Metal
+        {
+            get
+            {
+                long worth = Money + Reputation * 1_000L;
+                return worth >= 30_000 ? MedalMetal.Elmas : worth >= 10_000 ? MedalMetal.Altin : worth >= 4_000 ? MedalMetal.Gumus : MedalMetal.Bronz;
+            }
         }
 
         public string RewardText

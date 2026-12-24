@@ -31,9 +31,13 @@ namespace SaatOyunu.Views
             _loanPart = 50;
         }
 
-        private void OpenLoan()
+        private void OpenLoan() => OpenBank(BankTab.Loan);
+
+        private void OpenInsurance() => OpenBank(BankTab.Insurance);
+
+        private void OpenBank(BankTab tab)
         {
-            _bankTab = BankTab.Loan;
+            _bankTab = tab;
             Open(App.Bank);
         }
 
