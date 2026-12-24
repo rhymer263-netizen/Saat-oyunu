@@ -454,6 +454,17 @@ namespace SaatOyunu.Core
         //  Banka
         // =====================================================================
 
+        /// <summary>Servet: kasa + vadeli hesap - kredi borcu.</summary>
+        public long Wealth => State.money + State.bankSavings - State.bankDebt;
+
+        public const int WealthDays = 30;
+
+        private void LogWealth()
+        {
+            State.wealthLog.Add(Wealth);
+            if (State.wealthLog.Count > WealthDays) State.wealthLog.RemoveAt(0);
+        }
+
         public long LoanLimit => Bank.LoanLimit(State);
 
         /// <summary>Daha çekilebilecek kredi.</summary>

@@ -252,6 +252,7 @@ namespace SaatOyunu.Tests
             TestFakes();
             TestLuxuryDistrictSecurity();
             TestCalendar();
+            TestCalendarAndBank();
             TestWeatherEffects();
             TestGiftWrap();
             TestNightRobbery();

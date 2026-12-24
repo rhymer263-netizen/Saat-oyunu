@@ -44,7 +44,10 @@ namespace SaatOyunu.Core
 
         public int MonthNumber => Calendar.MonthNumber(State.day);
 
-        /// <summary>Takvim uygulamasındaki olaylar: sabit olaylar + sipariş teslim günü + gündemdeki trendler.</summary>
+        /// <summary>
+        /// Takvim uygulamasındaki olaylar: sabit olaylar + kira ve kredi günleri, sipariş ve servis teslimleri, yoldaki
+        /// saatler + gündemdeki trendler.
+        /// </summary>
         public List<CalendarEntry> CalendarEntries(int from, int to)
         {
             var list = Calendar.Entries(State.seed, from, to);
@@ -74,6 +77,7 @@ namespace SaatOyunu.Core
                 {
                     Day = State.tower.readyDay, Kind = CalendarKind.Return, Title = "Kule bitiyor", Detail = TowerName + " açılışa hazır olacak.", Icon = "clock",
                 });
+            AddDueDays(list, from, to);
             foreach (var t in VisibleTrends)
                 for (int d = Math.Max(from, t.startDay); d <= Math.Min(to, t.endDay); d++)
                     list.Add(new CalendarEntry
@@ -83,6 +87,61 @@ namespace SaatOyunu.Core
                     });
             list.Sort((a, b) => a.Day != b.Day ? a.Day.CompareTo(b.Day) : a.Kind.CompareTo(b.Kind));
             return list;
+        }
+
+        /// <summary>Ödeme ve teslim günleri: kira, kredi, servis müşterileri, bayiden gelen saatler.</summary>
+        private void AddDueDays(List<CalendarEntry> list, int from, int to)
+        {
+            for (int day = Math.Max(from, State.day); day <= to; day++)
+            {
+                if (!Property.IsSunday(day)) continue;
+                long rent = RentOn(day);
+                if (rent > 0)
+                    list.Add(new CalendarEntry
+                    {
+                        Day = day, Kind = CalendarKind.Rent, Title = "Kira günü",
+                        Detail = "Akşam dükkânların haftalık kirası kasadan çıkar: " + Money.Format(rent) + ".", Icon = "shop",
+                    });
+            }
+            if (State.bankDebt > 0 && LoanDueDay >= from && LoanDueDay <= to)
+                list.Add(new CalendarEntry
+                {
+                    Day = LoanDueDay, Kind = CalendarKind.Loan, Title = "Kredinin son günü",
+                    Detail = Money.Format(State.bankDebt) + " borcu kapatmazsan bankadan " + Bank.CollectorName + " gelir.", Icon = "bank",
+                });
+            var pickups = new SortedDictionary<int, int>();
+            foreach (var job in State.serviceJobs)
+            {
+                int day = Math.Max(job.pickupDay, job.dueDay);
+                if (day < from || day > to || day < State.day) continue;
+                int n;
+                pickups.TryGetValue(day, out n);
+                pickups[day] = n + 1;
+            }
+            foreach (var p in pickups)
+                list.Add(new CalendarEntry
+                {
+                    Day = p.Key, Kind = CalendarKind.Service, Title = "Servis teslimi",
+                    Detail = p.Value == 1 ? "Bir müşteri bakıma bıraktığı saati almaya gelecek." : p.Value + " müşteri bakıma bıraktığı saatini almaya gelecek.",
+                    Icon = "wrench",
+                });
+            foreach (var o in State.dealerOrders)
+                if (o.Status == DealerOrderStatus.OnTheWay && o.Model != null && o.arriveDay >= from && o.arriveDay <= to)
+                    list.Add(new CalendarEntry
+                    {
+                        Day = o.arriveDay, Kind = CalendarKind.Return, Title = "Bayiden saat geliyor",
+                        Detail = o.Model.FullName + ", sıfır ve kutulu.", Icon = "truck",
+                    });
+        }
+
+        /// <summary>O pazar akşamı ödenecek kira (bu hafta için kesin, sonrakiler için bugünkü kiralarla).</summary>
+        private long RentOn(int sunday)
+        {
+            if (sunday - State.day < 7) return RentDueThisWeek;
+            long sum = 0;
+            foreach (var shop in State.shops)
+                if (!shop.owned) sum += shop.hikeRent > 0 ? shop.hikeRent : shop.weeklyRent;
+            return sum;
         }
 
         /// <summary>Bugünkü olay; kötü havada sokak festivali ve turist kafilesi olmaz.</summary>
@@ -156,7 +215,23 @@ namespace SaatOyunu.Core
         private void AddNews(string title, string body, bool bad, string icon)
         {
             State.news.Add(new NewsItem { day = State.day, title = title, body = body, bad = bad, icon = icon });
-            if (State.news.Count > 12) State.news.RemoveAt(0);
+            if (State.news.Count > MaxNews) State.news.RemoveAt(0);
+        }
+
+        private const int MaxNews = 20;
+
+        /// <summary>Takvimdeki gazete: en yenisi başta; aynı haber her gün çıktıysa tek haber olur ("4 gündür").</summary>
+        public List<NewsStory> NewsStories()
+        {
+            var stories = new List<NewsStory>();
+            for (int i = State.news.Count - 1; i >= 0; i--)
+            {
+                var n = State.news[i];
+                var same = stories.Find(s => s.Item.title == n.title && s.Item.body == n.body && s.FirstDay - n.day <= 1);
+                if (same == null) stories.Add(new NewsStory { Item = n, FirstDay = n.day });
+                else same.FirstDay = n.day;
+            }
+            return stories;
         }
 
         /// <summary>Bugünün haberleri (gece soygunu, polis baskını, kayıp mal ilanı...), önce kötüler.</summary>
@@ -236,6 +311,33 @@ namespace SaatOyunu.Core
             NotifyChanged();
             return ActionResult.Success(watch.Model.FullName + " sigortalandı (" + Money.Format(premium) +
                                         "). Çalınırsa %70'i ödenir.");
+        }
+
+        /// <summary>Vitrindeki sigortasız saatlerin toplam primi.</summary>
+        public long InsureAllPremium
+        {
+            get
+            {
+                long sum = 0;
+                foreach (var w in State.inventory) if (!w.insured) sum += InsurancePremium(w);
+                return sum;
+            }
+        }
+
+        /// <summary>Vitrindeki bütün saatleri bir kerede sigortalar.</summary>
+        public ActionResult InsureAll()
+        {
+            var hours = CheckBusinessHours();
+            if (!hours.Ok) return hours;
+            var open = State.inventory.FindAll(w => !w.insured);
+            if (open.Count == 0) return ActionResult.Fail("Sigortasız saat yok.");
+            long premium = InsureAllPremium;
+            if (State.money < premium) return ActionResult.Fail("Primler için " + Money.Format(premium) + " gerekiyor.");
+            State.money -= premium;
+            State.today.other -= premium;
+            foreach (var w in open) w.insured = true;
+            NotifyChanged();
+            return ActionResult.Success(open.Count + " saat sigortalandı (" + Money.Format(premium) + ").");
         }
 
         /// <summary>Çalınan saatler için sigorta ödemesi: yalnızca sigortalı olanlar, değerlerinin %70'i.</summary>

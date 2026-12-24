@@ -133,6 +133,82 @@ namespace SaatOyunu.Tests
             Check(entries.Select(e => e.Day).SequenceEqual(entries.Select(e => e.Day).OrderBy(d => d)), "Takvim sıralı");
         }
 
+        /// <summary>Takvimdeki kendi işlerin (kira, kredi, servis, bayi), gazete, banka hesapları ve toplu sigorta.</summary>
+        private static void TestCalendarAndBank()
+        {
+            for (int seed = 1; seed <= 10; seed++)
+                for (int m = 0; m < 12; m++)
+                {
+                    int first = Calendar.FirstDayOfMonth(m), start = Calendar.FairStart(seed, m);
+                    var fair = Calendar.Entries(seed, first, first + 27).Where(e => e.Kind == CalendarKind.Fair).ToList();
+                    Check(fair.Count == 2 && fair[0].Day == start && fair[1].Day == start + 1, "Takvim fuarın iki gününü de gösterir");
+                    Check(Calendar.Entries(seed, first, first + 27).Where(e => e.Kind == CalendarKind.Special).All(e => Calendar.GetSpecial(e.Id)?.Name == e.Title),
+                        "Özel günün kimliği takvimde");
+                }
+            Check(Calendar.SceneOf(1, Weather.Karli) == "kis_karli" && Calendar.SceneOf(29, Weather.Gunesli) == "ilkbahar_gunesli"
+                  && Calendar.SceneOf(1 + 28 * 4, Weather.Bulutlu) == "yaz_bulutlu" && Calendar.SceneOf(1 + 28 * 7, Weather.Yagmurlu) == "sonbahar_yagmurlu"
+                  && Calendar.SceneOf(1 + 28 * 10, Weather.Gunesli) == "kis_gunesli", "Mevsim resimleri");
+
+            // Kira günü: her pazar, bu haftanın tutarıyla; tapulu dükkânda kira yok
+            var g = ShopGame.NewGame(5);
+            var rents = g.CalendarEntries(1, 28).Where(e => e.Kind == CalendarKind.Rent).ToList();
+            Check(rents.Count == 4 && rents.All(e => Property.IsSunday(e.Day)) && rents[0].Detail.Contains(Money.Format(g.RentDueThisWeek)), "Takvimde kira günleri");
+            g.State.shops[0].owned = true;
+            Check(g.CalendarEntries(1, 28).All(e => e.Kind != CalendarKind.Rent), "Kendi dükkânında kira günü yok");
+            g.State.shops[0].owned = false;
+
+            // Kredi günü ve hesaplar
+            Check(g.CalendarEntries(1, 28).All(e => e.Kind != CalendarKind.Loan), "Borç yoksa kredi günü yok");
+            Check(g.Borrow(1_000).Ok, "Kredi");
+            var loan = g.CalendarEntries(1, 28).Where(e => e.Kind == CalendarKind.Loan).ToList();
+            Check(loan.Count == 1 && loan[0].Day == g.State.day + Bank.LoanDays, "Kredinin son günü takvimde");
+            Check(Bank.DebtAfter(1_000, 0) == 1_000 && Bank.DebtAfter(1_000, 1) == 1_010 && Bank.DebtAfter(1_000, 10) > 1_100 && Bank.DebtAfter(0, 10) == 0, "Borcun on gün sonrası");
+            Check(Bank.SavingsAfter(10_000, 1) == 10_020 && Bank.SavingsAfter(10_000, 7) >= 10_140 && Bank.SavingsAfter(0, 7) == 0, "Kumbaranın bir hafta sonrası");
+            Check(g.Wealth == g.State.money + g.State.bankSavings - g.State.bankDebt, "Servet");
+
+            // Servet defteri her gece bir satır yazar, eskisi düşer
+            Check(g.State.wealthLog.Count == 0, "Servet defteri boş başlar");
+            for (int day = 0; day < ShopGame.WealthDays + 3; day++)
+            {
+                g.State.bankDebt = 0; // haciz karışmasın
+                g.StartDay();
+                while (g.Phase == DayPhase.Open) { var n = g.Current; if (n != null && n.IsOpen) g.Reject(); else if (!g.NextCustomer().Ok) break; }
+                g.State.money = Math.Max(g.State.money, 5_000);
+                Check(g.AdvanceToNextDay().Ok && g.State.wealthLog.Count == Math.Min(ShopGame.WealthDays, day + 1), "Servet defteri");
+            }
+            var old = new GameState { wealthLog = null };
+            old.shops.AddRange(g.State.shops);
+            old.Normalize();
+            Check(old.wealthLog != null, "Eski kayıtta servet defteri açılır");
+
+            // Gazete: aynı haber üst üste günlerde tek haber olur
+            var p = ShopGame.NewGame(9);
+            p.State.news.Clear();
+            for (int d = 3; d <= 6; d++) p.State.news.Add(new NewsItem { day = d, title = "ŞİKÂYET", body = "pis", bad = true });
+            p.State.news.Add(new NewsItem { day = 6, title = "KUR", body = "yükseldi" });
+            p.State.news.Add(new NewsItem { day = 9, title = "ŞİKÂYET", body = "pis", bad = true });
+            var stories = p.NewsStories();
+            Check(stories.Count == 3 && stories[0].Item.day == 9 && stories[0].Days == 1 && stories[1].Item.title == "KUR"
+                  && stories[2].Item.day == 6 && stories[2].FirstDay == 3 && stories[2].Days == 4, "Gazete tekrarları birleştirir");
+
+            // Toplu sigorta
+            var i = ShopGame.NewGame(3);
+            AddWatch(i, WatchTier.OrtaSegment);
+            AddWatch(i, WatchTier.Premium);
+            long sum = i.State.inventory.Sum(w => i.InsurancePremium(w));
+            Check(i.InsureAllPremium == sum && sum > 0, "Toplu prim tek tek primlerin toplamı");
+            i.State.money = sum - 1;
+            Check(!i.InsureAll().Ok && i.InsuredCount == 0 && i.State.money == sum - 1, "Para yetmezse hiçbiri sigortalanmaz");
+            i.State.money = sum + 500;
+            Check(i.InsureAll().Ok && i.State.money == 500 && i.InsuredCount == i.State.inventory.Count && i.InsureAllPremium == 0, "Hepsi sigortalandı");
+            Check(!i.InsureAll().Ok && i.State.money == 500, "İkinci kez para alınmaz");
+
+            // Kura bağlı markalar: her marka tek dövizde
+            var brands = Enumerable.Range(0, Fx.Count).SelectMany(c => Fx.BrandsOf((Currency)c)).ToList();
+            Check(brands.Count > 0 && brands.Distinct().Count() == brands.Count
+                  && Catalog.Models.Where(m => Fx.Of(m) != null).All(m => brands.Contains(m.Brand)), "Kura bağlı markalar");
+        }
+
         private static void TestWeatherEffects()
         {
             // Aynı oyunda yağmurlu / karlı günler ortalama daha az müşteri getirir.

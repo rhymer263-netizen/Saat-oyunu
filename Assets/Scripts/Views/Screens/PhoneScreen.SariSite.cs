@@ -21,7 +21,6 @@ namespace SaatOyunu.Views
         private static readonly Color TellerBack = Theme.Hex(0x4A5B78);
         private static readonly Color CleanerBack = Theme.Hex(0x7FB7C4);
         private static readonly Color HikeBack = Theme.Hex(0xB06A1E);
-        private const float TabsHeight = 150f;
         private const float ShopPhotoKeep = 0.38f; // dükkân fotoğrafı kırpılırken tabela ve vitrin çerçevede kalsın
 
         /// <summary>Dikkat isteyen durumlar: zam isteği, tahliye ihtarı, tezgâhtarsız şube.</summary>
@@ -68,18 +67,12 @@ namespace SaatOyunu.Views
                 CloseAd(); // ilan kalkmış, dükkân kapanmış ya da eleman gitmiş: listeye dön
                 _restoreList = true;
             }
-            var tabs = UIKit.MakeImage(area, null, SiteYellow, "Tabs");
-            UIKit.DockTop(tabs.rectTransform, TabsHeight);
-            var h = UIKit.HStack(tabs.gameObject, 10f, 0, TextAnchor.MiddleCenter, true);
-            h.padding = new RectOffset(16, 16, 4, 14);
-            h.childForceExpandHeight = true;
-            SiteTabButton(tabs.rectTransform, SiteTab.Shops, "Mülklerim", "home");
-            SiteTabButton(tabs.rectTransform, SiteTab.Listings, "Emlak", "key");
-            SiteTabButton(tabs.rectTransform, SiteTab.Staff, "Eleman", "people");
-            SiteTabButton(tabs.rectTransform, SiteTab.Cars, "Vasıta", "car");
-
-            var listArea = UIKit.MakeRect("ListArea", area);
-            UIKit.Stretch(listArea, 0f, 0f, TabsHeight, 0f);
+            RectTransform tabs;
+            var listArea = TabBar(area, SiteYellow, out tabs);
+            SiteTabButton(tabs, SiteTab.Shops, "Mülklerim", "home");
+            SiteTabButton(tabs, SiteTab.Listings, "Emlak", "key");
+            SiteTabButton(tabs, SiteTab.Staff, "Eleman", "people");
+            SiteTabButton(tabs, SiteTab.Cars, "Vasıta", "car");
             var list = host.MakeScrollIn(listArea, 22f, 40f, 22f, AdSide);
             switch (_siteTab)
             {
@@ -142,14 +135,7 @@ namespace SaatOyunu.Views
 
         private void SiteTabButton(RectTransform parent, SiteTab tab, string label, string icon)
         {
-            bool on = _siteTab == tab;
-            var ink = on ? SiteYellow : SiteInk;
-            var b = UIKit.MakePanel(parent, on ? SiteInk : new Color(0f, 0f, 0f, 0f), 22f, "Tab");
-            UIKit.VStack(b.gameObject, 4f, 0, TextAnchor.MiddleCenter);
-            UIKit.EqualWidth(b);
-            UIKit.MakeIcon(b.transform, icon, 50f, ink);
-            UIKit.MakeBold(b.transform, label, 25, ink, TextAnchor.MiddleCenter);
-            UIKit.AddButton(b, () => GoToSiteTab(tab));
+            TabButton(parent, _siteTab == tab, label, icon, SiteInk, SiteInk, SiteYellow, false, () => GoToSiteTab(tab));
         }
 
         private static RectTransform YellowCard(RectTransform list)
@@ -242,17 +228,7 @@ namespace SaatOyunu.Views
 
         private void MineFilter(RectTransform row, MineKind kind, string label)
         {
-            bool on = _mine == kind;
-            var b = UIKit.MakePanel(row, on ? SiteYellow : AdInner, 30f, "Filter");
-            UIKit.SetLayout(b.gameObject, flexibleWidth: 1f, minHeight: 72f, preferredHeight: 72f);
-            UIKit.EqualWidth(b);
-            var t = UIKit.MakeBold(b.transform, label, 27, on ? SiteInk : Theme.Text, TextAnchor.MiddleCenter);
-            UIKit.Stretch(t.rectTransform);
-            UIKit.AddButton(b, () =>
-            {
-                _mine = kind;
-                Ui.RefreshNow();
-            });
+            Pill(row, _mine == kind, label, SiteYellow, SiteInk, () => _mine = kind);
         }
 
         private bool ShowMine(MineKind kind) => _mine == MineKind.All || _mine == kind;

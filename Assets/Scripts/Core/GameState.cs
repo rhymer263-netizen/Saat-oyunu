@@ -388,6 +388,14 @@ namespace SaatOyunu.Core
         public string icon;
     }
 
+    /// <summary>Gazetedeki bir haber: art arda günlerde tekrarlanan aynı haberler birleşir (kayda yazılmaz).</summary>
+    public sealed class NewsStory
+    {
+        public NewsItem Item;  // en yenisi
+        public int FirstDay;   // ilk çıktığı gün
+        public int Days => Item.day - FirstDay + 1;
+    }
+
     /// <summary>Daha önce gelmiş, hatırlanan müşteri.</summary>
     [Serializable]
     public class RegularCustomer
@@ -526,6 +534,8 @@ namespace SaatOyunu.Core
         public int seizeDay;             // haciz günü (sabah gösterilir)
         public List<string> seizedWatches = new List<string>(); // hacizde alınan saatlerin adları
         public bool garnish;             // haciz borcu kapatmadı: borç bitene kadar her satıştan kesinti
+
+        public List<long> wealthLog = new List<long>(); // her günün sonunda servet: kasa + hesap - borç (bankadaki grafik)
 
         // Hileler (Ayarlar > Hileler): kaç kez kullanıldı
         public int cheatsUsed;
@@ -796,6 +806,7 @@ namespace SaatOyunu.Core
             if (stolen.Count > 20) stolen.RemoveRange(0, stolen.Count - 20);
             foreach (var st in stolen) if (st.id >= nextStolenId) nextStolenId = st.id + 1;
             if (news == null) news = new List<NewsItem>();
+            if (wealthLog == null) wealthLog = new List<long>();
             news.RemoveAll(n => n == null);
             if (news.Count > 12) news.RemoveRange(0, news.Count - 12);
             if (regulars == null) regulars = new List<RegularCustomer>();

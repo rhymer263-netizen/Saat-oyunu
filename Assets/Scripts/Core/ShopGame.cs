@@ -348,6 +348,7 @@ namespace SaatOyunu.Core
             if (State.bankrupt) return ActionResult.Fail("İflas ettin: dükkân kapandı. Yeni oyuna başla.");
 
             State.lastReport = State.today.Clone();
+            LogWealth();
             State.day++;
             State.phase = (int)DayPhase.Morning;
             State.customersToday = 0;

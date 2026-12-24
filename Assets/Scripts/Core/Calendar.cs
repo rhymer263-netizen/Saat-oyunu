@@ -61,13 +61,17 @@ namespace SaatOyunu.Core
         OrderDeadline = 6,
         Trend = 7,
         Hall = 8,
-        Return = 9,   // setten dönen saat, biten kule
+        Return = 9,   // setten dönen saat, biten kule, bayiden gelen saat
+        Rent = 10,    // pazar: dükkânların haftalık kirası
+        Loan = 11,    // kredinin son ödeme günü
+        Service = 12, // servise bırakılan saatlerin teslimi
     }
 
     public sealed class CalendarEntry
     {
         public int Day;
         public CalendarKind Kind;
+        public string Id;      // özel günde SpecialDay.Id (resmi için)
         public string Title;
         public string Detail;
         public string Icon;
@@ -167,6 +171,12 @@ namespace SaatOyunu.Core
                 default: return "sun";
             }
         }
+
+        private static readonly string[] Seasons = { "kis", "ilkbahar", "yaz", "sonbahar" };
+        private static readonly string[] WeatherIds = { "gunesli", "bulutlu", "yagmurlu", "karli" };
+
+        /// <summary>Günün mevsim ve havasının resmi (Art/Calendar/kis_karli gibi).</summary>
+        public static string SceneOf(int day, Weather w) => Seasons[(MonthOf(day) + 1) / 3 % 4] + "_" + WeatherIds[(int)w];
 
         /// <summary>Müşteri sayısı çarpanı: yağmurda az, karda dükkân erken kapanır.</summary>
         public static double WeatherCustomers(Weather w) =>
@@ -349,12 +359,13 @@ namespace SaatOyunu.Core
                 if (s != null)
                     list.Add(new CalendarEntry
                     {
-                        Day = day, Kind = CalendarKind.Special, Title = s.Name, Detail = s.Description, Icon = s.Icon,
+                        Day = day, Kind = CalendarKind.Special, Id = s.Id, Title = s.Name, Detail = s.Description, Icon = s.Icon,
                     });
-                if (day == FairStart(seed, MonthNumber(day)))
+                if (IsFairDay(seed, day))
                     list.Add(new CalendarEntry
                     {
-                        Day = day, Kind = CalendarKind.Fair, Title = "Saat Fuarı (2 gün)",
+                        Day = day, Kind = CalendarKind.Fair,
+                        Title = day == FairStart(seed, MonthNumber(day)) ? "Saat Fuarı (2 gün)" : "Saat Fuarı (son gün)",
                         Detail = "Haritada fuar alanı açılır: stant stant gez, fuar fiyatına saat al.", Icon = "tent",
                     });
                 if (IsCompetitionDay(seed, day))

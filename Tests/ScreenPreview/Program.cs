@@ -422,6 +422,69 @@ namespace SaatOyunu.Tests
             Home();
         }
 
+        private static void Sahne_takvim()
+        {
+            foreach (var (name, days) in new[] { ("takvim_1", 5), ("takvim_2_gec", 40) })
+            {
+                var g = Rich(5, false);
+                Fill(g, WatchTier.OrtaSegment, WatchTier.Premium, WatchTier.OrtaSegment);
+                while (g.State.day < days) PassDay(g);
+                Use(g, Place.Phone);
+                OpenApp("Takvim");
+                Shot(name);
+                Tap("14");
+                Shot(name + "_gun");
+                Scroll(1f);
+                Shot(name + "_alt");
+                Tap("Etkinlikler");
+                Shot(name + "_etkinlik");
+                Scroll(0.5f);
+                Shot(name + "_etkinlik_orta");
+                Scroll(1f);
+                Shot(name + "_etkinlik_alt");
+                Tap("Haberler");
+                Shot(name + "_haber");
+                Home();
+            }
+        }
+
+        private static void Sahne_banka()
+        {
+            var g = Rich(5, false);
+            Fill(g, WatchTier.OrtaSegment, WatchTier.Premium, WatchTier.Luks, WatchTier.OrtaSegment);
+            while (g.State.day < 14)
+            {
+                if (g.State.day == 6) g.Deposit(400_000);
+                PassDay(g);
+            }
+            Use(g, Place.Phone);
+            OpenApp("Zaman Bank");
+            Shot("banka_1_hesap");
+            Scroll(1f);
+            Shot("banka_1_hesap_alt");
+            Tap("Döviz");
+            Shot("banka_2_doviz");
+            Tap("Yen");
+            Scroll(1f);
+            Shot("banka_2_doviz_alt");
+            Tap("Kredi");
+            Shot("banka_3_kredi");
+            Tap("Sigorta");
+            Shot("banka_4_sigorta");
+            Scroll(1f);
+            Shot("banka_4_sigorta_alt");
+            g.InsureWatch(g.State.inventory[0].id);
+            g.Borrow(g.LoanLimit / 2);
+            for (int i = 0; i < 8; i++) PassDay(g);
+            Use(g, Place.Phone);
+            Tap("Kredi");
+            Shot("banka_5_borc");
+            for (int i = 0; i < 2; i++) PassDay(g);
+            Use(g, Place.Phone);
+            Shot("banka_5_borc_gecikti");
+            Home();
+        }
+
         private static void Sahne_mulk()
         {
             var g = Rich(5, true);

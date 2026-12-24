@@ -56,6 +56,7 @@ namespace SaatOyunu.Views
         {
             ChatScroll(host);
             TrimNotifications();
+            RevealDay(host);
             if (!_restoreList) return;
             _restoreList = false;
             if (_app != App.SariSite || host.Scroll == null) return;
@@ -70,10 +71,18 @@ namespace SaatOyunu.Views
         /// <summary>Üstünde kenardan kenara fotoğraf olan kart; her yeri ilanı açar. Dönen sütun fotoğrafın altıdır.</summary>
         private RectTransform AdCard(ScreenHost host, Transform parent, string id, float photoHeight, out RectTransform photo, int pad = 26)
         {
-            var card = UIKit.MakePanel(parent, CardDark, Theme.CardRadius, "Listing");
+            Image card;
+            var body = PhotoCard(parent, photoHeight, out photo, out card, pad);
+            UIKit.AddButton(card, () => OpenAd(host, id));
+            return body;
+        }
+
+        /// <summary>Üstünde kenardan kenara fotoğraf olan kart. Dönen sütun fotoğrafın altıdır.</summary>
+        private static RectTransform PhotoCard(Transform parent, float photoHeight, out RectTransform photo, out Image card, int pad = 26)
+        {
+            card = UIKit.MakePanel(parent, CardDark, Theme.CardRadius, "Listing");
             card.gameObject.AddComponent<Mask>().showMaskGraphic = true; // fotoğrafın üst köşeleri kartla birlikte yuvarlanır
             UIKit.VStack(card.gameObject, 0f);
-            UIKit.AddButton(card, () => OpenAd(host, id));
             photo = PhotoFrame(card.transform, photoHeight);
             var body = UIKit.MakeColumn(card.transform, 14f);
             body.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(pad, pad, 18, 22);
@@ -223,14 +232,14 @@ namespace SaatOyunu.Views
             return frame;
         }
 
-        /// <summary>4:3 fotoğrafı çerçeveyi dolduracak şekilde oturtur. keep: kırpılırken korunan yer (0 alt, 0.5 orta, 1 üst).</summary>
-        private static void CoverPhoto(Image img, float keep = 0.5f)
+        /// <summary>Fotoğrafı çerçeveyi dolduracak şekilde oturtur. keep: kırpılırken korunan yer (0 alt, 0.5 orta, 1 üst).</summary>
+        private static void CoverPhoto(Image img, float keep = 0.5f, float aspect = 4f / 3f)
         {
             img.raycastTarget = false;
             img.rectTransform.pivot = new Vector2(0.5f, keep); // AspectRatioFitter resmi pivotundan hizalar
             var fit = img.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-            fit.aspectRatio = 4f / 3f;
+            fit.aspectRatio = aspect;
         }
 
         /// <summary>Fotoğrafın sağ altındaki koyu "1 / 5" etiketi.</summary>
@@ -244,14 +253,14 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>Beyaz çerçeveli yuvarlak yüz (çalışanlar, ev sahibi).</summary>
-        private static RectTransform RoundFace(Transform parent, Customer who, float size, Color back)
+        private static RectTransform RoundFace(Transform parent, Customer who, float size, Color back, Expression mood = Expression.Happy)
         {
             var ring = UIKit.MakeCircle(parent, new Color(1f, 1f, 1f, 0.9f), "Face");
             UIKit.FixedSize(ring.gameObject, size, size);
             var disc = UIKit.MakeCircle(ring.transform, back, "Disc");
             UIKit.Stretch(disc.rectTransform, 4f, 4f, 4f, 4f);
             disc.gameObject.AddComponent<Mask>().showMaskGraphic = true;
-            var art = (RectTransform)CustomerAvatar.Create(disc.transform, who, size * 1.32f, Expression.Happy).transform;
+            var art = (RectTransform)CustomerAvatar.Create(disc.transform, who, size * 1.32f, mood).transform;
             UIKit.Set(art, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, size * 0.07f), art.sizeDelta);
             return ring.rectTransform;
         }

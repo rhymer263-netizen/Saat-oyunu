@@ -648,8 +648,8 @@ takip etmek böylece kolaylaşır. (Vitrin dolabının dar satırında en fazla 
 - **Vitrindeki etiketler kendiliğinden değişmez:** kur oynayınca Vitrin'deki **Etiketler** düğmesiyle güncelle. Yeni
   gelen saatin önerilen etiketi bugünkü kurla hesaplanır. Vitrinde saat kartında "bugün · kur FRANK +%8" gibi bir
   kutucuk, toptancının tekliflerinde de kur satırı görünür (etki %2,5'ten büyükse).
-- **Zaman Bank**'taki **Döviz kuru** bölümünde her dövizin TL karşılığı, günlük değişimi, son 30 günün grafiği ve
-  saat fiyatlarına bugünkü etkisi yazar. (Ayarlar: `Core/Fx.cs`; kur yolu tohumdan hesaplanır, kayda girmez.)
+- **Zaman Bank**'ın **Döviz** sekmesinde her dövizin TL karşılığı, günlük değişimi, son 30 günün grafiği, bu dövize
+  bağlı markalar ve saat fiyatlarına bugünkü etkisi yazar. (Ayarlar: `Core/Fx.cs`; kur yolu tohumdan hesaplanır, kayda girmez.)
 
 ### Koleksiyoner siparişleri
 
@@ -814,8 +814,14 @@ dükkâna günde +2 müşteri, her pazar +3 itibar getirir. (Ayarlar: `Core/Cloc
 ### Takvim, hava ve özel günler
 
 Oyunun bir takvimi var: **bir ay 28 gün** (4 hafta, her ay pazartesi başlar), oyun **1 Şubat**'ta başlar. Sabah
-başlığında tarih, gün ve hava yazar. Telefondaki **Takvim** uygulaması ayın sayfasını, 6 günlük hava tahminini ve
-önümüzdeki 4 haftanın olaylarını (özel günler, fuar, bit pazarı, yarışma, ustanın ziyareti, sipariş teslimi) gösterir.
+başlığında tarih, gün ve hava yazar. Telefondaki **Takvim** uygulamasının üç sekmesi var:
+
+- **Takvim**: mevsimin ve havanın manzarası (4 mevsim, karlı Galata'dan yaz güneşine 15 resim), 6 günlük hava
+  tahmini ve ayın sayfası (ileri-geri 2 ay). Güne dokununca altında o günün işleri açılır.
+- **Etkinlikler**: önce **senin işlerin** (kira günü, kredinin son günü, servis ve bayi teslimi, siparişler), altında
+  resimli kartlarla yaklaşan etkinlikler (özel günler, fuar, bit pazarı, mezat salonu, yarışma, ustanın ziyareti).
+- **Haberler**: **Çarşı Postası** gazetesi. Son haber fotoğraflı manşettir; üst üste günlerde tekrarlanan haber tek
+  haber olur ("18 gündür sürüyor").
 
 - **Hava**: Güneşli, Bulutlu, Yağmurlu ya da Karlı. Yağmurda ~%28 daha az müşteri gelir ama gelenler kararlıdır
   (biraz daha cömert, daha sabırlı). Karda müşteri neredeyse yarıya düşer. Kış aylarında kar, sonbaharda yağmur sık.
@@ -846,7 +852,7 @@ Hırsıza karşı üç silahın var: dikkat (yankesicinin hareketleri), kasa ve 
   mahallede **Çelik Kasa** (2 saat), çarşıda **Demir Kuşaklı Sandık** (3), Kadıköy'de duvara gömülü **Şifreli Duvar
   Kasası** (4), Bağdat'ta **Parmak İzli Kasa** (6), Nişantaşı'nda **Kombinasyonlu Büyük Kasa** (8). Kasadaki saat
   çalınamaz. Kasalar dükkânda görünür.
-- **Sigorta** (Zaman Bank → Saat sigortası): saatlerini **tek tek seçip** sigortalarsın. Prim, saatin piyasa
+- **Sigorta** (Zaman Bank → Sigorta): saatlerini **tek tek seçip** ya da **hepsini birden** sigortalarsın. Prim, saatin piyasa
   değerinin **%10**'u, **bir kere** ödenir (en az 10 TL; her gün kesilmez). Sigortalı saat çalınırsa (gece hırsızı ya da
   yankesici) değerinin **%70**'i ödenir; sigortasız saate ödeme yok. Saat satılınca sigortası da biter. Eski kayıtta
   sigortan açıksa vitrindeki saatlerin sigortalı sayılır.
@@ -949,7 +955,8 @@ görünür (`AchievementDef.Progress` / `ProgressText`); hedefe en yakın kilitl
     kusuru saklar, kimi taklit satar (kadrandaki marka yazısını oku, seri numarasının kaydına bak, fazla ucuza şaşır). İkiden fazla
     soru satıcıyı sıkar. Anlaşınca kurye saati ertesi sabah getirir. Sahte saati mesajla satarsan alıcı geri yollayabilir.
     (Ayarlar: `Core/SocialTrade.cs`; kurallar `Core/ShopGame.SocialTrade.cs`; ekran `Views/Screens/PhoneScreen.Messages.cs`.)
-- **Zaman Bank**: kredi çek, borcunu öde; vadeli hesaba para yatır, çek. Kredi limiti itibarın ve dükkânlarınla
+- **Zaman Bank** (dört sekme: **Hesap** kart, servet grafiği, kumbara ve hesap hareketleri; **Döviz**; **Kredi**;
+  **Sigorta**): kredi çek, borcunu öde; kumbaraya para yatır, çek. Kredi limiti itibarın ve dükkânlarınla
   büyür. Borca her gece %1 faiz işler, hesaba %0,2. Gün sonu fişinde banka hareketleri ve faizler görünür.
   **Kredi kuralları:** aynı anda **tek kredi** çekilir (borcun varken yeni kredi yok); kredi kapanınca **2 gün** yeni
   kredi çekilemez. Kredi **10 gün** içinde tamamen kapatılmalı (son 3 günde sabah uyarısı çıkar). Kapatmazsan 10. gün
@@ -1000,8 +1007,7 @@ görünür (`AchievementDef.Progress` / `ProgressText`); hedefe en yakın kilitl
     için `dotnet run -c Release -- kutular`.)
   - *Saatini sat*: günde bir saatini mezata koy; teklifler canlı olarak gelir, en yüksek teklife satılır
     (%10 komisyon). Satılmayan ve sahte çıkan saatleri elden çıkarmanın yolu. **Bozuk saat mezata konamaz.**
-- **Takvim**: bugünün kartı, son haberler, 6 günlük hava tahmini, ay sayfası (ileri-geri 2 ay) ve önümüzdeki
-  4 haftanın olayları.
+- **Takvim**: mevsim manzarası, hava tahmini, ay sayfası, resimli etkinlikler ve Çarşı Postası (yukarıda).
 - **Rozetler**: başarımlar ve ödülleri (yukarıda).
 - **Sarı Site** (sarı ilan sitesi): dükkân kiralama/satın alma, ev sahibi, eleman ilanları ve **Vasıta** (araba) ilanları (aşağıda).
 
@@ -1458,6 +1464,9 @@ Assets/Scripts/
                      MenuScreen.cs: ana menü (giriş ekranı: arkada dükkân, başlık, tezgâh, fiyat etiketi düğmeler),
                      MenuScreen.Pages.cs: Başarımlar/Ayarlar penceresi ve geliştirici tuşları;
                      PhoneScreen.Cars.cs: vasıta listesi ve ilan sayfası;
+                     PhoneScreen.Calendar.cs (takvim, etkinlikler, gazete), PhoneScreen.Bank.cs (Zaman Bank),
+                     PhoneScreen.Parts.cs (uygulamaların ortak parçaları: sekmeler, küçük düğmeler);
+                     LineChart.cs, RingGauge.cs (Views/): çizgi grafik ve halka gösterge;
                      ShopScreen.Staff.cs: kir görünümü, Temizle düğmesi, şubeden gelen arama;
                      CourierModal.cs (Views/): dükkânlar arasında saat getir / gönder;
                      CollectionScreen.cs: müze duvarı; SupplierScreen.Dealer.cs: toptancıdaki bayi kataloğu;

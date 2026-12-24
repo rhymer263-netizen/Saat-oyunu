@@ -73,6 +73,15 @@ namespace SaatOyunu.Core
             return Currency.Frank;
         }
 
+        /// <summary>Fiyatı bu dövize bağlı markalar (katalogdaki sırayla).</summary>
+        public static List<string> BrandsOf(Currency c)
+        {
+            var list = new List<string>();
+            foreach (var m in Catalog.Models)
+                if (Of(m) == c && !list.Contains(m.Brand)) list.Add(m.Brand);
+            return list;
+        }
+
         /// <summary>Saatin kur etiketi: "Frank", "Yen", "Dolar" ya da "Yerli".</summary>
         public static string Label(WatchModel model)
         {

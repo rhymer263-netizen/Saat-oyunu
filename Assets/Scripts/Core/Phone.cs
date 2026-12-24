@@ -174,6 +174,20 @@ namespace SaatOyunu.Core
 
         /// <summary>Vadeli hesaba bir günde işleyen faiz.</summary>
         public static long SavingsInterest(long savings) => savings <= 0 ? 0 : (long)Math.Floor(savings * DailySavingsRate);
+
+        /// <summary>Hiç ödenmezse borcun days gece sonraki hâli.</summary>
+        public static long DebtAfter(long debt, int days)
+        {
+            for (int i = 0; i < days; i++) debt += LoanInterest(debt);
+            return debt;
+        }
+
+        /// <summary>Dokunulmazsa hesaptaki paranın days gece sonraki hâli.</summary>
+        public static long SavingsAfter(long savings, int days)
+        {
+            for (int i = 0; i < days; i++) savings += SavingsInterest(savings);
+            return savings;
+        }
     }
 
     /// <summary>Canlı mezatta verilen bir teklif.</summary>
