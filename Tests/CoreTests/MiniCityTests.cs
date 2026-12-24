@@ -255,7 +255,12 @@ namespace SaatOyunu.Tests
                 Inspect(g, "kürsü " + i, art, check, ref most);
             }
             check(most > 500, "sahneler boş");
+            Exists(art, check);
+        }
 
+        /// <summary>Sahnelerin istediği bütün çizimler projede var mı?</summary>
+        private static void Exists(HashSet<string> art, Action<bool, string> check)
+        {
             string root = OnboardingTests.Root();
             if (root != null)
                 foreach (string a in art)

@@ -517,8 +517,26 @@ namespace SaatOyunu.Core
         public int examMonth;            // ustanın sınavına cevap verilen ay
         public int examStars;            // o sınavda alınan yıldız (-1: reddedildi)
         public int examsPassed;          // 3 yıldızla geçilen sınav sayısı
+        public int examTryDay;           // ustanın tezgâhında teşhise başlanan gün
+        public int examLooks;            // o günkü muayeneler (Contests.Look bitleri)
+        public int examGuess;            // o günkü teşhis (WatchDefect; 0: söylenmedi)
         public int competitionMonth;     // katılınan son yarışmanın ayı
-        public int competitionPlace;     // o yarışmadaki derece (0: bitmedi)
+        public int competitionPlace;     // o yarışmadaki derece (0: bitmedi; 1, 2, 3, 5: çeyrek finalde elendi)
+        public List<double> cupScores = new List<double>(); // süren kupada oynanan turların puanı
+        public string cupChampion;       // son kupayı alan (Rival.Id; "sen": oyuncu)
+        public List<RivalRecord> rivals = new List<RivalRecord>(); // rakiplerle aradaki skor
+        public int showMonth;            // çıkılan son "Kaç Para Eder?" yayınının ayı
+        public int showPlace;            // o yayındaki derece (0: bitmedi)
+        public List<long> showGuesses = new List<long>(); // süren yayındaki tahminler
+        public int showHint;             // telefon hakkının kullanıldığı tur (+1; 0: duruyor)
+        public int showWins;
+        public int brandMonth;           // çıkılan son "Hangi Marka?" yayınının ayı
+        public int brandPlace;           // o yayındaki derece (0: bitmedi)
+        public List<int> brandAnswers = new List<int>(); // süren yayındaki cevaplar (BrandShow.Code)
+        public int brandStage;           // sıradaki saat kaçıncı aşamada
+        public int brandHint;            // telefon hakkının kullanıldığı tur (+1; 0: duruyor)
+        public int brandWins;
+        public int showFameDay;          // yayını kazandığın gün: birkaç gün fazla müşteri
         public List<Trophy> trophies = new List<Trophy>();
 
         // Başarımlar
@@ -819,6 +837,15 @@ namespace SaatOyunu.Core
             if (fleaLooks < 0) fleaLooks = 0;
             if (trophies == null) trophies = new List<Trophy>();
             trophies.RemoveAll(t => t == null);
+            if (cupScores == null) cupScores = new List<double>();
+            if (cupScores.Count > Bracket.Rounds) cupScores.RemoveRange(Bracket.Rounds, cupScores.Count - Bracket.Rounds);
+            if (rivals == null) rivals = new List<RivalRecord>();
+            rivals.RemoveAll(r => r == null || Rivals.Get(r.id) == null);
+            if (showGuesses == null) showGuesses = new List<long>();
+            if (brandAnswers == null) brandAnswers = new List<int>();
+            if (brandAnswers.Count > BrandShow.Rounds) brandAnswers.RemoveRange(BrandShow.Rounds, brandAnswers.Count - BrandShow.Rounds);
+            brandStage = Math.Max(0, Math.Min(BrandShow.Stages - 1, brandStage));
+            if (showGuesses.Count > PriceShow.Rounds) showGuesses.RemoveRange(PriceShow.Rounds, showGuesses.Count - PriceShow.Rounds);
             if (achievements == null) achievements = new List<string>();
             achievements.RemoveAll(a => Achievements.Get(a) == null);
             if (achievementsClaimed == null) achievementsClaimed = new List<string>();

@@ -80,6 +80,7 @@ namespace SaatOyunu.Core
             _dirt = Clamp01(dirt / 100f);
             Limit = 85f;
             Fast = 30f;
+            Slow = 62f;
             Hint = "Çekçeği yukarıdan aşağı çek, köpüğü al.";
             Status = "Vitrin camını sil: yukarıdan aşağı çek.";
             for (int i = 0; i < _foam.Length; i++) _foam[i] = 1f;
@@ -510,7 +511,7 @@ namespace SaatOyunu.Core
                 _gleam = _end / 0.9f;
                 _dustFade = MathF.Max(0f, _dustFade - dt * 3f);
                 Progress = 1f;
-                if (_end > 1.2f) Finish(TimeScore(Fast, 62f), "Dükkân bal dök yala oldu.");
+                if (_end > 1.2f) Finish(TimeScore(Fast, Slow), "Dükkân bal dök yala oldu.");
             }
         }
 

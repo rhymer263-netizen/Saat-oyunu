@@ -43,6 +43,10 @@ namespace SaatOyunu.Views
             Factory = 13,  // saat fabrikası (Nişantaşı)
             AuctionHall = 14, // mezat salonu (pazar günleri)
             Tower = 15,    // saat kulesi meydanı (belediye başkanının görevi)
+            Contest = 16,  // Tamirciler Kupası (ayda bir sabah)
+            Master = 17,   // Hikmet Usta'nın tezgâhı (ayda bir sabah)
+            Show = 18,     // "Kaç Para Eder?" stüdyosu (ayda bir sabah)
+            Brand = 19,    // "Hangi Marka?" stüdyosu (ayda bir sabah)
         }
 
         private static readonly string[] TabNames = { "Dükkân", "Harita", "Telefon" };
@@ -94,7 +98,7 @@ namespace SaatOyunu.Views
         {
             if (place == Place.Phone) return Tab.Telefon;
             if (place == Place.Menu) return Tab.Dukkan;
-            return place == Place.Shop || place == Place.Cabinet || place == Place.Collection ? Tab.Dukkan : Tab.Harita;
+            return place == Place.Shop || place == Place.Cabinet || place == Place.Collection || place >= Place.Contest ? Tab.Dukkan : Tab.Harita;
         }
 
         /// <summary>Açılır pencerelerin ve bildirimlerin eklendiği en üst katman (tüm ekranı kaplar).</summary>
@@ -180,6 +184,10 @@ namespace SaatOyunu.Views
                 new FabrikaScreen(this),       // Place.Factory
                 new AuctionHallScreen(this),   // Place.AuctionHall
                 new TowerScreen(this),         // Place.Tower
+                new ContestScreen(this),       // Place.Contest
+                new MasterScreen(this),        // Place.Master
+                new ShowScreen(this),          // Place.Show
+                new BrandScreen(this),         // Place.Brand
             };
 
             // Göstererek öğreten el (her şeyin üstünde, kendi tuvali)

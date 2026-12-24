@@ -5,7 +5,7 @@ namespace SaatOyunu.Core
 {
     /// <summary>
     /// Takvim (hava, özel günler, hediye paketi), hırsızlık (gece soygunu, kasa, sigorta, yankesici, çalıntı mal),
-    /// müşteri hafızası, ünlü müşteri, saat fuarı, bit pazarı, usta sınavı, tamirci yarışması, dükkân görünüşü ve
+    /// müşteri hafızası, ünlü müşteri, saat fuarı, bit pazarı, dükkân görünüşü ve
     /// başarımlar.
     /// </summary>
     public sealed partial class ShopGame
@@ -16,8 +16,6 @@ namespace SaatOyunu.Core
         private const int SaltCelebrity = 42;
         private const int SaltFair = 43;
         private const int SaltFlea = 44;
-        private const int SaltExam = 45;
-        private const int SaltCompetition = 46;
         private const int SaltStolenLot = 47;
         private const int SaltChase = 48;
         private const int SaltRegularBase = 5000;
@@ -886,154 +884,6 @@ namespace SaatOyunu.Core
             NotifyChanged();
             return ActionResult.Success(item.looked || !item.fake ? w.Model.FullName + " alındı." : "Eski saati aldın, vitrine kondu.");
         }
-
-        // =====================================================================
-        //  Usta-çırak sınavı
-        // =====================================================================
-
-        /// <summary>Bu sabah usta dükkânda, sınav teklifi bekliyor.</summary>
-        public bool MasterVisitToday =>
-            Phase == DayPhase.Morning && Calendar.IsMasterVisitDay(State.seed, State.day) && State.examMonth != MonthNumber + 1;
-
-        /// <summary>Ustanın getirdiği saat ve kusuru (her seferinde aynı).</summary>
-        public WatchItem ExamWatch(out WatchDefect defect) =>
-            Contests.ExamWatch(Rng.For(State.seed, State.day, SaltExam), MarketMaxTier, out defect);
-
-        /// <summary>Sınavı reddet (usta gider).</summary>
-        public ActionResult DeclineExam()
-        {
-            if (!MasterVisitToday) return ActionResult.Fail("Usta bugün gelmedi.");
-            State.examMonth = MonthNumber + 1;
-            State.examStars = -1;
-            NotifyChanged();
-            return ActionResult.Success(Contests.MasterName + ": \"Peki evlat, başka sefere.\"");
-        }
-
-        /// <summary>
-        /// Sınavın sonucu (mini oyun puanı, zorlukla hesaplanmış). 3 yıldız: nadir alet/parça; 2 yıldız: itibar.
-        /// </summary>
-        public ActionResult FinishExam(double score)
-        {
-            if (!MasterVisitToday) return ActionResult.Fail("Usta bugün gelmedi.");
-            WatchDefect defect;
-            ExamWatch(out defect);
-            var grade = Repairs.Grade(defect, Math.Max(0, score));
-            int stars = grade == RepairGrade.Perfect ? 3 : grade == RepairGrade.Good ? 2 : grade == RepairGrade.Ok ? 1 : 0;
-            State.examMonth = MonthNumber + 1;
-            State.examStars = stars;
-            string msg;
-            if (stars == 3)
-            {
-                State.examsPassed++;
-                var reward = NextRareReward();
-                if (reward.Id == "isvicre_parca")
-                {
-                    foreach (var r in Repairs.All)
-                    {
-                        State.supplies[Repairs.SupplySlot(r.Defect, 3)] += 2;
-                        State.supplies[Repairs.SupplySlot(r.Defect, 4)] += 2;
-                    }
-                }
-                if (!State.rareTools.Contains(reward.Id)) State.rareTools.Add(reward.Id);
-                AddReputation(ExamPerfectReputation);
-                msg = Contests.MasterName + ": \"Aferin evlat, eline sağlık!\" Hediye: " + reward.Name + " — " + reward.Description;
-            }
-            else if (stars == 2)
-            {
-                AddReputation(Contests.ExamGoodReputation);
-                msg = Contests.MasterName + ": \"Fena değil, ama daha hızlı olmalısın.\" İtibar +" + Contests.ExamGoodReputation + ".";
-            }
-            else
-            {
-                AddReputation(Contests.ExamTryReputation);
-                msg = Contests.MasterName + ": \"Daha çok çalışman lazım. Gelecek ay yine uğrarım.\"";
-            }
-            NotifyChanged();
-            return stars == 3 ? ActionResult.Success(msg) : ActionResult.Fail(msg);
-        }
-
-        private const int ExamPerfectReputation = 5;
-
-        /// <summary>Sınavı 3 yıldızla geçersen ustanın vereceği hediye.</summary>
-        public RareTool NextExamReward => NextRareReward();
-
-        /// <summary>Sıradaki nadir ödül: önce aletler, sonra (tekrar tekrar) parça seti.</summary>
-        private RareTool NextRareReward()
-        {
-            foreach (var t in Contests.RareTools)
-                if (t.Id != "isvicre_parca" && !State.rareTools.Contains(t.Id)) return t;
-            return Contests.GetRareTool("isvicre_parca");
-        }
-
-        // =====================================================================
-        //  Tamirci yarışması
-        // =====================================================================
-
-        /// <summary>Bugün yarışma var ve henüz katılmadın (sadece sabah).</summary>
-        public bool CompetitionToday =>
-            Phase == DayPhase.Morning && Calendar.IsCompetitionDay(State.seed, State.day) && State.competitionMonth != MonthNumber + 1;
-
-        public long CompetitionFee => Contests.EntryFee(MarketMaxTier);
-
-        public double[] CompetitionRivals => Contests.RivalScores(Rng.For(State.seed, State.day, SaltCompetition));
-
-        /// <summary>Yarışmadaki üç saat ve kusurları.</summary>
-        public List<WatchItem> CompetitionWatches(out List<WatchDefect> defects) =>
-            Contests.CompetitionWatches(Rng.For(State.seed, State.day, SaltCompetition + 100), MarketMaxTier, out defects);
-
-        public ActionResult EnterCompetition()
-        {
-            if (!CompetitionToday) return ActionResult.Fail("Bugün yarışma yok.");
-            long fee = CompetitionFee;
-            if (State.money < fee) return ActionResult.Fail("Katılım ücreti için paran yetmiyor (" + Money.Format(fee) + ").");
-            State.money -= fee;
-            State.today.other -= fee;
-            State.competitionMonth = MonthNumber + 1;
-            State.competitionPlace = 0;
-            NotifyChanged();
-            return ActionResult.Success();
-        }
-
-        /// <summary>Yarışmaya girildi ama sonuç henüz yazılmadı (mini oyunlar sürüyor).</summary>
-        public bool CompetitionRunning =>
-            State.competitionMonth == MonthNumber + 1 && State.competitionPlace == 0 && Calendar.IsCompetitionDay(State.seed, State.day);
-
-        /// <summary>Yarışmanın sonucu: puanların ortalaması rakiplerle karşılaştırılır.</summary>
-        public ActionResult FinishCompetition(IList<double> scores)
-        {
-            if (!CompetitionRunning) return ActionResult.Fail("Süren bir yarışma yok.");
-            double total = 0;
-            for (int i = 0; i < Contests.CompetitionRounds; i++) total += i < scores.Count ? Math.Max(0, Math.Min(1, scores[i])) : 0;
-            double avg = total / Contests.CompetitionRounds;
-            var rivals = CompetitionRivals;
-            int place = Contests.Place(avg, rivals);
-            State.competitionPlace = place;
-            if (place > 3)
-            {
-                NotifyChanged();
-                return ActionResult.Fail("Derece alamadın (puanın %" + (int)Math.Round(avg * 100) + "). Gelecek ay yine dene!");
-            }
-            int rep = Contests.PlaceReputation[place - 1];
-            long prize = CompetitionFee * Contests.PrizeMultiplier[place - 1];
-            AddReputation(rep);
-            if (prize > 0)
-            {
-                State.money += prize;
-                State.today.other += prize;
-            }
-            State.trophies.Add(new Trophy { day = State.day, place = place });
-            string text = place == 1 ? "BİRİNCİ OLDUN! Kupa dükkânının rafında." : place + ". oldun! Madalya rafta.";
-            text += " İtibar +" + rep + (prize > 0 ? ", ödül " + Money.Format(prize) : "") + ".";
-            AddNews(place == 1 ? "YARIŞMA ŞAMPİYONU!" : "YARIŞMADA DERECE", text, false, "trophy");
-            NotifyChanged();
-            return ActionResult.Success(text);
-        }
-
-        /// <summary>Kazanılan kupalar (birincilikler).</summary>
-        public int Cups => State.trophies.FindAll(t => t.place == 1).Count;
-
-        /// <summary>Kupalardan gelen ek itibar şansı (her anlaşmada).</summary>
-        private double TrophyRepChance => Cups * Contests.TrophyRepChance;
 
         // =====================================================================
         //  Dükkân görünüşü

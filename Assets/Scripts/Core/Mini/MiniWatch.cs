@@ -139,5 +139,9 @@ namespace SaatOyunu.Core
             Layers(d, 0f, 0f, w / 400f, 0);
             d.Restore();
         }
+
+        /// <summary>Katalog saatinin tek renge boyanmış karartısı.</summary>
+        public void Shade(MiniDraw d, float x, float y, float w, float rot, uint color, float alpha) =>
+            d.Img("Watches/" + _id, x, y, w, w * 1.4f, rot, alpha, tint: color);
     }
 }

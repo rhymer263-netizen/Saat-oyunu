@@ -30,6 +30,9 @@ namespace SaatOyunu.Views
         private bool _finished;
         private bool _applied;
         private bool _quitScores;
+        private Rival _rival;      // kupada karşındaki usta (yoksa null)
+        private double _rivalScore;
+        private bool _final;
 
         /// <summary>Mini oyunu açar. apply(puan) bakımı uygular; closed pencere kapanınca çağrılır.</summary>
         public static void Open(Transform layer, WatchItem watch, WatchDefect defect, Func<double, ActionResult> apply,
@@ -39,12 +42,25 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>
-        /// Zorluk ayarlı mini oyun. hardness &gt; 1: 3 yıldız için daha hızlı olmak gerekir (usta sınavı, yarışma);
-        /// &lt; 1: daha rahat (altın tornavida). title: başlığın önüne eklenir (ör. "Tur 2/3"). quitScores: vazgeçince
-        /// de apply(0) çağrılır (yarışmada tur boş geçilir).
+        /// Zorluk ayarlı mini oyun. hardness &gt; 1: 3 yıldız için daha hızlı olmak gerekir (usta sınavı);
+        /// &lt; 1: daha rahat (altın tornavida). title: başlığın önüne eklenir (ör. "Sınav"). quitScores: vazgeçince
+        /// de apply(0) çağrılır.
         /// </summary>
         public static void Open(Transform layer, WatchItem watch, WatchDefect defect, Func<double, ActionResult> apply,
             Action closed, float hardness, string title, bool quitScores)
+        {
+            Start(layer, watch, defect, apply, closed, hardness, title, quitScores, null, 0);
+        }
+
+        /// <summary>Kupa maçı: üstte rakibin de ilerler, sonuçta iki puan yan yana çıkar. Bırakan maçı kaybeder.</summary>
+        public static void OpenMatch(Transform layer, WatchItem watch, WatchDefect defect, Rival rival, double rivalScore, string title,
+            Func<double, ActionResult> apply, Action closed)
+        {
+            Start(layer, watch, defect, apply, closed, Contests.CompetitionHardness, title, true, rival, rivalScore);
+        }
+
+        private static void Start(Transform layer, WatchItem watch, WatchDefect defect, Func<double, ActionResult> apply,
+            Action closed, float hardness, string title, bool quitScores, Rival rival, double rivalScore)
         {
             string name = Repairs.Get(defect).Name;
             RepairMinigame mg = null;
@@ -57,6 +73,10 @@ namespace SaatOyunu.Views
             mg._closed = closed;
             mg._hardness = Mathf.Clamp(hardness, 0.5f, 2f);
             mg._quitScores = quitScores;
+            mg._rival = rival;
+            mg._rivalScore = rivalScore;
+            mg._final = rival != null && title == Bracket.RoundNames[Bracket.Rounds - 1];
+            if (rival != null) frame.Versus(rival); // alan küçülmeden oyun ölçülmesin
             mg.Build(watch);
         }
 
@@ -134,6 +154,25 @@ namespace SaatOyunu.Views
                 _frame.Show(p.Hint, p.Status, p.Time, p.Limit, p.Fast / _hardness, p.Progress);
             }
             else _frame.Show(_strap.Hint, _strap.Status, _time, _strap.TimeLimit, _strap.FastTime / _hardness, _strap.Progress);
+            if (_rival == null) return;
+            float at = RivalProgress;
+            _frame.ShowVersus(_stage != null ? _stage.Play.Progress : _strap.Progress, at,
+                at >= 1f ? _rival.Name + " bitirdi: %" + Mathf.RoundToInt((float)_rivalScore * 100f) : _rival.Name);
+        }
+
+        /// <summary>
+        /// Rakibin işi ne kadar ilerledi (0-1): alacağı puana denk sürede bitirir, arada durup bakar. Eli çabuk ama
+        /// dikkatsiz olanlar erken bitirir, puanı hatadan gider.
+        /// </summary>
+        private float RivalProgress
+        {
+            get
+            {
+                float t = _stage != null ? _stage.Play.Time : _time;
+                float full = _stage != null ? _stage.Play.TimeFor(_rivalScore) : MiniPlay.TimeFor(_rivalScore, _strap.FastTime, StrapGame.SlowTime, _hardness);
+                float u = Mathf.Clamp01(t / Mathf.Max(1f, full * (_rival.Wobble > 0.14 ? 0.6f : 1f)));
+                return Mathf.Clamp01(u + 0.04f * Mathf.Sin(u * Mathf.PI * 6f));
+            }
         }
 
         // ------------------------------------------------------------------
@@ -196,7 +235,15 @@ namespace SaatOyunu.Views
             int stars = grade == RepairGrade.Perfect ? 3 : grade == RepairGrade.Good ? 2 : grade == RepairGrade.Ok ? 1 : 0;
             var color = grade == RepairGrade.Failed ? Theme.NegativeText : grade == RepairGrade.Ok ? Theme.TextWarm : Theme.PositiveText;
             string text = (string.IsNullOrEmpty(note) ? "" : note + "\n") + (result.Message ?? "");
-            MinigameFrame.Result(_frame.Card, stars, Repairs.GradeName(grade) + "!", color, text,
+            string head = Repairs.GradeName(grade) + "!";
+            if (_rival != null)
+            {
+                bool won = Bracket.Beats(score, _rivalScore);
+                head = !won ? "BU KEZ OLMADI" : _final ? "KUPA SENİN!" : "TURU GEÇTİN!";
+                color = won ? Theme.PositiveText : Theme.NegativeText;
+                text = "Sen %" + Mathf.RoundToInt((float)score * 100f) + "  -  %" + Mathf.RoundToInt((float)_rivalScore * 100f) + " " + _rival.Name + "\n" + (result.Message ?? "");
+            }
+            MinigameFrame.Result(_frame.Card, stars, head, color, text,
                 new MinigameFrame.Choice("TAMAM", "check", ButtonStyle.Gold, Close));
         }
 

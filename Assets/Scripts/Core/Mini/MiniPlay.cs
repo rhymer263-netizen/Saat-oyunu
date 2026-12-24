@@ -44,6 +44,8 @@ namespace SaatOyunu.Core
 
         /// <summary>Süre sınırı ve tam hız puanı için hedef süre (sn).</summary>
         public float Limit = 45f, Fast = 15f;
+        /// <summary>Süre puanının 0,4'e indiği süre (sn).</summary>
+        public float Slow { get; protected set; } = 40f;
         /// <summary>Zorluk: süre puanı bu katla hesaplanır (1 = normal).</summary>
         public float Hardness = 1f;
         /// <summary>İşleyen süre: ilk dokunuşta başlar.</summary>
@@ -163,6 +165,15 @@ namespace SaatOyunu.Core
         {
             float t = Time * Hardness;
             return t <= fast ? 1f : MathF.Max(0.4f, 1f - 0.6f * (t - fast) / MathF.Max(1f, slow - fast));
+        }
+
+        /// <summary>Bu puanla bitiren biri işi kaç saniyede bitirmiştir (kupada rakibin ilerleyişi buna göre).</summary>
+        public float TimeFor(double score) => TimeFor(score, Fast, Slow, Hardness);
+
+        public static float TimeFor(double score, float fast, float slow, float hardness)
+        {
+            float t = fast + (1f - Clamp((float)score, 0.4f, 1f)) / 0.6f * MathF.Max(1f, slow - fast);
+            return t / MathF.Max(0.1f, hardness);
         }
 
         // ------------------------------------------------------------------

@@ -1476,10 +1476,8 @@ namespace SaatOyunu.Views
             }
             else if (master)
             {
-                var usta = new Customer { Index = -2, Name = Contests.MasterName, Female = false, Look = Contests.MasterLook, Tier = WatchTier.Premium };
-                PlaceCustomer(back, usta, Expression.Happy);
-                SpeechBubble(back, Contests.MasterName + "  ·  Usta", "Evlat, bakalım ellerin ne kadar hızlı! Şu saati 3 yıldızla toparlarsan " +
-                                                                    "sana " + g.NextExamReward.Name + " hediye edeceğim.", 0);
+                PlaceCustomer(back, Contests.Master(), Expression.Happy);
+                SpeechBubble(back, Contests.MasterName + "  ·  Usta", "Evlat, çayı koydum, tezgâhım boş. Bir saat var, derdini sen bul bakalım!", 0);
             }
             else if (guest != Guest.None) GuestScene(back, guest);
             else
@@ -1528,7 +1526,14 @@ namespace SaatOyunu.Views
             {
                 CompetitionOffer(panel);
                 Tutorial.Tag(UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Dark, Act(g.StartDay), "shop", 100f, 40,
-                    g.CompetitionRunning ? "yarışmayı bitirmeden açarsan derece alamazsın" : "yarışma bugün sabah"), "shop.open");
+                    g.CompetitionRunning ? "kupayı bitirmeden açarsan derece alamazsın" : "kupa yalnız bu sabah"), "shop.open");
+                return;
+            }
+            if (g.ShowToday || g.ShowRunning || g.BrandToday || g.BrandRunning)
+            {
+                ShowOffer(panel, g.BrandToday || g.BrandRunning);
+                Tutorial.Tag(UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Dark, Act(g.StartDay), "shop", 100f, 40,
+                    g.ShowRunning || g.BrandRunning ? "yayını bitirmeden açarsan ödül yok" : "yayın yalnız bu sabah"), "shop.open");
                 return;
             }
             TodayLine(panel, g);
@@ -1735,89 +1740,45 @@ namespace SaatOyunu.Views
                 UIKit.MakeWarning(panel, "Cumartesi: helikopterle Cenevre fuarına uçabilirsin (Sarı Site › Vasıta).", Theme.PositiveText, "tent");
         }
 
-        /// <summary>Usta-çırak sınavı teklifi.</summary>
+        /// <summary>Usta-çırak sınavı teklifi: ustanın tezgâhına götürür.</summary>
         private void ExamOffer(RectTransform panel)
         {
             var g = Game;
             var reward = g.NextExamReward;
-            var title = UIKit.MakeRow(panel, 14f);
-            UIKit.MakeIcon(title, "wrench", 56f, Theme.GoldLight);
-            UIKit.MakeBold(title, "USTA-ÇIRAK SINAVI", 30, Theme.GoldLight);
-            var d = UIKit.MakeLabel(panel, "Ustanın getirdiği saati süre dolmadan, normalden hızlı onar. 3 yıldız: " + reward.Name +
-                                           " (" + reward.Description + ")  2 yıldız: itibar +" + Contests.ExamGoodReputation + ".", 24,
-                Theme.TextSoft);
-            d.horizontalOverflow = HorizontalWrapMode.Wrap;
+            Faces.Banner(panel, "usta", "USTANIN TEZGÂHI", "Defterin: " + Contests.RankName(g.State.examsPassed) + ", " + g.State.examsPassed + " mühür", 230f, 0.15f);
+            UIKit.MakeWarning(panel, "Önce teşhis, sonra tamir. 3 yıldıza mühür ve hediye: " + reward.Name + ".", Theme.TextSoft, reward.Icon);
             var buttons = UIKit.MakeRow(panel, 16f, true);
-            var no = UIKit.MakeButton(buttons, "İSTEMEM", ButtonStyle.Red, Act(g.DeclineExam), "x", 110f, 36);
-            UIKit.SetLayout(no.gameObject, flexibleWidth: 1f);
-            var yes = UIKit.MakeButton(buttons, "SINAVA GİR", ButtonStyle.Green, StartExam, "wrench", 110f, 40);
-            UIKit.SetLayout(yes.gameObject, flexibleWidth: 2f);
+            var no = UIKit.MakeButton(buttons, "İSTEMEM", ButtonStyle.Red, Act(g.DeclineExam), "x", 110f, 34);
+            UIKit.SetLayout(no.gameObject, preferredWidth: 0f, flexibleWidth: 1f);
+            var yes = UIKit.MakeButton(buttons, "TEZGÂHA GEÇ", ButtonStyle.Green, () => Ui.GoTo(GameUI.Place.Master), "wrench", 110f, 40);
+            UIKit.SetLayout(yes.gameObject, preferredWidth: 0f, flexibleWidth: 1.8f);
         }
 
-        private void StartExam()
-        {
-            var g = Game;
-            WatchDefect defect;
-            var watch = g.ExamWatch(out defect);
-            RepairMinigame.Open(Ui.OverlayLayer, watch, defect, score => g.FinishExam(score), null, Contests.ExamHardness, "Sınav",
-                false);
-        }
-
-        /// <summary>Tamirci yarışması: katılım ücreti, rakipler, 3 tur.</summary>
+        /// <summary>Tamirciler Kupası: salona götürür.</summary>
         private void CompetitionOffer(RectTransform panel)
         {
             var g = Game;
-            var title = UIKit.MakeRow(panel, 14f);
-            UIKit.MakeIcon(title, "trophy", 56f, Theme.GoldLight);
-            UIKit.MakeBold(title, "TAMİRCİ YARIŞMASI BUGÜN", 30, Theme.GoldLight);
-            var d = UIKit.MakeLabel(panel, "Üç saat, üç tamir, art arda ve süreye karşı. Rakiplerin: " + string.Join(", ", Contests.RivalNames, 0, 3) +
-                                           ". Birinciye kupa, itibar +" + Contests.PlaceReputation[0] + " ve ücretin " +
-                                           Contests.PrizeMultiplier[0] + " katı ödül.", 24, Theme.TextSoft);
-            d.horizontalOverflow = HorizontalWrapMode.Wrap;
-            if (g.CompetitionRunning)
-            {
-                UIKit.MakeButton(panel, "YARIŞMAYA DEVAM ET", ButtonStyle.Green, StartCompetition, "trophy", 110f, 40);
-                return;
-            }
-            long fee = g.CompetitionFee;
-            var b = UIKit.MakeButton(panel, "KATIL", ButtonStyle.Green, () =>
-            {
-                var r = g.EnterCompetition();
-                if (!r.Ok) Ui.Report(r);
-                else StartCompetition();
-            }, "trophy", 110f, 40, "katılım " + Money.Format(fee));
-            UIKit.SetInteractable(b, g.State.money >= fee);
+            var last = g.LastChampion;
+            Faces.Banner(panel, "yarisma", "TAMİRCİLER KUPASI BUGÜN", last == null ? "Son şampiyon sensin, kupanı koru!" : "Son şampiyon: " + last.FullName);
+            var tiles = UIKit.MakeRow(panel, 14f, true);
+            UIKit.MakeTile(tiles, "trophy", Theme.GoldLight, Money.Format(g.CompetitionFee * Contests.PrizeMultiplier[0]), "birincinin ödülü", 112f, 34, Theme.GoldLight);
+            UIKit.MakeTile(tiles, "coin", null, Money.Format(g.CompetitionFee), g.CompetitionRunning ? "ödendi" : "katılım", 112f, 34,
+                g.CompetitionRunning || g.State.money >= g.CompetitionFee ? Theme.Text : Theme.NegativeText);
+            UIKit.MakeButton(panel, g.CompetitionRunning ? "KUPAYA DEVAM ET" : "SALONA GİT", ButtonStyle.Green, () => Ui.GoTo(GameUI.Place.Contest), "trophy", 110f, 40,
+                g.CompetitionRunning ? Bracket.RoundNames[g.CupRound] + " seni bekliyor" : "sekiz usta, eleme ağacı, tek kupa");
         }
 
-        private void StartCompetition()
+        /// <summary>"Kaç Para Eder?" ya da "Hangi Marka?" yayını: stüdyoya götürür.</summary>
+        private void ShowOffer(RectTransform panel, bool brand)
         {
             var g = Game;
-            List<WatchDefect> defects;
-            var watches = g.CompetitionWatches(out defects);
-            var scores = new List<double>();
-            Action next = null;
-            next = () =>
-            {
-                int round = scores.Count;
-                if (round >= watches.Count)
-                {
-                    Ui.Report(g.FinishCompetition(scores));
-                    return;
-                }
-                bool done = false;
-                RepairMinigame.Open(Ui.OverlayLayer, watches[round], defects[round], score =>
-                {
-                    if (!done) scores.Add(score);
-                    done = true;
-                    return ActionResult.Success("Tur " + (round + 1) + " bitti. Puanın: %" + Mathf.RoundToInt((float)score * 100f) + "." +
-                                                (round + 1 < watches.Count ? " Sıradaki saat geliyor!" : " Hakemler puanları topluyor…"));
-                }, () =>
-                {
-                    if (!done) scores.Add(0.0);
-                    next();
-                }, Contests.CompetitionHardness, "Tur " + (round + 1) + "/" + watches.Count, true);
-            };
-            next();
+            Faces.Banner(panel, brand ? "marka" : "yayin", brand ? BrandShow.Title : PriceShow.Title, PriceShow.Channel + " bu sabah seni canlı yayına çağırıyor");
+            var tiles = UIKit.MakeRow(panel, 14f, true);
+            UIKit.MakeTile(tiles, "coin", null, Money.Format(g.ShowPrize), "birincinin ödülü", 112f, 34, Theme.GoldLight);
+            UIKit.MakeTile(tiles, "people", Theme.PositiveText, "+" + PriceShow.FameCustomers + " müşteri", PriceShow.FameDays + " gün boyunca", 112f, 32);
+            UIKit.MakeButton(panel, g.ShowRunning || g.BrandRunning ? "YAYINA DÖN" : "STÜDYOYA GİT", ButtonStyle.Green,
+                () => Ui.GoTo(brand ? GameUI.Place.Brand : GameUI.Place.Show), "play", 110f, 40,
+                brand ? "markası saklanan beş saati tanı, ücretsiz" : "beş saatin fiyatını tahmin et, ücretsiz");
         }
 
         private static void MorningNote(RectTransform back, ShopGame g)

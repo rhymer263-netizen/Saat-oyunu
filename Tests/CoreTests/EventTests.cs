@@ -103,6 +103,9 @@ namespace SaatOyunu.Tests
                     Check((comp[0] - first) / 7 != (fair[0] - first) / 7, "Yarışma fuar haftasında değil");
                     var master = days.Where(d => Calendar.IsMasterVisitDay(seed, d)).ToList();
                     Check(master.Count == 1 && DayEvents.WeekdayIndex(master[0]) == 3 && master[0] > 1, "Usta ayda bir perşembe");
+                    var show = days.Where(d => Calendar.IsShowDay(seed, d)).ToList();
+                    Check(show.Count == 1 && DayEvents.WeekdayIndex(show[0]) == 1 && show[0] > 7, "Yayın ayda bir salı");
+                    Check((show[0] - first) / 7 != (comp[0] - first) / 7, "Yayın kupa haftasında değil");
                     var flea = days.Where(Calendar.IsFleaMarketDay).ToList();
                     Check(flea.Count == 2 && flea.All(d => DayEvents.WeekdayIndex(d) == 6), "Bit pazarı ayda iki pazar");
                     Check(!flea.Intersect(fair).Any(), "Bit pazarı fuarla çakışmaz");
@@ -130,6 +133,8 @@ namespace SaatOyunu.Tests
             Check(entries.Any(e => e.Kind == CalendarKind.Fair) && entries.Any(e => e.Kind == CalendarKind.Special)
                   && entries.Any(e => e.Kind == CalendarKind.FleaMarket) && entries.Any(e => e.Kind == CalendarKind.Competition),
                 "Takvimde fuar, özel gün, bit pazarı, yarışma");
+            Check(entries.Any(e => e.Kind == CalendarKind.Show), "Takvimde yayın");
+            Check(entries.Any(e => e.Kind == CalendarKind.Brand), "Takvimde marka yayını");
             Check(entries.Select(e => e.Day).SequenceEqual(entries.Select(e => e.Day).OrderBy(d => d)), "Takvim sıralı");
         }
 
@@ -736,6 +741,16 @@ namespace SaatOyunu.Tests
             Check(w1.modelId == w2.modelId && d1 == d2 && Repairs.Has(w1.defects, d1), "Sınav saati her seferinde aynı");
             Check(g.FindWatch(w1.id) == null, "Sınav saati vitrine girmez");
 
+            var look = Reload(g);
+            Check(look.ExamLooksLeft == 2 && look.ExamInspect(Contests.Look.Dinle).Ok && look.ExamInspect(Contests.Look.Dinle).Ok && look.ExamLooksLeft == 1,
+                "Aynı yere iki kez bakmak hak yemez");
+            Check(look.ExamInspect(Contests.Look.Kayis).Ok && !look.ExamInspect(Contests.Look.Isik).Ok && look.ExamLooksLeft == 0, "İki muayene hakkı");
+            look = Reload(look);
+            Check(look.ExamLooked(Contests.Look.Kayis) && !look.ExamDiagnosed, "Muayene kayıtta kalır");
+            Check(look.ExamDiagnose(d1).Ok && look.ExamKnown && !look.ExamDiagnose(d1).Ok && !look.ExamInspect(Contests.Look.Isik).Ok, "Doğru teşhis, tek cevap");
+            var wrong = Reload(g);
+            Check(!wrong.ExamDiagnose(Repairs.All.First(r => r.Defect != d1).Defect).Ok && wrong.ExamDiagnosed && !wrong.ExamKnown, "Yanlış teşhis");
+
             var fail = Reload(g);
             Check(!fail.FinishExam(0.5).Ok && !fail.State.rareTools.Any() && !fail.MasterVisitToday, "2 yıldız ya da az: nadir alet yok");
 
@@ -752,9 +767,26 @@ namespace SaatOyunu.Tests
             g.State.phase = (int)DayPhase.Morning;
             Check(g.FinishExam(1.0).Ok && g.State.rareTools.Contains("altin_tornavida"), "İkinci sınav: altın tornavida");
             Check(Contests.RepairHardness(g.State.rareTools) < 1f, "Altın tornavida bakımı kolaylaştırır");
-            g.State.day = Calendar.MasterVisitDay(11, 2);
+            foreach (var id in new[] { "cay_bardagi", "usta_muhru" })
+            {
+                g.State.day = Calendar.MasterVisitDay(11, g.State.examsPassed);
+                Check(g.NextExamReward.Id == id && g.FinishExam(1.0).Ok && g.State.rareTools.Contains(id), "Sıradaki hediye: " + id);
+            }
+            g.State.day = Calendar.MasterVisitDay(11, g.State.examsPassed);
             int before = g.SupplyCount(WatchDefect.Bozuk, 4);
             Check(g.FinishExam(1.0).Ok && g.SupplyCount(WatchDefect.Bozuk, 4) == before + 2, "Sonra: İsviçre parça seti");
+            Check(g.State.examsPassed == 5 && Contests.RankName(5) == "Başusta" && Contests.SealsToNext(5) == 0, "Beş mühür: Başusta");
+            Check(Contests.RankName(0) == "Çırak" && Contests.RankName(1) == "Kalfa" && Contests.SealsToNext(1) == 2 && Contests.RankName(4) == "Usta",
+                "Defterdeki unvanlar");
+
+            // Teşhis: iki muayeneyle dört derdin hepsi ayırt edilebilir (kulak + ışık + kayış: her dert bir yerde görünür)
+            foreach (var r in Repairs.All)
+            {
+                var others = Repairs.All.Where(x => x.Defect != r.Defect).ToList();
+                Check(others.All(o => Enumerable.Range(0, 3).Any(k =>
+                    Contests.LookText((Contests.Look)k, r.Defect) != Contests.LookText((Contests.Look)k, o.Defect))), "Muayene derdi ele verir: " + r.Name);
+            }
+            Check(Contests.HardnessOf(true) < Contests.HardnessOf(false), "Doğru teşhis tamiri rahatlatır");
 
             // Lupla satıcının saatini incelemek sabrını yemez
             var lupu = FindCustomer(n => n.PlayerBuys, x => { if (!x.State.rareTools.Contains("usta_lupu")) x.State.rareTools.Add("usta_lupu"); }, 20, 2);
@@ -768,37 +800,218 @@ namespace SaatOyunu.Tests
             }
         }
 
+        private static ShopGame AtCup(int seed, int month)
+        {
+            var g = ShopGame.NewGame(seed);
+            g.State.day = Calendar.CompetitionDay(seed, month);
+            g.DebugAddMoney(100_000);
+            return g;
+        }
+
         private static void TestCompetition()
         {
             var g = ShopGame.NewGame(13);
             int day = Calendar.CompetitionDay(13, 0);
             g.State.day = day - 1;
-            Check(!g.CompetitionToday && !g.EnterCompetition().Ok, "Yarışma günü değil");
-            g.State.day = day;
-            g.DebugAddMoney(100_000);
-            Check(g.CompetitionToday, "Yarışma bugün");
-            List<WatchDefect> defects;
-            var watches = g.CompetitionWatches(out defects);
-            Check(watches.Count == Contests.CompetitionRounds && defects.Distinct().Count() == Contests.CompetitionRounds,
-                "Üç farklı tamir");
+            Check(!g.CompetitionToday && !g.EnterCompetition().Ok, "Kupa günü değil");
+            g = AtCup(13, 0);
+            Check(g.CompetitionToday && g.PlayMatch(1.0) == null, "Kupa bugün; girmeden maç yok");
+            Check(g.Cup.Watches.Count == Bracket.Rounds && g.Cup.Defects.Distinct().Count() == Bracket.Rounds, "Üç farklı tamir");
+            Check(g.LastChampion.Id == "kenan", "İlk kupanın son şampiyonu Kenan");
             var lose = Reload(g);
             long money = g.State.money, fee = g.CompetitionFee;
             Check(g.EnterCompetition().Ok && g.State.money == money - fee && g.State.today.other == -fee && g.CompetitionRunning,
                 "Katılım ücreti");
             Check(!g.CompetitionToday && !g.EnterCompetition().Ok, "İki kez katılınmaz");
             int rep = g.State.reputation;
-            Check(g.FinishCompetition(new[] { 1.0, 1.0, 1.0 }).Ok && g.State.competitionPlace == 1 && g.Cups == 1
-                  && g.State.reputation == rep + Contests.PlaceReputation[0], "Birincilik: kupa ve itibar");
+            var leaves = g.Cup.Leaves.ToList();
+            for (int k = 0; k < Bracket.Rounds; k++)
+            {
+                var rival = g.CupRival;
+                Check(g.CupRound == k && rival != null, "Sıradaki rakip belli");
+                g = Reload(g); // kupanın ortasında oyunu kapatıp aç: ağaç ve rakip aynı
+                Check(g.CompetitionRunning && g.Cup.Leaves.SequenceEqual(leaves) && g.CupRival == rival, "Kayıttan dönünce ağaç aynı");
+                var m = g.PlayMatch(1.0);
+                Check(m.Won && m.Rival == rival && m.Round == k && m.Over == (k == 2) && g.RecordOf(rival.Id).wins == 1, "Tur geçildi");
+            }
+            Check(g.State.competitionPlace == 1 && g.Cups == 1 && g.State.reputation == rep + Contests.PlaceReputation[0]
+                  && g.LastChampion == null && g.State.cupChampion == "sen", "Birincilik: kupa ve itibar");
             Check(g.State.money == money - fee + fee * Contests.PrizeMultiplier[0], "Birincilik ödülü");
-            Check(!g.FinishCompetition(new[] { 1.0, 1.0, 1.0 }).Ok, "Sonuç bir kez");
+            Check(g.PlayMatch(1.0) == null && !g.CompetitionRunning && g.CompetitionDoneToday, "Sonuç bir kez");
 
             lose.EnterCompetition();
-            Check(!lose.FinishCompetition(new[] { 0.1, 0.0 }).Ok && lose.State.trophies.Count == 0 && lose.State.competitionPlace == 4,
-                "Kötü puan: derece yok");
-            Check(Contests.Place(0.5, new[] { 0.9, 0.8, 0.4 }) == 3 && Contests.Place(0.95, new[] { 0.9, 0.8, 0.4 }) == 1, "Derece hesabı");
+            var first = lose.PlayMatch(0.1);
+            Check(!first.Won && first.Over && first.Place == 5 && lose.State.trophies.Count == 0 && lose.RecordOf(first.Rival.Id).losses == 1,
+                "Çeyrek finalde elendi: derece yok");
+            Check(lose.LastChampion != null && lose.PlayMatch(1.0) == null, "Kupayı bir rakip aldı");
+
+            var second = AtCup(13, 1);
+            second.EnterCompetition();
+            second.PlayMatch(1.0);
+            int before = second.State.reputation;
+            var semi = second.PlayMatch(0.0);
+            Check(semi.Over && semi.Place == 3 && semi.Prize == 0 && second.State.reputation == before + Contests.PlaceReputation[2], "Yarı finalde elendi: bronz");
+            var third = AtCup(13, 2);
+            third.EnterCompetition();
+            third.PlayMatch(1.0);
+            third.PlayMatch(1.0);
+            long had = third.State.money;
+            var fin = third.PlayMatch(0.0);
+            Check(fin.Over && fin.Place == 2 && fin.Prize == third.CompetitionFee * Contests.PrizeMultiplier[1] && third.State.money == had + fin.Prize, "Final kaybı: gümüş");
+
+            // Ağaç: her kupada herkes bir kez, ilk rakip acemilerden, Kenan öteki yarıda; sonuçlar tutarlı
+            var easy = new HashSet<string> { "arda", "sabri", "ayten" };
+            int kenanFinal = 0, kenanWins = 0, n = 0;
+            for (int seed = 1; seed <= 60; seed++)
+                for (int m = 0; m < 6; m++)
+                {
+                    var b = new Bracket(seed, Calendar.CompetitionDay(seed, m), 46, 2);
+                    Check(b.Leaves.Distinct().Count() == Bracket.Size && b.Leaves[b.PlayerLeaf] == Bracket.Player, "Sekiz ayrı kişi");
+                    var none = new List<double>();
+                    Check(easy.Contains(Rivals.All[b.Opponent(0, none)].Id), "İlk rakip acemilerden");
+                    Check(Array.IndexOf(b.Leaves, 0) / 4 != b.PlayerLeaf / 4, "Kenan öteki yarıda");
+                    Check(b.Opponent(1, none) == Bracket.Unknown && b.Champion(none) == Bracket.Unknown && !b.Over(none), "Oynanmayan maç belli değil");
+                    var all = new List<double> { 1, 1, 1 };
+                    Check(b.PlaceOf(all) == 1 && b.Champion(all) == Bracket.Player && b.Opponent(2, new List<double> { 1, 1 }) >= 0, "Hepsini kazanan şampiyon");
+                    var lost = new List<double> { 0 };
+                    int champ = b.Champion(lost);
+                    Check(b.Over(lost) && b.PlaceOf(lost) == 5 && champ >= 0, "Elenince ağacın kalanı oynanır");
+                    n++;
+                    if (Rivals.All[b.Opponent(2, new List<double> { 1, 1 })].Id == "kenan") kenanFinal++;
+                    if (champ == 0) kenanWins++;
+                    for (int r = 0; r < Rivals.All.Count; r++)
+                        for (int k = 0; k < Bracket.Rounds; k++)
+                            Check(b.ScoreOf(r, k) >= 0.3 && b.ScoreOf(r, k) <= 0.97, "Rakip puanı sınırda");
+                }
+            Check(kenanFinal > n * 0.75 && kenanFinal < n, $"Finalde çoğunlukla Kenan ({kenanFinal}/{n})");
+            Check(kenanWins > n * 0.6, $"Kenan çoğu kupayı alır ({kenanWins}/{n})");
+            Check(Rivals.All.Select(r => r.Id).Distinct().Count() == 7 && Rivals.All.All(r => r.Before.Length > 0 && r.Wins.Length > 0 && r.Loses.Length > 0),
+                "Yedi rakip, hepsinin lafı var");
 
             // Kupa her anlaşmada itibar şansı ekler (sadece pozitif)
             Check(Contests.TrophyRepChance > 0, "Kupa kalıcı itibar getirir");
+        }
+
+        /// <summary>"Kaç Para Eder?": beş saat, en yakın tahmin, telefon hakkı, ödül ve üç günlük ün.</summary>
+        private static void TestBrandShow()
+        {
+            for (int seed = 1; seed <= 40; seed++)
+                for (int month = 0; month < 12; month++)
+                {
+                    int d = Calendar.BrandDay(seed, month);
+                    Check(Calendar.MonthNumber(d) == month && d != Calendar.ShowDay(seed, month) && !Calendar.IsCompetitionDay(seed, d + 1), "Marka yayını kendi salısında");
+                }
+            var g = ShopGame.NewGame(17);
+            int day = Calendar.BrandDay(17, 0);
+            g.State.day = day - 1;
+            Check(!g.BrandToday && !g.EnterBrand().Ok, "Yayın günü değil");
+            g.State.day = day;
+            Check(g.BrandToday && g.AnswerBrand(0) == null && !g.BrandReveal().Ok, "Yayın bugün; girmeden cevap yok");
+            var bad = Reload(g);
+            Check(g.EnterBrand().Ok && g.BrandRunning && !g.EnterBrand().Ok, "Yayına bir kez girilir");
+            long money = g.State.money;
+            BrandTurn t = null;
+            for (int i = 0; i < BrandShow.Rounds; i++)
+            {
+                g = Reload(g);
+                var r = g.BrandRounds[i];
+                Check(g.BrandRoundIndex == i && g.BrandStage == 0, "Kayıttan dönünce aynı saat, baştan");
+                if (i == 1)
+                {
+                    Check(g.UseBrandHint().Ok && g.BrandHintNow && !g.UseBrandHint().Ok && g.AnswerBrand(r.Removed[0]) == null, "Usta iki yanlış şıkkı eler");
+                    Check(g.BrandReveal().Ok && Reload(g).BrandStage == 1, "Aşama kayıtta kalır");
+                }
+                if (i == 2) Check(g.BrandReveal().Ok && g.BrandReveal().Ok && !g.BrandReveal().Ok, "Üç aşama");
+                t = g.AnswerBrand(r.Answer);
+                Check(t.Right[0] && t.Points[0] == (i == 1 ? 2 : i == 2 ? 1 : i == 4 ? 6 : 3) && t.Brand == r.Model.Brand, "Erken bilen çok alır");
+            }
+            Check(t.Over && t.Place == 1 && g.State.brandWins == 1 && g.State.money == money + t.Prize && t.Prize == g.ShowPrize && g.AnswerBrand(0) == null, "Birincinin ödülü");
+            Check(g.ShowCustomers == PriceShow.FameCustomers, "Ekranda görenler uğrar");
+
+            bad.EnterBrand();
+            BrandTurn last = null;
+            for (int i = 0; i < BrandShow.Rounds; i++) last = bad.AnswerBrand((bad.BrandRounds[i].Answer + 1) % 4);
+            Check(last.Over && last.Points[0] == 0 && last.Place > 1 && bad.State.brandWins == 0, "Hiç bilmeyen kazanamaz");
+
+            foreach (var m in Catalog.Models)
+                if (m.IsBranded) Check(WatchFaces.Get(m.Id)?.Brand != null, "Marka yazısının yeri belli (" + m.Id + ")");
+            int points = 0, games = 0;
+            for (int seed = 1; seed <= 60; seed++)
+                for (int tier = 1; tier <= 5; tier++)
+                {
+                    var guests = PriceShow.PickGuests(Rng.For(seed, 9, 1));
+                    var rounds = BrandShow.Make(Rng.For(seed, 9, 2), tier, guests);
+                    Check(rounds.Count == BrandShow.Rounds && rounds.Select(r => r.Model.Id).Distinct().Count() == BrandShow.Rounds, "Beş ayrı saat");
+                    for (int i = 0; i < rounds.Count; i++)
+                    {
+                        var r = rounds[i];
+                        Check(r.Choices.Distinct().Count() == 4 && r.Choices[r.Answer] == r.Model.Brand && !r.Removed.Contains(r.Answer) && r.Removed[0] != r.Removed[1], "Dört ayrı şık");
+                        var p = BrandShow.Points(r, i, 0);
+                        points += p[1] + p[2];
+                    }
+                    games += 2;
+                }
+            Check(points > games * 4 && points < games * 8, $"Konuklar makul puan alır ({points / (double)games:0.0})");
+        }
+
+        private static void TestPriceShow()
+        {
+            var g = ShopGame.NewGame(17);
+            int day = Calendar.ShowDay(17, 0);
+            g.State.day = day - 1;
+            Check(!g.ShowToday && !g.EnterShow().Ok, "Yayın günü değil");
+            g.State.day = day;
+            Check(g.ShowToday && g.GuessPrice(100) == null, "Yayın bugün; girmeden tahmin yok");
+            var bad = Reload(g);
+            Check(g.EnterShow().Ok && g.ShowRunning && !g.ShowToday && !g.EnterShow().Ok, "Yayına bir kez girilir");
+            long money = g.State.money;
+            int rep = g.State.reputation, followers = g.State.followers;
+            Check(g.UseShowHint().Ok && g.ShowHintNow && !g.UseShowHint().Ok, "Telefon hakkı bir kez");
+            ShowTurn t = null;
+            for (int i = 0; i < PriceShow.Rounds; i++)
+            {
+                g = Reload(g);
+                Check(g.ShowRoundIndex == i, "Kayıttan dönünce aynı saat");
+                t = g.GuessPrice(g.ShowRounds[i].Value);
+                Check(t.Winner == 0 && t.Bullseye[0] && t.Points[0] == (i == PriceShow.Rounds - 1 ? 3 : 2), "Tam isabet puanı");
+            }
+            Check(!g.ShowHintNow && t.Over && t.Place == 1 && g.State.showWins == 1 && g.State.money == money + t.Prize && t.Prize == g.ShowPrize
+                  && g.State.reputation == rep + t.Reputation && g.State.followers == followers + t.Followers, "Birincinin ödülü");
+            Check(g.ShowCustomers == PriceShow.FameCustomers && g.GuessPrice(1) == null, "Üç gün fazla müşteri; yayın bitti");
+            g.State.day += PriceShow.FameDays;
+            Check(g.ShowCustomers == 0, "Ün geçer");
+
+            bad.EnterShow();
+            ShowTurn last = null;
+            for (int i = 0; i < PriceShow.Rounds; i++) last = bad.GuessPrice(0);
+            Check(last.Over && last.Place == 3 && last.Prize == 0 && bad.ShowCustomers == 0, "En uzak tahminler: üçüncü");
+
+            int guestBulls = 0, total = 0;
+            for (int seed = 1; seed <= 60; seed++)
+                for (int tier = 1; tier <= 4; tier++)
+                {
+                    var guests = PriceShow.PickGuests(Rng.For(seed, 9, 1));
+                    Check(guests[0] != guests[1], "İki ayrı konuk");
+                    var rounds = PriceShow.Make(Rng.For(seed, 9, 2), tier, guests);
+                    Check(rounds.Count == PriceShow.Rounds && rounds.Select(r => r.Watch.modelId).Distinct().Count() == PriceShow.Rounds, "Beş ayrı saat");
+                    foreach (var r in rounds)
+                    {
+                        Check(r.Low < r.HintLow && r.HintLow < r.Value && r.Value < r.HintHigh && r.HintHigh < r.High, "Fiyat cetvelin ve ipucunun içinde");
+                        Check(PriceShow.PriceAt(r, 0) == r.Low && PriceShow.PriceAt(r, 1) == r.High, "Cetvelin uçları");
+                        long prev = 0;
+                        double best = 9;
+                        for (int k = 0; k <= 200; k++)
+                        {
+                            long p = PriceShow.PriceAt(r, k / 200.0);
+                            Check(p >= prev, "Cetvel artar");
+                            prev = p;
+                            best = Math.Min(best, PriceShow.Off(p, r.Value));
+                        }
+                        Check(best < 0.04, "Doğru fiyata cetvelden ulaşılır");
+                        foreach (var x in r.Guesses) { total++; if (PriceShow.IsBull(x, r.Value)) guestBulls++; }
+                    }
+                }
+            Check(guestBulls > total * 0.1 && guestBulls < total * 0.45, $"Konuklar bazen tam bilir ({guestBulls}/{total})");
         }
 
         // ------------------------------------------------------------------

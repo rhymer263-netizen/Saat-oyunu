@@ -53,8 +53,19 @@ namespace SaatOyunu.Core
 
         public static CustomerStyle For(Customer c) => For(c.Look, c.Female, (int)c.Tier, c.Persona);
 
+        /// <summary>Oyuncunun kendi yüzü: kovalamacadaki usta (bıyık, beyaz gömlek, kahverengi yelek).</summary>
+        public const int PlayerLook = -620;
+
         public static CustomerStyle For(int seed, bool female, int tier, Persona persona = Persona.Siradan)
         {
+            if (seed == PlayerLook)
+            {
+                var me = For(620, false, 1, Persona.Esnaf);
+                me.Cloth = 0x7A4E2C;
+                me.Shirt = 0xF2EFE8;
+                me.Hair = me.FacialHair = 0x33231A;
+                return me;
+            }
             var l = Base(seed, female, tier);
             if (persona != Persona.Siradan) l.Dress(persona, seed, female, tier);
             l.Tidy(seed, female);

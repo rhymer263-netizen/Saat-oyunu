@@ -177,6 +177,8 @@ namespace SaatOyunu.Tests
 
         private static void TestMiniCity() => MiniTests.RunCity(Check);
 
+        private static void TestMiniContests() => MiniTests.RunContests(Check);
+
         private static readonly bool _verboseMini = Environment.GetEnvironmentVariable("MINI_LOG") != null;
 
         // ------------------------------------------------------------------
@@ -265,6 +267,8 @@ namespace SaatOyunu.Tests
             TestFleaMarket();
             TestMasterExam();
             TestCompetition();
+            TestPriceShow();
+            TestBrandShow();
             TestLooks();
             TestAchievements();
             TestNewStateReload();
@@ -296,6 +300,7 @@ namespace SaatOyunu.Tests
             TestPolish();
             TestMini();
             TestMiniCity();
+            TestMiniContests();
         }
 
         private static void TestMoney()
@@ -2836,7 +2841,7 @@ namespace SaatOyunu.Tests
 
         public int OrdersDelivered, OrdersFailed, OrdersOffered;
         public int Couriers;
-        public int GiftWraps, ThievesCaught, TurnIns, ExamsTaken, Competitions, FairBuys, FleaBuys;
+        public int GiftWraps, ThievesCaught, TurnIns, ExamsTaken, Competitions, CupWins, Shows, FairBuys, FleaBuys;
         private readonly Random _hand = new Random(777);
         internal static readonly string Skip = Environment.GetEnvironmentVariable("BOT_SKIP") ?? "";
 
@@ -2863,14 +2868,34 @@ namespace SaatOyunu.Tests
                 g.FinishExam(0.55 + _hand.NextDouble() * 0.45);
             }
 
-            // Tamirci yarışması: ücret paranın %10'undan azsa katıl
+            // Tamirciler Kupası: ücret paranın %10'undan azsa katıl
             if (!Skip.Contains("comp"))
             if (g.CompetitionToday && g.CompetitionFee <= g.State.money * 0.1 && g.EnterCompetition().Ok)
             {
                 Competitions++;
-                var scores = new double[Contests.CompetitionRounds];
-                for (int i = 0; i < scores.Length; i++) scores[i] = 0.5 + _hand.NextDouble() * 0.45;
-                g.FinishCompetition(scores);
+                while (g.CompetitionRunning) if (g.PlayMatch(0.5 + _hand.NextDouble() * 0.45).Won) CupWins++;
+            }
+
+            // "Kaç Para Eder?": göz kararı, %30'a kadar şaşan tahminler
+            if (!Skip.Contains("show"))
+            if (g.ShowToday && g.EnterShow().Ok)
+            {
+                Shows++;
+                while (g.ShowRunning)
+                    g.GuessPrice((long)(g.ShowRounds[g.ShowRoundIndex].Value * Math.Exp((_hand.NextDouble() + _hand.NextDouble() - 1) * 0.5)));
+            }
+
+            // "Hangi Marka?": kadran görününce cevap verir, çoğunu bilir
+            if (!Skip.Contains("show"))
+            if (g.BrandToday && g.EnterBrand().Ok)
+            {
+                Shows++;
+                while (g.BrandRunning)
+                {
+                    g.BrandReveal();
+                    int answer = g.BrandRounds[g.BrandRoundIndex].Answer;
+                    g.AnswerBrand(_hand.NextDouble() < 0.65 ? answer : (answer + 1) % BrandShow.ChoiceCount);
+                }
             }
 
             // Fuar: vintage ve japon standından değerinin %75'inden ucuz olanı al

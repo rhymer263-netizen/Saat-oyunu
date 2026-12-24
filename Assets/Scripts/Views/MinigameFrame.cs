@@ -1,4 +1,5 @@
 using System;
+using SaatOyunu.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -25,6 +26,9 @@ namespace SaatOyunu.Views
         private readonly GameObject _timeBar, _clock;
         private readonly Image[] _stars = new Image[3];
         private bool _starsLit = true;
+        private Image _mine, _theirs;
+        private Text _rivalText;
+        private readonly GameObject _progressBar;
 
         public MinigameFrame(Transform layer, string name, string title, string quitLabel, Action quit)
         {
@@ -79,6 +83,7 @@ namespace SaatOyunu.Views
             var pbar = UIKit.MakePanel(Card, Theme.Well, 11f, "ProgressBar");
             UIKit.PlaceBottom(pbar.rectTransform, 0f, 150f, 900f, 22f);
             _progress = Fill(pbar.transform, Theme.Positive);
+            _progressBar = pbar.gameObject;
             _status = UIKit.MakeBold(Card, "", 31, Theme.TextWarm, TextAnchor.MiddleCenter);
             UIKit.PlaceBottom(_status.rectTransform, 0f, 100f, 960f, 44f);
 
@@ -93,6 +98,50 @@ namespace SaatOyunu.Views
             _timeBar.SetActive(false);
             _clock.SetActive(false);
             UIKit.Stretch(Area, 0f, 0f, 190f, 190f);
+        }
+
+        /// <summary>
+        /// Kupada karşılaşma şeridi: solda sen, sağda rakip; ikinizin çubuğu ortaya doğru dolar. Alttaki ilerleme çubuğu
+        /// yerine geçer.
+        /// </summary>
+        public void Versus(Rival rival)
+        {
+            const float top = 258f, face = 92f, width = 330f;
+            UIKit.Stretch(Area, 0f, 0f, 366f, 160f);
+            _progressBar.SetActive(false);
+            UIKit.PlaceBottom(_status.rectTransform, 0f, 106f, 960f, 44f);
+            var me = Faces.Round(Card, Faces.Player, face, Faces.PlayerBack, Expression.Happy);
+            UIKit.PlaceTop(me, -424f, top, face, face);
+            var other = Faces.Round(Card, rival.AsCustomer(), face, Faces.RivalBack, Expression.Happy);
+            UIKit.PlaceTop(other, 424f, top, face, face);
+            _mine = Side("SEN", -197f, TextAnchor.MiddleLeft, Theme.Positive);
+            _theirs = Side(rival.Name, 197f, TextAnchor.MiddleRight, Theme.Hex(0xE0564A));
+            var t = _theirs.rectTransform;
+            t.anchorMin = new Vector2(1f, 0f);
+            _rivalText = _sideText;
+            var vs = UIKit.MakeBold(Card, "VS", 30, Theme.GoldLight, TextAnchor.MiddleCenter);
+            UIKit.AddShadow(vs);
+            UIKit.PlaceTop(vs.rectTransform, 0f, top + 42f, 60f, 40f);
+
+            Image Side(string name, float x, TextAnchor align, Color color)
+            {
+                _sideText = UIKit.MakeBold(Card, name, 28, Theme.TextWarm, align);
+                UIKit.PlaceTop(_sideText.rectTransform, x, top + 2f, width - 8f, 36f);
+                var bar = UIKit.MakePanel(Card, Theme.Well, 14f, "SideBar");
+                UIKit.PlaceTop(bar.rectTransform, x, top + 46f, width, 32f);
+                return Fill(bar.transform, color);
+            }
+        }
+
+        private Text _sideText;
+
+        /// <summary>Şeritteki iki çubuk (0-1) ve rakibin üstündeki yazı.</summary>
+        public void ShowVersus(float mine, float theirs, string rival)
+        {
+            if (_mine == null) return;
+            _mine.rectTransform.anchorMax = new Vector2(Mathf.Clamp(mine, 0.04f, 1f), 1f);
+            _theirs.rectTransform.anchorMin = new Vector2(1f - Mathf.Clamp(theirs, 0.04f, 1f), 0f);
+            if (_rivalText.text != rival) _rivalText.text = rival;
         }
 
         private static Image Fill(Transform bar, Color color)

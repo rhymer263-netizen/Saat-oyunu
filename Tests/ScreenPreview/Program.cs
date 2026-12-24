@@ -623,6 +623,226 @@ namespace SaatOyunu.Tests
             Shot("mini_kovalamaca");
         }
 
+        /// <summary>Verilen takvim gününün sabahı, oturmuş bir dükkânla.</summary>
+        private static ShopGame Morning(int seed, int day)
+        {
+            var g = Rich(seed, false, false);
+            Fill(g, WatchTier.Premium, WatchTier.OrtaSegment, WatchTier.Luks);
+            g.State.day = day;
+            g.State.phase = (int)DayPhase.Morning;
+            return g;
+        }
+
+        /// <summary>Açık tamir oyununu verilen puanla bitirir (oynanmış gibi).</summary>
+        private static void Puanla(double score, float wait = 1f)
+        {
+            var mg = _ui.GetComponentsInChildren<RepairMinigame>().First();
+            typeof(RepairMinigame).GetMethod("Finish", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(mg, new object[] { score, "" });
+            Lite.Frames(wait);
+        }
+
+        private static void Sahne_kupa()
+        {
+            var g = Morning(13, Calendar.CompetitionDay(13, 1));
+            Use(g, Place.Shop);
+            Shot("kupa_0_sabah");
+            Tap("SALONA GİT", 1.5f);
+            Shot("kupa_1_katil");
+            Tap("KATIL", 1.2f);
+            Shot("kupa_2_ceyrek");
+            Tap("MAÇA BAŞLA", 6f);
+            Shot("kupa_3_mac");
+            Puanla(0.93);
+            Shot("kupa_4_mac_sonu");
+            Tap("TAMAM", 5f);
+            Shot("kupa_5_gecti");
+            Tap("SIRADAKİ TUR", 1.5f);
+            Shot("kupa_6_yari");
+            Tap("MAÇA BAŞLA", 2f);
+            Puanla(0.96);
+            Tap("TAMAM", 5f);
+            Tap("SIRADAKİ TUR", 1.5f);
+            Shot("kupa_7_final");
+            Tap("MAÇA BAŞLA", 2f);
+            Puanla(0.99);
+            Shot("kupa_8_final_sonu");
+            Tap("TAMAM", 6f);
+            Shot("kupa_9_sampiyon");
+            Tap("KUPA TÖRENİ", 3.5f);
+            Shot("kupa_a_toren");
+            Tap("DÜKKÂNA DÖN", 1f);
+            Shot("kupa_b_dukkan");
+        }
+
+        private static void Sahne_kupb()
+        {
+            var g = Morning(17, Calendar.CompetitionDay(17, 1));
+            Use(g, Place.Contest);
+            Tap("KATIL", 1.2f);
+            Tap("MAÇA BAŞLA", 2f);
+            Puanla(0.95);
+            Tap("TAMAM", 5f);
+            Tap("SIRADAKİ TUR", 1.5f);
+            Tap("MAÇA BAŞLA", 2f);
+            Puanla(0.2);
+            Tap("TAMAM", 6f);
+            Shot("kupb_1_elendi");
+            Tap("KUPA TÖRENİ", 3.5f);
+            Shot("kupb_2_toren");
+            Tap("DÜKKÂNA DÖN", 1f);
+            _ui.GoTo(Place.Contest);
+            Lite.Frames(1.5f);
+            Shot("kupb_3_bitti");
+            var h = Morning(18, Calendar.CompetitionDay(18, 1));
+            Use(h, Place.Contest);
+            Tap("KATIL", 1.2f);
+            Tap("MAÇA BAŞLA", 2f);
+            Puanla(0.1);
+            Tap("TAMAM", 6f);
+            Shot("kupb_4_ceyrek_elendi");
+            Tap("KUPA TÖRENİ", 3.5f);
+            Shot("kupb_5_toren");
+        }
+
+        private static void Sahne_usta()
+        {
+            var g = Morning(11, Calendar.MasterVisitDay(11, 1));
+            g.State.examsPassed = 2;
+            g.State.rareTools.Add("lup");
+            g.State.rareTools.Add("altin_tornavida");
+            Use(g, Place.Shop);
+            Shot("usta_0_sabah");
+            Tap("TEZGÂHA GEÇ", 1.5f);
+            Shot("usta_1_teshis");
+            Tap(Contests.LookNames[0], 1.1f);
+            Shot("usta_2_dinle");
+            Lite.Frames(2f);
+            Tap(Contests.LookNames[1], 1.1f);
+            Shot("usta_3_isik");
+            Lite.Frames(2f);
+            WatchDefect d;
+            g.ExamWatch(out d);
+            g.ExamDiagnose(d);
+            Lite.Frames(1f);
+            Shot("usta_4_bildin");
+            Tap("TAMİRE BAŞLA", 2f);
+            Shot("usta_5_tamir");
+            Puanla(1.0);
+            Shot("usta_6_puan");
+            Tap("TAMAM", 0.7f);
+            Shot("usta_7_muhur");
+            Lite.Frames(2.5f);
+            Shot("usta_8_hediye");
+            Tap("DÜKKÂNA DÖN", 1f);
+            Shot("usta_9_dukkan");
+        }
+
+        private static void Sahne_ustb()
+        {
+            var g = Morning(12, Calendar.MasterVisitDay(12, 1));
+            Use(g, Place.Master);
+            Lite.Frames(1f);
+            Shot("ustb_1_teshis");
+            WatchDefect d;
+            g.ExamWatch(out d);
+            string[] names = { "Kir tutmuş", "Camı çizilmiş", "Kayışı bitmiş", "Makinesi bozuk" };
+            Tap(names[d == WatchDefect.Kirli ? 3 : 0], 1.2f);
+            Shot("ustb_2_yanlis");
+            Tap("TAMİRE BAŞLA", 2f);
+            Puanla(0.3);
+            Tap("TAMAM", 1.2f);
+            Shot("ustb_3_gelecek_ay");
+            _ui.GoTo(Place.Shop);
+            Lite.Frames(1f);
+            _ui.GoTo(Place.Master);
+            Lite.Frames(1.5f);
+            Shot("ustb_4_kapali");
+        }
+
+        private static void Sahne_yayin()
+        {
+            var g = Morning(11, Calendar.ShowDay(11, 1));
+            Use(g, Place.Shop);
+            Shot("yayin_0_sabah");
+            Tap("STÜDYOYA GİT", 1.5f);
+            Shot("yayin_1_giris");
+            Tap("YAYINA ÇIK", 1.2f);
+            Shot("yayin_2_tur");
+            Tap("USTAYI ARA", 0.8f);
+            Shot("yayin_3_usta");
+            Tap("FİYATI SÖYLE", 1.2f);
+            Shot("yayin_4_acilis");
+            Lite.Frames(3f);
+            Shot("yayin_5_sonuc");
+            Tap("SIRADAKİ SAAT", 0.3f);
+            Shot("yayin_6_yeni");
+            var screen = _ui.GetComponentsInChildren<MiniStage>().Last();
+            for (int i = 1; i < PriceShow.Rounds; i++)
+            {
+                // Doğru fiyata sürükle
+                var show = (MiniShow)screen.Play;
+                var round = g.ShowRounds[i];
+                for (int k = 0; k < 900 && Math.Abs(show.Price - round.Value) > round.Value * 0.02; k++) show.Nudge(show.Price < round.Value ? 1 : -1);
+                Lite.Frames(0.4f);
+                if (i == 4) Shot("yayin_7_son_saat");
+                Tap("FİYATI SÖYLE", 4.2f);
+                if (i == 4) Shot("yayin_8_isabet");
+                Tap(i < 4 ? "SIRADAKİ SAAT" : "SONUÇLAR", 1.5f);
+                if (i < 4) screen = _ui.GetComponentsInChildren<MiniStage>().Last();
+            }
+            Shot("yayin_9_final");
+            Tap("DÜKKÂNA DÖN", 1f);
+            Shot("yayin_a_dukkan");
+        }
+
+        private static void Sahne_marka()
+        {
+            var g = Morning(12, Calendar.BrandDay(12, 1));
+            Use(g, Place.Shop);
+            Shot("marka_0_sabah");
+            Tap("STÜDYOYA GİT", 1.5f);
+            Shot("marka_1_giris");
+            Tap("YAYINA ÇIK", 1.2f);
+            Shot("marka_2_karalti");
+            Tap("KADRANI GÖR", 1f);
+            Shot("marka_3_kadran");
+            Tap("USTAYI ARA", 0.8f);
+            Shot("marka_4_usta");
+            Tap("MODELİ GÖR", 1f);
+            Shot("marka_5_ad");
+            string Dogru() => Crafting.UpperTr(g.BrandRounds[g.BrandRoundIndex].Model.Brand);
+            Tap(Dogru(), 2.1f);
+            Shot("marka_6_aciliyor");
+            Lite.Frames(2.2f);
+            Shot("marka_7_sonuc");
+            Tap("SIRADAKİ SAAT", 1.2f);
+            var r = g.BrandRounds[1];
+            Tap(Crafting.UpperTr(r.Choices[(r.Answer + 1) % 4]), 4.2f);
+            Shot("marka_8_yanlis");
+            for (int i = 2; i < BrandShow.Rounds; i++)
+            {
+                Tap("SIRADAKİ SAAT", 1.2f);
+                Tap("KADRANI GÖR", 1f);
+                if (i > 2) Shot("marka_9_tur" + (i + 1));
+                Tap(Dogru(), 4.2f);
+            }
+            Tap("SONUÇLAR", 1.5f);
+            Shot("marka_a_final");
+        }
+
+        private static void Sahne_takvimetkinlik()
+        {
+            foreach (int day in new[] { Calendar.CompetitionDay(13, 1), Calendar.MasterVisitDay(13, 1), Calendar.ShowDay(13, 1), Calendar.BrandDay(13, 1) })
+            {
+                var g = Morning(13, day);
+                Use(g, Place.Phone);
+                OpenApp("Takvim");
+                Lite.Frames(1f);
+                Shot("takvimetkinlik_" + day);
+                Home();
+            }
+        }
+
         private static void Sahne_kule()
         {
             var g = Rich(29, true);

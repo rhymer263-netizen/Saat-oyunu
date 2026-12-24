@@ -51,7 +51,7 @@ namespace SaatOyunu.Core
         }
 
         private bool OtherMorningGuest =>
-            CollectorVisitToday || SeizureToday || OfferedOrder != null || MasterVisitToday || CompetitionToday || FilmOffer != null || BulkOffer != null;
+            CollectorVisitToday || SeizureToday || OfferedOrder != null || MasterVisitToday || CompetitionToday || ShowToday || BrandToday || FilmOffer != null || BulkOffer != null;
 
         private void AddNewsOnce(string title, string body, string icon)
         {

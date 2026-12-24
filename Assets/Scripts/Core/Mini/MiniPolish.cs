@@ -40,6 +40,7 @@ namespace SaatOyunu.Core
             _watch = watch;
             Limit = 50f;
             Fast = 17f;
+            Slow = 38f;
             Hint = "Basılı tut: çizik çarkta silinir. Gösterge yeşildeyken bırak!";
             Status = "Basılı tut, saat çarka değsin.";
             float start = Rand(0f, Tau);
@@ -180,7 +181,7 @@ namespace SaatOyunu.Core
             _rot += dt * 7f * MathF.Max(0f, 1f - _done);
             Progress = 1f;
             if (_done > 1.35f)
-                Finish(0.7f * _acc / Marks.Count + 0.3f * TimeScore(Fast, 38f) - Errors * 0.04f,
+                Finish(0.7f * _acc / Marks.Count + 0.3f * TimeScore(Fast, Slow) - Errors * 0.04f,
                     Errors > 0f ? "Yeşilde bırakırsan üç yıldız senin." : "Çizikten eser kalmadı.");
         }
 

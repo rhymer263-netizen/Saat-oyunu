@@ -79,6 +79,7 @@ namespace SaatOyunu.Core
         {
             Limit = 60f;
             Fast = 20f;
+            Slow = 48f;
             Hint = "Kırığı sök, çarkları tak, saati kur, ayarını yap.";
             Status = "Kırık çarka dokun, çıksın.";
             var t = Trains[Rng.Next(Trains.Length)];
@@ -390,7 +391,7 @@ namespace SaatOyunu.Core
                 _gleam += dt * 1.2f;
                 if (Chance(dt * 7f)) Play(MiniSfx.Tick, 1.2f);
                 if (_end > 1.15f)
-                    Finish(TimeScore(Fast, 48f) - Errors * 0.08f,
+                    Finish(TimeScore(Fast, Slow) - Errors * 0.08f,
                         Errors > 0 ? "Çarkın boyuna ve rengine bakarsan yıldız artar." : "Makine tıkır tıkır, hem de dakik.");
             }
             Progress = Stage == 0 ? 0f : Stage == 1 ? 0.1f + 0.15f * Placed : Stage == 2 ? 0.55f + 0.15f * Power

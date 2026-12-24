@@ -396,6 +396,10 @@ namespace SaatOyunu.Views
                 case CalendarKind.FleaMarket: go = () => Ui.GoTo(GameUI.Place.Flea); break;
                 case CalendarKind.Hall: if (Game.HallOpen) go = () => Ui.GoTo(GameUI.Place.AuctionHall); break;
                 case CalendarKind.Loan: go = OpenLoan; break;
+                case CalendarKind.MasterVisit: if (Game.MasterVisitToday) go = () => Ui.GoTo(GameUI.Place.Master); break;
+                case CalendarKind.Competition: if (Game.CompetitionToday || Game.CompetitionRunning) go = () => Ui.GoTo(GameUI.Place.Contest); break;
+                case CalendarKind.Brand: if (Game.BrandToday || Game.BrandRunning) go = () => Ui.GoTo(GameUI.Place.Brand); break;
+                case CalendarKind.Show: if (Game.ShowToday || Game.ShowRunning) go = () => Ui.GoTo(GameUI.Place.Show); break;
             }
             if (go == null) return;
             var b = UIKit.MakeButton(parent, "GİT", ButtonStyle.Gold, go, "map", 84f, 32);
@@ -412,6 +416,8 @@ namespace SaatOyunu.Views
                 case CalendarKind.Hall: return "mezat";
                 case CalendarKind.Competition: return "yarisma";
                 case CalendarKind.MasterVisit: return "usta";
+                case CalendarKind.Show: return "yayin";
+                case CalendarKind.Brand: return "marka";
                 default: return e.Id;
             }
         }
@@ -442,7 +448,9 @@ namespace SaatOyunu.Views
                 case CalendarKind.Fair: return 3;
                 case CalendarKind.Return: return 4;
                 case CalendarKind.Competition: return 5;
-                case CalendarKind.MasterVisit: return 6;
+                case CalendarKind.MasterVisit:
+                case CalendarKind.Show:
+                case CalendarKind.Brand: return 6;
                 case CalendarKind.FleaMarket: return 7;
                 case CalendarKind.Service: return 8;
                 case CalendarKind.Hall: return 9;
@@ -461,6 +469,8 @@ namespace SaatOyunu.Views
                 case CalendarKind.Competition: return Theme.Hex(0xF7D25E);
                 case CalendarKind.FleaMarket: return Theme.Hex(0xD9AE80);
                 case CalendarKind.MasterVisit: return Theme.Hex(0x9DBEFF);
+                case CalendarKind.Show:
+                case CalendarKind.Brand: return Theme.Hex(0xF59A4C);
                 case CalendarKind.OrderDeadline:
                 case CalendarKind.Loan: return Theme.NegativeText;
                 case CalendarKind.Hall: return Theme.Hex(0xE9857E);
@@ -566,6 +576,7 @@ namespace SaatOyunu.Views
                 case "gavel": return "Calendar/mezat";
                 case "trophy": return "Calendar/yarisma";
                 case "wrench": return "Calendar/usta";
+                case "play": return "Calendar/yayin";
             }
             if (n.bad || n.icon == "shop")
             {

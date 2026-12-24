@@ -32,7 +32,7 @@ namespace SaatOyunu.Core
 
         /// <summary>Bu sabah başka bir misafir var mı (tezgâha aynı anda tek kişi gelir)?</summary>
         private bool MorningTaken =>
-            CollectorVisitToday || SeizureToday || OfferedOrder != null || MasterVisitToday || CompetitionToday ||
+            CollectorVisitToday || SeizureToday || OfferedOrder != null || MasterVisitToday || CompetitionToday || ShowToday || BrandToday ||
             FilmOffer != null || BulkOffer != null || MayorVisitToday;
 
         private void FilmMorning()

@@ -134,6 +134,7 @@ namespace SaatOyunu.Views
                                        "(tokalı üste), pimi içeri itip oturt.";
         public float TimeLimit => 45f;
         public float FastTime => 14f;
+        public const float SlowTime = 36f;
 
         private float SlotY(bool top) => _cy + (top ? SlotOffset : -SlotOffset);
 
@@ -608,7 +609,7 @@ namespace SaatOyunu.Views
             }
         }
 
-        public double Score(float time) => Math.Max(0.2, TimeScore(time, 14f, 36f) - _errors * 0.12);
+        public double Score(float time) => Math.Max(0.2, TimeScore(time, FastTime, SlowTime) - _errors * 0.12);
 
         public string TutorialId => "repair_strap";
 

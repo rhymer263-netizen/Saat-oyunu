@@ -247,6 +247,7 @@ namespace SaatOyunu.Core
             if (State.customersToday > max) State.customersToday = max;
             if (PartyToday) State.customersToday += Vehicles.PartyExtraCustomers; // dünkü yat partisi dilden dile
             State.customersToday += TowerCustomers; // meydandaki kuleyi görmeye gelenler
+            State.customersToday += ShowCustomers;  // seni televizyonda görenler
             State.customerIndex = 0;
             var offered = OfferedOrder;
             if (offered != null) offered.status = (int)OrderStatus.Declined; // cevap vermeden dükkânı açtın: gitti
@@ -1356,8 +1357,8 @@ namespace SaatOyunu.Core
             if (customer.Story != null) State.stats.storyDeals++;
             AfterDeal(n, price);
 
-            // Sertifika duvarı, saksı bitkisi gibi eşyalar ve kupalar: anlaşmadan sonra fazladan itibar şansı.
-            double repChance = Furniture.Total(ActiveShop, FurnitureEffect.Reputation) + TrophyRepChance;
+            // Sertifika duvarı, saksı bitkisi gibi eşyalar, kupalar ve ustanın mührü: anlaşmadan sonra fazladan itibar şansı.
+            double repChance = Furniture.Total(ActiveShop, FurnitureEffect.Reputation) + TrophyRepChance + SealRepChance;
             if (repChance > 0 && n.Rng.Chance(Math.Min(1.0, repChance)))
             {
                 AddReputation(1);
@@ -1428,7 +1429,7 @@ namespace SaatOyunu.Core
                            "Satış kârı: " + Money.FormatSigned(profit);
 
             AfterDeal(n, credit);
-            double repChance = Furniture.Total(ActiveShop, FurnitureEffect.Reputation) + TrophyRepChance;
+            double repChance = Furniture.Total(ActiveShop, FurnitureEffect.Reputation) + TrophyRepChance + SealRepChance;
             if (repChance > 0 && n.Rng.Chance(Math.Min(1.0, repChance)))
             {
                 AddReputation(1);
@@ -1440,9 +1441,10 @@ namespace SaatOyunu.Core
             return ActionResult.Success();
         }
 
-        private static int FurniturePatience(ShopState shop)
+        /// <summary>Dükkânın verdiği sabır: eşyalar ve ustanın çay bardağı.</summary>
+        private int FurniturePatience(ShopState shop)
         {
-            return (int)Math.Round(Furniture.Total(shop, FurnitureEffect.Patience));
+            return (int)Math.Round(Furniture.Total(shop, FurnitureEffect.Patience)) + (State.rareTools.Contains("cay_bardagi") ? 1 : 0);
         }
 
         private ActionResult Walkout(Negotiation n)

@@ -819,7 +819,7 @@ başlığında tarih, gün ve hava yazar. Telefondaki **Takvim** uygulamasının
 - **Takvim**: mevsimin ve havanın manzarası (4 mevsim, karlı Galata'dan yaz güneşine 15 resim), 6 günlük hava
   tahmini ve ayın sayfası (ileri-geri 2 ay). Güne dokununca altında o günün işleri açılır.
 - **Etkinlikler**: önce **senin işlerin** (kira günü, kredinin son günü, servis ve bayi teslimi, siparişler), altında
-  resimli kartlarla yaklaşan etkinlikler (özel günler, fuar, bit pazarı, mezat salonu, yarışma, ustanın ziyareti).
+  resimli kartlarla yaklaşan etkinlikler (özel günler, fuar, bit pazarı, mezat salonu, Tamirciler Kupası, ustanın ziyareti, televizyon yayınları).
 - **Haberler**: **Çarşı Postası** gazetesi. Son haber fotoğraflı manşettir; üst üste günlerde tekrarlanan haber tek
   haber olur ("18 gündür sürüyor").
 
@@ -893,16 +893,37 @@ Hırsıza karşı üç silahın var: dikkat (yankesicinin hareketleri), kasa ve 
   ("eski, paslı bir kol saati..."). **YAKINDAN BAK** hakkın 5 (Hikmet Usta'nın Lupu ile 8): bakınca taklitse izini,
   değilse markasını ve hâlini görürsün. Pazarlık yok, fiyat tezgâhta yazar.
 
-### Usta sınavı ve tamirci yarışması
+### Ustanın tezgâhı, Tamirciler Kupası ve televizyon
 
-- **Hikmet Usta** ayda bir perşembe sabahı dükkâna uğrar ve zor bir tamir getirir (mini oyun normalden hızlı).
-  - 3 yıldız: nadir bir hediye: **Hikmet Usta'nın Lupu** (bit pazarında +3 yakından bakma), **Altın Tornavida**
-    (kendi bakımlarında 3 yıldız için %25 daha çok süre) ya da **İsviçre Parça Seti** (premium/lüks için her türden
-    2'şer malzeme). 2 yıldız: +4 itibar.
-- **Tamirci yarışması**: ayda bir çarşamba (fuar haftası dışında). Katılım ücreti dükkânlarının sınıfına göre.
-  Art arda **3 tamir**, süre yarışı; puanın rakiplerle karşılaştırılır.
-  - 1. olursan ücretin 6 katı ödül, +15 itibar ve **kupa**; 2. olursan 2 katı, +6 itibar; 3. olursan +3 itibar.
-  - Kupalar dükkânın duvarındaki **kupa rafında** durur. Her kupa anlaşmalarda +1 itibar şansını %5 artırır.
+Ayda birer sabah, dükkân açılmadan. Günleri takvimde yazar; o sabah dükkân ekranındaki düğme seni oraya götürür.
+
+- **Ustanın tezgâhı** (perşembe): **Hikmet Usta**'nın atölyesi. Duvardaki saatler cihazın saatini gösterir, rafta kazandığın
+  hediyeler durur.
+  - Önce teşhis: **"Nesi var bunun evlat?"** Saati dinle, ışığa tut, kayışını yokla (üçünden ikisi), sonra derdini söyle.
+    Bilirsen tamirde 3 yıldız için süren uzar, bilemezsen usta acele ettirir.
+  - Tamir 3 yıldızsa **çıraklık defterine mühür** basılır ve sıradaki hediye rafına konur: **Hikmet Usta'nın Lupu** (bit
+    pazarında +3 yakından bakma), **Altın Tornavida** (kendi bakımlarında 3 yıldız için %25 daha çok süre), **Ustanın Çay
+    Bardağı** (pazarlıkta +1 tur sabır), **Usta Mührü** (anlaşmalarda +1 itibar şansı +%8), **İsviçre Parça Seti**
+    (premium/lüks için her türden 2'şer malzeme). 2 yıldız: +4 itibar.
+  - Unvanın mühürle değişir: çırak, kalfa (1), usta (3), başusta (5).
+- **Tamirciler Kupası** (çarşamba, fuar haftası dışında): sekiz ustalık **eleme ağacı**. Çeyrek final, yarı final, final:
+  her turda bir rakiple aynı işe aynı anda başlarsın, puanı yüksek olan üst dala çıkar. Tamir sürerken rakibinin ne kadar
+  ilerlediği üstteki şeritte görünür.
+  - Yedi rakip hep aynıdır ve seni hatırlar: kibirli şampiyon **Cımbız Kenan**, yavaş ama kusursuz **Zemberek Hayri**, eli
+    çabuk ama dikkatsiz genç **Arda**... Her birinin iyi olduğu bir bakım vardır; aranızdaki skor karşılaşma kartında yazar.
+  - 1.: katılım ücretinin 6 katı, +15 itibar ve **kupa**; 2.: 2 katı, +6 itibar; yarı finalde elenen: +3 itibar. Sonunda
+    kürsülü tören. Kupalar dükkânın **kupa rafında** durur, her biri anlaşmalarda +1 itibar şansını %5 artırır.
+- **Kaç Para Eder?** (salı, Kadran TV): stüdyoya beş saat gelir, sen ve iki konuk fiyatını tahmin edersiniz. Fiyatı cetveli
+  kaydırarak seçersin. En yakın olan puanı alır (son saatte iki), %5 içinde bilen bir puan daha. Bir kez **ustayı arayıp**
+  fiyat aralığı sorabilirsin.
+- **Hangi Marka?** (başka bir salı, aynı stüdyo): markası saklanmış beş saat, dört şık. Saat üç aşamada açılır: **karartı**
+  (3 puan), **marka yazısı bantlı kadran** (2 puan), **modelin adı** (1 puan). Son saatte puanlar iki katıdır, yanlışa puan
+  yoktur. Usta telefonda iki şıkkı eler.
+- İki yayının ödülü aynıdır: birinciye para, takipçi, +8 itibar ve üç gün boyunca seni ekranda görüp gelen günde +2 müşteri.
+
+(Kurallar `Core/Contests.cs`, `Tournament.cs`, `PriceShow.cs`, `BrandShow.cs`, akış `ShopGame.Contests.cs`; sahneler `Core/Mini/`
+içinde `MiniBracket.cs`, `CupArt.cs`, `MiniMaster.cs`, `MiniStudio.cs`, `MiniShow.cs`, `MiniBrand.cs`; ekranlar `Views/Screens/`
+içinde `ContestScreen.cs`, `MasterScreen.cs`, `ShowScreen.cs`, `BrandScreen.cs`.)
 
 ### Dükkânın görünüşü
 
@@ -913,9 +934,9 @@ kendininkini seçer. Kaliteli seçenekler zengin müşterinin gözünü dükkân
 
 ### Başarımlar (rozet duvarı)
 
-Ana menüdeki **Başarımlar** penceresinde ve telefondaki **Rozetler** uygulamasında 37 başarım var: ilk satış, 500 saat, 250.000 TL'lik tek satış, sahteci ve hırsız
+Ana menüdeki **Başarımlar** penceresinde ve telefondaki **Rozetler** uygulamasında 41 başarım var: ilk satış, 500 saat, 250.000 TL'lik tek satış, sahteci ve hırsız
 yakalamak, polise çalıntı saat teslim etmek, bütün semtlerde dükkân, 1.000 takipçi, ünlüyle fotoğraf, ustanın
-sınavında 3 yıldız, yarışmada birincilik, 10 hediye paketi, bit pazarında hazine, 10 takas, 5 tam takım satış,
+sınavında 3 yıldız, 5 mühür, kupada birincilik, Cımbız Kenan'ı yenmek, televizyonda birincilik, 10 hediye paketi, bit pazarında hazine, 10 takas, 5 tam takım satış,
 5 bayi siparişi, koleksiyonda 3 set, 10 servis teslimi, dedenin saati, kendi saatini satmak, markanın ününü
 100'e çıkarmak, 100. gün... Rozet açılınca bildirim
 gelir; **ÖDÜLÜ AL** ile (ya da akşam fişinden hepsini birden) parası ve itibarı kasana eklenir. Kilitli rozetlerde ilerleme çubuğu ve "7 / 25" gibi sayaç
@@ -1403,11 +1424,13 @@ Assets/Scripts/
     Trends.cs        Saat kategorileri ve Saatgram gündemi (trend fiyatları)
     PostScenes.cs    Saatgram çekim yerleri (bilek, manzara, masa, makro, fosfor...), saate uyumu, günlük seçenekler, yazılar
     Orders.cs        Koleksiyoner siparişleri
-    Calendar.cs      Takvim: ay/gün, hava, özel günler, fuar/bit pazarı/yarışma/usta günleri
+    Calendar.cs      Takvim: ay/gün, hava, özel günler, fuar/bit pazarı/kupa/usta/yayın günleri
     Security.cs      Hırsızlık: gece soygunu, kasa, sigorta, yankesici, çalıntı mal ve polis
     Regulars.cs      Müşteri hafızası (tanıdık müşteriler) ve ünlü müşteriler
     Markets.cs       Saat fuarı stantları ve bit pazarı tezgâhları
-    Contests.cs      Usta sınavı, nadir aletler, tamirci yarışması ve kupalar
+    Contests.cs      Ustanın tezgâhı (teşhis, unvanlar, hediyeler) ve kupanın ödülleri
+    Tournament.cs    Tamirciler Kupası: rakipler ve eleme ağacı
+    PriceShow.cs, BrandShow.cs Televizyondaki iki yarışma: konuklar, sorular, puanlar (ShopGame.Contests.cs hepsini yürütür)
     Looks.cs         Dükkânın görünüşü (duvar rengi, tezgâh camı, tabela)
     Achievements.cs  Başarımlar (rozet duvarı)
     Property.cs      Sarı Site: dükkân ilanları, kira/depozito/satın alma, ev sahibi, eleman ilanları, kir
@@ -1516,11 +1539,13 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Geliştirme fiyatları ve etkileri | `Core/Upgrades.cs` |
 | Eşya mağazası: semtlere özel eşyalar, fiyatları, etkileri | `Core/Furniture.cs` (dükkândaki yerleri: `Views/Screens/ScreenView.cs` ve `Tools/ArtGen/art.js`; yeni eşyaların çizimleri `Tools/ArtGen/furniture-art.js`) |
 | Haftanın günleri ve günlük olaylar | `Core/DayEvents.cs` |
-| Takvim, hava olasılıkları, özel günler, fuar/bit pazarı/yarışma günleri | `Core/Calendar.cs` |
+| Takvim, hava olasılıkları, özel günler, fuar/bit pazarı/kupa/yayın günleri | `Core/Calendar.cs` |
 | Hırsızlık olasılıkları, sigorta primi, yankesici, polis | `Core/Security.cs` |
 | Tanıdık ve ünlü müşteriler | `Core/Regulars.cs` |
 | Fuar stantları ve bit pazarı | `Core/Markets.cs` |
-| Usta sınavı, nadir aletler, tamirci yarışması | `Core/Contests.cs` |
+| Usta sınavı, hediyeler, kupa ödülleri | `Core/Contests.cs` |
+| Kupadaki rakipler (ustalık, lafları, iyi oldukları bakım) | `Core/Tournament.cs` |
+| Televizyon yarışmaları: konuklar, ödüller, aşama puanları | `Core/PriceShow.cs`, `Core/BrandShow.cs` |
 | Dükkânın görünüşü (renkler, cam, tabela) | `Core/Looks.cs` |
 | Başarımlar ve ödülleri | `Core/Achievements.cs` |
 | Kira, depozito, satın alma fiyatı, zam/tahliye olasılığı, eleman maaşı ve yıldızları, arama, kir | `Core/Property.cs` |
@@ -1617,7 +1642,7 @@ dotnet run --project Tests/CoreTests -c Release -- test TestService TestFx TestH
 
 Şu anki dengede otomatik oyuncu genellikle (medyan) Kapalıçarşı'yı ~16., Kadıköy'ü ~48., Bağdat Caddesi'ni ~81.,
 Nişantaşı'nı ~101. günde açıyor (kiralayarak). Simülasyon yeni sistemleri de oynar (soygun, yankesici, fuar, bit pazarı,
-sınav, yarışma, hediye paketi, rozetler, Sarı Site: eleman tutma, zam, aramalar, temizlik; takas, kayıp kutu, bayi
+sınav, kupa, televizyon yarışmaları, hediye paketi, rozetler, Sarı Site: eleman tutma, zam, aramalar, temizlik; takas, kayıp kutu, bayi
 siparişi, koleksiyon; hikâyeli ve kararsız müşteriler; servis tezgâhı, döviz kuru, dedenin saati, atölye ve fabrika) ve sonunda her biri
 için oyun başına ortalamaları yazar. (Ör. servis tezgâhı: oyun başına ~470 iş; dedenin saati 40 oyunun 40'ında,
 medyan 45. günde bulunuyor.)

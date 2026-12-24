@@ -53,7 +53,7 @@ namespace SaatOyunu.Core
         public const int MinReputation = 40;
         public const long MinValue = 500;              // kamerada ucuz saat görünmez
         public const int GapMin = 20, GapMax = 34;     // iki teklif arası gün
-        public const double DailyChance = 0.35;        // günü gelince her sabah gelme ihtimali
+        public const double DailyChance = 0.42;        // günü gelince her sabah gelme ihtimali
         public const double DailyRate = 0.02;          // günlük kira: saatin değerinin %2'si
         public const double FitBonus = 1.35;           // aradıkları tarzsa kira artar
         public const double LostChance = 0.04, ScratchChance = 0.3, HitChance = 0.35;

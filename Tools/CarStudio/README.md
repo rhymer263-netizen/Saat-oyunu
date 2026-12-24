@@ -19,7 +19,7 @@ oyunun çizim tarzında birkaç düz tonla boyanır. Arka planlar ve iç fotoğr
 | `atolye.py` | Atölye ve fabrika: satılık, çalışırken, akşam ve içeriden |
 | `kisi.py` | Eleman fotoğraflarının arkası ve öndeki tezgâh (kişiyi oyun çizer) |
 | `sarisite.py` | Dükkân, atölye, fabrika ve eleman resimlerini `Assets/Resources/Art/Site` klasörüne yazar |
-| `takvim.py` | Takvim resimleri: mevsim ve hava manzaraları, özel günler, fuar, bit pazarı, mezat, yarışma, usta |
+| `takvim.py` | Takvim resimleri: mevsim ve hava manzaraları, özel günler, fuar, bit pazarı, mezat, kupa, usta, televizyon yarışmaları |
 | `banka.py` | Zaman Bank kartı, kumbara, kasa, döviz bayrakları ve gazetenin başlığı |
 | `duvar.py` | Telefonun duvar kâğıtları (vakit ve hava), uygulama simgeleri, madalyalar, mezat sahneleri, gündem resimleri |
 | `telefon.py` | Takvim, banka ve telefon resimlerini `Assets/Resources/Art/Calendar`, `Art/Bank` ve `Art/Phone` klasörlerine yazar |

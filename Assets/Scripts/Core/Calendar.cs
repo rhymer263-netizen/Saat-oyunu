@@ -65,6 +65,8 @@ namespace SaatOyunu.Core
         Rent = 10,    // pazar: dükkânların haftalık kirası
         Loan = 11,    // kredinin son ödeme günü
         Service = 12, // servise bırakılan saatlerin teslimi
+        Show = 13,    // televizyonda "Kaç Para Eder?"
+        Brand = 14,   // televizyonda "Hangi Marka?"
     }
 
     public sealed class CalendarEntry
@@ -90,6 +92,8 @@ namespace SaatOyunu.Core
 
         private const int SaltWeather = 30;
         private const int SaltMonthPlan = 31;
+        private const int SaltShow = 32;
+        private const int SaltBrand = 33;
 
         public static readonly string[] MonthNames =
             { "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık" };
@@ -349,7 +353,33 @@ namespace SaatOyunu.Core
 
         public static bool IsMasterVisitDay(int seed, int day) => MasterVisitDay(seed, MonthNumber(day)) == day;
 
-        /// <summary>from..to (dahil) arasındaki sabit takvim olayları: özel günler, fuar, yarışma, bit pazarı, usta.</summary>
+        /// <summary>"Kaç Para Eder?" yayını: ayda bir salı, yarışma haftası dışında (ilk ay en erken 2. hafta).</summary>
+        public static int ShowDay(int seed, int monthNumber)
+        {
+            int first = FirstDayOfMonth(monthNumber);
+            int busy = (CompetitionDay(seed, monthNumber) - first) / 7;
+            var rng = Rng.For(seed, monthNumber + 1, SaltShow);
+            int from = monthNumber == 0 ? 1 : 0;
+            int week = rng.NextInt(from, 3);
+            if (week >= busy) week++;
+            return first + 7 * week + 1;
+        }
+
+        public static bool IsShowDay(int seed, int day) => ShowDay(seed, MonthNumber(day)) == day;
+
+        /// <summary>"Hangi Marka?" yayını: ayda bir salı, yarışmanın ve öteki yayının haftaları dışında.</summary>
+        public static int BrandDay(int seed, int monthNumber)
+        {
+            int first = FirstDayOfMonth(monthNumber);
+            int cup = (CompetitionDay(seed, monthNumber) - first) / 7, show = (ShowDay(seed, monthNumber) - first) / 7;
+            var free = new List<int>();
+            for (int w = monthNumber == 0 ? 1 : 0; w < 4; w++) if (w != cup && w != show) free.Add(w);
+            return first + 7 * free[Rng.For(seed, monthNumber + 1, SaltBrand).NextInt(0, free.Count)] + 1;
+        }
+
+        public static bool IsBrandDay(int seed, int day) => BrandDay(seed, MonthNumber(day)) == day;
+
+        /// <summary>from..to (dahil) arasındaki sabit takvim olayları: özel günler, fuar, yarışma, bit pazarı, usta, yayın.</summary>
         public static List<CalendarEntry> Entries(int seed, int from, int to)
         {
             var list = new List<CalendarEntry>();
@@ -371,8 +401,8 @@ namespace SaatOyunu.Core
                 if (IsCompetitionDay(seed, day))
                     list.Add(new CalendarEntry
                     {
-                        Day = day, Kind = CalendarKind.Competition, Title = "Tamirci Yarışması",
-                        Detail = "Sabah dükkânı açmadan katıl: art arda tamirler, süre yarışı. Birincilik kupası kalıcı itibar getirir.",
+                        Day = day, Kind = CalendarKind.Competition, Title = "Tamirciler Kupası",
+                        Detail = "Sekiz usta, eleme ağacı, tek kupa. Sabah dükkânı açmadan katıl; birincilik kalıcı itibar getirir.",
                         Icon = "trophy",
                     });
                 if (IsFleaMarketDay(day))
@@ -385,7 +415,19 @@ namespace SaatOyunu.Core
                     list.Add(new CalendarEntry
                     {
                         Day = day, Kind = CalendarKind.MasterVisit, Title = "Usta Ziyareti",
-                        Detail = "Ünlü saat ustası zor bir tamirle seni sınayacak. 3 yıldıza nadir ödül!", Icon = "wrench",
+                        Detail = "Hikmet Usta seni tezgâhına çağırıyor: önce teşhis, sonra tamir. 3 yıldıza mühür ve hediye!", Icon = "wrench",
+                    });
+                if (IsShowDay(seed, day))
+                    list.Add(new CalendarEntry
+                    {
+                        Day = day, Kind = CalendarKind.Show, Title = PriceShow.Title,
+                        Detail = PriceShow.Channel + " canlı yayını: beş saatin fiyatını tahmin et, rakiplerini geç. Kazanan ünlü olur.", Icon = "play",
+                    });
+                if (IsBrandDay(seed, day))
+                    list.Add(new CalendarEntry
+                    {
+                        Day = day, Kind = CalendarKind.Brand, Title = BrandShow.Title,
+                        Detail = PriceShow.Channel + " canlı yayını: markası saklanan beş saati tanı. Ne kadar erken bilirsen o kadar çok puan.", Icon = "play",
                     });
                 if (Property.IsSunday(day))
                     list.Add(new CalendarEntry

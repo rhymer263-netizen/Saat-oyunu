@@ -252,16 +252,7 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>Beyaz çerçeveli yuvarlak yüz (çalışanlar, ev sahibi).</summary>
-        private static RectTransform RoundFace(Transform parent, Customer who, float size, Color back, Expression mood = Expression.Happy)
-        {
-            var ring = UIKit.MakeCircle(parent, new Color(1f, 1f, 1f, 0.9f), "Face");
-            UIKit.FixedSize(ring.gameObject, size, size);
-            var disc = UIKit.MakeCircle(ring.transform, back, "Disc");
-            UIKit.Stretch(disc.rectTransform, 4f, 4f, 4f, 4f);
-            disc.gameObject.AddComponent<Mask>().showMaskGraphic = true;
-            var art = (RectTransform)CustomerAvatar.Create(disc.transform, who, size * 1.32f, mood).transform;
-            UIKit.Set(art, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, size * 0.07f), art.sizeDelta);
-            return ring.rectTransform;
-        }
+        private static RectTransform RoundFace(Transform parent, Customer who, float size, Color back, Expression mood = Expression.Happy) =>
+            Faces.Round(parent, who, size, back, mood);
     }
 }

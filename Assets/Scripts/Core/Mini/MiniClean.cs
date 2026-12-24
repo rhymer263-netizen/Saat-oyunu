@@ -95,6 +95,7 @@ namespace SaatOyunu.Core
             _noise = new MiniNoise(7, Rng);
             Limit = 40f;
             Fast = 15f;
+            Slow = 36f;
             Hint = "Tozu fırçala, yağlı ize sprey sık, bezle silip kurula.";
             Status = "Tozların üstünde fırçayı gezdir.";
             Dirty();
@@ -512,7 +513,7 @@ namespace SaatOyunu.Core
             if (_gleam < 0f) return;
             _gleam += dt;
             if (_gleam > 1.15f)
-                Finish(MathF.Max(0.25f, TimeScore(Fast, 36f) - Errors * 0.1f),
+                Finish(MathF.Max(0.25f, TimeScore(Fast, Slow) - Errors * 0.1f),
                     Errors > 0 ? "Bezden önce tozu fırçalarsan cam çizilmez." : "Saat vitrinden yeni çıkmış gibi.");
         }
 
