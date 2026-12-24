@@ -519,6 +519,7 @@ namespace SaatOyunu.Views
         private void RebuildScreen()
         {
             var screen = _screens[(int)_place];
+            Lantern.On = Game.PowerCutToday && (_place == Place.Shop || _place == Place.Cabinet);
             string key = _place + "|" + screen.StateKey;
             float savedY = key == _lastScreenKey && _host != null && _host.Scroll != null
                 ? _host.Scroll.content.anchoredPosition.y

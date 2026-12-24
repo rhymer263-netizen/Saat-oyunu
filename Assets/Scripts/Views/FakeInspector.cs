@@ -202,15 +202,31 @@ namespace SaatOyunu.Views
             UIKit.Place(t.rectTransform, 220f, 60f, 0f, 20f);
             var small = UIKit.MakeLabel(lens.transform, Fakes.MovementMark(watch.Model), 20, Theme.WithAlpha(ink, 0.8f), TextAnchor.MiddleCenter);
             UIKit.Place(small.rectTransform, 200f, 26f, 0f, -26f);
+            bool dark = Lantern.On; // elektrik yok: yazıyı feneri gezdirerek okursun
             var handle = UIKit.MakePanel(holder, Theme.Hex(0x2B2B30), 10f, "Handle");
             UIKit.Place(handle.rectTransform, 30f, 110f, -60f, -110f);
             handle.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 40f);
 
-            var note = UIKit.MakeLabel(holder, "Kadranda yazan:\n<b>" + (string.IsNullOrEmpty(text) ? "—" : text) + "</b>\n\nMarka (kartta):\n<b>" +
+            if (dark) Torch(holder, -180f, 290f, 254f, 96f, new Vector2(80f, -80f));
+            var note = UIKit.MakeLabel(holder, (dark ? "Karanlık! Feneri parmağınla gezdir, yazıyı oku." : "Kadranda yazan:\n<b>" + (string.IsNullOrEmpty(text) ? "—" : text) + "</b>") +
+                                               "\n\nMarka (kartta):\n<b>" +
                                                (string.IsNullOrEmpty(watch.Model.Brand) ? "—" : watch.Model.Brand) + "</b>", 28, Theme.TextSoft,
                 TextAnchor.MiddleLeft);
             note.supportRichText = true;
+            note.horizontalOverflow = HorizontalWrapMode.Wrap;
             UIKit.Place(note.rectTransform, 380f, 240f, 190f, 0f);
+        }
+
+        /// <summary>Elektrik kesikken büyüteç ve arka kapak karanlıktadır; ışık parmağın altında gezer.</summary>
+        private static void Torch(RectTransform holder, float x, float width, float height, float radius, Vector2 at)
+        {
+            var clip = UIKit.MakePanel(holder, Color.white, 24f, "Torch");
+            UIKit.Place(clip.rectTransform, width, height, x, 0f);
+            clip.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            Lantern.Create(clip.rectTransform, at, radius, 0.97f, true, 0.2f);
+            var edge = UIKit.MakeOutline(holder, Theme.ShadeBorder, 24f, "TorchEdge");
+            edge.raycastTarget = false;
+            UIKit.Place(edge.rectTransform, width, height, x, 0f);
         }
 
         /// <summary>Arka kapak: dönen saniye (akıcı ya da tik tak). Hangisi olması gerektiğini oyuncu bilmeli.</summary>
@@ -250,7 +266,8 @@ namespace SaatOyunu.Views
                 hr.localRotation = Quaternion.Euler(0f, 0f, -sec * 6f);
             };
 
-            var note = UIKit.MakeLabel(holder, "Saniyeyi izle.\nMekanikte akıcı süzülür, pillide saniyede bir atlar.\n\nBu model: <b>" +
+            if (Lantern.On) Torch(holder, -190f, 270f, 234f, 88f, new Vector2(-84f, -72f));
+            var note = UIKit.MakeLabel(holder, (Lantern.On ? "Feneri gezdir, saniyeyi izle.\n" : "Saniyeyi izle.\n") + "Mekanikte akıcı süzülür, pillide saniyede bir atlar.\n\nBu model: <b>" +
                                                Fakes.MovementName(watch.Model) + "</b>", 28, Theme.TextSoft, TextAnchor.MiddleLeft);
             note.supportRichText = true;
             note.horizontalOverflow = HorizontalWrapMode.Wrap;

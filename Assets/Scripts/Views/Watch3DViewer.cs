@@ -21,6 +21,7 @@ namespace SaatOyunu.Views
         private const float DefaultDistance = 10.8f;
 
         private GameObject _root;
+        private Lantern _lantern;
         private GameObject _rig;
         private Transform _pivot;
         private Camera _camera;
@@ -92,11 +93,13 @@ namespace SaatOyunu.Views
             viewer._root = root.gameObject;
             viewer.CreateRig(model, defects, seed, dialText, sweep, serial);
             raw.texture = viewer._texture;
+            if (Lantern.On) viewer._lantern = Lantern.Create(stage, new Vector2(60f, 120f), 330f, 0.96f, false, 0.16f); // elektrik yok: fener parmağı izler
 
             // Kusur açıklaması
             string hint = defects != 0
                 ? "Kusurlar: " + Repairs.Names(defects) + DefectHint(defects)
-                : "Kaydırarak çevir: kadran yazısına, saniyenin hareketine, arka kapağa ve seri numarasına bak.";
+                : Lantern.On ? "Elektrik yok: fener parmağını izler. Kaydırarak çevir, kadran yazısına ve saniyeye bak."
+                    : "Kaydırarak çevir: kadran yazısına, saniyenin hareketine, arka kapağa ve seri numarasına bak.";
             var h = UIKit.MakeLabel(root, hint, 28, defects != 0 ? Theme.NegativeText : Theme.TextSoft, TextAnchor.MiddleCenter);
             h.horizontalOverflow = HorizontalWrapMode.Wrap;
             UIKit.PlaceBottom(h.rectTransform, 0f, 330f, 980f, 90f);
@@ -337,6 +340,7 @@ namespace SaatOyunu.Views
             _touched = true;
             _idle = 0f;
             _pointers[e.pointerId] = e.position;
+            if (_lantern != null) _lantern.OnPointerDown(e);
             if (_pointers.Count == 2)
             {
                 _pinchStart = PinchDistance();
@@ -349,6 +353,7 @@ namespace SaatOyunu.Views
             Tutorial.Drag(e);
             _idle = 0f;
             _pointers[e.pointerId] = e.position;
+            if (_lantern != null) _lantern.OnDrag(e);
             if (_pointers.Count >= 2)
             {
                 float d = PinchDistance();

@@ -288,6 +288,10 @@ namespace SaatOyunu.Views
             CheatButton(r4, "Krediyi sil", "bank", g.CheatPayDebt);
             CheatButton(r4, "+1000 itibar", "trophy", () => g.CheatReputation(1000));
             CheatButton(r4, "+100 milyon", "coin", () => g.CheatMoney(100_000_000));
+            var r5 = UIKit.MakeRow(card, 12f, true);
+            CheatButton(r5, "Elektriği kes", "bulb", g.CheatPowerCut);
+            CheatButton(r5, "Gece kapı çalsın", "moon", g.CheatKnock);
+            CheatButton(r5, "Deli müşteri", "chat", g.CheatOddball);
         }
 
         private void CheatButton(Transform row, string label, string icon, Func<ActionResult> action)

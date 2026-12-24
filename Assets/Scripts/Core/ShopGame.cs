@@ -259,6 +259,7 @@ namespace SaatOyunu.Core
             State.phase = (int)DayPhase.Open;
             State.serviceCounter.Clear();
             PlanServicePickups(); // bakımdaki saatlerini almaya gelenler günün müşterilerine katılır
+            PlanOddball();        // arada bir, saat almaya gelmeyen biri de araya girer
             PlanBranchCalls();
             BeginCurrentCustomer();
             NotifyChanged();
@@ -339,6 +340,7 @@ namespace SaatOyunu.Core
 
             State.phase = (int)DayPhase.Evening;
             _current = null;
+            KnockEvening(); // nadiren: dükkân kapanınca camda bir gölge belirir
             NotifyChanged();
             return ActionResult.Success();
         }
@@ -347,6 +349,7 @@ namespace SaatOyunu.Core
         {
             if (Phase != DayPhase.Evening) return ActionResult.Fail("Gün henüz bitmedi.");
             if (State.bankrupt) return ActionResult.Fail("İflas ettin: dükkân kapandı. Yeni oyuna başla.");
+            LeaveKnock(); // kapıdakine cevap vermediysen çekip gitti
 
             State.lastReport = State.today.Clone();
             LogWealth();
@@ -360,6 +363,8 @@ namespace SaatOyunu.Core
             WeeklyLandlords();
             NightRobbery();
             PoliceMorning();
+            KnockMorning();   // dün gece kapıyı açmadığın kişi kimmiş
+            PowerCutMorning();
             GenerateSupplierOffers();
             DeliverDealerOrders();
             EnsureAuctionLots();
@@ -566,6 +571,7 @@ namespace SaatOyunu.Core
             var n = _current;
             if (Phase != DayPhase.Open || n == null || !n.IsOpen) return ActionResult.Fail("Bekleyen bir teklif yok.");
             if (n.IsPickup) return n.Service.Delivered ? SeeOffService() : DeliverService(); // saatini almaya gelen
+            if (n.IsVisit) return AnswerVisitor(0);
             if (n.Browsing) return ActionResult.Fail("Önce müşteriye vitrinden bir saat göster.");
             if (n.TryOn)
             {
@@ -584,6 +590,7 @@ namespace SaatOyunu.Core
             if (Phase != DayPhase.Open || n == null || !n.IsOpen) return ActionResult.Fail("Bekleyen bir teklif yok.");
             if (price <= 0) return ActionResult.Fail("Geçersiz teklif.");
             if (n.IsPickup) return ActionResult.Fail("Bu müşteri pazarlığa değil, saatini almaya geldi.");
+            if (n.IsVisit) return ActionResult.Fail("Bu müşteri pazarlığa gelmedi, senden bir cevap bekliyor.");
             if (n.Browsing) return ActionResult.Fail("Önce müşteriye vitrinden bir saat göster.");
             if (n.TryOn)
             {
@@ -720,6 +727,7 @@ namespace SaatOyunu.Core
         {
             var n = _current;
             if (Phase != DayPhase.Open || n == null || !n.IsOpen) return ActionResult.Fail("Bekleyen bir teklif yok.");
+            if (n.IsVisit) return AnswerVisitor(1);
             if (n.IsPickup)
             {
                 // Saatini almaya gelen müşteri geri çevrilemez: teslim edildiyse uğurlanır, saat hazırsa teslim edilir;
@@ -853,6 +861,8 @@ namespace SaatOyunu.Core
             // Bakımdaki saatini almaya gelen müşteri (sabah sırası belirlendi)
             var pickup = PickupAt(index);
             if (pickup != null) return CreatePickup(pickup, index);
+            // Saat almaya da satmaya da gelmeyen deli müşteri
+            if (index > 0 && index == State.oddSlot) return CreateVisit(index);
 
             // Müşteri; gün + sıra numarasından deterministik üretilir.
             var rng = Rng.For(State.seed, State.day, SaltCustomerBase + index);
@@ -914,7 +924,7 @@ namespace SaatOyunu.Core
         {
             var model = rng.Pick(Catalog.ModelsOfTier(customer.Tier));
             // Markalı pahalı saatlerde bazen çok iyi bir taklit gelir: temiz görünür, fiyatı da cazip.
-            bool fake = Fakes.CanBeFaked(model) && rng.Chance(Fakes.Chance(model.Tier));
+            bool fake = Fakes.CanBeFaked(model) && rng.Chance(Fakes.Chance(model.Tier) * (PowerCutToday ? PowerCuts.FakeFactor : 1.0));
             var condition = fake
                 ? (WatchCondition)rng.NextInt((int)WatchCondition.Iyi, (int)WatchCondition.Sifir + 1)
                 : (WatchCondition)rng.WeightedIndex(Catalog.SellerConditionWeights);

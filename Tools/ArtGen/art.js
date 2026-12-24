@@ -1746,6 +1746,32 @@
     return svg(300, 230, b, defs);
   }
 
+  /** Elektrik kesintisinde tezgâha konan gemici feneri. */
+  function lantern() {
+    const defs = `<linearGradient id="lnM" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7A2A20"/><stop offset="0.35" stop-color="#D8563F"/><stop offset="0.6" stop-color="#B53F2D"/><stop offset="1" stop-color="#5E1D16"/></linearGradient>
+      <linearGradient id="lnB" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8A6420"/><stop offset="0.4" stop-color="#F6D98A"/><stop offset="1" stop-color="#8A6420"/></linearGradient>
+      <radialGradient id="lnG" cx="0.5" cy="0.62" r="0.62"><stop offset="0" stop-color="#FFF6CF"/><stop offset="0.45" stop-color="#FFD67A" stop-opacity="0.92"/><stop offset="1" stop-color="#F29A3A" stop-opacity="0.45"/></radialGradient>
+      <linearGradient id="lnF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset="0.6" stop-color="#FFB23C"/><stop offset="1" stop-color="#FF7A2A"/></linearGradient>`;
+    let b = `<ellipse cx="100" cy="316" rx="86" ry="11" fill="#000" opacity="0.35"/>`;
+    // tel sap ve yan borular
+    b += `<path d="M34 108 Q26 14 100 12 Q174 14 166 108" fill="none" stroke="#C9C3B4" stroke-width="6" stroke-linecap="round"/>`;
+    b += `<rect x="84" y="6" width="32" height="14" rx="7" fill="#5A3A22"/>`;
+    b += `<path d="M70 88 Q34 92 34 126 L34 246" fill="none" stroke="url(#lnM)" stroke-width="13"/><path d="M130 88 Q166 92 166 126 L166 246" fill="none" stroke="url(#lnM)" stroke-width="13"/>`;
+    // baca
+    b += `<path d="M66 100 L76 56 L124 56 L134 100 Z" fill="url(#lnM)" stroke="#4A150F" stroke-width="3"/><rect x="70" y="46" width="60" height="13" rx="6" fill="url(#lnB)"/>`;
+    for (const x of [84, 100, 116]) b += `<circle cx="${x}" cy="78" r="5" fill="#2A0C08"/>`;
+    // cam ve alev
+    b += `<path d="M66 104 Q40 170 68 232 L132 232 Q160 170 134 104 Z" fill="url(#lnG)" stroke="#FFF3D0" stroke-width="3"/>`;
+    b += `<path d="M100 146 Q122 180 116 204 Q112 222 100 222 Q88 222 84 204 Q78 180 100 146 Z" fill="url(#lnF)"/><path d="M100 178 Q110 196 107 208 Q104 218 100 218 Q96 218 93 208 Q90 196 100 178 Z" fill="#FFFBE6"/>`;
+    b += `<path d="M66 122 Q54 168 68 214" fill="none" stroke="#FFFFFF" stroke-width="6" opacity="0.6" stroke-linecap="round"/>`;
+    b += `<path d="M58 168 Q100 180 142 168" fill="none" stroke="#C9C3B4" stroke-width="3.5"/><path d="M61 132 Q100 142 139 132" fill="none" stroke="#C9C3B4" stroke-width="3.5"/>`;
+    // yakıt haznesi
+    b += `<rect x="60" y="230" width="80" height="16" rx="6" fill="url(#lnB)"/>`;
+    b += `<path d="M24 262 Q28 244 60 244 L140 244 Q172 244 176 262 L182 304 Q182 314 170 314 L30 314 Q18 314 18 304 Z" fill="url(#lnM)" stroke="#4A150F" stroke-width="3"/>`;
+    b += `<path d="M26 284 Q100 296 174 284" fill="none" stroke="#FFB9A4" stroke-width="3" opacity="0.5"/><circle cx="152" cy="254" r="9" fill="url(#lnB)" stroke="#6E5418" stroke-width="2"/>`;
+    return svg(200, 330, b, defs);
+  }
+
   // ------------------------------------------------------------------
   //  Vitrin dolabı parçaları (Unity'de raf sayısına göre dizilir)
   // ------------------------------------------------------------------
@@ -1906,6 +1932,10 @@
         for (let i = 0; i < 8; i++) s += `<rect x="60" y="10" width="8" height="20" rx="4" fill="${c}" transform="rotate(${i * 45} 64 64)"/>`;
         return s;
       }
+      case 'bulb':
+        return `<path d="M64 8 A42 42 0 0 0 40 84 Q48 90 48 98 L80 98 Q80 90 88 84 A42 42 0 0 0 64 8 Z" fill="${c}"/>` +
+          `<rect x="48" y="102" width="32" height="8" rx="4" fill="${c}"/><rect x="54" y="113" width="20" height="8" rx="4" fill="${c}"/>` +
+          `<path d="M70 30 L50 58 L63 58 L56 82 L80 50 L66 50 Z" fill="${DARK}" opacity="0.8"/>`;
       case 'moon':
         return `<path d="M84 18 A48 48 0 1 0 110 84 A40 40 0 1 1 84 18 Z" fill="${c}"/><circle cx="96" cy="30" r="4" fill="${c}"/><circle cx="108" cy="52" r="3" fill="${c}"/>`;
       case 'megaphone':
@@ -2144,7 +2174,7 @@
   //  Üretilecek dosyaların listesi (build.js kullanır)
   // ------------------------------------------------------------------
   const TINTED_ICONS = ['menu', 'shop', 'cabinet', 'truck', 'hammer', 'map', 'check', 'x', 'chat', 'lock', 'people', 'search',
-    'flag', 'tag', 'plus', 'minus', 'shield', 'sun', 'moon', 'megaphone', 'sparkle', 'key', 'box', 'arrowup', 'arrowdown',
+    'flag', 'tag', 'plus', 'minus', 'shield', 'sun', 'moon', 'bulb', 'megaphone', 'sparkle', 'key', 'box', 'arrowup', 'arrowdown',
     'warning', 'info', 'watch', 'sofa', 'arrowleft', 'swap',
     'phone', 'heart', 'bank', 'gavel', 'wrench', 'camera', 'clock', 'home',
     'cloud', 'rain', 'snow', 'gift', 'trophy', 'mask', 'crown', 'tent', 'doc', 'museum', 'music', 'gear', 'play', 'car'];
@@ -2165,6 +2195,7 @@
     add('Shop/sign_open', 'sign', ['AÇIK', '#2E8B4E'], 380, 300);
     add('Shop/note', 'note', [], 480, 320);
     add('Shop/briefcase', 'briefcase', [], 300, 230);
+    add('Shop/lantern', 'lantern', [], 200, 330);
     for (const m of catalog) add('Watches/' + m.id, 'watch', [m], 400, 560);
     for (const k of ['dirt', 'scratch', 'strap', 'crack']) add('Watches/fx_' + k, 'defectOverlay', [k], 400, 560);
     for (const p of customerParts()) add('Customer/' + p.name, 'customerPart', [p.name], 600, 720, { scale: 1.2, trim: true, tint: p.tint });
@@ -2199,7 +2230,7 @@
   }
 
   global.Art = {
-    customerParts, customerPart, watch, shopBackground, counter, counterGlass, furniture, FURNITURE_SLOTS, FURNITURE_ART, THEMES, venueMarker, venueBackground, venueCounter, VENUES, pillow, sign, note, briefcase,
+    customerParts, customerPart, watch, shopBackground, counter, counterGlass, furniture, FURNITURE_SLOTS, FURNITURE_ART, THEMES, venueMarker, venueBackground, venueCounter, VENUES, pillow, sign, note, briefcase, lantern,
     cabCrown, cabFrame, cabVelvet, cabSpot, cabShelf, cabBase, cabGlass,
     istanbulMap, pin, icon, iconBody, moodFace, knob, bubbleTail, dashed, softShadow, glow, zigzag, tutHand,
     defectOverlay,

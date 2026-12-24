@@ -70,7 +70,7 @@ namespace SaatOyunu.Views
 
         public override string StateKey => Game.Phase + "|" + Game.State.day + "|" + Game.State.customerIndex + "|" +
                                            (Game.IncomingCall != null ? Game.IncomingCall.id : 0) + "|" + Game.ActiveShop.dirt + "|" +
-                                           (Game.PendingChase != null);
+                                           (Game.PendingChase != null) + "|" + Game.PowerCutToday + "|" + KnockKey;
 
         public override void Build(ScreenHost host)
         {
@@ -95,7 +95,8 @@ namespace SaatOyunu.Views
                     OpenChase();
                     break;
                 default:
-                    BuildEvening(host);
+                    if (AtTheDoor) BuildKnock(host);
+                    else BuildEvening(host);
                     break;
             }
         }
@@ -124,6 +125,8 @@ namespace SaatOyunu.Views
             ShopBackdrop(host.Root, Game.ActiveShop, 1f, Game.State.trophies);
             float signBottom = HangSign(host, Game.ActiveShop, CounterTop + StageHeight);
             DirtOverlay(host.Root, Game.ActiveShop);
+            bool dark = Game.PowerCutToday;
+            if (dark) DarkRoom(host.Root);
             // Uzun telefonda sahnenin üstünde boş duvar kalır: konuşma balonu tabelaya kadar uzayabilir.
             float room = host.Root.rect.height - CounterTop - signBottom - 40f;
             _bubbleTop = Mathf.Clamp(room, StageHeight + 6f, StageHeight + 260f);
@@ -139,7 +142,9 @@ namespace SaatOyunu.Views
             // Cama dokununca vitrin dolabı açılır (etiket fiyatları).
             Tutorial.Tag(UIKit.AddButton(glass, () => Ui.GoTo(GameUI.Place.Cabinet)), "shop.cabinet");
 
+            if (dark) DarkCounter(host.Root);
             front = StageGroup(host, "StageFront");
+            if (dark) LanternOnCounter(front);
         }
 
         private static RectTransform StageGroup(ScreenHost host, string name)
@@ -168,6 +173,8 @@ namespace SaatOyunu.Views
             var avatar = CustomerAvatar.Create(back, customer, CustomerWidth, expression);
             var rt = (RectTransform)avatar.transform;
             UIKit.PlaceBottom(rt, -105f, -74f, CustomerWidth, CustomerAvatar.HeightFor(CustomerWidth));
+
+            if (Game.PowerCutToday) Lantern.Tint(rt);
 
             // Yeni gelen müşteri kapıdan girer gibi soldan kayarak gelsin.
             long key = Game.State.day * 1000L + customer.Index;
@@ -448,6 +455,11 @@ namespace SaatOyunu.Views
             if (n.IsPickup)
             {
                 BuildPickup(host, n);
+                return;
+            }
+            if (n.IsVisit)
+            {
+                BuildVisit(host, n);
                 return;
             }
             if (n.TryOn)
@@ -1089,9 +1101,10 @@ namespace SaatOyunu.Views
             RectTransform back, front;
             Scene(host, out back, out front, n);
 
-            PlaceCustomer(back, customer, n.ThiefRevealed ? Expression.Annoyed : OutcomeExpression(n.State));
+            PlaceCustomer(back, customer, n.ThiefRevealed ? Expression.Annoyed : n.IsVisit && n.OddAnswer >= 0
+                ? Face(n.Odd.Replies[n.OddAnswer].Mood) : OutcomeExpression(n.State));
             IdentityTags(back, n, 698f);
-            if (!string.IsNullOrEmpty(n.Line)) SpeechBubble(back, customer.Name, n.Line, 0, null, customer.Subtitle);
+            if (!string.IsNullOrEmpty(n.Line)) SpeechBubble(back, customer.Name, n.Line, 0, null, SubtitleOf(n));
 
             bool stolen = n.ThiefRevealed && customer.Watch != null && g.FindWatch(customer.Watch.id) == null;
             if (customer.Watch != null && !stolen)
@@ -1126,6 +1139,11 @@ namespace SaatOyunu.Views
                     status = "ELİ BOŞ GİTTİ";
                     icon = "search";
                     color = Theme.Warning;
+                    break;
+                case DealState.Visited:
+                    status = "GELDİĞİ GİBİ GİTTİ";
+                    icon = "chat";
+                    color = Theme.Gold;
                     break;
                 default:
                     status = "MÜŞTERİ AYRILDI";
@@ -1243,6 +1261,11 @@ namespace SaatOyunu.Views
                 tags.Add(new KeyValuePair<string, string>(c.HatesYou ? "mood0" : c.LikesYou ? "heart" : "people",
                     c.HatesYou ? "TANIDIK  ·  KÜS" : c.LikesYou ? "TANIDIK  ·  MEMNUN" : "TANIDIK"));
                 colors.Add(c.HatesYou ? Theme.Hex(0x8A2E2E) : Theme.Hex(0x2E6B4A));
+            }
+            if (n.IsVisit && n.IsOpen)
+            {
+                tags.Add(new KeyValuePair<string, string>("chat", "BİR ŞEY SORACAK"));
+                colors.Add(Theme.Hex(0x6B4A8A));
             }
             if (n.Browsing)
             {
@@ -1720,7 +1743,9 @@ namespace SaatOyunu.Views
             SpecialDay season = null;
             if (special == null) season = g.UpcomingGiftDay(out left);
             var weather = g.TodayWeather;
-            if (special != null)
+            if (g.PowerCutToday)
+                UIKit.MakeWarning(panel, "Elektrik yok: saatlere fenerle bakacaksın. Karanlıkta sahteye dikkat!", Theme.Warning, "bulb");
+            else if (special != null)
                 UIKit.MakeWarning(panel, "Bugün " + special.Name + "! " + (special.Gift ? "Hediye arayan çok: paket yapmayı unutma (kutu: " +
                                                                            g.State.giftBoxes + ")." : special.Description), Theme.PositiveText, special.Icon);
             else if (season != null)

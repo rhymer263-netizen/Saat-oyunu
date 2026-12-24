@@ -1125,5 +1125,115 @@ namespace SaatOyunu.Tests
             Use(g, Place.Tower);
             Shot("kule_8_bitti");
         }
+
+        // ------------------------------------------------------------------
+        //  Sürprizler: elektrik kesintisi, deli müşteri, gece kapısı
+
+        private static void Until(ShopGame g, Func<Negotiation, bool> want)
+        {
+            for (int i = 0; i < 400 && g.Phase == DayPhase.Open; i++)
+            {
+                var n = g.Current;
+                if (n != null && n.IsOpen && want(n)) return;
+                if (n != null && n.IsOpen) g.Reject();
+                else if (!g.NextCustomer().Ok) break;
+            }
+            throw new Exception("aranan müşteri gelmedi");
+        }
+
+        private static void Sahne_kesinti()
+        {
+            var g = Morning(52, 23);
+            g.CheatPowerCut();
+            Use(g, Place.Shop);
+            Shot("kesinti_1_sabah");
+            g.StartDay();
+            Until(g, n => n.PlayerBuys && !n.IsTrade && Fakes.CanBeFaked(n.Customer.Watch.Model));
+            g.Current.Customer.Watch.fake = true;
+            g.Current.Customer.Watch.fakeTells = 7;
+            Use(g, Place.Shop);
+            Shot("kesinti_2_satici");
+            g.InspectCurrent(FakeCheck.Dial);
+            g.InspectCurrent(FakeCheck.Movement);
+            FakeInspector.OpenForDeal(_ui);
+            Lite.Frames(1f);
+            Shot("kesinti_3_fener");
+            var light = _ui.GetComponentsInChildren<Lantern>().First(l => l.GetComponent<RawImage>().raycastTarget);
+            light.MoveTo(new Vector2(-20f, 20f));
+            Lite.Frames(1f);
+            Shot("kesinti_4_fener_kadranda");
+            Tap("Kapat", 1f);
+            Use(g, Place.Cabinet);
+            Shot("kesinti_5_vitrin");
+        }
+
+        private static void Sahne_deli()
+        {
+            var g = Morning(52, 24);
+            g.StartDay();
+            g.CheatOddball();
+            Until(g, n => n.IsVisit);
+            foreach (var id in Oddballs.All.Select(o => o.Id))
+            {
+                g.State.oddId = id;
+                var copy = Copy(g);
+                Use(copy, Place.Shop);
+                Shot("deli_" + id + "_1");
+                Tap(copy.Current.Odd.Replies[id.Length % 2].Label, 1f);
+                if (id == "riza1" || id == "kum" || id == "fenomen") Shot("deli_" + id + "_2");
+            }
+        }
+
+        /// <summary>Oyunun kaydından yeni bir oyun.</summary>
+        private static ShopGame Copy(ShopGame g) => new ShopGame(System.Text.Json.JsonSerializer.Deserialize<GameState>(
+            System.Text.Json.JsonSerializer.Serialize(g.State, Fields), Fields));
+
+        private static readonly System.Text.Json.JsonSerializerOptions Fields = new System.Text.Json.JsonSerializerOptions { IncludeFields = true, IgnoreReadOnlyProperties = true };
+
+        private static ShopGame Knock(KnockKind kind, int skip = 0)
+        {
+            for (int day = 20; day < 600; day++)
+            {
+                var g = Morning(31, day);
+                g.StartDay();
+                while (g.Phase == DayPhase.Open)
+                {
+                    if (g.Current != null && g.Current.IsOpen) g.Reject();
+                    else if (!g.NextCustomer().Ok) g.CloseDay();
+                }
+                g.State.knock = new KnockState();
+                g.State.nextKnockDay = 0;
+                g.CheatKnock();
+                if (g.KnockPending && g.State.knock.Kind == kind && g.State.knock.signs != 0 && skip-- <= 0) return g;
+            }
+            throw new Exception("kapı çalmadı: " + kind);
+        }
+
+        private static void Gece(KnockKind kind, int question, string act, int skip = 0)
+        {
+            string name = "gece_" + kind + "_";
+            var g = Knock(kind, skip);
+            Use(g, Place.Shop);
+            Shot(name + "1");
+            Tap(question == 1 ? "KİMSİN" : "SAATİ GÖSTER", 1.2f);
+            Shot(name + "2");
+            Tap(act == "AÇMA" ? "AÇMA" : "KAPIYI AÇ", kind == KnockKind.Robber ? 1.1f : 1.6f);
+            Shot(name + "3");
+            if (act == null || act == "AÇMA" || !g.KnockPending) { Tap("HESABI KAPAT", 0.5f); Shot(name + "5_fis"); return; }
+            if (act == "PAZARLIK ET") { Tap(act, 1f); Shot(name + "4"); if (!g.KnockPending) return; act = "AL"; }
+            var b = _ui.GetComponentsInChildren<Button>().First(x => TextOf(x).StartsWith(act));
+            b.onClick.Invoke();
+            Lite.Frames(1.6f);
+            Shot(name + "5");
+        }
+
+        private static void Sahne_gece_a() => Gece(KnockKind.Bargain, 1, "PAZARLIK ET");
+        private static void Sahne_gece_b() => Gece(KnockKind.Treasure, 2, "AL");
+        private static void Sahne_gece_c() => Gece(KnockKind.Stolen, 1, "İSTEMEM");
+        private static void Sahne_gece_d() => Gece(KnockKind.Fake, 2, "AL");
+        private static void Sahne_gece_e() => Gece(KnockKind.Robber, 1, null);
+        private static void Sahne_gece_f() => Gece(KnockKind.Finder, 2, null);
+        private static void Sahne_gece_g() => Gece(KnockKind.Riza, 1, null);
+        private static void Sahne_gece_h() => Gece(KnockKind.Robber, 2, "AÇMA", 2);
     }
 }

@@ -1164,6 +1164,53 @@ Her gün aynı sayıda müşteri gelmez. Müşteri sayısı ortalamanın ±%25'i
 | Hediye sezonu | Kalabalık, alıcılar çoğalır |
 | Derbi akşamı | Sokaklar boş |
 | Sokak festivali | Dükkâna akın var |
+| Elektrikler kesik | Nadir: dükkân karanlık, saatlere fenerle bakılır (aşağıda) |
+
+### Elektrik kesintisi (nadir)
+
+6. günden sonra yaklaşık **26 günde bir** olur. Takvimde önceden görünmez, **o sabah öğrenirsin**: duvardaki notta
+"ELEKTRİKLER KESİK!" yazar. O gün:
+
+- Dükkân karanlıktır; tezgâhtaki gaz feneri çevresini aydınlatır.
+- **İNCELE** penceresinde kadran ve makine karanlıkta kalır. Feneri parmağınla gezdirip yazıyı ve saniyeyi okursun.
+  3 boyutlu incelemede de ışık parmağını izler.
+- Müşteri biraz azdır (~%15). Çizik görünmediği için alıcılar cömerttir, ama sahte saat getiren satıcı **iki kat** olur.
+
+Kesinti özel günlere (bayram, yılbaşı...) denk gelmez. (`Core/PowerCuts.cs`, fener: `Views/Lantern.cs`)
+
+### Gece kapı çalıyor (nadir)
+
+8. günden sonra yaklaşık **üç haftada bir**, dükkânı kapatınca gün sonu fişinden önce kapı çalar. Camda bir gölge
+vardır: yüzünü görmezsin, yalnızca **sesi, gölgesi ve elindeki saat** bellidir (kapüşon, valiz, baston, arkada ikinci bir
+gölge...). Açmadan önce **tek soru** hakkın var:
+
+- **"KİMSİN?"**: cevap verir, ama doğru söylediğinin garantisi yok.
+- **"SAATİ GÖSTER"**: saati cama tutar; kadranındaki yazıyı ve saniyesini büyüteçle görürsün (taklidi yakalamak için).
+
+Sonra **KAPIYI AÇ** ya da **AÇMA**. Kapıdaki şunlardan biri çıkar:
+
+| Kim | Ne olur |
+|---|---|
+| Yolda kalan | Gerçek saati piyasanın yarısına satar |
+| Eski koleksiyoncu | Kutulu, belgeli saati üçte birine bırakır (hayatının fırsatı) |
+| Çalıntı satan | Çok ucuz, ama birkaç gün içinde kayıp ilanı çıkar |
+| Sahteci | Taklit saat satmaya çalışır |
+| Hırsız | İçeri dalar: alarm varsa çoğu zaman kaçar, yoksa bir saat (ya da kasadan biraz para) götürür |
+| Saat bulan komşu | Yerde bulduğu saati sana bırakır |
+| Dalgın Rıza | Saat kaç diye sorar |
+
+Satıcıyla **PAZARLIK ET** diyebilirsin (dörtte üçünü teklif eder, bir kez): malı kendinin olmayan çabuk iner, dürüst olan
+kırılıp gidebilir. Kapıyı açmadıysan sabah **Haberler**'de kimi kaçırdığını (ya da neyden kurtulduğunu) duyabilirsin.
+Hırsızın aldığı saat, sigorta ve mezat kuralları gece soygunuyla aynıdır. (`Core/NightKnocks.cs`,
+`Core/ShopGame.Surprises.cs`, sahne `Core/Mini/MiniKnock.cs`)
+
+### Deli müşteriler
+
+Yaklaşık **üç günde bir**, günün müşterilerine **ek olarak** bir tuhaf kişi uğrar: saat almaz, satmaz; bir şey sorar,
+iki cevaptan birini verirsin, gider. **Dalgın Rıza** "Saat kaç?" diye sorup gider ve her gelişinde hikâyesi biraz ilerler
+(5 ziyaret); ayrıca tost isteyen Aç Kemal, bugünün gününü soran Zaman Yolcusu, kuşu kaçan Telaşlı Şadi gibi 19 kişi daha
+var. Kimsenin sırasını almazlar ve zararları yoktur; bazı cevaplar +1 ya da +2 itibar getirir. Aynı kişi 14 başka ziyaret
+geçmeden yeniden gelmez. (`Core/Oddballs.cs`: yeni bir kişi eklemek için listeye bir satır eklemek yeter)
 
 ### Dükkân adı
 
@@ -1183,8 +1230,9 @@ Vitrinde bir saate dokununca açılan sayfada kırmızı **HURDA** düğmesi var
 
 Ana menüde **Ayarlar**'ın altındaki **Hileler** bölümü her sürümde açıktır: +10 bin / +1 milyon / +100 milyon TL,
 +100 / +1000 itibar, vitrine sıfır, kutulu ve belgeli ekonomik / premium / lüks / ultra lüks saat (vitrin doluysa gelmez), bütün
-dükkânlardaki saatleri tamir et, her yeri temizle, bütün atölye aletleri, kredi borcunu sil. Kaç kez hile
-kullanıldığı kayda yazılır ve orada görünür. (`Core/ShopGame.Cheats.cs`)
+dükkânlardaki saatleri tamir et, her yeri temizle, bütün atölye aletleri, kredi borcunu sil; olayları hemen
+görmek için **Elektriği kes**, **Gece kapı çalsın** (dükkânı kapatınca gelir) ve **Deli müşteri** (sıradaki müşteri olur).
+Kaç kez hile kullanıldığı kayda yazılır ve orada görünür. (`Core/ShopGame.Cheats.cs`)
 
 ### Semtler ve şubeler
 
@@ -1432,6 +1480,8 @@ Assets/Scripts/
     Orders.cs        Koleksiyoner siparişleri
     Calendar.cs      Takvim: ay/gün, hava, özel günler, fuar/bit pazarı/kupa/usta/yayın günleri
     Security.cs      Hırsızlık: gece soygunu, kasa, sigorta, yankesici, çalıntı mal ve polis
+    PowerCuts.cs, NightKnocks.cs, Oddballs.cs Sürprizler: elektrik kesintisi, gece kapıyı çalan, deli müşteriler
+                     (ShopGame.Surprises.cs üçünü de yürütür)
     Regulars.cs      Müşteri hafızası (tanıdık müşteriler) ve ünlü müşteriler
     Markets.cs       Saat fuarı stantları ve bit pazarı tezgâhları
     Contests.cs      Ustanın tezgâhı (teşhis, unvanlar, hediyeler) ve kupanın ödülleri
@@ -1513,6 +1563,7 @@ Assets/Scripts/
                      PhoneScreen.Calendar.cs (takvim, etkinlikler, gazete), PhoneScreen.Bank.cs (Zaman Bank),
                      PhoneScreen.Parts.cs (uygulamaların ortak parçaları: sekmeler, küçük düğmeler);
                      LineChart.cs, RingGauge.cs (Views/): çizgi grafik ve halka gösterge;
+                     ShopScreen.Surprises.cs: karanlık dükkân ve fener, gece kapısı, deli müşterinin cevapları;
                      ShopScreen.Staff.cs: kir görünümü, Temizle düğmesi, şubeden gelen arama;
                      CourierModal.cs (Views/): dükkânlar arasında saat getir / gönder;
                      CollectionScreen.cs: müze duvarı; SupplierScreen.Dealer.cs: toptancıdaki bayi dergisi;
@@ -1549,6 +1600,9 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Haftanın günleri ve günlük olaylar | `Core/DayEvents.cs` |
 | Takvim, hava olasılıkları, özel günler, fuar/bit pazarı/kupa/yayın günleri | `Core/Calendar.cs` |
 | Hırsızlık olasılıkları, sigorta primi, yankesici, polis | `Core/Security.cs` |
+| Elektrik kesintisinin sıklığı ve etkisi | `Core/PowerCuts.cs` |
+| Gece kapıyı çalanlar: sıklık, türler, fiyatlar, sözler | `Core/NightKnocks.cs` |
+| Deli müşteriler: sıklık, kişiler, sorular ve cevaplar | `Core/Oddballs.cs` |
 | Tanıdık ve ünlü müşteriler | `Core/Regulars.cs` |
 | Fuar stantları ve bit pazarı | `Core/Markets.cs` |
 | Usta sınavı, hediyeler, kupa ödülleri | `Core/Contests.cs` |
@@ -1651,7 +1705,7 @@ dotnet run --project Tests/CoreTests -c Release -- test TestService TestFx TestH
 Şu anki dengede otomatik oyuncu genellikle (medyan) Kapalıçarşı'yı ~16., Kadıköy'ü ~48., Bağdat Caddesi'ni ~81.,
 Nişantaşı'nı ~101. günde açıyor (kiralayarak). Simülasyon yeni sistemleri de oynar (soygun, yankesici, fuar, bit pazarı,
 sınav, kupa, televizyon yarışmaları, hediye paketi, rozetler, Sarı Site: eleman tutma, zam, aramalar, temizlik; takas, kayıp kutu, bayi
-siparişi, koleksiyon; hikâyeli ve kararsız müşteriler; servis tezgâhı, döviz kuru, dedenin saati, atölye ve fabrika) ve sonunda her biri
+siparişi, koleksiyon; hikâyeli ve kararsız müşteriler; servis tezgâhı, döviz kuru, dedenin saati, atölye ve fabrika; gece kapısı ve deli müşteriler) ve sonunda her biri
 için oyun başına ortalamaları yazar. (Ör. servis tezgâhı: oyun başına ~470 iş; dedenin saati 40 oyunun 40'ında,
 medyan 45. günde bulunuyor.)
 

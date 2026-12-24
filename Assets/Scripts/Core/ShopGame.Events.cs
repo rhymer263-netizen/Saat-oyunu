@@ -145,6 +145,7 @@ namespace SaatOyunu.Core
         /// <summary>Bugünkü olay; kötü havada sokak festivali ve turist kafilesi olmaz.</summary>
         private DayEvent EventFor(int day)
         {
+            if (PowerCutOn(day)) return PowerCuts.Event;
             var e = DayEvents.For(State.seed, day);
             if (Calendar.IsBad(Calendar.WeatherOn(State.seed, day)) && (e.Id == "festival" || e.Id == "turist")) return DayEvents.All[0];
             return e;

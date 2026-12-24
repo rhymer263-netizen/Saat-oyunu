@@ -53,6 +53,31 @@ namespace SaatOyunu.Core
             d.Restore();
         }
 
+        // Yüzün ve kıyafetin içindeki çizgiler karaltıda görünmez; dış hatları veren katmanlar kalır.
+        private static readonly string[] Outline =
+        {
+            "body", "neck", "head", "ears", "hair", "cap", "beanie", "beret", "flatcap", "sunhat", "headscarf", "headphones", "hoodie_hood", "beard", "longbeard",
+        };
+
+        private static bool InOutline(string layer)
+        {
+            foreach (string part in Outline)
+                if (layer.StartsWith(part, StringComparison.Ordinal) && !layer.EndsWith("_shine", StringComparison.Ordinal) && !layer.EndsWith("_dots", StringComparison.Ordinal)) return true;
+            return false;
+        }
+
+        /// <summary>Karaltısı: aynı büstün dış hatları tek renkte (yüzü seçilmez).</summary>
+        public void Shade(MiniDraw d, float x, float y, float w, uint color)
+        {
+            if (!_layers.TryGetValue("neutral", out var layers)) _layers["neutral"] = layers = Style.Layers("neutral");
+            float k = w / CanvasW;
+            foreach (string name in layers)
+            {
+                if (!InOutline(name) || !Parts.TryGetValue(name, out var p)) continue;
+                d.Part("Customer/" + name, 0f, 0f, 1f, 1f, x + (p.X - CanvasW / 2f) * k, y + (p.Y - CanvasH) * k, p.W * k, p.H * k, color);
+            }
+        }
+
         private static uint C(int rgb, float a = 1f) => MiniDraw.Rgb(rgb, a);
 
         private static int Dim(uint rgb, float k)

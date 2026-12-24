@@ -75,6 +75,44 @@ namespace SaatOyunu.Core
             return Cheat("bütün atölye aletleri senin.");
         }
 
+        /// <summary>Bugün elektrikleri keser.</summary>
+        public ActionResult CheatPowerCut()
+        {
+            if (PowerCutToday) return ActionResult.Fail("Elektrikler zaten kesik.");
+            if (Phase == DayPhase.Evening) return ActionResult.Fail("Dükkân kapandı. Yarın sabah dene.");
+            State.powerCutDay = State.day;
+            PowerCutMorning();
+            return Cheat("elektrikler kesildi. Dükkâna dön, bir saati incele.");
+        }
+
+        /// <summary>Dükkân kapanınca kapı çalar (akşamsa hemen).</summary>
+        public ActionResult CheatKnock()
+        {
+            if (KnockPending) return ActionResult.Fail("Kapıda zaten biri var.");
+            if (State.money < 1_000) return ActionResult.Fail("Kasada en az " + Money.Format(1_000) + " olsun: kapıya saat satan gelecek.");
+            State.nextKnockDay = State.day;
+            if (Phase == DayPhase.Evening)
+            {
+                if (State.knock.day == State.day) return ActionResult.Fail("Bu gece kapın bir kez çaldı.");
+                KnockEvening();
+            }
+            return Cheat(KnockPending ? "kapıda biri var." : "bu gece dükkânı kapatınca kapı çalacak.");
+        }
+
+        /// <summary>Sıradaki müşteri deli müşteri olur (dükkân kapalıysa bir sonraki açılışta gelir).</summary>
+        public ActionResult CheatOddball()
+        {
+            if (Phase == DayPhase.Open && State.oddSlot >= State.customerIndex && State.oddSlot > 0) return ActionResult.Fail("Bugün zaten bir tane gelecek.");
+            if (Phase == DayPhase.Open)
+            {
+                InsertOddball(Rng.For(State.seed, State.day, SaltOddball + 10 + State.cheatsUsed),
+                    _current != null && _current.IsOpen ? State.customerIndex + 1 : State.customerIndex);
+                return Cheat("sıradaki müşteri biraz tuhaf.");
+            }
+            State.oddForced = true;
+            return Cheat("dükkânı açınca tuhaf biri uğrayacak.");
+        }
+
         public ActionResult CheatPayDebt()
         {
             if (State.bankDebt <= 0) return ActionResult.Fail("Bankaya borcun yok.");

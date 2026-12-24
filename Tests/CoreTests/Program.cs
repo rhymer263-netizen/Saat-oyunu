@@ -181,6 +181,8 @@ namespace SaatOyunu.Tests
 
         private static void TestMiniVenues() => MiniTests.RunVenues(Check);
 
+        private static void TestMiniKnock() => MiniTests.RunKnock(Check);
+
         /// <summary>Toptancının sepeti: hepsi tek seferde ödenir; para yetmezse hiçbiri alınmaz.</summary>
         private static void TestSupplyBasket()
         {
@@ -325,6 +327,10 @@ namespace SaatOyunu.Tests
             TestMiniContests();
             TestMiniVenues();
             TestSupplyBasket();
+            TestPowerCuts();
+            TestOddballs();
+            TestNightKnocks();
+            TestMiniKnock();
         }
 
         private static void TestMoney()
@@ -1655,7 +1661,8 @@ namespace SaatOyunu.Tests
                 events.Add(g.TodayEvent.Id);
                 g.StartDay();
                 counts.Add(g.State.customersToday);
-                Check(g.State.customersToday >= min && g.State.customersToday <= max,
+                int shoppers = g.State.customersToday - (g.State.oddSlot > 0 ? 1 : 0); // deli müşteri sayılmaz
+                Check(shoppers >= min && shoppers <= max,
                     $"Müşteri sayısı aralıkta olmalı ({min}-{max}: {g.State.customersToday})");
                 int guard = 0;
                 while (g.Phase == DayPhase.Open && guard++ < 200)
@@ -3330,6 +3337,27 @@ namespace SaatOyunu.Tests
             if (need > 0 && g.LoanAvailable > 0) g.Borrow(Math.Min(need, g.LoanAvailable));
         }
 
+        public int Knocks, KnockRobbed;
+        public long KnockProfit;
+
+        /// <summary>Gece kapı çalınca: saate bakar, bariz sahteyi ve ikinci gölgeyi görürse açmaz; aldığı saatin değeri borsaya yazılır.</summary>
+        public void Night(ShopGame g)
+        {
+            if (!g.KnockPending || Skip.Contains("gece")) return;
+            var k = g.TonightKnock;
+            Knocks++;
+            g.AskKnock(2);
+            if (Fakes.DialText(k.watch) != Crafting.UpperTr(k.watch.Model.Brand) || (k.Signs & KnockSign.Second) != 0) { g.IgnoreKnock(); return; }
+            g.OpenKnock();
+            if (k.End == KnockEnd.Robbed) { KnockRobbed++; KnockProfit -= k.lost - k.insurance; }
+            if (k.Stage != KnockStage.Offer) return;
+            if (k.voice % 2 == 0) g.HaggleKnock();
+            if (k.Stage != KnockStage.Offer) return;
+            if (k.price > g.State.money * 0.6 || g.State.inventory.Count >= g.DisplayCapacity) { g.DeclineKnock(); return; }
+            g.BuyKnock();
+            KnockProfit += k.watch.TrueValue - k.price;
+        }
+
         private readonly Random _eye = new Random(12345);
 
         /// <summary>Bot pahalı saatleri inceler; izleri çoğu zaman (her biri %75) fark eder.</summary>
@@ -3468,6 +3496,7 @@ namespace SaatOyunu.Tests
         public void Negotiate(ShopGame g, Negotiation n)
         {
             if (n.IsPickup) { ServicePickup(g, n); return; }
+            if (n.IsVisit) { g.AnswerVisitor(g.State.day % 2); return; }
             if (n.Browsing) { Browse(g, n); return; }
             // Saati takıp denemek isteyen: iki şüpheli hareket varsa geri al
             if (n.TryOn)
@@ -3526,6 +3555,7 @@ namespace SaatOyunu.Tests
                 if (n.IsOpen) { bot.Negotiate(g, n); if (!n.IsOpen) bot.AfterDeal(g, n); }
                 else { bot.DeliverOrder(g); g.NextCustomer(); }
             }
+            bot.Night(g);
             g.AdvanceToNextDay();
         }
 
@@ -3558,6 +3588,7 @@ namespace SaatOyunu.Tests
             var heirloomDays = new List<int>();
             var towerDays = new List<int>();
             long socSold = 0, socBought = 0, socProfit = 0, films = 0, filmHits = 0, bulks = 0, bulkOk = 0, bulkMoney = 0, hallWon = 0, hallProfit = 0, ownHeld = 0, ownNet = 0;
+            long knocks = 0, knockRobbed = 0, knockProfit = 0, oddVisits = 0;
             double fxMin = 9, fxMax = 0;
             long storyDeals = 0, pitchesWon = 0, browsers = 0;
             long wraps = 0, turnIns = 0, raids = 0, fairBuys = 0, fleaBuys = 0, regulars = 0, badges = 0, rareTools = 0, other = 0;
@@ -3592,6 +3623,7 @@ namespace SaatOyunu.Tests
                         svcTaken += st.servicesTaken; svcDone += st.servicesDone; svcIncome += st.serviceIncome; svcUpsells += st.serviceUpsells;
                         svcPostponed += bot.ServicePostponed; svcReturned += bot.ServiceReturned; svcOffers += bot.ServiceOffers;
                         socSold += bot.SocialSold; socBought += bot.SocialBought; socProfit += bot.SocialProfit; films += bot.Films; filmHits += st.filmHits;
+                        knocks += bot.Knocks; knockRobbed += bot.KnockRobbed; knockProfit += bot.KnockProfit; oddVisits += st.oddVisits;
                         bulks += bot.Bulks; bulkOk += st.bulkDelivered; bulkMoney += bot.BulkMoney; hallWon += bot.HallWon; hallProfit += bot.HallProfit;
                         ownHeld += bot.OwnAuctionsHeld; ownNet += bot.OwnNet;
                         if (bot.TowerDay > 0) towerDays.Add(bot.TowerDay);
@@ -3675,6 +3707,7 @@ namespace SaatOyunu.Tests
                               $"ikna olan {svcUpsells / s:0.0}");
             Console.WriteLine($"  Saat yapımı (oyun başına): kurulan yer {craftSites / s:0.00}, iş emri {craftOrders / s:0.0}, yapılan {crafted / s:0.0}, " +
                               $"satılan {craftSold / s:0.0}, ün {craftFame / s:0.0}, sökülen {dismantled / s:0.0}, harcanan {Money.Format(craftSpent / seeds)}");
+            Console.WriteLine($"  Sürprizler (oyun başına): gece kapı {knocks / (double)seeds:0.0} kez çaldı, {knockRobbed / (double)seeds:0.0} soygun, kâr {Money.Format(knockProfit / seeds)}; deli müşteri {oddVisits / (double)seeds:0}");
             Console.WriteLine($"  Şehir (oyun başına): Saatgram satış {socSold / s:0.0} (kâr {Money.Format((long)(socProfit / s))}), alış {socBought / s:0.0}, film {films / s:0.0} (tutan {filmHits / s:0.0}), " +
                               $"toplu sipariş {bulks / s:0.0} geldi {bulkOk / s:0.0} teslim ({Money.Format((long)(bulkMoney / s))}), salonda alınan {hallWon / s:0.0} (değer farkı {Money.Format((long)(hallProfit / s))}), " +
                               $"kendi müzayede {ownHeld / s:0.0} (kâr {Money.Format((long)(ownNet / s))}), kule {towerDays.Count}/{seeds} oyunda" +

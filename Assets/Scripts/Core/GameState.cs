@@ -341,6 +341,8 @@ namespace SaatOyunu.Core
         public int filmHits;       // kiraladığın saatle tutan diziler
         public int bulkDelivered;  // teslim edilen toplu siparişler
         public int hallWins;       // mezat salonunda kazanılan saatler
+        public int oddVisits;      // uğrayan deli müşteriler
+        public int knocksOpened;   // gece çalınca açılan kapılar
         /// <summary>Yapılan bakım sayıları (Repairs.KindIndex sırasıyla: temizlik, pasta-polisaj, kayış, tamir). Aletleri açar.</summary>
         public int[] repairsDone = new int[Repairs.SupplyKinds];
     }
@@ -637,6 +639,15 @@ namespace SaatOyunu.Core
         // Saat kulesi (ClockTower)
         public TowerState tower = new TowerState();
 
+        // Sürprizler: elektrik kesintisi, gece kapıyı çalan, deli müşteriler
+        public int powerCutDay;          // hileyle elektriği kesilen gün (gerçek kesintiler tohumdan: PowerCuts)
+        public KnockState knock = new KnockState(); // gece kapıyı çalan son kişi
+        public int nextKnockDay;         // en erken bu gece yeniden çalınır (0: henüz belirlenmedi)
+        public int oddSlot;              // bugün deli müşterinin sırası (0: gelmeyecek)
+        public string oddId;             // hangi deli müşteri (Oddball.Id)
+        public List<string> oddSeen = new List<string>(); // gelmiş olanlar, sırayla
+        public bool oddForced;           // hile: yarın mutlaka gelsin
+
         public DayReport today = new DayReport();
         public DayReport lastReport = new DayReport(); // day == 0 ise henüz yok
         public LifetimeStats stats = new LifetimeStats();
@@ -729,6 +740,13 @@ namespace SaatOyunu.Core
 
             if (tower == null) tower = new TowerState();
             tower.Normalize();
+
+            if (oddSeen == null) oddSeen = new List<string>();
+            oddSeen.RemoveAll(id => Oddballs.Get(id) == null);
+            if (Oddballs.Get(oddId) == null) oddSlot = 0;
+            if (knock == null) knock = new KnockState();
+            knock.watch = ValidWatch(knock.watch);
+            if (knock.kind < 0 || knock.kind >= NightKnocks.Weights.Length || knock.watch == null) knock = new KnockState();
         }
 
         /// <summary>Kayıttan gelen tek saat: JsonUtility boş (null) alanı boş nesne yapar, o yüzden modeli olmayan saat yok sayılır.</summary>

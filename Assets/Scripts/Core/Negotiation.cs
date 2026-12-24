@@ -9,6 +9,7 @@ namespace SaatOyunu.Core
         Buyer = 1,  // vitrinden saat almaya gelir (sen satarsın)
         Trader = 2, // kendi saatini vitrindeki bir saatle değiştirmek ister (takas)
         Service = 3, // kendi saatini bakıma getirir ya da bakımdaki saatini almaya gelir (servis tezgâhı)
+        Visitor = 4, // alışverişe gelmedi: bir şey sorup gidecek (deli müşteri, bkz. Oddballs)
     }
 
     public enum DealState
@@ -18,6 +19,7 @@ namespace SaatOyunu.Core
         Left = 2,      // müşterinin sabrı tükendi, gitti
         Rejected = 3,  // sen reddettin
         NoMatch = 4,   // alıcı vitrinde aradığını bulamadı
+        Visited = 5,   // deli müşteri: cevabını aldı, gitti
     }
 
     /// <summary>Dükkana gelen bir müşteri.</summary>
@@ -157,6 +159,13 @@ namespace SaatOyunu.Core
         /// </summary>
         public bool IsService => Customer.Kind == CustomerKind.Service;
 
+        /// <summary>Deli müşteri (değilse null): pazarlık yok, iki cevaptan birini verirsin.</summary>
+        public Oddball Odd { get; internal set; }
+        /// <summary>Alışverişe gelmemiş müşteri mi?</summary>
+        public bool IsVisit => Odd != null;
+        /// <summary>Verilen cevap (0, 1; -1: henüz yok).</summary>
+        public int OddAnswer { get; internal set; } = -1;
+
         /// <summary>Servis ziyaretinin ayrıntıları (servis müşterisi değilse null).</summary>
         public ServiceVisit Service { get; internal set; }
 
@@ -222,7 +231,7 @@ namespace SaatOyunu.Core
         public IReadOnlyList<long> CounterOptions()
         {
             var options = new List<long>(3);
-            if (State != DealState.Negotiating || Browsing || IsPickup) return options;
+            if (State != DealState.Negotiating || Browsing || IsPickup || IsVisit) return options;
 
             if (PlayerBuys)
             {
