@@ -101,6 +101,8 @@ namespace SaatOyunu.Tests
                 Run(g, 1.5f, "depo sonu " + k, heights[k % 3]);
             }
 
+            Magazines(seller, heights, Run, TapAll, check);
+
             // Toptancının atölye rafı: yirmi malzeme, dört levha, hediye kutusu
             foreach (float h in heights)
             {
@@ -172,6 +174,100 @@ namespace SaatOyunu.Tests
 
             Exists(art, check);
             check(most < 60000, "mekân sahnesi çok ağır (" + most + " köşe)");
+        }
+
+        /// <summary>Bayi dergisi: her model tam bir sayfada, her sayfadaki her saate dokunulur, sayfa parmakla iki yöne çevrilir.</summary>
+        private static void Magazines(Customer seller, float[] heights, Action<MiniVenue, float, string, float> run, Action<MiniPlay, Action> tapAll,
+            Action<bool, string> check)
+        {
+            var sold = Catalog.Models.Where(Dealer.Sells).ToList();
+            var pages = Magazine.Build();
+            var printed = pages.SelectMany(p => p.Models).ToList();
+            check(printed.Count == sold.Count && printed.Distinct().Count() == sold.Count, "dergi: her bayi modeli bir kez basılmalı");
+            check(pages.All(p => p.Models.Count <= Magazine.PerPage) && pages[0].Kind == MagazinePageKind.Cover, "dergi: sayfa düzeni bozuk");
+            check(pages.Where(p => p.Kind == MagazinePageKind.More).All(p => p.Models.Count > 1), "dergi: devam sayfasında tek saat kalmış");
+            var plain = Magazine.Style(null);
+            foreach (string brand in sold.Select(m => m.Brand).Distinct()) check(Magazine.Style(brand) != plain, "dergi: " + brand + " için söz yok");
+            for (int day = 1; day < 800; day += 28) check(Dealer.Sells(Magazine.Star(day)), "dergi: ayın saati bayide yok");
+
+            foreach (float h in heights)
+            {
+                var game = ShopGame.NewGame(31);
+                game.State.money = 90_000_000;
+                foreach (var m in sold.Where((m, i) => i % 2 == 0)) game.State.soldModels.Add(m.Id);
+                var g = new MiniMagazine(seller, 30, 0, 4);
+                g.Update(game);
+                run(g, 0.8f, "dergi kapağı", h);
+
+                // Parmakla ileri, geri; yarım bırakılan sayfa yerine döner
+                void Swipe(float dx, string who)
+                {
+                    g.PointerDown(0f, 60f);
+                    for (int i = 1; i <= 10; i++)
+                    {
+                        g.PointerMove(dx * i / 10f, 60f);
+                        run(g, 0.02f, who, h);
+                    }
+                    g.PointerUp(dx, 60f);
+                    run(g, 1.2f, who, h);
+                }
+                Swipe(300f, "dergi kapakta geri");
+                check(g.Page == 0, "dergi: kapaktan geri gidilmez");
+                Swipe(-300f, "dergi ileri");
+                check(g.Page == 1, "dergi: sayfa çevrilmedi");
+                Swipe(-60f, "dergi yarım");
+                check(g.Page == 1, "dergi: azıcık kaydırınca sayfa çevrilmemeli");
+                Swipe(300f, "dergi geri");
+                check(g.Page == 0, "dergi: sayfa geri çevrilmedi");
+
+                for (int i = 0; i < g.Pages.Count; i++)
+                {
+                    g.TurnTo(i);
+                    run(g, 1.1f, "dergi sayfa " + (i + 1), h);
+                    if (g.Current.Models.Count == 0) continue;
+                    // Kenara denk gelen dokunuş sayfayı çevirir: geri dönülür
+                    var seen = new HashSet<string>();
+                    int page = i;
+                    tapAll(g, () =>
+                    {
+                        if (g.Page != page)
+                        {
+                            g.TurnTo(page);
+                            g.Step(2f);
+                            g.Paint();
+                        }
+                        else if (g.Selected != null) seen.Add(g.Selected.Id);
+                    });
+                    check(g.Current.Models.All(m => seen.Contains(m.Id)), "dergi sayfa " + (i + 1) + ": her saate dokunulamıyor");
+                }
+
+                foreach (var m in new[] { sold[0], sold[2], sold[4] })
+                {
+                    check(game.OrderFromDealer(m.Id).Ok, "dergi: sipariş verilmedi");
+                    g.Show(m);
+                    check(g.Selected == m && g.Current.Models.Contains(m), "dergi: saatin sayfası açılmadı");
+                    g.Update(game);
+                    g.Stamp(m);
+                    run(g, 1.3f, "dergi damga", h);
+                }
+                g.TurnTo(g.PageOf(MagazinePageKind.Slip));
+                run(g, 1.1f, "dergi fişi", h);
+                var orders = new HashSet<int>();
+                tapAll(g, () =>
+                {
+                    if (g.Current.Kind != MagazinePageKind.Slip)
+                    {
+                        g.TurnTo(g.PageOf(MagazinePageKind.Slip));
+                        g.Step(2f);
+                        g.Paint();
+                    }
+                    orders.Add(g.SelectedOrder);
+                });
+                check(orders.Count == 3 && !orders.Contains(0), "dergi: fişteki siparişlere dokunulamıyor");
+                foreach (var o in game.OpenDealerOrders) game.CancelDealerOrder(o.id);
+                g.Update(game);
+                check(g.SelectedOrder == 0, "dergi: iptal edilen sipariş seçili kaldı");
+            }
         }
     }
 }

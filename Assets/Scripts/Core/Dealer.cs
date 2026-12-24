@@ -28,7 +28,7 @@ namespace SaatOyunu.Core
     }
 
     /// <summary>
-    /// Toptancıdaki "Bayi" kataloğu: markaların yetkili bayisinden sıfır, kutulu ve garanti belgeli saat sipariş edilir.
+    /// Toptancıdaki "Bayi" dergisi (Magazine.cs): markaların yetkili bayisinden sıfır, kutulu ve garanti belgeli saat sipariş edilir.
     ///  - Sadece daha önce en az bir tanesini sattığın modeller açıktır (bayi, satabildiğin malı verir).
     ///  - Fiyat piyasaya çok yakındır: kâr marjı düşüktür ama saat orijinal, tam takım ve istediğin modeldir.
     ///  - Para sipariş verilince ödenir. Ekonomik ve orta segment ertesi sabah, premium iki günde gelir; lüks saatler

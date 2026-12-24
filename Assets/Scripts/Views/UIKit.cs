@@ -40,6 +40,20 @@ namespace SaatOyunu.Views
             }
         }
 
+        private static Font _serif, _serifItalic;
+
+        /// <summary>Bayi dergisinin çentikli başlık yazısı (Playfair Display, OFL lisanslı).</summary>
+        public static Font Serif => _serif != null ? _serif : _serif = LoadFont("PlayfairDisplay-Black");
+
+        /// <summary>Bayi dergisinin eğik spot yazısı.</summary>
+        public static Font SerifItalic => _serifItalic != null ? _serifItalic : _serifItalic = LoadFont("PlayfairDisplay-BoldItalic");
+
+        private static Font LoadFont(string name)
+        {
+            var font = Resources.Load<Font>("Fonts/" + name);
+            return font != null ? font : Font;
+        }
+
         // ------------------------------------------------------------------
         //  Temel nesneler ve konumlandırma
         // ------------------------------------------------------------------

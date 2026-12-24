@@ -20,9 +20,6 @@ namespace SaatOyunu.Views
         /// <summary>Alttaki panelin yüksekliği (sahne bunun üstünde kalır).</summary>
         protected virtual float PanelHeight => 540f;
 
-        /// <summary>Bu sekme eski usul kaydırılan liste mi (bayi kataloğu)?</summary>
-        protected virtual bool AsList => false;
-
         /// <summary>Sahne parmakla kaydırılıyor mu?</summary>
         protected virtual bool Drags => false;
 
@@ -39,11 +36,6 @@ namespace SaatOyunu.Views
 
         public override void Build(ScreenHost host)
         {
-            if (AsList)
-            {
-                base.Build(host);
-                return;
-            }
             var wall = UIKit.MakeImage(host.Root, null, Theme.Hex(0x241A14), "Wall");
             UIKit.Stretch(wall.rectTransform);
             var area = UIKit.MakeRect("Store", host.Root);

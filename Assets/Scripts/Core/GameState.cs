@@ -945,7 +945,7 @@ namespace SaatOyunu.Core
             collectionSets.RemoveAll(id => Collection.GetSet(id) == null);
             if (saveVersion < 10 && day > 1)
                 news.Add(new NewsItem { day = day, title = "YENİLİKLER", icon = "box", bad = false,
-                    body = "Kutusu ve garanti belgesi olan saatler artık daha değerli. Toptancıda Bayi kataloğu açıldı: sattığın " +
+                    body = "Kutusu ve garanti belgesi olan saatler artık daha değerli. Toptancıda Bayi dergisi açıldı: sattığın " +
                            "modelleri sipariş et. Vitrinde Koleksiyon'a saat koyup sergileyebilirsin." });
 
             if (saveVersion < 9 && insured) // eski genel sigorta: vitrindeki saatler sigortalı sayılır

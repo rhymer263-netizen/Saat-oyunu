@@ -137,7 +137,7 @@ namespace SaatOyunu.Core
             if (CanBuyPart(donor)) return null;
             if (donor.Tier >= WatchTier.Luks) return "lüks parça satılmaz, ancak saat sökerek çıkar";
             if (!Dealer.Sells(donor)) return "markasız saatin parçası satılmaz, ancak saat sökerek çıkar";
-            return "bayi kataloğunda açık değil (önce bir tanesini sat)";
+            return "bayi dergisinde açık değil (önce bir tanesini sat)";
         }
 
         public int LogoLevel => SiteOpen(CraftSite.Atolye) ? Site(CraftSite.Atolye).Level(Crafting.UpLogo) : 0;

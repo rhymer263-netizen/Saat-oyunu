@@ -1,342 +1,206 @@
-using System.Collections.Generic;
+using System;
 using SaatOyunu.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace SaatOyunu.Views
 {
-    // Toptancı: Yetkili bayi kataloğu — marka marka basılı katalog sayfaları, resimli ızgara. Sadece daha önce
-    // SATTIĞIN modeller sipariş verilebilir; diğerleri katalogda kilitli görünür.
+    // Toptancı: yetkili bayinin dergisi (Core/Mini/MiniMagazine). Sayfası parmakla çevrilir, dokunulan saat panelde açılır.
+    // Sadece daha önce SATTIĞIN modeller sipariş verilebilir; diğerleri dergide kilitli görünür.
     public sealed partial class SupplierScreen
     {
-        private static readonly Color DealerBlue = Theme.Hex(0x1F3A8A);
-        private static readonly Color DealerGold = Theme.Hex(0xE8C15A);
-        private static readonly Color PhotoFill = Theme.Hex(0xFFFDF8);
-        private static readonly Color PhotoBack = Theme.Hex(0xE9E1D3);
-        private static readonly Color LockVeil = new Color(0.94f, 0.91f, 0.86f, 0.72f);
+        private const int TileColumns = 3;
 
-        private const int CatalogColumns = 3;
-        private const float TileHeight = 400f;
-        private const float PhotoHeight = 250f;
+        /// <summary>Dergi kaldığı sayfadan açılır (oyun açıkken).</summary>
+        private static int _magazinePage;
 
-        /// <summary>Katalog süzgeci: -1 = sadece açık modeller, yoksa o sınıfın bütün modelleri (WatchTier).</summary>
-        private static int _catalogFilter = -1;
-
-        private static readonly WatchTier[] CatalogTiers =
-            { WatchTier.Ekonomik, WatchTier.OrtaSegment, WatchTier.Premium, WatchTier.Luks };
-
-        private static readonly string[] CatalogTierLabels = { "EKONOMİK", "ORTA", "PREMİUM", "LÜKS" };
-
-        private string DealerGreeting()
+        private MiniVenue OpenMagazine()
         {
             var g = Game;
-            if (g.ReadyDealerOrders > 0) return "Bayiden siparişin geldi, arkada bekliyor! Vitrinde yer aç, gel teslim al.";
-            if (g.DealerModels.Count == 0)
-                return "Bu katalog yetkili bayinin. Bayi bir modeli ancak onu satmış dükkâna verir: önce bir tane sat!";
-            return "Yetkili bayinin kataloğu! Sattığın modelleri sipariş ederim: sıfır, kutulu, garanti belgeli. Kâr az ama mal sağlam.";
-        }
-
-        private void BuildDealer(RectTransform list)
-        {
-            var g = Game;
-            bool closed = g.Phase == DayPhase.Evening;
-
-            // Kapak
-            var head = UIKit.MakeCard(list, DealerBlue, 28, 12f, false);
-            var row = UIKit.MakeRow(head, 18f);
-            UIKit.MakeIcon(row, "watch", 70f, DealerGold);
-            var col = UIKit.MakeColumn(row, 2f, 1f);
-            UIKit.MakeBold(col, "YETKİLİ BAYİ KATALOĞU", 34, DealerGold);
-            var d = UIKit.MakeLabel(col, "Sıfır, kutulu ve garanti belgeli. Sadece daha önce SATTIĞIN modeller açık. Fiyat piyasaya " +
-                                         "yakın: kâr payı düşük ama saat tam takım ve istediğin model.", 24, Theme.TextSoft);
-            d.horizontalOverflow = HorizontalWrapMode.Wrap;
-            var tiles = UIKit.MakeRow(head, 12f, true);
-            UIKit.MakeTile(tiles, "coin", null, Money.Format(g.State.money), "kasan", 100f, 30);
-            UIKit.MakeTile(tiles, "truck", DealerGold, g.OpenDealerOrders.Count + " / " + Dealer.MaxOpenOrders, "açık sipariş", 100f, 30);
-            UIKit.MakeTile(tiles, "key", Theme.PositiveText, g.DealerModels.Count.ToString(), "açık model", 100f, 30);
-            if (closed) UIKit.MakeWarning(head, "Mesai bitti. Bayi yarın sabah sipariş alır.", Theme.TextSoft, "moon");
-
-            // Siparişlerim: açıklar ve son iki günde kapananlar
-            var orders = new List<DealerOrder>(g.State.dealerOrders);
-            orders.Reverse();
-            orders = orders.FindAll(o => o.Open || o.doneDay >= g.State.day - 2);
-            if (orders.Count > 0)
+            var magazine = new MiniMagazine(Vendor, g.State.day, _magazinePage, Environment.TickCount);
+            magazine.Changed = () =>
             {
-                Section(list, "Siparişlerim");
-                foreach (var o in orders) OrderRow(list, o, closed);
-            }
-
-            // Süzgeç: açık modeller ya da bir sınıfın bütün sayfası
-            Section(list, "Katalog");
-            var filters = UIKit.MakeRow(list, 10f, true);
-            FilterButton(filters, -1, "AÇIK (" + g.DealerModels.Count + ")");
-            for (int i = 0; i < CatalogTiers.Length; i++) FilterButton(filters, (int)CatalogTiers[i], CatalogTierLabels[i]);
-
-            // Modelleri markaya göre sayfalara ayır (katalogdaki sırayla)
-            var brands = new List<string>();
-            var pages = new Dictionary<string, List<WatchModel>>();
-            foreach (var m in Catalog.Models)
-            {
-                if (!Dealer.Sells(m)) continue;
-                bool open = g.HasSold(m.Id);
-                if (_catalogFilter < 0 ? !open : (int)m.Tier != _catalogFilter) continue;
-                List<WatchModel> page;
-                if (!pages.TryGetValue(m.Brand, out page))
-                {
-                    page = new List<WatchModel>();
-                    pages[m.Brand] = page;
-                    brands.Add(m.Brand);
-                }
-                page.Add(m);
-            }
-
-            if (brands.Count == 0)
-            {
-                var empty = UIKit.MakePaper(list, 32, 10f);
-                var t = UIKit.MakeLabel(empty, _catalogFilter < 0
-                    ? "Henüz açık model yok. Bayi bir modeli ancak onu satmış dükkâna verir: müşteriden, toptancıdan ya da " +
-                      "mezattan aldığın markalı bir saati sat, o model burada açılsın. Kilitli sayfalara bakmak için yukarıdan bir sınıf seç."
-                    : "Bu sınıfta bayisi olan model yok.", 28, Theme.Ink);
-                t.horizontalOverflow = HorizontalWrapMode.Wrap;
-                return;
-            }
-            foreach (string b in brands) CatalogPage(list, b, pages[b], closed);
-        }
-
-        private void FilterButton(RectTransform row, int filter, string label)
-        {
-            bool on = _catalogFilter == filter;
-            var b = UIKit.MakeButton(row, label, on ? ButtonStyle.Blue : ButtonStyle.Dark, () =>
-            {
-                if (_catalogFilter == filter) return;
-                _catalogFilter = filter;
+                _magazinePage = magazine.Page;
                 Ui.RefreshNow();
-            }, null, 70f, 22);
-            UIKit.EqualWidth(b);
+            };
+            if (g.ReadyDealerOrders > 0) magazine.TurnTo(magazine.PageOf(MagazinePageKind.Slip));
+            return magazine;
         }
 
-        /// <summary>Bir markanın katalog sayfası: başlık ve 3 sütunlu resimli ızgara.</summary>
-        private void CatalogPage(RectTransform list, string brand, List<WatchModel> models, bool closed)
+        private void DealerPanel(RectTransform panel)
         {
-            var g = Game;
-            var page = UIKit.MakePaper(list, 22, 14f);
-
-            int open = 0, total = 0;
-            foreach (var m in Catalog.Models)
-                if (m.Brand == brand)
-                {
-                    total++;
-                    if (g.HasSold(m.Id)) open++;
-                }
-
-            var head = UIKit.MakeRow(page, 12f);
-            var name = UIKit.MakeLabel(head, UIKit.UpperTr(brand), 44, Theme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIKit.SetLayout(name.gameObject, flexibleWidth: 1f);
-            int loyalty = g.DealerLoyalty(brand);
-            if (loyalty > 0)
-                UIKit.MakeTag(head, "sadakat " + loyalty + "/" + Dealer.MaxLoyalty, DealerBlue, Theme.Text, 22, 44f, "star");
-            UIKit.MakeBold(head, open + "/" + total + " açık", 24, Theme.InkMuted, TextAnchor.MiddleRight);
-            UIKit.MakeDivider(page, Theme.CreamBorder, 3f);
-
-            RectTransform row = null;
-            for (int i = 0; i < models.Count; i++)
-            {
-                if (i % CatalogColumns == 0)
-                {
-                    row = UIKit.MakeRow(page, 14f, true);
-                    UIKit.SetLayout(row.gameObject, minHeight: TileHeight, preferredHeight: TileHeight);
-                    row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
-                }
-                CatalogTile(row, models[i], closed);
-            }
-            // Son satırı boş hücrelerle doldur (resimler aynı boyda kalsın)
-            if (row != null)
-                for (int i = models.Count % CatalogColumns; i != 0 && i < CatalogColumns; i++)
-                {
-                    var spacer = UIKit.MakeRect("Empty", row);
-                    UIKit.SetLayout(spacer.gameObject, preferredWidth: 0f, flexibleWidth: 1f);
-                }
+            var magazine = (MiniMagazine)_scene;
+            if (magazine.Selected != null) ModelPanel(panel, magazine, magazine.Selected);
+            else if (magazine.Current.Kind == MagazinePageKind.Slip) SlipPanel(panel, magazine);
+            else CoverPanel(panel, magazine);
         }
 
-        private void CatalogTile(RectTransform row, WatchModel m, bool closed)
+        private static void Wide(Button b, float share = 1f) => UIKit.SetLayout(b.gameObject, preferredWidth: 0f, flexibleWidth: share);
+
+        // ------------------------------------------------------------------
+        //  Seçilen model
+
+        private void ModelPanel(RectTransform panel, MiniMagazine magazine, WatchModel m)
         {
             var g = Game;
-            bool open = g.HasSold(m.Id);
-
-            var tile = UIKit.MakePanel(row, PhotoFill, 18f, "Tile");
-            UIKit.MakeOutline(tile.transform, Theme.CreamBorder, 18f);
-            UIKit.SetLayout(tile.gameObject, preferredWidth: 0f, flexibleWidth: 1f, minHeight: TileHeight);
-
-            // Stüdyo fotoğrafı: açık zemin, altta yumuşak gölge, sınıf renginde ince şerit
-            var photo = UIKit.MakePanel(tile.transform, PhotoBack, 14f, "Photo");
-            UIKit.Stretch(photo.rectTransform, 10f, 10f, 10f, TileHeight - 10f - PhotoHeight);
-            var glow = UIKit.MakeCircle(photo.transform, new Color(1f, 1f, 1f, 0.55f), "Glow");
-            UIKit.Place(glow.rectTransform, 210f, 210f, 0f, 6f);
-            var shadow = UIKit.MakeCircle(photo.transform, new Color(0f, 0f, 0f, 0.14f), "Shadow");
-            UIKit.Place(shadow.rectTransform, 120f, 22f, 0f, -PhotoHeight * 0.5f + 20f);
-            var pic = WatchIcon.Create(photo.transform, m, 150f);
-            UIKit.Place(pic, 150f, 150f * WatchIcon.Aspect, 0f, 4f);
-            var strip = UIKit.MakePanel(photo.transform, Theme.TierColor(m.Tier), 0f, "Tier");
-            UIKit.Set(strip.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(80f, 8f));
-
-            if (!open)
-            {
-                var veil = UIKit.MakePanel(photo.transform, LockVeil, 14f, "Locked");
-                UIKit.Stretch(veil.rectTransform);
-                var badge = UIKit.MakeCircle(photo.transform, Theme.Ink, "Lock");
-                UIKit.Place(badge.rectTransform, 76f, 76f);
-                var ic = UIKit.MakeIcon(badge.transform, "lock", 44f, Theme.Cream);
-                UIKit.Place(ic.rectTransform, 44f, 44f);
-            }
-
-            // Bu modelden yoldaki / gelen sipariş
-            foreach (var o in g.OpenDealerOrders)
-                if (o.modelId == m.Id)
-                {
-                    bool ready = o.Status == DealerOrderStatus.Ready;
-                    var tag = UIKit.MakeTag(photo.transform, ready ? "GELDİ" : "YOLDA", ready ? Theme.Warning : DealerBlue, Theme.Text, 20, 38f, "truck");
-                    UIKit.IgnoreLayout(tag.gameObject);
-                    UIKit.FitContent(tag.gameObject, true, false);
-                    UIKit.Set(tag, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(8f, -14f), new Vector2(0f, 38f));
-                    break;
-                }
-
-            // Yazılar
-            var text = UIKit.MakeRect("Text", tile.transform);
-            UIKit.Stretch(text, 14f, 14f, PhotoHeight + 18f, 12f);
-            var v = UIKit.VStack(text.gameObject, 2f, 0, TextAnchor.UpperCenter);
-            v.childForceExpandHeight = false;
-            var nm = UIKit.MakeLabel(text, m.Name, 24, Theme.Ink, TextAnchor.UpperCenter, FontStyle.Bold);
-            nm.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UIKit.SetLayout(nm.gameObject, minHeight: 62f, preferredHeight: 62f);
-            if (open)
-            {
-                UIKit.MakeBold(text, Money.Format(g.DealerPrice(m)), 28, DealerBlue, TextAnchor.MiddleCenter);
-                int days = g.DealerDays(m);
-                UIKit.MakeLabel(text, Dealer.OnWaitlist(m) ? "bekleme " + days + " gün" : days == 1 ? "yarın teslim" : days + " günde teslim",
-                    20, Dealer.OnWaitlist(m) ? Theme.Hex(0xB0601E) : Theme.InkMuted, TextAnchor.MiddleCenter);
-            }
-            else
-            {
-                UIKit.MakeBold(text, "Bir kez sat, açılsın", 21, Theme.InkMuted, TextAnchor.MiddleCenter);
-                UIKit.MakeLabel(text, "piyasa " + Money.Format(Dealer.NewValue(m)), 20, Theme.InkMuted, TextAnchor.MiddleCenter);
-            }
-
-            var model = m;
-            UIKit.AddButton(tile, () => ModelSheet(model, closed));
-        }
-
-        /// <summary>Katalogda bir modele dokununca: büyük resim, fiyat ve sipariş.</summary>
-        private void ModelSheet(WatchModel m, bool closed)
-        {
-            var g = Game;
-            bool open = g.HasSold(m.Id);
-            long price = g.DealerPrice(m);
-            long value = Dealer.NewValue(m);
-            int days = g.DealerDays(m);
-            int loyalty = g.DealerLoyalty(m.Brand);
+            bool closed = g.Phase == DayPhase.Evening, open = g.HasSold(m.Id);
+            long price = g.DealerPrice(m), value = Money.RoundNice(Dealer.NewValue(m) * g.FxMultiplier(m));
+            int days = g.DealerDays(m), loyalty = g.DealerLoyalty(m.Brand);
             int margin = price > 0 ? Mathf.RoundToInt((value - price) * 100f / price) : 0;
 
-            var modal = Modal.Open(Ui.OverlayLayer, m.Name, null);
-            var body = modal.Body;
+            var row = UIKit.MakeRow(panel, 14f);
+            var col = UIKit.MakeColumn(row, 2f);
+            UIKit.MakeBold(col, BrandText(m), 26, Theme.TierColor(m.Tier));
+            UIKit.AddShadow(UIKit.MakeBold(col, m.Name, 42, Theme.Text));
+            var tags = UIKit.MakeColumn(row, 8f, 0f, TextAnchor.MiddleRight);
+            TierTag(tags, m.Tier, 25, 44f);
+            CategoryTag(tags, m, 21, 40f, 2);
 
-            var brandRow = UIKit.MakeRow(body, 12f);
-            brandRow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-            UIKit.MakeBold(brandRow, UIKit.UpperTr(m.Brand), 30, Theme.TierColor(m.Tier));
-            TierTag(brandRow, m.Tier, 24, 44f);
-            CategoryRow(body, m, 22, 40f, TextAnchor.MiddleCenter);
+            var tiles = UIKit.MakeRow(panel, 12f, true);
+            UIKit.MakeTile(tiles, "search", Theme.TextSoft, Money.Format(value), "piyasa (tam takım)", 100f, 31);
+            if (open) UIKit.MakeTile(tiles, "arrowup", Theme.PositiveText, "~%" + margin, "kâr payın", 100f, 31, Theme.PositiveText);
+            else UIKit.MakeTile(tiles, "lock", Theme.TextMuted, "Kapalı", "bir kez sat, açılsın", 100f, 31, Theme.TextMuted);
+            UIKit.MakeTile(tiles, "truck", Theme.TextSoft, days == 1 ? "Yarın" : days + " gün", Dealer.OnWaitlist(m) ? "bekleme listesi" : "teslim", 100f, 31,
+                Dealer.OnWaitlist(m) ? Theme.Warning : Theme.Text);
 
-            // Büyük fotoğraf
-            var photo = UIKit.MakePanel(body, PhotoBack, 26f, "Photo");
-            UIKit.SetLayout(photo.gameObject, minHeight: 420f, preferredHeight: 420f);
-            var glow = UIKit.MakeCircle(photo.transform, new Color(1f, 1f, 1f, 0.6f), "Glow");
-            UIKit.Place(glow.rectTransform, 360f, 360f, 0f, 6f);
-            var pic = WatchIcon.Create(photo.transform, m, 250f);
-            UIKit.Place(pic, 250f, 250f * WatchIcon.Aspect, 0f, 6f);
+            var can = g.CanOrderFromDealer(m);
+            string note = !open ? "Bir tanesini müşteriden, raftan ya da mezattan al, sat. Bayi o zaman verir."
+                : closed ? "Mesai bitti. Bayi yarın sabah sipariş alır."
+                : !can.Ok && !string.IsNullOrEmpty(can.Message) ? can.Message
+                : loyalty > 0 ? m.Brand + " sadakatin " + loyalty + " / " + Dealer.MaxLoyalty + ". Aldıkça fiyat düşer."
+                : "Sıfır, kutulu, garanti belgeli ve orijinal.";
+            bool bad = open && (closed || !can.Ok);
+            var line = UIKit.MakeLabel(panel, note, 25, bad ? Theme.Warning : Theme.TextMuted, TextAnchor.MiddleCenter);
+            line.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            var buttons = UIKit.MakeRow(panel, 14f, true);
+            int seed = m.Id.GetHashCode() & 0xFFFF;
+            Wide(UIKit.MakeButton(buttons, "3D İNCELE", ButtonStyle.Dark, () => Watch3DViewer.Open(Ui.OverlayLayer, m, WatchCondition.Sifir, 0, seed), "search", 112f, 32));
             if (!open)
             {
-                var veil = UIKit.MakePanel(photo.transform, LockVeil, 26f, "Locked");
-                UIKit.Stretch(veil.rectTransform);
-                var badge = UIKit.MakeCircle(photo.transform, Theme.Ink, "Lock");
-                UIKit.Place(badge.rectTransform, 110f, 110f);
-                var ic = UIKit.MakeIcon(badge.transform, "lock", 64f, Theme.Cream);
-                UIKit.Place(ic.rectTransform, 64f, 64f);
-            }
-
-            UIKit.MakeInfoRow(body, "Piyasa (sıfır, tam takım)", Money.Format(value), Theme.TextWarm, 30);
-            if (open)
-            {
-                UIKit.MakeInfoRow(body, "Bayi fiyatı", Money.Format(price), Theme.Text, 30);
-                UIKit.MakeInfoRow(body, "Kâr payı", "~%" + margin, margin > 0 ? Theme.PositiveText : Theme.TextMuted, 30);
-                UIKit.MakeInfoRow(body, "Teslim", Dealer.OnWaitlist(m) ? "bekleme listesi, " + days + " gün" : days == 1 ? "yarın sabah" : days + " gün",
-                    Dealer.OnWaitlist(m) ? Theme.Warning : Theme.Text, 30);
-                UIKit.MakeInfoRow(body, "Markada sadakatin", loyalty + " / " + Dealer.MaxLoyalty, Theme.Text, 30);
-            }
-            else
-            {
-                var t = UIKit.MakeLabel(body, "Bu modeli henüz hiç satmadın. Bayi sadece satabildiğin malı verir: bir tanesini " +
-                                              "müşteriden, toptancıdan ya da mezattan bulup sat, bu sayfa açılsın.", 28, Theme.Warning,
-                    TextAnchor.MiddleCenter);
-                t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            }
-
-            UIKit.MakeSpacer(body, 4f);
-            var buttons = UIKit.MakeRow(body, 16f, true);
-            int seed = m.Id.GetHashCode() & 0xFFFF;
-            var look = UIKit.MakeButton(buttons, "3D İNCELE", ButtonStyle.Dark,
-                () => Watch3DViewer.Open(Ui.OverlayLayer, m, WatchCondition.Sifir, 0, seed), "watch", 100f, 30);
-            UIKit.EqualWidth(look);
-            if (open)
-            {
-                var can = g.CanOrderFromDealer(m);
-                string id = m.Id;
-                var buy = UIKit.MakeButton(buttons, "SİPARİŞ VER", ButtonStyle.Blue, () =>
-                {
-                    modal.Close();
-                    Ui.Report(g.OrderFromDealer(id));
-                }, "truck", 100f, 30, Money.Format(price));
-                UIKit.EqualWidth(buy);
-                UIKit.SetInteractable(buy, !closed && can.Ok);
-                if (closed) UIKit.MakeWarning(body, "Mesai bitti: bayi yarın sabah sipariş alır.", Theme.TextMuted, "moon");
-                else if (!can.Ok && !string.IsNullOrEmpty(can.Message)) UIKit.MakeWarning(body, can.Message, Theme.TextMuted, "info");
-            }
-            else
-            {
-                var shut = UIKit.MakeButton(buttons, "KİLİTLİ", ButtonStyle.Dark, null, "lock", 100f, 30);
-                UIKit.EqualWidth(shut);
+                var shut = UIKit.MakeButton(buttons, "ÖNCE BİR TANE SAT", ButtonStyle.Dark, null, "lock", 112f, 32);
+                Wide(shut, 1.5f);
                 UIKit.SetInteractable(shut, false);
+                return;
             }
+            var buy = UIKit.MakeButton(buttons, "SİPARİŞ VER  ·  " + Money.Format(price), ButtonStyle.Gold, () =>
+            {
+                var r = g.OrderFromDealer(m.Id);
+                Ui.Report(r);
+                if (!r.Ok) return;
+                magazine.Stamp(m);
+                Ui.RefreshNow();
+            }, "truck", 112f, 32);
+            Wide(buy, 1.5f);
+            UIKit.SetInteractable(buy, !closed && can.Ok);
         }
 
-        private void OrderRow(RectTransform list, DealerOrder o, bool closed)
+        // ------------------------------------------------------------------
+        //  Kapak, içindekiler, yazı sayfaları
+
+        private void CoverPanel(RectTransform panel, MiniMagazine magazine)
         {
             var g = Game;
-            var card = UIKit.MakeCard(list, null, 22, 8f);
-            var row = UIKit.MakeRow(card, 16f);
+            int open = g.DealerModels.Count, orders = g.OpenDealerOrders.Count;
+            Head(panel, "doc", Magazine.Title + "  ·  " + Magazine.Issue(g.State.day) + ". SAYI",
+                "Bayi, sattığın modeli sana açar: sıfır, kutulu, belgeli. Sayfayı kaydırarak çevir, beğendiğine dokun.");
+            var tiles = UIKit.MakeRow(panel, 12f, true);
+            UIKit.MakeTile(tiles, "key", Theme.PositiveText, open.ToString(), "sana açık model", 100f, 31);
+            UIKit.MakeTile(tiles, "truck", Theme.GoldLight, orders + " / " + Dealer.MaxOpenOrders, "açık sipariş", 100f, 31);
+            var buttons = UIKit.MakeRow(panel, 14f, true);
+            var mine = UIKit.MakeButton(buttons, "AÇIK MODELLERİM", ButtonStyle.Gold, () => OpenModels(magazine), "key", 112f, 32, open == 0 ? "önce bir saat sat" : null);
+            Wide(mine);
+            UIKit.SetInteractable(mine, open > 0);
+            Wide(UIKit.MakeButton(buttons, "SİPARİŞLERİM", ButtonStyle.Dark, () =>
+            {
+                magazine.TurnTo(magazine.PageOf(MagazinePageKind.Slip));
+                magazine.Changed();
+            }, "truck", 112f, 32));
+        }
+
+        /// <summary>Sipariş verilebilen modeller; dokununca dergi o sayfayı açar.</summary>
+        private void OpenModels(MiniMagazine magazine)
+        {
+            var g = Game;
+            var modal = Modal.Open(Ui.OverlayLayer, "Sana Açık Modeller", "key");
+            var models = g.DealerModels;
+            var holder = UIKit.MakeRect("Models", modal.Body);
+            float height = Mathf.Min(1180f, (models.Count + TileColumns - 1) / TileColumns * 344f + 6f);
+            UIKit.SetLayout(holder.gameObject, minHeight: height, preferredHeight: height);
+            RectTransform list, row = null;
+            UIKit.MakeScroll(holder, out list, 4f, 4f, 14f, 0);
+            for (int i = 0; i < models.Count; i++)
+            {
+                if (i % TileColumns == 0) row = UIKit.MakeRow(list, 14f, true);
+                var m = models[i];
+                var tile = UIKit.MakePanel(row, Theme.Cream, 18f, "Tile");
+                UIKit.MakeOutline(tile.transform, Theme.CreamBorder, 18f);
+                UIKit.SetLayout(tile.gameObject, preferredWidth: 0f, flexibleWidth: 1f, minHeight: 330f, preferredHeight: 330f);
+                var icon = WatchIcon.Create(tile.transform, m, 130f);
+                UIKit.Place(icon, 130f, 130f * WatchIcon.Aspect, 0f, 58f);
+                var text = UIKit.MakeRect("Text", tile.transform);
+                UIKit.Stretch(text, 10f, 10f, 206f, 8f);
+                UIKit.VStack(text.gameObject, 0f, 0, TextAnchor.UpperCenter).childForceExpandHeight = false;
+                UIKit.MakeBold(text, m.Brand, 22, Theme.TierColor(m.Tier), TextAnchor.MiddleCenter);
+                UIKit.FitTextHeight(UIKit.MakeBold(text, m.Name, 24, Theme.Ink, TextAnchor.MiddleCenter), 24);
+                UIKit.MakeBold(text, Money.Format(g.DealerPrice(m)), 26, Theme.Hex(0x1F3A8A), TextAnchor.MiddleCenter);
+                UIKit.AddButton(tile, () =>
+                {
+                    modal.Close();
+                    magazine.Show(m);
+                    magazine.Changed();
+                });
+            }
+            for (int i = models.Count % TileColumns; i != 0 && i < TileColumns; i++)
+                UIKit.SetLayout(UIKit.MakeRect("Empty", row).gameObject, preferredWidth: 0f, flexibleWidth: 1f);
+        }
+
+        // ------------------------------------------------------------------
+        //  Sipariş fişi
+
+        private void SlipPanel(RectTransform panel, MiniMagazine magazine)
+        {
+            var g = Game;
+            var o = g.OpenDealerOrders.Find(x => x.id == magazine.SelectedOrder);
+            if (o == null || o.Model == null)
+            {
+                Head(panel, "truck", "AÇIK SİPARİŞİN YOK", "Dergiden bir model seç, SİPARİŞ VER'e bas. Fişin burada durur, saat gelince buradan teslim alırsın.");
+                var mine = UIKit.MakeButton(panel, "AÇIK MODELLERİM", ButtonStyle.Gold, () => OpenModels(magazine), "key", 112f, 34,
+                    g.DealerModels.Count == 0 ? "önce bir saat sat" : null);
+                UIKit.SetInteractable(mine, g.DealerModels.Count > 0);
+                return;
+            }
+            bool closed = g.Phase == DayPhase.Evening, ready = o.Status == DealerOrderStatus.Ready;
+            int id = o.id;
+            var row = UIKit.MakeRow(panel, 16f);
             var icon = WatchIcon.Create(row, o.Model, 80f);
             UIKit.FixedSize(icon.gameObject, 80f, 80f * WatchIcon.Aspect);
             var col = UIKit.MakeColumn(row, 2f, 1f);
-            UIKit.MakeBold(col, o.Model.FullName, 28, Theme.Text);
-            var status = o.Status == DealerOrderStatus.Ready ? Theme.Warning
-                : o.Status == DealerOrderStatus.Delivered ? Theme.PositiveText
-                : o.Status == DealerOrderStatus.Cancelled ? Theme.TextDim : Theme.TextSoft;
-            UIKit.MakeBold(col, Dealer.StatusText(o, g.State.day), 24, status);
-            UIKit.MakeLabel(col, "Ödenen " + Money.Format(o.price), 22, Theme.TextMuted);
+            UIKit.MakeBold(col, BrandText(o.Model), 25, Theme.TierColor(o.Model.Tier));
+            UIKit.AddShadow(UIKit.MakeBold(col, o.Model.Name, 38, Theme.Text));
+            UIKit.MakeBold(col, Dealer.StatusText(o, g.State.day), 26, ready ? Theme.PositiveText : Theme.TextSoft);
 
-            int id = o.id;
-            if (o.Status == DealerOrderStatus.Ready)
+            if (ready)
             {
-                var b = UIKit.MakeButton(card, "TESLİM AL", ButtonStyle.Green, Act(() => g.ClaimDealerOrder(id)), "check", 80f, 28,
-                    g.InventoryFull ? "önce vitrinde yer aç" : "vitrine koy");
-                UIKit.SetInteractable(b, !closed && !g.InventoryFull);
+                UIKit.MakeLabel(panel, g.InventoryFull ? "Vitrinin dolu. Önce yer aç, sonra teslim al." : "Parası ödendi. Al, vitrine koy.", 26,
+                    g.InventoryFull ? Theme.Warning : Theme.TextMuted, TextAnchor.MiddleCenter);
+                var take = UIKit.MakeButton(panel, "TESLİM AL", ButtonStyle.Green, () =>
+                {
+                    Ui.Report(g.ClaimDealerOrder(id));
+                    Ui.RefreshNow();
+                }, "check", 112f, 38);
+                UIKit.SetInteractable(take, !closed && !g.InventoryFull);
+                return;
             }
-            else if (o.Status == DealerOrderStatus.OnTheWay)
+            long refund = Dealer.CancelRefund(o);
+            UIKit.MakeLabel(panel, "Ödenen " + Money.Format(o.price) + ". Vazgeçersen " + Money.Format(refund) + " geri alırsın.", 26, Theme.TextMuted,
+                TextAnchor.MiddleCenter).horizontalOverflow = HorizontalWrapMode.Wrap;
+            var cancel = UIKit.MakeButton(panel, "SİPARİŞİ İPTAL ET", ButtonStyle.Dark, () =>
             {
-                long refund = Dealer.CancelRefund(o);
-                var b = UIKit.MakeButton(card, "İPTAL ET", ButtonStyle.Dark, Act(() => g.CancelDealerOrder(id)), "x", 72f, 24,
-                    Money.Format(refund) + " iade · %" + Mathf.RoundToInt((float)Dealer.CancelFee * 100f) + " kesinti");
-                UIKit.SetInteractable(b, !closed);
-            }
+                Ui.Report(g.CancelDealerOrder(id));
+                Ui.RefreshNow();
+            }, "x", 112f, 34);
+            UIKit.SetInteractable(cancel, !closed);
         }
     }
 }

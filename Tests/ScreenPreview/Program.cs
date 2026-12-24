@@ -930,10 +930,79 @@ namespace SaatOyunu.Tests
             Lite.Frames(1f);
             Tap("KASADA ÖDE", 0.3f);
             Shot("atolye_3_odeme");
-            Tap("BAYİ", 1f);
-            Shot("atolye_4_bayi");
             SupplierScreen.CurrentTab = SupplierScreen.Tab.Watches;
         }
+
+        private static ShopGame DergiGunu()
+        {
+            var g = Morning(12, 30);
+            int k = 0;
+            foreach (var m in Catalog.Models) if (Dealer.Sells(m) && k++ % 5 != 3 && (int)m.Tier <= 2 + k % 2 && !g.HasSold(m.Id)) g.State.soldModels.Add(m.Id);
+            g.State.stats.watchesSold = 214;
+            g.State.stats.bestSale = 640_000;
+            g.State.stats.fakesCaught = 9;
+            SupplierScreen.CurrentTab = SupplierScreen.Tab.Dealer;
+            return g;
+        }
+
+        /// <summary>Bayi dergisi: kapak, sayfa çevirme, içindekiler, sipariş.</summary>
+        private static void Sahne_dergi_a()
+        {
+            var g = DergiGunu();
+            g.State.shops[0].name = "Zaman Ustası";
+            Use(g, Place.Supplier);
+            Lite.Frames(1.6f);
+            Shot("dergi_01_kapak");
+            var p = Play<MiniMagazine>();
+            p.PointerDown(400f, 100f);
+            for (int i = 1; i <= 8; i++) p.PointerMove(400f - i * 32f, 100f);
+            Lite.Frames(0.05f);
+            Shot("dergi_02_cevirme");
+            p.PointerUp(144f, 100f);
+            Lite.Frames(0.3f);
+            Shot("dergi_02b_cevirme");
+            Lite.Frames(1f);
+            Shot("dergi_03_icindekiler");
+            p = Play<MiniMagazine>();
+            p.Show(Catalog.Models.First(m => m.Brand == "Sekio" && g.HasSold(m.Id)));
+            p.Changed();
+            Lite.Frames(1.4f);
+            Shot("dergi_04_sekio");
+            Tap("SİPARİŞ VER", 0.12f);
+            Lite.Frames(1f);
+            Shot("dergi_05_siparis");
+            p = Play<MiniMagazine>();
+            p.TurnTo(p.PageOf(MagazinePageKind.Slip));
+            p.Changed();
+            Lite.Frames(1.4f);
+            Shot("dergi_06_fis");
+            p = Play<MiniMagazine>();
+            p.TurnTo(0);
+            p.Changed();
+            Lite.Frames(1.4f);
+            Tap("AÇIK MODELLERİM", 0.8f);
+            Shot("dergi_07_modeller");
+        }
+
+        private static void DergiSayfalari(int from, int to)
+        {
+            var g = DergiGunu();
+            Use(g, Place.Supplier);
+            Lite.Frames(0.6f);
+            for (int i = from; i < to && i < Play<MiniMagazine>().Pages.Count; i++)
+            {
+                var p = Play<MiniMagazine>();
+                p.TurnTo(i);
+                p.Changed();
+                Lite.Frames(1.2f);
+                Shot("sayfa_" + (i + 1).ToString("00"));
+            }
+        }
+
+        private static void Sahne_dergi_b() => DergiSayfalari(2, 8);
+        private static void Sahne_dergi_c() => DergiSayfalari(8, 14);
+        private static void Sahne_dergi_d() => DergiSayfalari(14, 20);
+        private static void Sahne_dergi_e() => DergiSayfalari(20, 28);
 
         /// <summary>Bakımdan toptancıya: malzeme sepette bekler, ödeyince aynı saate dönülür. Bir de yeni oyuncunun hâli.</summary>
         private static void Sahne_mekan_donus()

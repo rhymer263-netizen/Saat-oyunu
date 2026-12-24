@@ -11,7 +11,7 @@ namespace UnityEngine
     /// <summary>Yazıyı satırlara böler ve ölçer: zengin metin (b, i, color, size), kelime kaydırma.</summary>
     internal sealed class TextFlow
     {
-        internal struct Style { public float Size; public bool Bold, Italic; public Color? Tint; }
+        internal struct Style { public SKTypeface Face; public float Size; public bool Bold, Italic; public Color? Tint; }
         internal sealed class Run { public string Text; public Style Style; public SKTypeface Face; public float X, Width; }
         internal sealed class Line { public readonly List<Run> Runs = new List<Run>(); public float Width, Size; }
 
@@ -96,7 +96,7 @@ namespace UnityEngine
             var list = new List<(int, Style)>();
             var stack = new Stack<(string Tag, Style S)>();
             float k = size / (float)Math.Max(1, t.fontSize);
-            var s = new Style { Size = size, Bold = t.fontStyle == FontStyle.Bold || t.fontStyle == FontStyle.BoldAndItalic, Italic = t.fontStyle == FontStyle.Italic || t.fontStyle == FontStyle.BoldAndItalic };
+            var s = new Style { Face = t.font?.Face, Size = size, Bold = t.fontStyle == FontStyle.Bold || t.fontStyle == FontStyle.BoldAndItalic, Italic = t.fontStyle == FontStyle.Italic || t.fontStyle == FontStyle.BoldAndItalic };
             string x = t.text;
             for (int i = 0; i < x.Length; i++)
             {
@@ -129,6 +129,7 @@ namespace UnityEngine
 
         private static SKTypeface FaceOf(int cp, Style s)
         {
+            if (s.Face != null && s.Face.ContainsGlyph(cp)) return s.Face;
             if (!Faces.TryGetValue((s.Bold, s.Italic), out var f))
                 Faces[(s.Bold, s.Italic)] = f = SKTypeface.FromFamilyName("Liberation Sans", s.Bold ? SKFontStyleWeight.Bold : SKFontStyleWeight.Normal, SKFontStyleWidth.Normal, s.Italic ? SKFontStyleSlant.Italic : SKFontStyleSlant.Upright);
             if (f.ContainsGlyph(cp)) return f;

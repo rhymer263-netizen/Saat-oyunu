@@ -515,6 +515,11 @@ namespace UnityEngine
     {
         public static T Load<T>(string path) where T : Object
         {
+            if (typeof(T) == typeof(Font))
+            {
+                string ttf = Path.Combine(Lite.ArtRoot, path + ".ttf");
+                return File.Exists(ttf) ? (T)(Object)new Font { name = path, Face = SKTypeface.FromFile(ttf) } : null;
+            }
             string file = Path.Combine(Lite.ArtRoot, path + ".png");
             if (!File.Exists(file)) file = Path.ChangeExtension(file, ".jpg");
             if (!File.Exists(file) || (typeof(T) != typeof(Sprite) && typeof(T) != typeof(Texture2D))) return null;
@@ -529,7 +534,7 @@ namespace UnityEngine
     public enum TextAnchor { UpperLeft, UpperCenter, UpperRight, MiddleLeft, MiddleCenter, MiddleRight, LowerLeft, LowerCenter, LowerRight }
     public enum HorizontalWrapMode { Wrap, Overflow }
     public enum VerticalWrapMode { Truncate, Overflow }
-    public class Font : Object { public Material material; }
+    public class Font : Object { public Material material; internal SKTypeface Face; }
     public class Material : Object { public Texture mainTexture; public Color color; }
 
     // ---------------------------------------------------------------- ses (sessiz)

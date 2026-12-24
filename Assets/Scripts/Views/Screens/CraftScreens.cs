@@ -121,7 +121,7 @@ namespace SaatOyunu.Views
             if (Site == CraftSite.Atolye)
             {
                 UIKit.MakeLabel(card, "• Vitrindeki saatleri sök: kasası, bezeli, kadranı, akrep-yelkovanı ve kayışı parça kutusuna girer.", 28, Theme.TextSoft);
-                UIKit.MakeLabel(card, "• Parçaları istediğin gibi birleştir, kadrana kendi logonu bas. Eksik parçayı sipariş et: sadece bayi kataloğunda açık saatlerin parçası satılır.", 28, Theme.TextSoft);
+                UIKit.MakeLabel(card, "• Parçaları istediğin gibi birleştir, kadrana kendi logonu bas. Eksik parçayı sipariş et: sadece bayi dergisinde açık saatlerin parçası satılır.", 28, Theme.TextSoft);
                 UIKit.MakeLabel(card, "• Mor (Premium) ve üstü sınıf saatler atölyede yapılamaz; onlar fabrikada yapılır.", 28, Theme.TextSoft);
                 UIKit.MakeLabel(card, "• Usta her gece 1 saat yapar. Kendi saatlerin satıldıkça markan tanınır, değeri artar.", 28, Theme.TextSoft);
             }
@@ -573,11 +573,11 @@ namespace SaatOyunu.Views
                 var m = Catalog.Get(id);
                 if (m != null && (g.PartsInStock(kind, id) > 0 || g.CanBuyPart(m))) donors.Add(m);
             }
-            UIKit.MakeLabel(list, "Sadece bayi kataloğunda açık saatlerin parçası sipariş edilir (bir saati bir kez satınca açılır). " +
+            UIKit.MakeLabel(list, "Sadece bayi dergisinde açık saatlerin parçası sipariş edilir (bir saati bir kez satınca açılır). " +
                                   "Diğer parçalar atölyede saat sökerek çıkar." +
                                   (Site == CraftSite.Atolye ? " Mor (Premium) ve üstü sınıf saat atölyede yapılamaz." : ""), 24, Theme.TextMuted);
             if (donors.Count == 0)
-                UIKit.MakeLabel(list, "Henüz seçilebilecek parça yok: bayi kataloğunda açık saat yok ve kutu boş.", 28, Theme.TextSoft);
+                UIKit.MakeLabel(list, "Henüz seçilebilecek parça yok: bayi dergisinde açık saat yok ve kutu boş.", 28, Theme.TextSoft);
             donors.Sort((a, b) =>
             {
                 int sa = g.PartsInStock(kind, a.Id) > 0 ? 0 : 1, sb = g.PartsInStock(kind, b.Id) > 0 ? 0 : 1;

@@ -264,7 +264,10 @@ namespace SaatOyunu.Tests
             string root = OnboardingTests.Root();
             if (root != null)
                 foreach (string a in art)
-                    check(File.Exists(Path.Combine(root, "Assets", "Resources", "Art", a.Replace('/', Path.DirectorySeparatorChar) + ".png")), "sahne çizimi yok: " + a);
+                {
+                    string file = Path.Combine(root, "Assets", "Resources", "Art", a.Replace('/', Path.DirectorySeparatorChar));
+                    check(File.Exists(file + ".png") || File.Exists(file + ".jpg"), "sahne çizimi yok: " + a);
+                }
         }
     }
 }

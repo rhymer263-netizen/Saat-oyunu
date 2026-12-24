@@ -202,6 +202,8 @@ namespace SaatOyunu.Views
             var t = s.Text;
             t.alignment = item.Align < 0 ? TextAnchor.MiddleLeft : item.Align > 0 ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter;
             t.rectTransform.pivot = new Vector2(item.Align < 0 ? 0f : item.Align > 0 ? 1f : 0.5f, 0.5f);
+            t.font = item.Face == MiniFace.Serif ? UIKit.Serif : item.Face == MiniFace.SerifItalic ? UIKit.SerifItalic : UIKit.Font;
+            t.fontStyle = item.Face == MiniFace.Bold ? FontStyle.Bold : FontStyle.Normal;
             t.fontSize = item.Size;
             t.text = item.Text;
             t.color = ToColor(item.Color);
@@ -215,7 +217,7 @@ namespace SaatOyunu.Views
             var rt = s.Text.rectTransform;
             rt.anchoredPosition = new Vector2(item.X, -item.Y);
             rt.localRotation = item.Rot == 0f ? Quaternion.identity : Quaternion.Euler(0f, 0f, -item.Rot * Mathf.Rad2Deg);
-            rt.localScale = new Vector3(item.Scale, item.Scale, 1f);
+            rt.localScale = new Vector3(item.Scale * item.Wide, item.Scale / Mathf.Max(0.01f, item.Wide), 1f);
         }
 
         // ------------------------------------------------------------------

@@ -30,6 +30,9 @@ namespace SaatOyunu.Core
         public uint C;
     }
 
+    /// <summary>Yazı yüzü: oyunun kalın yazısı, incesi; derginin çentikli başlığı ve eğik spotu.</summary>
+    public enum MiniFace { Bold, Plain, Serif, SerifItalic }
+
     /// <summary>Çizim listesinin bir parçası: tek dokulu üçgenler ya da bir yazı.</summary>
     public sealed class MiniItem
     {
@@ -46,6 +49,9 @@ namespace SaatOyunu.Core
         public int Align;      // -1 sol, 0 orta, 1 sağ
         public float Max;      // en fazla genişlik (0: sınırsız)
         public bool Shadow;
+        public MiniFace Face;
+        /// <summary>Yana esneme: 1'den küçükse yazı daralır (dönen sayfa).</summary>
+        public float Wide = 1f;
 
         /// <summary>İçerik özeti: ekran, değişmeyen parçayı yeniden kurmaz.</summary>
         public int Hash;
@@ -94,7 +100,7 @@ namespace SaatOyunu.Core
                     if (it.Text != null)
                     {
                         h = h * 31 + it.Text.GetHashCode();
-                        h = h * 31 + it.Size + it.Align * 7 + (it.Shadow ? 3 : 0);
+                        h = h * 31 + it.Size + it.Align * 7 + (it.Shadow ? 3 : 0) + (int)it.Face * 1009;
                         h = h * 31 + (int)it.Color + it.Max.GetHashCode();
                     }
                     else
@@ -553,7 +559,8 @@ namespace SaatOyunu.Core
         //  Yazı
 
         /// <summary>Tek satır yazı; y yazının ortası. align: -1 sol, 0 orta, 1 sağ. max: sığmazsa küçülür.</summary>
-        public void Text(string s, float x, float y, int size, uint c, int align = 0, bool shadow = true, float max = 0f)
+        public void Text(string s, float x, float y, int size, uint c, int align = 0, bool shadow = true, float max = 0f,
+            MiniFace face = MiniFace.Bold)
         {
             if (string.IsNullOrEmpty(s) || _s.Alpha <= 0.01f) return;
             var it = Take();
@@ -563,11 +570,13 @@ namespace SaatOyunu.Core
             it.Y = _s.B * x + _s.D * y + _s.F;
             it.Rot = MathF.Atan2(_s.B, _s.A);
             it.Scale = ScaleNow;
+            it.Wide = it.Scale > 0.0001f ? MathF.Sqrt(_s.A * _s.A + _s.B * _s.B) / it.Scale : 1f;
             it.Size = size;
             it.Color = _s.Alpha >= 0.999f ? c : Fade(c, _s.Alpha);
             it.Align = align;
             it.Max = max;
             it.Shadow = shadow;
+            it.Face = face;
         }
     }
 }

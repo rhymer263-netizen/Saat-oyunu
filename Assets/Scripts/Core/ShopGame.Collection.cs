@@ -196,7 +196,7 @@ namespace SaatOyunu.Core
                 AddNews("BAYİDEN SAAT GELDİ", string.Join(" ve ", arrived) + " sıfır, kutulu ve garanti belgeli olarak vitrine kondu.",
                     false, "truck");
             if (waiting > 0)
-                AddNews("BAYİ SİPARİŞİ BEKLİYOR", "Siparişin geldi ama vitrin dolu! Yer açınca toptancıdaki BAYİ kataloğundan teslim al.",
+                AddNews("BAYİ SİPARİŞİ BEKLİYOR", "Siparişin geldi ama vitrin dolu! Yer açınca toptancıdaki BAYİ dergisinin fişinden teslim al.",
                     true, "truck");
         }
 

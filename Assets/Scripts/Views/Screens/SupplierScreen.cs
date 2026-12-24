@@ -7,7 +7,7 @@ namespace SaatOyunu.Views
 {
     /// <summary>
     /// Toptancı (haritadaki depo). Saatler: raftaki açık kutulardan seçilir, alınan kutu el arabasına konur (her sabah
-    /// yenilenir, pazarlıksız). Atölye: raftan sepete malzeme, kasada ödeme. Bayi: yetkili bayinin basılı kataloğu.
+    /// yenilenir, pazarlıksız). Atölye: raftan sepete malzeme, kasada ödeme. Bayi: yetkili bayinin sayfası çevrilen dergisi.
     /// </summary>
     public sealed partial class SupplierScreen : StoreScreen
     {
@@ -44,9 +44,7 @@ namespace SaatOyunu.Views
         protected override string VendorName => "Rıza Usta";
         protected override Customer Vendor => new Customer { Female = false, Look = 1907, Tier = WatchTier.Markasiz };
         protected override float PanelHeight => CurrentTab == Tab.Workshop ? 520f : 550f;
-        protected override bool AsList => CurrentTab == Tab.Dealer;
-
-        protected override string Greeting() => DealerGreeting();
+        protected override bool Drags => CurrentTab == Tab.Dealer;
 
         public override void OnShow()
         {
@@ -82,10 +80,10 @@ namespace SaatOyunu.Views
             if (_scene == null || key != _sceneKey)
             {
                 _sceneKey = key;
-                _scene = CurrentTab == Tab.Workshop ? Shelves() : Depot();
+                _scene = CurrentTab == Tab.Workshop ? Shelves() : CurrentTab == Tab.Dealer ? OpenMagazine() : Depot();
             }
-            var supply = _scene as MiniSupply;
-            if (supply != null) supply.Update(g);
+            (_scene as MiniSupply)?.Update(g);
+            (_scene as MiniMagazine)?.Update(g);
             return _scene;
         }
 
@@ -131,16 +129,11 @@ namespace SaatOyunu.Views
             Ui.RefreshNow();
         }, Sections);
 
-        protected override void BuildList(RectTransform list)
-        {
-            Sekmeler(list);
-            BuildDealer(list);
-        }
-
         protected override void BuildPanel(RectTransform panel)
         {
             Sekmeler(panel);
             if (CurrentTab == Tab.Workshop) SupplyPanel(panel);
+            else if (CurrentTab == Tab.Dealer) DealerPanel(panel);
             else WatchPanel(panel);
         }
 

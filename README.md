@@ -417,7 +417,7 @@ her biri gerçek bir hiper lüks saatin tanınan çizgileriyle çizildi:
 - **Sadece Nişantaşı'nda** satılır ve ancak dükkânda **3. seviye güvenlik** varsa (1.500.000 TL'lik seviye) ultra lüks
   müşteri gelir. Nişantaşı dükkânı 2. seviye güvenlikle açılır; 3. seviyeyi Güvenlik şirketinden alırsın.
 - **Bayide satılmaz**: ultra lüks saati ancak Nişantaşı'nda saatini satmaya gelen müşteriden alırsın (bir tane satsan
-  da bayi kataloğunda açılmaz). Mezat, fuar, bit pazarı, gizemli kutu ve toptancıdan da çıkmaz; parçası satılmaz,
+  da bayi dergisinde açılmaz). Mezat, fuar, bit pazarı, gizemli kutu ve toptancıdan da çıkmaz; parçası satılmaz,
   atölyede sökülmez.
 - Koleksiyonda prestiji **14** (lüks 8). Sınıf Merdiveni seti yine markasızdan lükse 5 sınıf ister.
 - Hileler sayfasında **Ultra lüks** düğmesi vitrine bir ultra lüks saat koyar.
@@ -618,7 +618,7 @@ pahalı, her sınıftaki saat için geçerlidir. Kategoriler: dalgıç, kronogra
 En fazla iki trend aynı anda sürer. (Ayarlar: `Core/Trends.cs`.)
 
 Her saatin kategorisi kartında yazar ("Kronograf · Çelik bilezik" gibi): vitrin dolabında, tezgâhtaki kâğıt kartta,
-toptancıda, bayi kataloğunda, mezatta, fuarda, bit pazarında ve koleksiyonda. Trendleri ve koleksiyoner siparişlerini
+toptancıda, bayi dergisinde, mezatta, fuarda, bit pazarında ve koleksiyonda. Trendleri ve koleksiyoner siparişlerini
 takip etmek böylece kolaylaşır. (Vitrin dolabının dar satırında en fazla iki kategori görünür.)
 
 ### Döviz kuru
@@ -660,28 +660,37 @@ kasalı, çalışır durumda bir saat bul. 9.000 TL veririm!" Şartlar: kategori
 - Süre dolarsa koleksiyoner küser: **itibar -3**. Sahte saat verirsen lupla anlar: sipariş iptal, **itibar -6**.
 - Aynı anda bir sipariş olur. (Ayarlar: `Core/Orders.cs`.)
 
-### Yetkili bayi (katalog)
+### Yetkili bayi (TIKIR dergisi)
 
-Haritadaki **Toptancı**'nın **BAYİ** sekmesi, markaların yetkili bayisinin **resimli kataloğudur**:
+Haritadaki **Toptancı**'nın **BAYİ** sekmesi, markaların yetkili bayisinin aylık **dergisidir**. Dergi masada durur;
+**sayfası parmakla kaydırarak çevrilir** (kenara dokunmak da olur):
 
-- Katalog marka marka sayfalardan oluşur; her sayfada modeller üçlü ızgarada, stüdyo fotoğrafıyla durur (altında
-  adı, bayi fiyatı ve teslim süresi). Üstteki düğmelerle **AÇIK** modelleri ya da bir sınıfın (Ekonomik, Orta,
-  Premium, Lüks) bütün sayfalarını görürsün. Bir modele dokununca büyük resmi, piyasa değeri, kâr payı, teslim
-  süresi ve sadakatin yazan bir pencere açılır: **SİPARİŞ VER** ya da **3D İNCELE**.
+- **Kapak**: ayın saati, senin dükkânının adı ve kaç modelin açık olduğu. Her oyun ayında yeni sayı, yeni kapak çıkar;
+  kapaktaki yazılara dokununca o sayfa açılır.
+- **İçindekiler**: 18 marka, sayfa numarası ve sana açık model sayısı ("5 / 8"). Satıra dokun, sayfa açılsın.
+- **Marka sayfaları**: her markanın kendi rengi, sözü ve fotoğrafı var. Dokunduğun saat kırmızı kalemle halka içine
+  alınır; alttaki panelde piyasa değeri, kâr payın, teslim süresi, **3D İNCELE** ve **SİPARİŞ VER** görünür. Sipariş
+  verince saatin üstüne "YOLDA" damgası iner.
+- **Ustanın köşesi**: sahte saati üç adımda yakalama. **Bu sayının dükkânı**: kendi dükkânınla, kendi rakamlarınla söyleşi.
+- **Sipariş fişi**: yoldaki ve gelen siparişler; **TESLİM AL** ve **İPTAL ET** burada.
+- Derginin üstündeki renkli ayraçlar (LİSTE, EKONOMİK, ORTA, PREMİUM, LÜKS, FİŞ) bölümlere atlar. Kapak ve içindekiler
+  sayfasındaki **AÇIK MODELLERİM** düğmesi sipariş verebileceklerini bir arada gösterir.
+- Yazılar ve sayfa sırası `Core/Magazine.cs`, çizimi `Core/Mini/MiniMagazine.cs` ve `MiniMagazine.Pages.cs` içindedir.
+  Başlık yazısı Playfair Display'dir (`Resources/Fonts`, SIL Open Font License; lisansı yanında).
 - **Yalnızca daha önce sattığın modeller açıktır.** Bayi "bu modeli satmış dükkâna" mal verir: bir modeli müşteriye
-  (pazarlıkta, takasta, mezatta ya da koleksiyoner siparişinde) satınca o modelin kataloğu açılır. Açılmamış modeller
-  katalogda soluk ve kilitli görünür. Markasız saatin bayisi yoktur.
+  (pazarlıkta, takasta, mezatta ya da koleksiyoner siparişinde) satınca o model açılır. Açılmamış modeller
+  dergide kilitli görünür ve siparişe kapalıdır. Markasız saatin bayisi yoktur.
 - Bayiden gelen saat **sıfır, kutulu, garanti belgeli ve orijinaldir** (ekspertize gerek yok). Ama **kâr payı
   düşüktür**: bayi fiyatı, saatin sıfır tam takım değerinin %93'üdür. Yani bayi malından asıl kâr, etiketi biraz
-  yukarıda tutup pazarlıkta kazanmaktan gelir. Listede her modelin fiyatı, değeri ve kâr payı yazar.
+  yukarıda tutup pazarlıkta kazanmaktan gelir.
 - Para siparişte peşin ödenir. Ekonomik ve orta segment saatler **ertesi sabah**, premium saatler **2 gün sonra**
   gelir. **Lüks saatler bekleme listesindedir** (5 gün). Ultra lüks saatlerin bayisi yoktur.
 - **Sadakat**: bir markadan her teslim aldığın siparişte o markanın fiyatı %1 düşer ve lüks bekleme süresi bir gün
-  kısalır (en fazla 4 kez: %89 fiyat, 2 gün bekleme). Listede "sadakat 2/4" gibi görünür.
+  kısalır (en fazla 4 kez: %89 fiyat, 2 gün bekleme). Panelde "sadakatin 2 / 4" diye yazar.
 - Aynı anda en fazla 3 açık siparişin olabilir. Yoldaki siparişi **İPTAL ET** ile bozabilirsin (%10 kesinti).
 - Saat gelince sabah haberlerde yazar ve vitrine konur. **Vitrin doluysa saat bayinin deposunda bekler**: haritada
-  toptancı tabelasında kırmızı rozet çıkar, yer açınca BAYİ sekmesindeki **Siparişlerim**'den **TESLİM AL**.
-  Yoldaki siparişin katalogda da "YOLDA" etiketiyle görünür. Akşam bayi kapalıdır.
+  toptancı tabelasında kırmızı rozet çıkar, yer açınca derginin **sipariş fişinden** **TESLİM AL**.
+  Akşam bayi kapalıdır.
 - 5 bayi siparişi teslim alınca **Bayinin Gözdesi** rozeti açılır. (Ayarlar: `Core/Dealer.cs`.)
 
 ### Koleksiyon (müze duvarı)
@@ -736,7 +745,7 @@ akrep-yelkovanı... Kadrana **kendi logon** basılır.
 - **Fabrika (Nişantaşı)**: Nişantaşı'nda dükkânın olunca **FABRİKA** tabelası çıkar (o da Emlak'ta). Kurulum 2.500.000 TL. Bant hattı
   günde **3 saat** yapar (bant geliştirmesiyle 5, 7, 9). Sıraya 60 saate kadar iş verilir.
 - **Parçalar**: her saat 5 parçadan oluşur: **kasa, bezel, kadran, akrep-yelkovan, kayış**. Parçayı ya parça kutundan
-  (sökülen saatlerden) kullanırsın ya da sipariş edersin. **Sadece bayi kataloğunda açık saatlerin** (o modelden
+  (sökülen saatlerden) kullanırsın ya da sipariş edersin. **Sadece bayi dergisinde açık saatlerin** (o modelden
   bir tanesini satmışsın) parçası sipariş edilir; parça fiyatı, o saatin sıfır fiyatındaki payının
   (%30 kasa, %15 bezel, %25 kadran, %10 ibre, %20 kayış) %45-60'ı kadardır. Bayide kapalı saatlerin, markasız
   saatlerin ve **lüks saatlerin parçası satılmaz**: ancak o saati atölyede sökerek çıkar.
@@ -1053,7 +1062,7 @@ Altta üç sekme var: **Dükkân**, **Harita** ve **Telefon**.
 | **Dükkân** | Dükkân sekmesi | Dükkânın içi: sabah hazırlığı, tezgâhta müşterilerle pazarlık, akşam gün sonu fişi |
 | **Vitrin dolabı** | Dükkânda tezgâhın camına (ya da sağ üstteki **Vitrin** çipine) dokun | Saatlerin etiket fiyatları: bir saate dokun, − / + ile ayarla; **Etiketler** ile hepsini birden ayarla. Boş rafa dokunmak toptancıya, kilitli rafa dokunmak mobilyacıya götürür |
 | **Harita** | Harita sekmesi | İstanbul haritası: semt raptiyesine dokun, dükkân aç ya da o gün hangi dükkânında çalışacağını seç. Mekân tabelasına dokun, oraya git |
-| **Toptancı** (haritada) | Kamyon tabelası | Üç sekme: **SAATLER** (depo rafı: kutuya dokun, **RAFTAN AL**, kutu el arabana gelsin; her sabah yenilenir, pazarlıksız), **ATÖLYE** (raftan sepete bakım malzemesi, aletler), **BAYİ** (yetkili bayi kataloğu) |
+| **Toptancı** (haritada) | Kamyon tabelası | Üç sekme: **SAATLER** (depo rafı: kutuya dokun, **RAFTAN AL**, kutu el arabana gelsin; her sabah yenilenir, pazarlıksız), **ATÖLYE** (raftan sepete bakım malzemesi, aletler), **BAYİ** (yetkili bayinin sayfası çevrilen dergisi) |
 | **Mobilyacı** (haritada) | Koltuk tabelası | Gezilen mağaza: parmağınla kaydır, o semte özel eşyalara dokun (mahallede semaver ve tavla, çarşıda çini, Nişantaşı'nda piyano...), **DÜKKÂNDA GÖR** ile almadan önce kendi dükkânında dene. Vitrin dolabı, duvar, cam ve tabela da sekmelerde |
 | **Reklam Ajansı** (haritada) | Megafon tabelası | Reklamlar dükkânının adıyla basılmış hâlde görünür: el ilanı, gazete, radyo, fenomen (sabahları, günde bir) ve mahalleye asılan kalıcı reklam (afiş, sosyal medya, tabela, otobüs, ışıklı pano: her gün +müşteri). Masadaki makette gelecek müşteriler yürür |
 | **Güvenlik** (haritada) | Kalkan tabelası | Kontrol odası: ekranda dükkânının gece hâli, takılan cihazlar ve sıradaki paketin planı. **HIRSIZ DENEMESİ** o güvenlikle ne olacağını canlandırır. Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir (Ultra Lüks: 3. seviye) |
@@ -1494,7 +1503,7 @@ Assets/Scripts/
                      ipucu kartları ve son sahnesi
     Screens/         Dükkân, vitrin dolabı, harita, mekânlar (StoreScreen.cs: canlı sahneli dükkânların ortak düzeni;
                      FurnitureScreen.cs mobilyacı, SupplierScreen.cs toptancı, VenueScreens.cs reklam ajansı ve güvenlik;
-                     sahneleri Core/Mini: MiniVenue.cs, MiniShowroom.cs, MiniFitting.cs, MiniDepot.cs, MiniAgency.cs,
+                     sahneleri Core/Mini: MiniVenue.cs, MiniShowroom.cs, MiniFitting.cs, MiniDepot.cs, MiniMagazine.cs, MiniAgency.cs,
                      MiniGuard.cs; fuar ve bit pazarı: MarketScreens.cs), telefon (PhoneScreen.cs: gövde ve süren mezat; .Home.cs ana ekran, .Social.cs ve
                      .Messages.cs Saatgram, .Auction.cs mezat listeleri, .Badges.cs madalyalar; .Bank.cs, .Calendar.cs;
                      Sarı Site: .SariSite.cs, .Estate.cs, .Sites.cs, .Staff.cs, .Ads.cs);
@@ -1506,7 +1515,7 @@ Assets/Scripts/
                      LineChart.cs, RingGauge.cs (Views/): çizgi grafik ve halka gösterge;
                      ShopScreen.Staff.cs: kir görünümü, Temizle düğmesi, şubeden gelen arama;
                      CourierModal.cs (Views/): dükkânlar arasında saat getir / gönder;
-                     CollectionScreen.cs: müze duvarı; SupplierScreen.Dealer.cs: toptancıdaki bayi kataloğu;
+                     CollectionScreen.cs: müze duvarı; SupplierScreen.Dealer.cs: toptancıdaki bayi dergisi;
                      SupplierScreen.Workshop.cs: atölye rafı, sepet, aletler ve malzeme çizimleri;
                      CraftScreens.cs: saat atölyesi ve fabrika (tasarım penceresi, parça seçici, söküm, depo);
                      Tutorial.cs, ClipCard.cs, GuideStrip.cs (Views/): gösteren el, kısa film, görev şeridi
