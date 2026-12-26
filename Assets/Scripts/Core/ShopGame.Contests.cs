@@ -23,8 +23,8 @@ namespace SaatOyunu.Core
         public WatchItem ExamWatch(out WatchDefect defect) =>
             Contests.ExamWatch(Rng.For(State.seed, State.day, SaltExam), MarketMaxTier, out defect);
 
-        /// <summary>Saatin hikâyesi (ay ay değişir).</summary>
-        public string ExamStory => Contests.ExamStories[(State.seed % 97 + MonthNumber) % Contests.ExamStories.Length];
+        /// <summary>Saatin hikâyesi (ay ay değişir). Oyun tohumu eksi de olabilir: işaretsiz bölünür.</summary>
+        public string ExamStory => Contests.ExamStories[(int)((unchecked((uint)State.seed) % 97u + (uint)MonthNumber) % (uint)Contests.ExamStories.Length)];
 
         private bool ExamStarted => State.examTryDay == State.day;
 

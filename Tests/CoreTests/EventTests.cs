@@ -800,6 +800,58 @@ namespace SaatOyunu.Tests
             }
         }
 
+        /// <summary>
+        /// Telefonda oyun tohumu her sayı olabilir (eksi de). Günler oynanırken oyunun ekranlara verdiği bütün bilgiler
+        /// her aşamada okunur; hiçbiri hata vermemeli.
+        /// </summary>
+        private static void TestAnySeed()
+        {
+            var infos = typeof(ShopGame).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
+                .Where(p => p.CanRead && p.GetIndexParameters().Length == 0).ToList();
+            Check(infos.Count > 40, "Okunacak bilgi var: " + infos.Count);
+            foreach (int seed in new[] { int.MinValue, int.MinValue + 1, -987654321, -7919, -97, -12, -1, 0, int.MaxValue })
+            {
+                var broken = new HashSet<string>();
+                void Look(ShopGame x)
+                {
+                    foreach (var p in infos)
+                        try
+                        {
+                            p.GetValue(x);
+                        }
+                        catch (System.Reflection.TargetInvocationException e)
+                        {
+                            broken.Add(p.Name + " (" + e.InnerException.GetType().Name + ")");
+                        }
+                }
+
+                var g = ShopGame.NewGame(seed);
+                for (int d = 0; d < 45; d++)
+                {
+                    g.DebugAddMoney(5_000); // iflas etmesin
+                    Look(g);
+                    g.StartDay();
+                    Look(g);
+                    int guard = 0;
+                    while (g.Phase == DayPhase.Open && guard++ < 500)
+                    {
+                        if (g.Current != null && g.Current.IsOpen) g.Reject();
+                        else if (!g.NextCustomer().Ok) break;
+                    }
+                    if (g.Phase == DayPhase.Open) g.CloseDay();
+                    Look(g);
+                    g.AdvanceToNextDay();
+                }
+                Check(broken.Count == 0, "Tohum " + seed + ": okunamayan bilgi " + string.Join(", ", broken));
+                Check(g.State.day == 46, "Tohum " + seed + ": günler ilerledi (" + g.State.day + ")");
+                for (int month = 0; month < 14; month++)
+                {
+                    var u = AtMasterVisit(seed, month);
+                    Check(u.MasterVisitToday && Contests.ExamStories.Contains(u.ExamStory), "Tohum " + seed + ": ustanın hikâyesi, ay " + month);
+                }
+            }
+        }
+
         private static ShopGame AtCup(int seed, int month)
         {
             var g = ShopGame.NewGame(seed);

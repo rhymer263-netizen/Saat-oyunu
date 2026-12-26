@@ -530,7 +530,20 @@ namespace SaatOyunu.Views
             _built = screen;
             UIKit.Clear(_content);
             _host = new ScreenHost(_content, TopInset);
-            screen.Build(_host);
+            try
+            {
+                screen.Build(_host);
+            }
+            catch (System.Exception e)
+            {
+                // Bir ekran kurulamazsa oyuncu boş ekranda kalmasın: dükkâna dön (dükkân ve menüde dönecek yer yok).
+                if (_place == Place.Shop || _place == Place.Menu) throw;
+                Debug.LogException(e);
+                _built = null;
+                GoTo(Place.Shop);
+                ShowMessage("Bir aksilik oldu, burası açılmadı. Dükkâna döndün.", false);
+                return;
+            }
 
             // Kaydırma konumunu koru (aynı ekranda bir buton basıldıysa yerinden zıplamasın)
             if (_host.Scroll != null)

@@ -102,7 +102,7 @@ namespace SaatOyunu.App
 
         private static int NewSeed()
         {
-            return unchecked(Environment.TickCount * 397 ^ (int)DateTime.UtcNow.Ticks);
+            return unchecked(Environment.TickCount * 397 ^ (int)DateTime.UtcNow.Ticks) & int.MaxValue;
         }
 
         private static void EnsureCamera()

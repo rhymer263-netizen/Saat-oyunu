@@ -290,6 +290,7 @@ namespace SaatOyunu.Tests
             TestFair();
             TestFleaMarket();
             TestMasterExam();
+            TestAnySeed();
             TestCompetition();
             TestPriceShow();
             TestBrandShow();

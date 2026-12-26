@@ -771,6 +771,15 @@ namespace SaatOyunu.Tests
             Shot("ustb_4_kapali");
         }
 
+        /// <summary>Oyun tohumu eksiyken de ustanın tezgâhı açılır (telefonda boş kalmıştı).</summary>
+        private static void Sahne_ustc()
+        {
+            var g = Morning(-12, Calendar.MasterVisitDay(-12, 0));
+            Use(g, Place.Shop);
+            Tap("TEZGÂHA GEÇ", 1.5f);
+            Shot("ustc_1_eksi_tohum");
+        }
+
         private static void Sahne_yayin()
         {
             var g = Morning(11, Calendar.ShowDay(11, 1));
