@@ -167,7 +167,7 @@ class Song:
 Q={'maj7':[0,4,7,11],'maj9':[0,4,7,11,14],'6':[0,4,7,9],'69':[0,4,7,9,14],'7':[0,4,7,10],'9':[0,4,7,10,14],'13':[0,4,10,14,21],'7b9':[0,4,7,10,13],'m':[0,3,7],'':[0,4,7],'m7':[0,3,7,10],'m9':[0,3,7,10,14],'m6':[0,3,7,9],'dim7':[0,3,6,9],'m7b5':[0,3,6,10],'7b13':[0,4,10,20],'sus':[0,5,7,10]}
 def ch(sym):
     m=re.match(r'([A-G][#b]?)(.*)$',sym); r=NN[m[1][0]]+(1 if '#' in m[1] else -1 if 'b' in m[1][1:] else 0); return r%12,Q[m[2]]
-def voice(sym,lo,hi,prev=None,rootless=False,n=4):
+def voice(sym,lo,hi,prev=None,rootless=False,n=4,acik=False):
     """Akoru [lo,hi] aralığında, öncekine en yakın dizilişle seslendir"""
     import itertools
     r,q=ch(sym); pcs=[(r+x)%12 for x in q]
@@ -179,6 +179,7 @@ def voice(sym,lo,hi,prev=None,rootless=False,n=4):
         if any(b[i+1]-b[i]<3 for i in range(1)) : pen=2
         else: pen=0
         c=pen+(sum(abs(x-y) for x,y in zip(b,prev)) if prev and len(prev)==len(b) else abs(np.mean(b)-(lo+hi)/2)*2)+.15*(b[-1]-b[0])
+        if acik: c+=8*sum(b[i+1]-b[i]==1 for i in range(len(b)-1)) # yarım ses yan yana gelmesin
         if best is None or c<best[0]: best=(c,b)
     return best[1]
 def clash(song,melo,chords):

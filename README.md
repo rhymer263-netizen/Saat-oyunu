@@ -1419,7 +1419,7 @@ fotoğraf ya da marka logosu yoktur (amblemler parodidir).
 | Kapalıçarşı | Çarşı Longası | Longa: keman ile klarnet aynı ezgide, santur, darbuka, tef |
 | Kadıköy | Moda Funk | Anadolu rock: saz, elektro gitar, org solosu, funk davul ve bas |
 | Bağdat Caddesi | Sahil Yolu | Bossa nova: flüt, naylon telli gitar, akordeon, vibrafon |
-| Nişantaşı | Kahve Molası | Swing caz: sürdinli trompet, piyano, yürüyen kontrbas, fırça davul |
+| Nişantaşı | Kristal Avize | Büyük salon: kuyruklu piyano, yaylı orkestrası, arp, çelesta, korno; viyolonsel ve keman solosu |
 | Ana menü ve akşam | Dede Yadigârı | Vals: müzik kutusu, keman, çello, akordeon; tahta tıkırtısı ritmi sayar |
 | Kapkaç kovalamacası | Yakalayın Şunu! | 9/8 roman havası: klarnet, keman, tuba, darbuka, cümbüş |
 
