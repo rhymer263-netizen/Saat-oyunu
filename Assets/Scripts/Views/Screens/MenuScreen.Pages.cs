@@ -89,7 +89,7 @@ namespace SaatOyunu.Views
             var s = Game.State;
 
             Section(list, "Ses");
-            AudioCard(list, "music", "Müzik", "Gündüz Kapalıçarşı, akşam vapur: makamlı dükkân parçaları",
+            AudioCard(list, "music", "Müzik", "Her dükkânın kendi müziği var",
                 !Music.Muted, Music.Level, on => Music.Muted = !on, v => Music.Level = v, false);
             AudioCard(list, "megaphone", "Efektler", "Tıkırtılar, kapı zili, kasa ve mini oyun sesleri",
                 !Sfx.Muted, Sfx.Level, on => Sfx.Muted = !on, v => Sfx.Level = v, true);

@@ -1411,28 +1411,31 @@ fotoğraf ya da marka logosu yoktur (amblemler parodidir).
 
 ### Müzik ve sesler
 
-Oyunda ses dosyası yoktur: ses efektleri de müzik de kodla üretilir. Hazır "rahatlatıcı oyun müziği" kalıbı yerine
-İstanbul'a ve saatçi dükkânına özgü, **makamlı ve aksak usullü** üç parça var:
+**Her dükkânın kendi müziği var.** Parçaların hepsi bu oyun için yazıldı ve gerçek çalgı kayıtlarından çalınıyor:
 
-- **Gündüz, "Kapalıçarşı Curcunası"**: Uşşak makamında, 10/8 curcuna usulünde (3+2+2+3). Saz melodiyi sade çalar,
-  kanun bir oktav yukarıdan süsleyerek eşlik eder (heterofoni); ud dem tutar, darbuka düm-tek'i çalar. Tempo saatçi
-  dükkânının duvar saatinden gelir (saniyede 5 vuruş, 18.000 titreşimli bir saat makinesi gibi) ve duvar saati
-  ölçünün içinde tik-tak eder. Ortada bir ud taksimi, cep saati tıkırtıları ve bir çay bardağı şıngırtısı vardır.
-- **Akşam, "Vapur"**: Saba makamında serbest ritimli ney; altında dalga sesi, uzaktan vapur düdüğü, martılar, duvar
-  saatinin yavaş tik-takı, kapanışta ud cevabı ve bir gong.
-- **Kapkaç kovalamacası, "Kapkaç"**: Hicaz makamında 9/8 roman havası; klarnet, cümbüş, darbuka ve davul, başta
-  bekçi düdüğü, arka planda kronometre tıkırtısı.
+| Nerede | Parça | Havası |
+|---|---|---|
+| Mahalle Arası | Dalgın Rıza | Yeşilçam komedisi: şaşkın klarnet, tuba, pizzicato, ksilofon, fagot |
+| Kapalıçarşı | Çarşı Longası | Longa: keman ile klarnet aynı ezgide, santur, darbuka, tef |
+| Kadıköy | Moda Funk | Anadolu rock: saz, elektro gitar, org solosu, funk davul ve bas |
+| Bağdat Caddesi | Sahil Yolu | Bossa nova: flüt, naylon telli gitar, akordeon, vibrafon |
+| Nişantaşı | Kahve Molası | Swing caz: sürdinli trompet, piyano, yürüyen kontrbas, fırça davul |
+| Ana menü ve akşam | Dede Yadigârı | Vals: müzik kutusu, keman, çello, akordeon; tahta tıkırtısı ritmi sayar |
+| Kapkaç kovalamacası | Yakalayın Şunu! | 9/8 roman havası: klarnet, keman, tuba, darbuka, cümbüş |
 
-Telli çalgılar (saz, kanun, ud, cümbüş) gerçek tel fiziğiyle (Karplus-Strong), ney ve klarnet nefes ve kamış
-modeliyle, vurmalılar ve saat sesleri ayrı ayrı sentezlenir; makamların koma aralıkları (ör. Uşşak'ın segâhı) doğru
-perdededir. Parçalar kesintisiz döner.
+Hangi dükkândaysan onun müziği çalar; başka dükkâna geçince parçalar yumuşakça yer değiştirir ve geri dönünce
+kaldığı yerden sürer. Akşam dükkân kapanınca ve ana menüde sakin vals çalar; kovalamaca hep baştan başlar. Parçalar
+75-104 saniyelik kesintisiz döngülerdir ve hepsi aynı ses yüksekliğindedir. Ana menüdeki **Ayarlar**'da müzik ve
+efektlerin ayrı ayrı aç/kapa düğmesi ve 10 basamaklı ses seviyesi var (cihazda saklanır).
 
-Parçalar oyun açılınca arka planda hazırlanır (ilk birkaç saniye müzik gelmeyebilir) ve aralarında yumuşak geçiş
-yapılır; kovalamacadan dönünce gündüz parçası kaldığı yerden devam eder. Ana menüde akşamın "Vapur" parçası çalar.
-Ana menüdeki **Ayarlar**'da müzik ve efektlerin ayrı ayrı aç/kapa düğmesi ve 10 basamaklı ses seviyesi var (cihazda
-saklanır). Parçaları Unity açmadan dinlemek için
-`dotnet run --project Tests/CoreTests -c Release -- music --out .` üç WAV dosyası yazar.
-(Besteler ve çalgılar: `Core/MusicSynth.cs`; ses seviyesi ve geçiş süresi: `Views/Music.cs`.)
+- Dosyalar: `Assets/Resources/Music/*.ogg` (telefonda belleğe açılmaz, dosyadan akıtılır). Ses efektleri ise hâlâ
+  kodla üretilir, dosyası yoktur.
+- Hangi semtte hangi parça: `Core/MusicTracks.cs`; ses seviyesi ve geçiş süresi: `Views/Music.cs`.
+- Besteler `Tools/MusicGen/` altında birer Python dosyasıdır (notalar yazıyla: `D5:.5 Eb5:.5 ...`). Değiştirip yeniden
+  üretmek için: `python3 Tools/MusicGen/uret.py cikti mahalle`, sonra `cikti/mahalle.ogg` dosyasını Music klasörüne koy.
+  (Gerekenler `stage.py`'nin başında yazar.)
+- Çalgı sesleri MuseScore_General ses bankasından gelir (MIT lisansı, ticari kullanım serbest; lisans metni
+  `Assets/Resources/Music/LISANS.txt` olarak oyunla gider).
 
 ### Markalar hakkında
 
@@ -1511,7 +1514,7 @@ Assets/Scripts/
     Heirloom.cs      Dedenin kayıp saati: adımlar, saatin kendisi, defter ve haber yazıları
     SocialTrade.cs, FilmSets.cs, BulkOrders.cs, AuctionHall.cs, ClockTower.cs Şehir işleri: ayarlar ve yazılar (kuralları aynı adlı ShopGame.*.cs)
     ShopGame.Heirloom.cs Görevin akışı (Rahmi Usta, Kerem, Rüştü Bey, mezat, geri satın alma, onarım, son sahne)
-    MusicSynth.cs    Müzik: üç parçanın notaları ve çalgı sentezi (Unity'siz, WAV olarak da dışa aktarılır)
+    MusicTracks.cs   Hangi dükkânda hangi müzik çalar
     Clips.cs         "Nasıl oynanır" filmleri (sahne, hareket, kısa yazılar)
     Onboarding.cs    İlk 5 günün görevleri ve harçlıkları (ShopGame.Guide.cs ile)
     StrapFit.cs      Kayış değişimi oyununun ölçüleri (kaç mm, pimin yeri)
@@ -1573,10 +1576,12 @@ Assets/Scripts/
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı,
                GitHub'daki APK derlemesi (ApkBuild.cs; Unity'de çalışırken bir şey yapmaz)
 Assets/Resources/Art/  Çizimler (PNG): WatchParts (saat parça katmanları), Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Cars (ilan fotoğrafları), Site (dükkân ve eleman ilanları), Map, Phone, Icons, UI, Mini (mini oyunlar), Minigame (kayış aletleri, çöpler, kamera hırsızı), Watch3D (3D saat dokuları), Menu (menüdeki başlık yazısı)
+Assets/Resources/Music/  Müzikler (OGG) ve ses bankasının lisansı
 Assets/Resources/Materials/, Assets/Shaders/  3D saatin malzemeleri ve yazı gölgelendiricisi
 Tools/ArtGen/          Çizim üretici: çizimler SVG olarak kodda tanımlı, PNG'ye çevrilip yukarıdaki klasöre yazılır
                        (preview3d/: 3D saatleri Unity olmadan görmek için önizleme)
 Tools/CarStudio/       Sarı Site çizimleri: araç, dükkân ve eleman ilanları, haritadaki küçük araba (Python; kendi README'si var)
+Tools/MusicGen/        Müziklerin besteleri ve kayıt scriptleri (Python)
 Tests/
   CoreTests/         Oyun kuralları testleri (yeni sistemler: EventTests.cs, TradeTests.cs, CraftTests.cs, UltraTests.cs, CarTests.cs, FeatureTests.cs:
                      kutu/belge, bayi, koleksiyon, müzik) + ekonomi simülasyonu
@@ -1621,7 +1626,7 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Döviz kuru: dövizler ve markaları, dalgalanma, şok ve kulis olasılığı, fiyata yansıma, yerli saate etkisi | `Core/Fx.cs` |
 | Saat yapımı: kurulum bedelleri, günlük üretim, parça payları ve fiyatı, işçilik, söküm, geliştirmeler, değer yüzdesi | `Core/Crafting.cs` |
 | Dedenin kayıp saati: adım günleri, mezat fiyatları, geri satın alma, ödüller, hikâye yazıları | `Core/Heirloom.cs` |
-| Müzik (makamlar, usuller, melodiler, çalgılar, seviyeler) | `Core/MusicSynth.cs` (ses seviyesi ve geçiş: `Views/Music.cs`) |
+| Müzik (dükkânların parçaları) | `Core/MusicTracks.cs` (ses seviyesi ve geçiş: `Views/Music.cs`, besteler: `Tools/MusicGen/`) |
 | Alet kilitleri (kaç bakımdan sonra açılır) | `Core/Repairs.cs` (`Repairs.Tools`) |
 | Saat kusurları, bakım bedelleri, kusur olasılıkları, malzeme fiyatları | `Core/Repairs.cs` |
 | Gizemli kutu türleri, riskleri, içerikleri ve nadirlik eşikleri | `Core/MysteryBoxes.cs` |
@@ -1709,15 +1714,6 @@ siparişi, koleksiyon; hikâyeli ve kararsız müşteriler; servis tezgâhı, d�
 için oyun başına ortalamaları yazar. (Ör. servis tezgâhı: oyun başına ~470 iş; dedenin saati 40 oyunun 40'ında,
 medyan 45. günde bulunuyor.)
 
-Müzik parçalarını WAV olarak dışa aktarmak (ve ses seviyelerini görmek) için:
-
-```bash
-dotnet run --project Tests/CoreTests -c Release -- music --out .
-dotnet run --project Tests/CoreTests -c Release -- music shop --stems --out .   # tek parça ve çalgı seviyeleri
-```
-
-Testler ayrıca çalgıların perdesini de ölçer (ör. Uşşak'ın segâhı La'dan 181 sent yukarıda mı).
-
 Pazarlık kuralları (kaydırma çubuğundaki fiyat aralığı dahil) de bu testlerin içindedir.
 
 Unity kodunun (arayüz, kayıt, editör scripti) derlendiğini Unity olmadan kontrol etmek için:
@@ -1770,7 +1766,7 @@ dotnet run -c Release -- cikti --ekran 1080x1920     # başka ekran boyu
 - Bakımın zaman alması (saati ustaya bırakıp ertesi gün teslim almak), usta çırak tutmak
 - Tezgâhtar / çalışan tutma, şubelerin yönetimi
 - Oyuncunun kendisinin başlattığı kampanyalar (indirim günü, ilan)
-- Daha fazla animasyon (müşterinin kapıdan girişi, para sayma), semte göre farklı müzik
+- Daha fazla animasyon (müşterinin kapıdan girişi, para sayma)
 - Eşyaları dükkânda istediğin yere taşıyabilmek, eşya seviyeleri
 - Oyunun ileri aşamaları için yeni hedefler: yatırım, kendi saat markanı kurmak
 - Koleksiyonu başka bir müzeye ödünç verip sergi geliri almak, koleksiyoncular arası takas

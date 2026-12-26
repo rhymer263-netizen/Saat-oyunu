@@ -476,8 +476,8 @@ namespace SaatOyunu.Views
         public void RefreshNow()
         {
             _refreshQueued = false;
-            // Menüde akşamın sakin vapur parçası çalar
-            Music.Request(_place == Place.Menu || Game.Phase == DayPhase.Evening ? MusicTrack.Evening : MusicTrack.Shop);
+            // Her dükkânın kendi müziği var; menüde ve akşam dükkân kapanınca sakin parça çalar
+            Music.Request(_place == Place.Menu || Game.Phase == DayPhase.Evening ? MusicTrack.Menu : MusicTracks.ForDistrict(Game.ActiveDistrict.Id));
             RefreshHud();
             RefreshTabs();
             _guideShown = _guide.Refresh();

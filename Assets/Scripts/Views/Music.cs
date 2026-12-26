@@ -1,15 +1,13 @@
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using SaatOyunu.Core;
 using UnityEngine;
 
 namespace SaatOyunu.Views
 {
     /// <summary>
-    /// Arka plan müziği. Parçalar ses dosyası olmadan Core'daki MusicSynth ile üretilir: ilk istenen parça arka
-    /// planda (ayrı iş parçacığında) hesaplanır, sonra diğerleri de sırayla hazırlanır. Parçalar arasında yumuşak
-    /// geçiş (crossfade) yapılır; kapkaç kovalamacası açıkken kendi parçası çalar.
+    /// Arka plan müziği: her dükkânın kendi parçası var (MusicTracks), dosyalar Resources/Music'ten akıtılarak
+    /// çalınır. Parçalar arasında yumuşak geçiş (crossfade) yapılır; kapkaç kovalamacası açıkken kendi parçası çalar.
     /// </summary>
     public static class Music
     {
@@ -31,7 +29,7 @@ namespace SaatOyunu.Views
             set => Prefs.SetLevel("music_level", ref _level, value);
         }
 
-        /// <summary>Çalması gereken parça (gündüz dükkân / akşam). Kovalamaca bunu kendisi geçersiz kılar.</summary>
+        /// <summary>Çalması gereken parça (dükkânın müziği / menü ve akşam). Kovalamaca bunu kendisi geçersiz kılar.</summary>
         public static void Request(MusicTrack track)
         {
             if (!Application.isPlaying) return;
@@ -58,7 +56,7 @@ namespace SaatOyunu.Views
         private const float Volume = 0.32f;
         private const float FadeSeconds = 1.5f;
 
-        public MusicTrack Wanted = MusicTrack.Shop;
+        public MusicTrack Wanted = MusicTrack.Menu;
 
         private readonly AudioSource[] _sources = new AudioSource[2];
         private readonly MusicTrack?[] _sourceTrack = new MusicTrack?[2];
@@ -66,8 +64,6 @@ namespace SaatOyunu.Views
 
         private readonly Dictionary<MusicTrack, AudioClip> _clips = new Dictionary<MusicTrack, AudioClip>();
         private readonly Dictionary<MusicTrack, int> _resumeAt = new Dictionary<MusicTrack, int>();
-        private Task<float[]> _job;
-        private MusicTrack _jobTrack;
         private bool _failed;
 
         private void Awake()
@@ -106,7 +102,6 @@ namespace SaatOyunu.Views
 
         private void Step()
         {
-            PollJob();
             bool muted = Music.Muted;
             var want = ChaseMinigame.IsOpen ? MusicTrack.Chase : Wanted;
 
@@ -115,8 +110,8 @@ namespace SaatOyunu.Views
                 bool playing = _active >= 0 && _sourceTrack[_active] == want;
                 if (!playing)
                 {
-                    if (_clips.TryGetValue(want, out var clip)) SwitchTo(want, clip);
-                    else StartJob(want);
+                    var clip = Clip(want);
+                    if (clip != null) SwitchTo(want, clip);
                 }
             }
             else if (_active >= 0)
@@ -124,15 +119,6 @@ namespace SaatOyunu.Views
                 Remember(_active);
                 _active = -1;
             }
-
-            // Hazırda bekleyen iş yoksa diğer parçaları da önceden hazırla (kovalamaca başlarken beklemesin).
-            if (_job == null && !muted)
-                foreach (MusicTrack t in Enum.GetValues(typeof(MusicTrack)))
-                    if (!_clips.ContainsKey(t))
-                    {
-                        StartJob(t);
-                        break;
-                    }
 
             float step = Volume / FadeSeconds * Time.unscaledDeltaTime;
             for (int i = 0; i < _sources.Length; i++)
@@ -180,26 +166,16 @@ namespace SaatOyunu.Views
             _resumeAt[track.Value] = track.Value == MusicTrack.Chase ? 0 : _sources[index].timeSamples;
         }
 
-        private void StartJob(MusicTrack track)
+        /// <summary>Parçanın dosyası (ilk istendiğinde yüklenir). Dosya yoksa null: o parça sessiz geçer.</summary>
+        private AudioClip Clip(MusicTrack track)
         {
-            if (_job != null) return;
-            _jobTrack = track;
-            if (Application.platform == RuntimePlatform.WebGLPlayer)
-                _job = Task.FromResult(MusicSynth.Render(track)); // WebGL'de iş parçacığı yok
-            else
-                _job = Task.Run(() => MusicSynth.Render(track));
-        }
-
-        private void PollJob()
-        {
-            if (_job == null || !_job.IsCompleted) return;
-            var job = _job;
-            _job = null;
-            if (job.IsFaulted || job.Result == null) throw job.Exception ?? new Exception("müzik üretilemedi");
-            float[] data = job.Result;
-            var clip = AudioClip.Create("music_" + _jobTrack, data.Length, 1, MusicSynth.DefaultRate, false);
-            clip.SetData(data, 0);
-            _clips[_jobTrack] = clip;
+            if (!_clips.TryGetValue(track, out var clip))
+            {
+                clip = Resources.Load<AudioClip>(MusicTracks.File(track));
+                if (clip == null) Debug.LogWarning("Müzik dosyası yok: " + MusicTracks.File(track));
+                _clips[track] = clip;
+            }
+            return clip;
         }
     }
 }

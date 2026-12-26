@@ -72,37 +72,6 @@ namespace SaatOyunu.Tests
                 return 0;
             }
 
-            if (args.Length > 0 && args[0] == "music")
-            {
-                // Müzik önizleme: parçaları WAV olarak dışa aktarır ve seviyeleri yazar.
-                int oi = Array.IndexOf(args, "--out");
-                string dir = oi > 0 && oi + 1 < args.Length ? args[oi + 1] : ".";
-                var names = args.Skip(1).Where((a, i) => !a.StartsWith("--") && (oi < 0 || i + 1 != oi + 1)).ToList();
-                var tracks = names.Count == 0
-                    ? Enum.GetValues(typeof(MusicTrack)).Cast<MusicTrack>().ToList()
-                    : names.Select(n => (MusicTrack)Enum.Parse(typeof(MusicTrack), n, true)).ToList();
-                if (args.Contains("--stems"))
-                    foreach (var t in tracks)
-                    {
-                        Console.WriteLine(t + " çalgıları (rms / tepe):");
-                        foreach (var kv in MusicSynth.StemLevels(t))
-                            Console.WriteLine($"  {kv.Key,-8} {kv.Value[0]:0.0000}  {kv.Value[1]:0.000}");
-                    }
-                foreach (var t in tracks)
-                {
-                    var sw = System.Diagnostics.Stopwatch.StartNew();
-                    var data = MusicSynth.Render(t);
-                    sw.Stop();
-                    double peak = 0, sum = 0;
-                    foreach (float f in data) { peak = Math.Max(peak, Math.Abs(f)); sum += f * f; }
-                    double rms = Math.Sqrt(sum / data.Length);
-                    string path = System.IO.Path.Combine(dir, "muzik_" + t.ToString().ToLowerInvariant() + ".wav");
-                    WriteWav(path, data, MusicSynth.DefaultRate, 2);
-                    Console.WriteLine($"{t,-8} {data.Length / (double)MusicSynth.DefaultRate,6:0.0} sn  tepe {peak:0.000}  rms {rms:0.000}  üretim {sw.ElapsedMilliseconds} ms  -> {path}");
-                }
-                return 0;
-            }
-
             if (args.Length > 0 && args[0] == "sube")
             {
                 BranchCalibration();
@@ -210,30 +179,6 @@ namespace SaatOyunu.Tests
         {
             if (condition) _passed++;
             else Failures.Add(what);
-        }
-
-        /// <summary>16 bit PCM WAV yazar; döngüyü dinlemek için "loops" kez art arda ekler.</summary>
-        private static void WriteWav(string path, float[] data, int rate, int loops)
-        {
-            int n = data.Length * loops;
-            using (var w = new System.IO.BinaryWriter(System.IO.File.Create(path)))
-            {
-                w.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));
-                w.Write(36 + n * 2);
-                w.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));
-                w.Write(16);
-                w.Write((short)1);
-                w.Write((short)1);
-                w.Write(rate);
-                w.Write(rate * 2);
-                w.Write((short)2);
-                w.Write((short)16);
-                w.Write(System.Text.Encoding.ASCII.GetBytes("data"));
-                w.Write(n * 2);
-                for (int l = 0; l < loops; l++)
-                    foreach (float f in data)
-                        w.Write((short)Math.Round(Math.Max(-1f, Math.Min(1f, f)) * 32767));
-            }
         }
 
         private static void RunTests()

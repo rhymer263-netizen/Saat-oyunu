@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using SaatOyunu.Core;
 
@@ -432,82 +433,50 @@ namespace SaatOyunu.Tests
         //  Müzik
         // ------------------------------------------------------------------
 
-        /// <summary>Özilinti ile temel frekans (parabolik ara değerle).</summary>
-        private static double MeasurePitch(float[] x, int rate, double from, double to)
-        {
-            int a = (int)(from * rate), b = Math.Min(x.Length, (int)(to * rate));
-            int minLag = rate / 1500, maxLag = rate / 60;
-            var r = new double[maxLag + 2];
-            for (int lag = minLag; lag <= maxLag + 1; lag++)
-            {
-                double s = 0, e1 = 0, e2 = 0;
-                for (int i = a; i + lag < b; i++)
-                {
-                    s += x[i] * x[i + lag];
-                    e1 += x[i] * x[i];
-                    e2 += x[i + lag] * x[i + lag];
-                }
-                r[lag] = s / Math.Sqrt(Math.Max(1e-12, e1 * e2));
-            }
-            // ilk güçlü tepe (oktav hatasına karşı)
-            double best = 0;
-            for (int lag = minLag + 1; lag <= maxLag; lag++) best = Math.Max(best, r[lag]);
-            int pick = -1;
-            for (int lag = minLag + 1; lag <= maxLag; lag++)
-                if (r[lag] >= r[lag - 1] && r[lag] >= r[lag + 1] && r[lag] > best * 0.9) { pick = lag; break; }
-            if (pick < 0) return 0;
-            double y0 = r[pick - 1], y1 = r[pick], y2 = r[pick + 1];
-            double shift = 0.5 * (y0 - y2) / (y0 - 2 * y1 + y2);
-            return rate / (pick + shift);
-        }
-
         private static void TestMusic()
         {
+            // Her dükkânın kendi parçası var: hiçbiri başka semtle, menüyle ya da kovalamacayla ortak değil
+            var used = new HashSet<MusicTrack> { MusicTrack.Menu, MusicTrack.Chase };
+            foreach (var d in Districts.All)
+                Check(used.Add(MusicTracks.ForDistrict(d.Id)), d.Name + ": dükkânın kendine ait müziği var");
+            Check(used.Count == Enum.GetValues(typeof(MusicTrack)).Length, "Kullanılmayan müzik parçası yok");
+            Check(MusicTracks.ForDistrict(null) == MusicTrack.Mahalle && MusicTracks.ForDistrict("yok") == MusicTrack.Mahalle, "Bilinmeyen semtte ilk dükkânın müziği");
+
+            string root = System.IO.Directory.GetCurrentDirectory();
+            while (root != null && !System.IO.Directory.Exists(System.IO.Path.Combine(root, "Assets", "Resources"))) root = System.IO.Path.GetDirectoryName(root);
+            Check(root != null, "Müzik: proje klasörü bulundu");
+            if (root == null) return;
+            var files = new HashSet<string>();
             foreach (MusicTrack t in Enum.GetValues(typeof(MusicTrack)))
             {
-                var data = MusicSynth.Render(t);
-                int expected = (int)Math.Round(MusicSynth.Duration(t) * MusicSynth.DefaultRate);
-                Check(Math.Abs(data.Length - expected) <= 2, $"{t}: döngü uzunluğu ({data.Length} / {expected})");
-                Check(MusicSynth.Duration(t) >= 15 && MusicSynth.Duration(t) <= 90, $"{t}: süre makul");
-                double peak = 0, sum = 0;
-                bool finite = true;
-                foreach (float f in data)
-                {
-                    if (float.IsNaN(f) || float.IsInfinity(f)) finite = false;
-                    peak = Math.Max(peak, Math.Abs(f));
-                    sum += f * f;
-                }
-                double rms = Math.Sqrt(sum / Math.Max(1, data.Length));
-                Check(finite && peak <= 1.0 && peak > 0.5, $"{t}: tepe seviyesi ({peak:0.00})");
-                Check(rms > 0.08 && rms < 0.4, $"{t}: ortalama ses ({rms:0.000})");
-                // Sessiz boşluk olmamalı: her saniyede ses var
-                int rate = MusicSynth.DefaultRate;
-                bool silent = false;
-                for (int i = 0; i + rate <= data.Length; i += rate)
-                {
-                    double s2 = 0;
-                    for (int k = i; k < i + rate; k++) s2 += data[k] * data[k];
-                    if (Math.Sqrt(s2 / rate) < 0.02) silent = true;
-                }
-                Check(!silent, $"{t}: sessiz boşluk yok");
+                string file = System.IO.Path.Combine(root, "Assets", "Resources", MusicTracks.File(t).Replace('/', System.IO.Path.DirectorySeparatorChar) + ".ogg");
+                Check(files.Add(file), $"{t}: dosyası başka parçayla ortak değil");
+                Check(System.IO.File.Exists(file) && System.IO.File.Exists(file + ".meta"), $"{t}: müzik dosyası var ({file})");
+                if (!System.IO.File.Exists(file)) continue;
+                var data = System.IO.File.ReadAllBytes(file);
+                double seconds = OggSeconds(data, out int channels, out int rate);
+                Check(channels == 2 && rate == 44100, $"{t}: stereo, 44100 Hz ({channels} / {rate})");
+                Check(seconds >= 60 && seconds <= 150, $"{t}: süre makul ({seconds:0.0} sn)");
+                Check(data.Length < 3_000_000, $"{t}: dosya boyutu ({data.Length / 1024} KB)");
             }
-            // Perdeler doğru: tam ses ve koma aralığı (Uşşak segâhı: La'dan 181 sent yukarısı)
-            foreach (string inst in new[] { "Saz", "Kanun", "Oud", "Cumbus", "Ney", "Klarnet" })
-                foreach (double midi in new[] { 57.0, 57 + 1.81, 69.0, 69 + 4.07 })
-                {
-                    var note = MusicSynth.RenderNote(inst, midi, 0.8);
-                    // Ney'de bilerek nefes titremesi (flutter) ve vibrato var: uzun pencerede ortalama perdeye bak, payı geniş tut
-                    bool ney = inst == "Ney";
-                    double hz = MeasurePitch(note, MusicSynth.DefaultRate, 0.15, 0.55);
-                    double want = 440 * Math.Pow(2, (midi - 69) / 12);
-                    double cents = 1200 * Math.Log(hz / want, 2);
-                    Check(Math.Abs(cents) < (ney ? 15 : 6), $"{inst} {midi:0.00}: perde {hz:0.0} Hz, olması gereken {want:0.0} Hz ({cents:+0.0;-0.0} sent)");
-                }
+        }
 
-            var a = MusicSynth.Render(MusicTrack.Chase);
-            var b = MusicSynth.Render(MusicTrack.Chase);
-            Check(a.SequenceEqual(b), "Müzik her seferinde aynı üretilir");
-            Check(!MusicSynth.Render(MusicTrack.Shop).Take(5000).SequenceEqual(a.Take(5000)), "Parçalar farklı");
+        /// <summary>Ogg Vorbis dosyasının süresi: son sayfanın örnek sayacı / örnekleme hızı.</summary>
+        private static double OggSeconds(byte[] d, out int channels, out int rate)
+        {
+            channels = 0;
+            rate = 1;
+            for (int i = 0; i + 16 < d.Length && i < 200; i++)
+                if (d[i] == 1 && d[i + 1] == 'v' && d[i + 2] == 'o' && d[i + 3] == 'r' && d[i + 4] == 'b' && d[i + 5] == 'i' && d[i + 6] == 's')
+                {
+                    channels = d[i + 11];
+                    rate = BitConverter.ToInt32(d, i + 12);
+                    break;
+                }
+            for (int i = d.Length - 27; i >= 0; i--)
+                if (d[i] == 'O' && d[i + 1] == 'g' && d[i + 2] == 'g' && d[i + 3] == 'S')
+                    return BitConverter.ToInt64(d, i + 6) / (double)rate;
+            return 0;
         }
     }
 }

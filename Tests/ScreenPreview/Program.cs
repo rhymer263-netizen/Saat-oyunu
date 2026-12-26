@@ -780,6 +780,31 @@ namespace SaatOyunu.Tests
             Shot("ustc_1_eksi_tohum");
         }
 
+        /// <summary>Her dükkânda kendi müziği çalar; menüde ve akşam sakin parça (resim çekmez, yazıyla bildirir).</summary>
+        private static void Sahne_muzik()
+        {
+            var g = Rich(3, true);
+            void Expect(string where, MusicTrack track)
+            {
+                Lite.Frames(2f);
+                var playing = UnityEngine.Object.FindAnyObjectByType<MusicPlayer>().GetComponents<AudioSource>().Where(s => s.isPlaying).Select(s => s.clip.name).ToList();
+                bool ok = playing.Count == 1 && playing[0] == MusicTracks.File(track);
+                Console.WriteLine($"  müzik {where}: {string.Join(", ", playing)} {(ok ? "tamam" : "YANLIŞ, beklenen " + MusicTracks.File(track))}");
+                if (!ok) throw new Exception("müzik yanlış: " + where);
+            }
+            Use(g, Place.Menu);
+            Expect("menü", MusicTrack.Menu);
+            foreach (var d in Districts.All)
+            {
+                g.SwitchActiveShop(g.IndexOfShop(d.Id));
+                Use(g, Place.Shop);
+                Expect(d.Name, MusicTracks.ForDistrict(d.Id));
+            }
+            g.State.phase = (int)DayPhase.Evening;
+            Use(g, Place.Shop);
+            Expect("akşam", MusicTrack.Menu);
+        }
+
         private static void Sahne_yayin()
         {
             var g = Morning(11, Calendar.ShowDay(11, 1));

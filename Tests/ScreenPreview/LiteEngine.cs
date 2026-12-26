@@ -520,6 +520,8 @@ namespace UnityEngine
                 string ttf = Path.Combine(Lite.ArtRoot, path + ".ttf");
                 return File.Exists(ttf) ? (T)(Object)new Font { name = path, Face = SKTypeface.FromFile(ttf) } : null;
             }
+            if (typeof(T) == typeof(AudioClip))
+                return File.Exists(Path.Combine(Lite.ArtRoot, path + ".ogg")) ? (T)(Object)AudioClip.Create(path, 44100 * 90, 2, 44100, true) : null;
             string file = Path.Combine(Lite.ArtRoot, path + ".png");
             if (!File.Exists(file)) file = Path.ChangeExtension(file, ".jpg");
             if (!File.Exists(file) || (typeof(T) != typeof(Sprite) && typeof(T) != typeof(Texture2D))) return null;
