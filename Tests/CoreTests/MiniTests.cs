@@ -639,6 +639,8 @@ namespace SaatOyunu.Tests
                 Tap(g.DicePos);
                 check(!parts.Contains(donors[1]), "Zar bulunmayan parçayı seçti");
             }
+            g.Advance(600f);
+            check(!g.Done, "Tasarım masası süreyle kapanmamalı");
             check(changed >= 20 && !g.Done, "Değişiklik haber verildi: " + changed);
             g.PointerDown(200f, 400f);
             for (int i = 0; i < 40; i++) { g.PointerMove(200f - i * 60f, 400f); g.Step(Dt); }

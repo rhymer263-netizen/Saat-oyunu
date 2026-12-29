@@ -43,6 +43,7 @@ namespace SaatOyunu.Core
             Parts = parts;
             Options = options;
             _build = build;
+            Limit = 1e9f; // süresiz: istediği kadar düşünsün
             Rebuild();
         }
 
