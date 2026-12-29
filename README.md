@@ -829,7 +829,8 @@ Bazı sabahlar tezgâha müşteri değil iş gelir. Aynı sabah en fazla bir mis
 bir saat kulesi yapmanı ister. "Sonra" dersen birkaç güne yine uğrar; görev kaçmaz, süre sınırı yoktur. Kule alanı haritada
 açılır:
 
-1. **Tasarla (1. gün):** tam ekran bir stüdyo. On bölüm var: gövde, renk, boy, çatı, kadran, süsleme, cephe
+1. **Tasarla (1. gün):** tam ekran bir stüdyo. On bölüm var: gövde, renk (her gövdenin kendi beş rengi: taşta Ahlat, bazalt, yosun, ay taşı; tuğlada gül kurusu, Boğaz mavisi, safran,
+   lavanta; mermerde Elazığ vişnesi, altın damarlı siyah, bal oniksi, yeşim; camda bakır, füme, şafak, vitray), boy, çatı, kadran, süsleme, cephe
    (begonvil, flama, ışık zinciri, çiçekli balkon), gece ışığı, meydan (süs havuzu, lale bahçesi, tramvay, çınar) ve melodi.
    Seçtiğin parça yukarıdan inip yerine oturur, kamera ona yaklaşır; kuledeki parçaya dokununca sekmesi açılır. Melodide
    "Kendi besten" seçilirse pirinç silindir açılır: 12 vuruşa 7 çandan pim çakıp kendi melodini yaparsın. Zar,

@@ -38,9 +38,6 @@ namespace SaatOyunu.Core
         /// <summary>Süslemelerin tonları: bronz, altın yaldız, bakır yeşili.</summary>
         public static readonly int[] Tones = { 0xE0A46C, 0xFFD65C, 0x8FE0C0 };
 
-        /// <summary>Gövdenin boyası; 0 malzemenin kendi rengi.</summary>
-        public static readonly int[] Paints = { 0xFFFFFF, 0xF4B9AC, 0xA9CDE6, 0xF6D489, 0xCDBDEB };
-
         private static readonly int[] HandColors = { 0x2B2620, 0xF2CF72, 0x17355E, 0x4A2E10 };
 
         private static int Of(int[] choice, TowerPart part) => choice[(int)part];
@@ -146,11 +143,11 @@ namespace SaatOyunu.Core
             int m = Of(choice, TowerPart.Govde), n = Floors(choice), light = Of(choice, TowerPart.Isik), front = Of(choice, TowerPart.Cephe);
             if (look.Flood > 0f) look.Tint = Mix(look.Tint, FloodColor(light, (float)k / (n + 3), look.Clock), (light == 0 ? 0.42f : 0.82f) * look.Flood);
             string b = Body(choice);
-            uint tint = Tint(Paints[Of(choice, TowerPart.Renk)], look.Tint), day = Tint(look.Tint), tone = Tint(Tones[Of(choice, TowerPart.Susleme)], look.Tint);
+            uint day = Tint(look.Tint), tone = Tint(Tones[Of(choice, TowerPart.Susleme)], look.Tint);
             float lit = Unit(look.Lights - k);
             if (k == 0)
             {
-                Put(d, b + "_base", y, 460f, 280f, tint);
+                Put(d, b + "_base", y, 460f, 280f, day);
                 Put(d, "t_base", y, 460f, 280f, tone);
                 Front(d, front, 0, 0, y, look, day);
                 if (lit <= 0f) return;
@@ -164,7 +161,7 @@ namespace SaatOyunu.Core
             }
             else if (k <= n)
             {
-                Put(d, b + "_floor", y, 300f, 180f, tint);
+                Put(d, b + "_floor", y, 300f, 180f, day);
                 Put(d, "t_floor", y, 300f, 180f, tone);
                 Front(d, front, 1, k, y, look, day);
                 if (lit <= 0f) return;
@@ -172,17 +169,16 @@ namespace SaatOyunu.Core
                 else if (m == 3) d.Glow(0f, y - 88f, 20f, 128f, MiniDraw.Rgb(0xFFD98A, 0.62f * lit));
                 else Window(d, 0f, y - 32f, m == 0 ? 52f : 50f, m == 0 ? 92f : 80f, lit);
             }
-            else if (k == n + 1) House(d, choice, y, look, tint, tone, lit);
+            else if (k == n + 1) House(d, choice, y, look, tone, lit);
             else if (k == n + 2) Dial(d, choice, 0f, y, DialRadius, look.Hour, look.Minute, look.Tint);
             else Roof(d, choice, y, look, day, tone, lit);
         }
 
-        /// <summary>Gövde çizimi: boyanınca tuğlanın kireçli hâli kullanılır (kırmızı üstüne renk tutmaz).</summary>
-        public static string Body(int[] choice)
-        {
-            int m = Of(choice, TowerPart.Govde);
-            return m == 1 && Of(choice, TowerPart.Renk) > 0 ? "b4" : "b" + m;
-        }
+        private static readonly string[] Shades = { "", "a", "b", "c", "d" };
+
+        /// <summary>Gövde çizimi: her gövdenin her rengi ayrı çizilmiştir (b0, b0a … b3d).</summary>
+        public static string Body(int body, int color) => "b" + body + Shades[color];
+        public static string Body(int[] choice) => Body(Of(choice, TowerPart.Govde), Of(choice, TowerPart.Renk));
 
         /// <summary>Cephe katmanı. piece: 0 kaide, 1 kat, 2 saat katı; k: kaçıncı kat (sarmaşık bir sağdan bir soldan tırmanır).</summary>
         public static void Front(MiniDraw d, int option, int piece, int k, float y, in Look look, uint tint)
@@ -230,11 +226,11 @@ namespace SaatOyunu.Core
             d.Glow(x, y - h / 2f, w * 0.3f, h * 0.95f, MiniDraw.Rgb(0xFFB84A, 0.3f * lit));
         }
 
-        private static void House(MiniDraw d, int[] choice, float y, in Look look, uint tint, uint tone, float lit)
+        private static void House(MiniDraw d, int[] choice, float y, in Look look, uint tone, float lit)
         {
             int front = Of(choice, TowerPart.Cephe);
             uint day = Tint(look.Tint);
-            Put(d, Body(choice) + "_house", y, 420f, 430f, tint);
+            Put(d, Body(choice) + "_house", y, 420f, 430f, day);
             if (front == 2) Front(d, front, 2, HouseStep(choice), y, look, day); // flamalar kadranın arkasında kalır
             if (look.Built > HouseStep(choice) + 1)
             {

@@ -1,4 +1,4 @@
-// Saat kulesi (Art/Kule): kulenin parçaları (4 gövde, 5 çatı, 4 kadran, süsleme ve cephe katmanları), meydan ve süsleri,
+// Saat kulesi (Art/Kule): kulenin parçaları (4 gövde x 5 renk, 5 çatı, 4 kadran, süsleme ve cephe katmanları), meydan ve süsleri,
 // dökümhane, atölye, kulenin içi ve makinesi. Yerleşim ölçüleri: Assets/Scripts/Core/Mini/TowerArt.cs ile aynı olmalı.
 // Süsleme katmanları (t_*) gridir, oyunda seçilen rengin tonuyla çarpılır.
 (function (global) {
@@ -20,48 +20,76 @@
 
   // ------------------------------------------------------------------
   //  Kule
+  // Malzemeler: sıra = gövde + 4 x renk. Her gövdenin (kesme taş, tuğla, mermer, çelik-cam) kendi beş rengi vardır; ilki kendi rengi.
+  const stone = (main, tones, line, dark, light, frame, frameDk, glass) => ({ main, tones, line, dark, light, frame, frameDk, glass: glass || '#2C4356' });
+  const marble = (o, vein, col, flute) => Object.assign(o, { vein, col, flute });
+  const steel = (glass, hi, gl) => Object.assign(glass, { hi, gl });
   const MAT = [
-    { main: '#D8C196', tones: ['#E2CDA4', '#CDB383', '#DDC59A', '#D2B98C', '#E7D5B0'], line: '#A98E60', dark: '#8C7044', light: '#F6E8C8', frame: '#EAD9B4', frameDk: '#B79C6B', glass: '#2C4356' },
-    { main: '#B4553B', tones: ['#BE5E43', '#A94C34', '#C76A4C', '#B05037', '#9E4530'], line: '#8A3B28', dark: '#5E2417', light: '#E08A68', frame: '#F1E4CB', frameDk: '#BFA982', glass: '#2C4356' },
-    { main: '#F1EDE4', tones: ['#F5F2EA', '#EAE5DA', '#F1EDE4', '#EFEAE0', '#F8F6F0'], line: '#D3CCBD', dark: '#A39B89', light: '#FFFFFF', frame: '#FFFFFF', frameDk: '#C3BBAA', glass: '#35506A' },
-    { main: '#8FC3DA', tones: ['#A7D6E8', '#86BAD2', '#9BCDE1', '#7BAFC8', '#B8E0EE'], line: '#3E5868', dark: '#22333E', light: '#E4F6FC', frame: '#50697A', frameDk: '#2C404D', glass: '#1E3340' },
-    { main: '#EDE6DA', tones: ['#F4EEE4', '#E4DBCB', '#EFE8DC', '#E9E0D2', '#DDD3C2'], line: '#C8BBA6', dark: '#8C7F6A', light: '#FFFFFF', frame: '#FFFFFF', frameDk: '#C6BAA6', glass: '#2C4356' }, // boyalı tuğla
+    stone('#D8C196', ['#E2CDA4', '#CDB383', '#DDC59A', '#D2B98C', '#E7D5B0'], '#A98E60', '#8C7044', '#FFF8E4', '#EAD9B4', '#B79C6B'),
+    stone('#B4553B', ['#BE5E43', '#A94C34', '#C76A4C', '#B05037', '#9E4530'], '#8A3B28', '#5E2417', '#E08A68', '#F1E4CB', '#BFA982'),
+    marble(stone('#F1EDE4', ['#F5F2EA', '#EAE5DA', '#F1EDE4', '#EFEAE0', '#F8F6F0'], '#D3CCBD', '#A39B89', '#FFFFFF', '#FFFFFF', '#C3BBAA', '#35506A'), '#C9C2B4', '#FBF9F4', '#CFC8B9'),
+    steel(stone('#8FC3DA', ['#BFE6F3', '#86BAD2', '#9BCDE1', '#7BAFC8', '#B8E0EE'], '#3E5868', '#22333E', '#E4F6FC', '#50697A', '#2C404D', '#1E3340'), '#86A0B0', ['#C9EAF5', '#8FC3DA', '#6AA2BE']),
+    // 1. renk: Ahlat taşı, gül kurusu, vişne mermer, bakır cam
+    stone('#A8694F', ['#B57458', '#9A5D45', '#AE6D52', '#C08366', '#A16349'], '#75402E', '#54291C', '#DCA588', '#EBCDB0', '#B08B6E'),
+    stone('#DE9C92', ['#E6A89E', '#D58F85', '#E2A096', '#EBB3A9', '#D98D86'], '#B4736A', '#7E4640', '#F6CFC8', '#FFF4EA', '#D3B7A8'),
+    marble(stone('#8E3340', ['#9C3E4B', '#7F2B38', '#8E3340', '#882F3C', '#A84A57'], '#64202B', '#431219', '#D98A94', '#FFF6EE', '#CDB3A6', '#2A2A3E'), '#E7C3BF', '#9E4452', '#6E2430'),
+    steel(stone('#D08A56', ['#F0B98A', '#C67F4C', '#DB9763', '#BC7543', '#E9AC7C'], '#6B3D22', '#3A2114', '#FFE6CC', '#5A3A2A', '#38231A', '#33201A'), '#A87A58', ['#F8D3A6', '#DE975C', '#A9602F']),
+    // 2. renk: bazalt, Boğaz mavisi, siyah mermer, füme cam
+    stone('#5F6870', ['#69737B', '#555E66', '#626C74', '#727C84', '#59626A'], '#3E464D', '#2A3036', '#98A4AC', '#D9D4C6', '#9A9486', '#24323E'),
+    stone('#85B0CF', ['#92BBD8', '#78A4C4', '#89B4D2', '#9DC4DE', '#7DA9C9'], '#5681A2', '#31526C', '#CDE4F2', '#FFFDF5', '#C0C4BE'),
+    marble(stone('#30333B', ['#3A3E47', '#292C33', '#30333B', '#2D3037', '#40444E'], '#1C1E23', '#121317', '#6A707C', '#F2E7CB', '#B79A5C', '#1E2A3A'), '#D9B45E', '#3A3E48', '#1E2026'),
+    steel(stone('#5B6672', ['#94A2AF', '#525D69', '#66717D', '#4A545F', '#84919E'], '#23282E', '#15181C', '#D3DCE4', '#C8A048', '#7E5F1E', '#15181C'), '#F2D488', ['#A9B6C2', '#66727F', '#3B444E']),
+    // 3. renk: yosun taşı, safran, bal oniksi, şafak camı
+    stone('#98A47C', ['#A3AF87', '#8B986F', '#9BA77F', '#AEB993', '#909C74'], '#6A764F', '#475033', '#D0D9B4', '#E9E4C8', '#AFAB88'),
+    stone('#EBBE62', ['#F0C971', '#E2B256', '#EDC167', '#F4D384', '#DFAC50'], '#B78A35', '#7C5A1C', '#FBE6AE', '#FFF8E8', '#D2BF94'),
+    marble(stone('#C98A45', ['#D89C57', '#BC7C39', '#C98A45', '#C28440', '#DFAA6A'], '#97602A', '#5E3514', '#FBDDB0', '#FFF6E2', '#CBAF82', '#4A3420'), '#FBE6C2', '#D69A56', '#A56C32'),
+    steel(stone('#F08FB0', ['#FFD9BE', '#C98AC8', '#F08FB0', '#A886CC', '#FFC2C8'], '#6B4666', '#3A2440', '#FFF1EA', '#E3E6EE', '#8B91A6', '#2C2040'), '#FFFFFF', ['#8C7AD2', '#EE8FB4', '#FFCB92']),
+    // 4. renk: ay taşı, lavanta, yeşim mermer, vitray
+    stone('#B4C2CE', ['#C0CDD8', '#A6B5C2', '#B8C6D1', '#CBD7E0', '#ACBBC8'], '#8293A2', '#566775', '#E9F1F7', '#F2F3F1', '#A9B3BA', '#2C4356'),
+    stone('#B29FD6', ['#BDABDE', '#A691CC', '#B5A2D8', '#C8B8E5', '#AB97D1'], '#7D67A8', '#4D3C72', '#E2D8F4', '#FFFBF4', '#C6BCCB'),
+    marble(stone('#4F8F78', ['#5D9D86', '#45836C', '#4F8F78', '#4A8972', '#6CAA94'], '#336853', '#1F4537', '#B5DCCB', '#F7F3E4', '#B9B596', '#1F3A3A'), '#A9D6C2', '#64A38D', '#38705B'),
+    Object.assign(steel(stone('#8FC3DA', ['#F4DC8E', '#86BAD2', '#9BCDE1', '#7BAFC8', '#B8E0EE'], '#3E3428', '#1E1812', '#FFF3CF', '#3B3A40', '#1F1E24', '#1E1812'), '#8A8894', ['#F7E2A0', '#E0A860', '#B8683A']),
+      { panes: ['#D8483E', '#F2B93C', '#3F86C6', '#4FA36A', '#E8804A', '#8A5CB8', '#F4DC8E', '#46B0B8'] }),
   ];
-  const brick = m => m === 1 || m === 4;
+  const brick = q => q % 4 === 1;
   const SHADE = lg('sh', [[0, '#FFFFFF', 0.3], [0.16, '#FFFFFF', 0.16], [0.42, '#FFFFFF', 0], [0.6, '#2A1408', 0], [0.84, '#2A1408', 0.26], [1, '#2A1408', 0.42]]);
   let clipN = 0;
   /** Duvar: malzemenin dokusu + yuvarlak gölge. */
-  function wall(m, x, y, w, h, seed) {
-    const M = MAT[m], r = rnd(seed * 97 + 13), id = 'w' + (++clipN);
+  function wall(q, x, y, w, h, seed) {
+    const m = q % 4, M = MAT[q], r = rnd(seed * 97 + 13), id = 'w' + (++clipN);
     let b = `<clipPath id="${id}">${rect(x, y, w, h, '#fff')}</clipPath><g clip-path="url(#${id})">` + rect(x, y, w, h, M.main);
-    if (m === 0 || brick(m)) {
+    if (m < 2) {
       const rh = m ? 13 : 30, bw = m ? 34 : 64;
       for (let j = 0; j * rh < h; j++) {
         const yy = y + h - (j + 1) * rh, off = (j % 2) * bw / 2;
         for (let i = -1; i * bw < w + bw; i++) {
           const xx = x + i * bw + off;
           b += rect(xx + 1, yy + 1, bw - 2, rh - 2, M.tones[Math.floor(r() * 5)], m ? 1.5 : 3);
-          if (!m) b += rect(xx + 3, yy + 2, bw - 6, 2.5, '#FFF8E4', 1, 'opacity="0.5"') + rect(xx + 3, yy + rh - 5, bw - 6, 2.5, M.line, 1, 'opacity="0.45"');
+          if (!m) b += rect(xx + 3, yy + 2, bw - 6, 2.5, M.light, 1, 'opacity="0.5"') + rect(xx + 3, yy + rh - 5, bw - 6, 2.5, M.line, 1, 'opacity="0.45"');
           if (!m && r() < 0.25) b += line(`M${f(xx + 12 + r() * 24)} ${f(yy + 10)} l${f(6 + r() * 8)} ${f(4 + r() * 6)}`, M.line, 1.6, 'opacity="0.6"');
         }
       }
       if (!m) b += ''; else for (let j = 0; j * 26 < h; j++) for (const s of [0, 1]) { const cw = j % 2 ? 20 : 30; b += rect(s ? x + w - cw : x, y + h - (j + 1) * 26 + 1, cw, 24, M.frame, 2) + rect(s ? x + w - cw : x, y + h - (j + 1) * 26 + 21, cw, 4, M.frameDk, 1, 'opacity="0.7"'); }
     } else if (m === 2) {
-      for (let i = 0; i < 9; i++) { const xx = x + r() * w, yy = y + r() * h; b += line(`M${f(xx)} ${f(yy)} q${f(18 + r() * 20)} ${f(14 + r() * 22)} ${f(12 + r() * 30)} ${f(44 + r() * 40)}`, '#C9C2B4', 1.6 + r() * 1.6, 'opacity="0.55"'); }
-      for (let j = 1; j * 60 < h; j++) b += rect(x, y + h - j * 60, w, 2, M.line) + rect(x, y + h - j * 60 + 2, w, 2, '#FFFFFF');
-      for (const s of [0, 1]) { const px = s ? x + w - 34 : x; b += rect(px, y, 34, h, '#FBF9F4') + [7, 15, 23].map(k => rect(px + k, y + 6, 4, h - 12, '#CFC8B9', 2)).join(''); }
+      for (let i = 0; i < 9; i++) { const xx = x + r() * w, yy = y + r() * h; b += line(`M${f(xx)} ${f(yy)} q${f(18 + r() * 20)} ${f(14 + r() * 22)} ${f(12 + r() * 30)} ${f(44 + r() * 40)}`, M.vein, 1.6 + r() * 1.6, 'opacity="0.55"'); }
+      for (let j = 1; j * 60 < h; j++) b += rect(x, y + h - j * 60, w, 2, M.line) + rect(x, y + h - j * 60 + 2, w, 2, M.light, 0, q > 3 ? 'opacity="0.5"' : '');
+      for (const s of [0, 1]) { const px = s ? x + w - 34 : x; b += rect(px, y, 34, h, M.col) + [7, 15, 23].map(k => rect(px + k, y + 6, 4, h - 12, M.flute, 2)).join(''); }
     } else {
       b += rect(x, y, w, h, 'url(#gl)');
-      const g = (cx, cy, R, z, c, d) => { let q = ''; for (let i = 0; i < z; i++) { const a = i / z * 6.283; const p = pol(cx, cy, R, a), n = pol(cx, cy, R + 9, a); q += line(`M${f(p[0])} ${f(p[1])} L${f(n[0])} ${f(n[1])}`, c, R * 0.24); } return q + circ(cx, cy, R, c) + circ(cx, cy, R * 0.76, d) + circ(cx, cy, R * 0.66, c) + range(4).map(i => { const p = pol(cx, cy, R * 0.4, i * 1.571 + 0.4); return circ(p[0], p[1], R * 0.15, d); }).join('') + circ(cx, cy, R * 0.13, d); };
-      b += g(x + w * 0.37, y + h * 0.56, Math.min(46, h * 0.24), 14, '#C99C46', '#7A5520') + g(x + w * 0.64, y + h * 0.36, Math.min(28, h * 0.15), 10, '#B9784A', '#6A3D20');
+      if (M.panes) { // vitray: kurşun çıtalar arasında renkli camlar
+        const cols = 8, rows = Math.max(4, Math.round(h / 30)), cw = w / cols, ch = h / rows;
+        for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const px = x + i * cw, py = y + j * ch, a = M.panes[Math.floor(r() * 8)], c = M.panes[Math.floor(r() * 8)]; b += (i + j) % 2 ? path(`M${f(px)} ${f(py)} h${f(cw)} v${f(ch)} Z`, a) + path(`M${f(px)} ${f(py)} v${f(ch)} h${f(cw)} Z`, c) : path(`M${f(px + cw)} ${f(py)} h${f(-cw)} v${f(ch)} Z`, a) + path(`M${f(px + cw)} ${f(py)} v${f(ch)} h${f(-cw)} Z`, c); }
+        for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const px = x + i * cw, py = y + j * ch; b += line((i + j) % 2 ? `M${f(px)} ${f(py)} L${f(px + cw)} ${f(py + ch)}` : `M${f(px + cw)} ${f(py)} L${f(px)} ${f(py + ch)}`, M.dark, 1.8) + rect(px, py, cw, ch, 'none', 0, `stroke="${M.dark}" stroke-width="1.8"`); }
+      }      const g = (cx, cy, R, z, c, d) => { let q = ''; for (let i = 0; i < z; i++) { const a = i / z * 6.283; const p = pol(cx, cy, R, a), n = pol(cx, cy, R + 9, a); q += line(`M${f(p[0])} ${f(p[1])} L${f(n[0])} ${f(n[1])}`, c, R * 0.24); } return q + circ(cx, cy, R, c) + circ(cx, cy, R * 0.76, d) + circ(cx, cy, R * 0.66, c) + range(4).map(i => { const p = pol(cx, cy, R * 0.4, i * 1.571 + 0.4); return circ(p[0], p[1], R * 0.15, d); }).join('') + circ(cx, cy, R * 0.13, d); };
+      if (!M.panes) b += g(x + w * 0.37, y + h * 0.56, Math.min(46, h * 0.24), 14, '#C99C46', '#7A5520') + g(x + w * 0.64, y + h * 0.36, Math.min(28, h * 0.15), 10, '#B9784A', '#6A3D20');
       b += path(`M${x + w * 0.1} ${y} L${x + w * 0.3} ${y} L${x + w * 0.12} ${y + h} L${x - w * 0.08} ${y + h} Z`, '#FFFFFF', 'opacity="0.3"') + path(`M${x + w * 0.5} ${y} L${x + w * 0.56} ${y} L${x + w * 0.38} ${y + h} L${x + w * 0.32} ${y + h} Z`, '#FFFFFF', 'opacity="0.22"');
-      const n = 4; for (let i = 0; i <= n; i++) b += rect(x + (w - 9) * i / n, y, 9, h, M.frame) + rect(x + (w - 9) * i / n, y, 3, h, '#86A0B0');
-      const k = Math.max(1, Math.round(h / 90)); for (let j = 0; j <= k; j++) b += rect(x, y + (h - 9) * j / k, w, 9, M.frame) + rect(x, y + (h - 9) * j / k, w, 3, '#86A0B0');
-      for (let j = 0; j < k; j++) for (const s of [0, 1]) { const x0 = s ? x + w * 0.75 : x + 4, x1 = s ? x + w - 4 : x + w * 0.25, y0 = y + h * j / k, y1 = y + h * (j + 1) / k; b += line(`M${f(x0)} ${f(y0)} L${f(x1)} ${f(y1)} M${f(x1)} ${f(y0)} L${f(x0)} ${f(y1)}`, M.frameDk, 4); }
+      const n = 4; for (let i = 0; i <= n; i++) b += rect(x + (w - 9) * i / n, y, 9, h, M.frame) + rect(x + (w - 9) * i / n, y, 3, h, M.hi);
+      const k = Math.max(1, Math.round(h / 90)); for (let j = 0; j <= k; j++) b += rect(x, y + (h - 9) * j / k, w, 9, M.frame) + rect(x, y + (h - 9) * j / k, w, 3, M.hi);
+      if (!M.panes) for (let j = 0; j < k; j++) for (const s of [0, 1]) { const x0 = s ? x + w * 0.75 : x + 4, x1 = s ? x + w - 4 : x + w * 0.25, y0 = y + h * j / k, y1 = y + h * (j + 1) / k; b += line(`M${f(x0)} ${f(y0)} L${f(x1)} ${f(y1)} M${f(x1)} ${f(y0)} L${f(x0)} ${f(y1)}`, M.frameDk, 4); }
     }
     return b + '</g>' + rect(x, y, w, h, 'url(#sh)');
   }
-  const GLASS = lg('gl', [[0, '#C9EAF5'], [0.5, '#8FC3DA'], [1, '#6AA2BE']], 1);
+  const GLASS = q => q % 4 === 3 ? lg('gl', MAT[q].gl.map((c, i) => [i / 2, c]), 1) : '';
   /** Silme: üstü ışıklı, altı gölgeli kat. */
   const mold = (m, x, y, w, h, shadow) => rect(x, y, w, h, MAT[m].frame, 3) + rect(x + 2, y + 1, w - 4, Math.min(4, h * 0.3), '#FFFFFF', 2, 'opacity="0.7"') + rect(x, y + h * 0.66, w, h * 0.34, MAT[m].frameDk, 2, 'opacity="0.75"') + rect(x + w * 0.7, y, w * 0.3, h, '#2A1408', 3, 'opacity="0.14"') + (shadow === false ? '' : rect(x + 12, y + h, w - 24, 8, '#1C0E06', 0, 'opacity="0.28"'));
   /** Kemer yolu: dibi (cx,by); k: sivri kemer. */
@@ -73,66 +101,66 @@
   const pane = (cx, by, w, h, k) => path(archD(cx, by, w, h, k), 'url(#pn)') + path(`M${cx - w * 0.42} ${by - 4} L${cx - w * 0.42} ${by - h * 0.55} L${cx + w * 0.2} ${by - h * 0.86} Z`, '#FFFFFF', 'opacity="0.16"');
   const PANE = lg('pn', [[0, '#1C2E3E'], [1, '#4F7A94']], 1);
   const WOOD = lg('wd', [[0, '#8A5530'], [0.5, '#6E4022'], [1, '#4C2A14']]);
-  const DEFS = SHADE + GLASS + PANE + WOOD;
+  const DEFS = q => SHADE + GLASS(q) + PANE + WOOD;
 
-  function window_(m, cx, by) {
-    const M = MAT[m];
+  function window_(q, cx, by) {
+    const m = q % 4, M = MAT[q];
     if (m === 0) return path(archD(cx, by + 8, 84, 118, 1), M.frameDk) + path(archD(cx, by + 6, 80, 114, 1), M.frame) + path(archD(cx, by, 58, 96, 1), M.dark) + pane(cx, by, 52, 92, 1) + range(5).map(i => { const a = -2.6 + i * 0.52, p = pol(cx, by - 62, 38, a); return circ(p[0], p[1], 4, M.frameDk); }).join('') + rect(cx - 50, by + 2, 100, 13, M.frame, 3) + rect(cx - 46, by + 13, 92, 5, M.frameDk, 2);
-    if (brick(m)) return [-24, 24].map(o => path(archD(cx + o, by + 6, 46, 104), M.frameDk) + path(archD(cx + o, by + 4, 44, 102), M.frame) + pane(cx + o, by, 30, 88)).join('') + rect(cx - 56, by + 2, 112, 12, M.frame, 3) + rect(cx - 52, by + 13, 104, 5, M.frameDk, 2) + path(`M${cx - 9} ${by - 96} h18 l-4 26 h-10 Z`, M.frame);
-    if (m === 2) return rect(cx - 42, by - 88, 84, 96, M.frameDk, 4) + rect(cx - 42, by - 90, 84, 96, '#FFFFFF', 4) + path(`M${cx - 52} ${by - 88} Q${cx} ${by - 134} ${cx + 52} ${by - 88} Z`, '#FFFFFF', `stroke="${M.frameDk}" stroke-width="3"`) + circ(cx, by - 100, 8, M.frameDk) + circ(cx, by - 101, 6, '#F8F6F0') + pane(cx, by, 50, 80) + rect(cx - 50, by, 100, 12, '#FFFFFF', 3) + rect(cx - 46, by + 11, 92, 5, M.frameDk, 2) + range(6).map(i => rect(cx - 36 + i * 13, by - 20, 6, 20, '#FFFFFF', 3, `stroke="${M.frameDk}" stroke-width="1"`)).join('') + rect(cx - 40, by - 25, 80, 6, '#FFFFFF', 2, `stroke="${M.frameDk}" stroke-width="1"`);
+    if (m === 1) return [-24, 24].map(o => path(archD(cx + o, by + 6, 46, 104), M.frameDk) + path(archD(cx + o, by + 4, 44, 102), M.frame) + pane(cx + o, by, 30, 88)).join('') + rect(cx - 56, by + 2, 112, 12, M.frame, 3) + rect(cx - 52, by + 13, 104, 5, M.frameDk, 2) + path(`M${cx - 9} ${by - 96} h18 l-4 26 h-10 Z`, M.frame);
+    if (m === 2) return rect(cx - 42, by - 88, 84, 96, M.frameDk, 4) + rect(cx - 42, by - 90, 84, 96, M.frame, 4) + path(`M${cx - 52} ${by - 88} Q${cx} ${by - 134} ${cx + 52} ${by - 88} Z`, M.frame, `stroke="${M.frameDk}" stroke-width="3"`) + circ(cx, by - 100, 8, M.frameDk) + circ(cx, by - 101, 6, M.tones[4]) + pane(cx, by, 50, 80) + rect(cx - 50, by, 100, 12, M.frame, 3) + rect(cx - 46, by + 11, 92, 5, M.frameDk, 2) + range(6).map(i => rect(cx - 36 + i * 13, by - 20, 6, 20, M.frame, 3, `stroke="${M.frameDk}" stroke-width="1"`)).join('') + rect(cx - 40, by - 25, 80, 6, M.frame, 2, `stroke="${M.frameDk}" stroke-width="1"`);
     return '';
   }
 
   /** Kaide: 460x280, ortası 230, dibi 280, üstü 16. */
-  function towBase(m) {
-    const M = MAT[m]; let b = '';
+  function towBase(q) {
+    const m = q % 4, M = MAT[q]; let b = '';
     for (const [x, y, w] of [[15, 254, 430], [40, 230, 380]]) b += rect(x, y, w, 26, M.frame, 3) + rect(x + 2, y + 1, w - 4, 5, '#FFFFFF', 2, 'opacity="0.65"') + rect(x, y + 17, w, 9, M.frameDk, 2, 'opacity="0.8"') + rect(x + w * 0.72, y, w * 0.28, 26, '#2A1408', 3, 'opacity="0.16"');
-    b += wall(m, 62, 48, 336, 184, m + 1);
+    b += wall(q, 62, 48, 336, 184, m + 1);
     if (m === 0) {
       // Taç kapı: basamaklı kemer ve rozet
       b += path(archD(230, 232, 156, 178, 1), M.frameDk) + path(archD(230, 232, 150, 174, 1), M.frame) + path(archD(230, 232, 126, 156, 1), M.dark, 'opacity="0.55"') + path(archD(230, 232, 118, 150, 1), M.frame) + path(archD(230, 232, 96, 132, 1), M.dark);
       b += [104, 356].map(x => circ(x, 116, 25, M.frameDk) + circ(x, 114, 23, M.frame) + range(8).map(i => { const p = pol(x, 114, 13, i * 0.785); return circ(p[0], p[1], 6, i % 2 ? M.line : M.dark, 'opacity="0.75"'); }).join('') + circ(x, 114, 5, M.dark)).join('');
-    } else if (brick(m)) {
+    } else if (m === 1) {
       b += path(archD(230, 232, 132, 170), M.frameDk) + path(archD(230, 232, 128, 167), M.frame) + range(9).map(i => { const a = Math.PI + i * Math.PI / 8, p = pol(230, 129, 47, a), q = pol(230, 129, 64, a); return line(`M${f(p[0])} ${f(p[1])} L${f(q[0])} ${f(q[1])}`, M.frameDk, 2); }).join('') + path(archD(230, 232, 96, 134), M.dark);
       b += [100, 360].map(x => path(archD(x, 200, 44, 84), M.frame) + pane(x, 194, 30, 70) + rect(x - 28, 196, 56, 9, M.frame, 2)).join('');
     } else if (m === 2) {
-      b += path('M118 74 L230 26 L342 74 Z', M.frameDk) + path('M124 72 L230 28 L336 72 Z', '#FFFFFF') + path('M156 66 L230 40 L304 66 Z', M.tones[1]) + rect(116, 72, 228, 14, '#FFFFFF', 2) + rect(116, 82, 228, 5, M.frameDk);
-      for (const x of [130, 166, 276, 312]) b += rect(x - 3, 86, 24, 8, '#FFFFFF', 3) + rect(x, 92, 18, 136, '#FBFAF6') + [3, 8, 13].map(k => rect(x + k, 96, 2.5, 128, '#C9C2B3')).join('') + rect(x + 13, 92, 5, 136, '#8E8675', 0, 'opacity="0.35"') + rect(x - 3, 222, 24, 10, '#FFFFFF', 3);
+      b += path('M118 74 L230 26 L342 74 Z', M.frameDk) + path('M124 72 L230 28 L336 72 Z', M.frame) + path('M156 66 L230 40 L304 66 Z', M.tones[1]) + rect(116, 72, 228, 14, M.frame, 2) + rect(116, 82, 228, 5, M.frameDk);
+      for (const x of [130, 166, 276, 312]) b += rect(x - 3, 86, 24, 8, M.frame, 3) + rect(x, 92, 18, 136, M.frame) + [3, 8, 13].map(k => rect(x + k, 96, 2.5, 128, M.frameDk)).join('') + rect(x + 13, 92, 5, 136, M.dark, 0, 'opacity="0.35"') + rect(x - 3, 222, 24, 10, M.frame, 3);
       b += path(archD(230, 232, 88, 126), M.dark);
     } else {
-      b += path('M136 104 L324 104 L306 88 L154 88 Z', '#E4F6FC') + rect(136, 102, 188, 8, M.frame, 3) + rect(172, 110, 116, 122, M.frameDk, 4);
+      b += path('M136 104 L324 104 L306 88 L154 88 Z', M.light) + rect(136, 102, 188, 8, M.frame, 3) + rect(172, 110, 116, 122, M.frameDk, 4);
     }
     // Kapı
-    if (m === 3) b += rect(180, 116, 100, 116, '#BFE6F3') + path('M186 232 L226 116 L250 116 L210 232 Z', '#FFFFFF', 'opacity="0.55"') + rect(227, 116, 6, 116, M.frame) + rect(218, 168, 5, 26, '#F4F7F9', 2) + rect(237, 168, 5, 26, '#F4F7F9', 2);
+    if (m === 3) b += rect(180, 116, 100, 116, M.tones[0]) + path('M186 232 L226 116 L250 116 L210 232 Z', '#FFFFFF', 'opacity="0.55"') + rect(227, 116, 6, 116, M.frame) + rect(218, 168, 5, 26, '#F4F7F9', 2) + rect(237, 168, 5, 26, '#F4F7F9', 2);
     else {
       const k = m === 0 ? 1 : 0, id = 'dr' + m;
       b += `<clipPath id="${id}">${path(archD(230, 232, m === 2 ? 78 : 86, m === 2 ? 118 : 124, k), '#fff')}</clipPath><g clip-path="url(#${id})">` + rect(180, 90, 100, 142, 'url(#wd)') + range(8).map(i => rect(184 + i * 12, 90, 2, 142, '#3A1E0C', 0, 'opacity="0.5"')).join('') + rect(227, 90, 6, 142, '#2A1408') + [[192, 178], [240, 178], [192, 130], [240, 130]].map(p => rect(p[0], p[1], 28, 38, 'none', 4, 'stroke="#A8703C" stroke-width="3" opacity="0.8"')).join('') + '</g>';
     }
-    b += mold(m, 44, 30, 372, 22) + mold(m, 66, 16, 328, 15, false);
-    return svg(460, 280, b, DEFS);
+    b += mold(q, 44, 30, 372, 22) + mold(q, 66, 16, 328, 15, false);
+    return svg(460, 280, b, DEFS(q));
   }
   /** Kat: 300x180, gövde 34-266. */
-  function towFloor(m) {
-    let b = wall(m, 34, 0, 232, 180, m * 3 + 5) + window_(m, 150, 148);
-    b += mold(m, 26, 0, 248, 16);
-    if (m === 2) b += [44, 256].map(x => circ(x, 8, 5, MAT[2].frameDk)).join('');
-    return svg(300, 180, b, DEFS);
+  function towFloor(q) {
+    const m = q % 4; let b = wall(q, 34, 0, 232, 180, m * 3 + 5) + window_(q, 150, 148);
+    b += mold(q, 26, 0, 248, 16);
+    if (m === 2) b += [44, 256].map(x => circ(x, 8, 5, MAT[q].frameDk)).join('');
+    return svg(300, 180, b, DEFS(q));
   }
   /** Saat katı: 420x430. Kadran ortası (210,170), yarıçap 98; balkon kapıları 114 ve 306, dibi 382. */
-  function towHouse(m) {
-    const M = MAT[m]; let b = path('M94 430 L326 430 L372 400 L48 400 Z', M.frameDk) + path('M94 430 L240 430 L240 400 L48 400 Z', M.frame);
+  function towHouse(q) {
+    const m = q % 4, M = MAT[q]; let b = path('M94 430 L326 430 L372 400 L48 400 Z', M.frameDk) + path('M94 430 L240 430 L240 400 L48 400 Z', M.frame);
     for (let i = 0; i < 9; i++) b += path(`M${62 + i * 35} 398 h20 l-3 20 q-7 8 -14 0 Z`, M.frame, `stroke="${M.frameDk}" stroke-width="2"`);
-    b += wall(m, 72, 44, 276, 340, m * 5 + 9);
+    b += wall(q, 72, 44, 276, 340, m * 5 + 9);
     // Köşe payeleri
-    for (const x of [66, 324]) b += rect(x, 44, 30, 340, M.frame, 2) + rect(x, 44, 7, 340, '#FFFFFF', 0, 'opacity="0.5"') + rect(x + 22, 44, 8, 340, M.frameDk, 0, 'opacity="0.6"') + (m === 3 ? range(7).map(i => circ(x + 15, 64 + i * 48, 4, '#93AAB8')).join('') : rect(x + 9, 70, 12, 280, M.frameDk, 5, 'opacity="0.35"'));
+    for (const x of [66, 324]) b += rect(x, 44, 30, 340, M.frame, 2) + rect(x, 44, 7, 340, '#FFFFFF', 0, 'opacity="0.5"') + rect(x + 22, 44, 8, 340, M.frameDk, 0, 'opacity="0.6"') + (m === 3 ? range(7).map(i => circ(x + 15, 64 + i * 48, 4, M.hi)).join('') : rect(x + 9, 70, 12, 280, M.frameDk, 5, 'opacity="0.35"'));
     // Kadranın yuvası
     b += circ(210, 174, 126, '#1C0E06', 'opacity="0.25"') + circ(210, 170, 124, M.frameDk) + circ(210, 168, 122, M.frame) + range(24).map(i => { const p = pol(210, 169, 117, i * 0.2618); return circ(p[0], p[1], 3.2, M.frameDk); }).join('') + circ(210, 170, 110, M.dark);
     // Balkon kapıları
     for (const x of [114, 306]) b += path(archD(x, 382, 62, 96, m === 0 ? 1 : 0), M.frame, `stroke="${M.frameDk}" stroke-width="3"`) + pane(x, 382, 46, 82, m === 0 ? 1 : 0) + rect(x - 1.5, 302, 3, 80, '#4A3A28') + rect(x - 22, 330, 44, 3, '#4A3A28');
     b += rect(140, 312, 140, 34, M.frame, 6, `stroke="${M.frameDk}" stroke-width="3"`);
-    b += mold(m, 40, 382, 340, 18, false);
-    b += mold(m, 50, 24, 320, 24) + range(17).map(i => rect(60 + i * 18, 46, 10, 9, M.frame, 1) + rect(60 + i * 18, 53, 10, 3, M.frameDk)).join('') + mold(m, 62, 10, 296, 15, false);
-    return svg(420, 430, b, DEFS);
+    b += mold(q, 40, 382, 340, 18, false);
+    b += mold(q, 50, 24, 320, 24) + range(17).map(i => rect(60 + i * 18, 46, 10, 9, M.frame, 1) + rect(60 + i * 18, 53, 10, 3, M.frameDk)).join('') + mold(q, 62, 10, 296, 15, false);
+    return svg(420, 430, b, DEFS(q));
   }
 
   // ---- süsleme katmanları (gri)
@@ -556,9 +584,9 @@
       const m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(FN[fn].apply(null, args));
       J.push({ file: 'Kule/' + file, fn: 'tower_' + fn, args, w: +m[1], h: +m[2], scale: scale || 1, trim: false, quantize: quant !== false && !format, format, bg: format ? '#201612' : undefined });
     };
-    for (let m = 0; m < 4; m++) { add('b' + m + '_base', 'towBase', [m], 1.5); add('b' + m + '_floor', 'towFloor', [m], 1.5); add('b' + m + '_house', 'towHouse', [m], 1.5); add('dial' + m, 'towDial', [m]); }
+    for (let m = 0; m < 4; m++) add('dial' + m, 'towDial', [m]);
+    for (let q = 0; q < MAT.length; q++) { const b = 'b' + q % 4 + ['', 'a', 'b', 'c', 'd'][q >> 2]; add(b + '_base', 'towBase', [q], 1.5); add(b + '_floor', 'towFloor', [q], 1.5); add(b + '_house', 'towHouse', [q], 1.5); }
     add('t_base', 'trimBase', [], 1.5); add('t_floor', 'trimFloor', [], 1.5); add('t_house', 'trimHouse', [], 1.5);
-    for (const p of ['base', 'floor', 'house']) add('b4_' + p, 'tow' + p[0].toUpperCase() + p.slice(1), [4], 1.5);
     for (const k of [1, 2, 4]) ['base', 'floor', 'house'].forEach((p, i) => add('c' + k + '_' + p, 'facade', [k, i], 1.5));
     add('fountain', 'fountain', [], 1.2); add('tulips', 'tulips', [], 1.4); add('tram', 'tram', [], 1.4); add('plane', 'plane', [], 1.2); add('tea', 'teaTable', [], 1.2);
     for (let k = 0; k < 5; k++) { add('roof' + k, 'towRoof', [k], 1.5); add('t_roof' + k, 'trimRoof', [k], 1.5); }

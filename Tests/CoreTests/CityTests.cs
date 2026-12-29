@@ -430,6 +430,12 @@ namespace SaatOyunu.Tests
             plain.StartDay();
             Check(g.State.customersToday == plain.State.customersToday + ClockTower.ExtraCustomers, "Kule müşteri getirir");
 
+            // Her gövdenin kendi renkleri: adları hep farklı, ilki bedava
+            Check(ClockTower.Colors.Length == ClockTower.Options[(int)TowerPart.Govde].Length && ClockTower.Colors.All(c => c.Length == 5 && c[0].Cost == 0 && c.Skip(1).All(o => o.Cost > 0)), "Gövde renkleri");
+            Check(ClockTower.Colors.SelectMany(c => c).Select(o => o.Name).Distinct().Count() == 20, "Renkler gövdeden gövdeye farklı");
+            Check(ClockTower.Cost(new[] { 2, 0, 0, 0, 0, 0, 2, 0, 0, 0 }) - ClockTower.Cost(new[] { 2, 0, 0, 0, 0, 0, 0, 0, 0, 0 }) == 6_000_000
+                  && ClockTower.Cost(new[] { 1, 0, 0, 0, 0, 0, 2, 0, 0, 0 }) - ClockTower.Cost(new[] { 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 }) == 900_000, "Rengin fiyatı gövdeye göre");
+
             // Bitmiş kule yeniden süslenir: yapısına dokunulmaz, yalnız değişenin parası ödenir
             {
                 var r = Reload(g);
@@ -439,7 +445,7 @@ namespace SaatOyunu.Tests
                 want[0] = (body + 1) % 4;
                 foreach (var part in ClockTower.Decor) want[(int)part] = 2;
                 long price = ClockTower.RedoCost(r.Tower.choice, want), sum = 0;
-                foreach (var part in ClockTower.Decor) if (r.Tower.Choice(part) != 2) sum += ClockTower.Options[(int)part][2].Cost;
+                foreach (var part in ClockTower.Decor) if (r.Tower.Choice(part) != 2) sum += ClockTower.OptionsOf(part, body)[2].Cost;
                 Check(price == sum && price > 0 && r.RedecorateTower(want).Ok && r.State.money == 50_000_000 - price, "Süsleme bedeli");
                 Check(r.Tower.choice[0] == body && r.Tower.Choice(TowerPart.Meydan) == 2 && r.Tower.Choice(TowerPart.Renk) == 2, "Süsler değişir, gövde değişmez");
                 Check(ClockTower.RedoCost(r.Tower.choice, want) == 0, "Aynı süs bedava");

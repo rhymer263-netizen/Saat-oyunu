@@ -23,7 +23,7 @@ namespace SaatOyunu.Core
         Kadran = 3,
         Susleme = 4,
         Melodi = 5,
-        Renk = 6,      // gövdenin boyası
+        Renk = 6,      // gövdenin rengi (her gövdenin kendi renkleri var: ClockTower.Colors)
         Cephe = 7,     // begonvil, flamalar, ışıklar, çiçekler
         Isik = 8,      // gece projektörlerin rengi
         Meydan = 9,    // kulenin çevresi
@@ -135,6 +135,32 @@ namespace SaatOyunu.Core
         public static readonly TowerPart[] Decor = { TowerPart.Renk, TowerPart.Susleme, TowerPart.Cephe, TowerPart.Isik, TowerPart.Meydan, TowerPart.Melodi };
         public static readonly string[] JobNames = { "Çan Dökümü", "Kulenin Kadranı", "Kuleyi Diz", "Kulenin Makinesi" };
 
+        /// <summary>Her gövdenin kendi renkleri; ilki malzemenin kendi rengidir. Çizimleri: Art/Kule/b(gövde)(a-d)_*.</summary>
+        public static readonly TowerOption[][] Colors =
+        {
+            new[]
+            {
+                new TowerOption("Kum taşı", 0), new TowerOption("Ahlat taşı", 1_200_000), new TowerOption("Bazalt", 1_600_000),
+                new TowerOption("Yosun taşı", 1_000_000), new TowerOption("Ay taşı", 1_800_000),
+            },
+            new[]
+            {
+                new TowerOption("Kiremit", 0), new TowerOption("Gül kurusu", 900_000), new TowerOption("Boğaz mavisi", 900_000),
+                new TowerOption("Safran", 900_000), new TowerOption("Lavanta", 1_100_000),
+            },
+            new[]
+            {
+                new TowerOption("Kar beyazı", 0), new TowerOption("Elazığ vişnesi", 3_000_000), new TowerOption("Siyah mermer", 6_000_000),
+                new TowerOption("Bal oniksi", 5_000_000), new TowerOption("Yeşim", 4_000_000),
+            },
+            new[]
+            {
+                new TowerOption("Gök camı", 0), new TowerOption("Bakır cam", 2_000_000), new TowerOption("Füme cam", 4_000_000),
+                new TowerOption("Şafak camı", 3_000_000), new TowerOption("Vitray", 6_000_000),
+            },
+        };
+
+        /// <summary>Bölümlerin seçenekleri (TowerPart sırasıyla). Renk gövdeye göre değişir, onun için OptionsOf kullanılır.</summary>
         public static readonly TowerOption[][] Options =
         {
             new[]
@@ -155,11 +181,7 @@ namespace SaatOyunu.Core
             },
             new[] { new TowerOption("Bronz", 500_000), new TowerOption("Altın yaldız", 4_000_000), new TowerOption("Bakır yeşili", 800_000) },
             new[] { new TowerOption("Klasik çan", 0), new TowerOption("Boğaz havası", 0), new TowerOption("Neşeli zil", 0), new TowerOption("Kendi besten", 0) },
-            new[]
-            {
-                new TowerOption("Kendi rengi", 0), new TowerOption("Gül kurusu", 900_000), new TowerOption("Boğaz mavisi", 900_000),
-                new TowerOption("Safran", 900_000), new TowerOption("Lavanta", 1_100_000),
-            },
+            Colors[0],
             new[]
             {
                 new TowerOption("Sade", 0), new TowerOption("Begonvil", 1_500_000), new TowerOption("Flamalar", 800_000),
@@ -177,11 +199,19 @@ namespace SaatOyunu.Core
             },
         };
 
+        /// <summary>Bölümün bu gövdedeki seçenekleri.</summary>
+        public static TowerOption[] OptionsOf(TowerPart part, int body) =>
+            part == TowerPart.Renk ? Colors[Math.Max(0, Math.Min(Colors.Length - 1, body))] : Options[(int)part];
+
         /// <summary>Seçilen tasarımın sana maliyeti (yarısını belediye öder).</summary>
         public static long Cost(int[] choice)
         {
             long sum = 0;
-            for (int i = 0; i < PartCount && i < choice.Length; i++) sum += Options[i][Math.Max(0, Math.Min(Options[i].Length - 1, choice[i]))].Cost;
+            for (int i = 0; i < PartCount && i < choice.Length; i++)
+            {
+                var o = OptionsOf((TowerPart)i, choice[(int)TowerPart.Govde]);
+                sum += o[Math.Max(0, Math.Min(o.Length - 1, choice[i]))].Cost;
+            }
             return sum;
         }
 
@@ -226,7 +256,7 @@ namespace SaatOyunu.Core
             foreach (var part in Decor)
             {
                 int i = (int)part;
-                if (was[i] != now[i]) sum += Options[i][now[i]].Cost;
+                if (was[i] != now[i]) sum += OptionsOf(part, was[(int)TowerPart.Govde])[now[i]].Cost; // gövde değişmez
             }
             return sum;
         }

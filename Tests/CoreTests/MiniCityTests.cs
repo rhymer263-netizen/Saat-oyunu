@@ -338,6 +338,29 @@ namespace SaatOyunu.Tests
                 check(tapped == 1 && done.Ringing, "çalışan kule dokununca bir kez çalmalı");
             }
 
+            // Her gövdenin beş rengi: hepsinin çizimi var, gövde değişince yeni gövde kendi rengiyle gelir
+            for (int body = 0; body < ClockTower.Colors.Length; body++)
+            {
+                var t = TowerOf(body + "-1-0-0-0-0-0-0-0-0");
+                var seen = new HashSet<string>();
+                for (int o = 0; o < ClockTower.Colors[body].Length; o++)
+                {
+                    t.choice[(int)TowerPart.Renk] = o;
+                    var tower = new MiniTower(t, MiniTower.Scene.Done, o) { Hour = 6f * o };
+                    tower.Resize(1500f);
+                    tower.Step(Dt);
+                    tower.Paint();
+                    Inspect(tower, "gövde rengi", art, check, ref most);
+                    seen.UnionWith(tower.D.Items.Where(i => i.Art == "Kule/" + TowerArt.Body(body, o) + "_house").Select(i => i.Art));
+                }
+                check(seen.Count == 5, "gövde " + body + " renk çizimleri: " + seen.Count);
+                var g = Studio(t, 3, "0");
+                g.Picked = (part, o) => t.choice[(int)part] = o;
+                g.Resize(1750f);
+                g.Choose((body + 1) % 4);
+                check(t.Choice(TowerPart.Govde) == (body + 1) % 4 && t.Choice(TowerPart.Renk) == 0, "yeni gövde kendi rengiyle gelmeli");
+            }
+
             // Tasarım: her kart seçilir, zar kasaya sığan kule bulur, kuledeki parçaya dokununca sekmesi açılır
             foreach (float height in new[] { 1300f, 1750f, 2050f })
             {

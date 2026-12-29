@@ -70,7 +70,7 @@ namespace SaatOyunu.Core
             _fit = MiniTower.FitTower(_t.choice, _foot - top - 150f);
         }
 
-        private static TowerOption[] OptionsOf(TowerPart part) => ClockTower.Options[(int)part];
+        private TowerOption[] OptionsOf(TowerPart part) => ClockTower.OptionsOf(part, _t.Choice(TowerPart.Govde));
         private float CardW(int n) => MathF.Min(300f, (1000f - (n - 1) * 12f) / n);
 
         // Sekmeler iki sıradır
@@ -107,6 +107,7 @@ namespace SaatOyunu.Core
             _picked = option;
             if (same && Tab != TowerPart.Melodi) { Play(MiniSfx.Tick); return; }
             Picked?.Invoke(Tab, option);
+            if (Tab == TowerPart.Govde && _t.Choice(TowerPart.Renk) != 0) Picked?.Invoke(TowerPart.Renk, 0); // yeni gövde kendi rengiyle gelir
             if (Tab == TowerPart.Melodi) // sesi ekran çalar
             {
                 if (option == ClockTower.OwnTune) Compose?.Invoke();
@@ -158,7 +159,7 @@ namespace SaatOyunu.Core
             Drop(0);
         }
 
-        private static int Cheapest(TowerPart part)
+        private int Cheapest(TowerPart part)
         {
             var o = OptionsOf(part);
             int k = 0;
@@ -461,8 +462,7 @@ namespace SaatOyunu.Core
                 case TowerPart.Govde:
                 {
                     float s = MathF.Min(w / 250f, 170f / 180f);
-                    int paint = _t.Choice(TowerPart.Renk);
-                    D.Img("Kule/" + (i == 1 && paint > 0 ? "b4" : "b" + i) + "_floor", 0f, y, 300f * s, 180f * s, 0f, 1f, 0.5f, 0.5f, 1f, 1f, C(TowerArt.Paints[paint]));
+                    D.Img("Kule/" + TowerArt.Body(i, _t.Choice(TowerPart.Govde) == i ? _t.Choice(TowerPart.Renk) : 0) + "_floor", 0f, y, 300f * s, 180f * s);
                     D.Img("Kule/t_floor", 0f, y, 300f * s, 180f * s, 0f, 1f, 0.5f, 0.5f, 1f, 1f, tone);
                     break;
                 }
@@ -500,17 +500,16 @@ namespace SaatOyunu.Core
                 {
                     // Balkonun korkuluğu ve kadran çemberi, bu tonda
                     float s = 0.42f;
-                    D.Img("Kule/" + TowerArt.Body(_t.choice) + "_house", 0f, y, 420f * s, 430f * s, 0f, 1f, 0.5f, 0.5f, 1f, 1f, C(TowerArt.Paints[_t.Choice(TowerPart.Renk)]));
+                    D.Img("Kule/" + TowerArt.Body(_t.choice) + "_house", 0f, y, 420f * s, 430f * s);
                     TowerArt.Dial(D, _t.choice, 0f, y + (170f - 215f) * s, TowerArt.DialRadius * s, 10f, 9f);
                     D.Img("Kule/t_house", 0f, y, 420f * s, 430f * s, 0f, 1f, 0.5f, 0.5f, 1f, 1f, C(TowerArt.Tones[i]));
                     break;
                 }
                 case TowerPart.Renk:
                 {
-                    // Bu renkte bir kat, altında boya fırçası izi
+                    // Bu renkte bir kat
                     float s = MathF.Min(w / 250f, 0.86f);
-                    int m = _t.Choice(TowerPart.Govde);
-                    D.Img("Kule/" + (m == 1 && i > 0 ? "b4" : "b" + m) + "_floor", 0f, y - 6f, 300f * s, 180f * s, 0f, 1f, 0.5f, 0.5f, 1f, 1f, C(TowerArt.Paints[i]));
+                    D.Img("Kule/" + TowerArt.Body(_t.Choice(TowerPart.Govde), i) + "_floor", 0f, y - 6f, 300f * s, 180f * s);
                     D.Img("Kule/t_floor", 0f, y - 6f, 300f * s, 180f * s, 0f, 1f, 0.5f, 0.5f, 1f, 1f, tone);
                     break;
                 }
@@ -523,7 +522,7 @@ namespace SaatOyunu.Core
                     D.Save();
                     D.Translate(0f, y + 82f);
                     D.Scale(s, s);
-                    D.Img("Kule/" + TowerArt.Body(_t.choice) + "_floor", 0f, 0f, 300f, 180f, 0f, 1f, 0.5f, 1f, 1f, 1f, C(TowerArt.Paints[_t.Choice(TowerPart.Renk)]));
+                    D.Img("Kule/" + TowerArt.Body(_t.choice) + "_floor", 0f, 0f, 300f, 180f, 0f, 1f, 0.5f, 1f);
                     D.Img("Kule/t_floor", 0f, 0f, 300f, 180f, 0f, 1f, 0.5f, 1f, 1f, 1f, tone);
                     TowerArt.Front(D, i, 1, 1, 0f, look, MiniDraw.White);
                     D.Restore();
@@ -551,7 +550,7 @@ namespace SaatOyunu.Core
                 {
                     if (i == 0)
                     {
-                        D.Img("Kule/" + TowerArt.Body(_t.choice) + "_base", 0f, y + 80f, 230f * 0.72f, 140f * 0.72f, 0f, 1f, 0.5f, 1f, 1f, 1f, C(TowerArt.Paints[_t.Choice(TowerPart.Renk)]));
+                        D.Img("Kule/" + TowerArt.Body(_t.choice) + "_base", 0f, y + 80f, 230f * 0.72f, 140f * 0.72f, 0f, 1f, 0.5f, 1f);
                         break;
                     }
                     string art = i == 1 ? "fountain" : i == 2 ? "tulips" : i == 3 ? "tram" : "plane";

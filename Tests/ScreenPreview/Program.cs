@@ -1246,6 +1246,12 @@ namespace SaatOyunu.Tests
             Card(TowerPart.Susleme, 1, 0.5f);
             Card(TowerPart.Renk, 1, 1f);
             Shot("kule_2_tasarim_renk");
+            foreach (var (body, color) in new[] { (0, 1), (2, 2), (3, 4), (1, 1) })
+            {
+                Card(TowerPart.Govde, body, 1f);
+                Card(TowerPart.Renk, color, 1f);
+                Shot("kule_2_tasarim_renk" + body);
+            }
             Card(TowerPart.Cephe, 1, 1.2f);
             Shot("kule_2_tasarim_cephe");
             Card(TowerPart.Isik, 2, 1.6f);

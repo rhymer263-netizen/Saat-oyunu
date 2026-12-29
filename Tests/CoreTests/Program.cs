@@ -3156,7 +3156,8 @@ namespace SaatOyunu.Tests
                 for (int p = 0; p < ClockTower.PartCount; p++)
                 {
                     int best = 0;
-                    for (int o = 0; o < ClockTower.Options[p].Length; o++) if (ClockTower.Options[p][o].Cost > ClockTower.Options[p][best].Cost) best = o;
+                    var options = ClockTower.OptionsOf((TowerPart)p, t.Choice(TowerPart.Govde));
+                    for (int o = 0; o < options.Length; o++) if (options[o].Cost > options[best].Cost) best = o;
                     g.SetTowerPart((TowerPart)p, best);
                 }
                 if (g.TowerCost * 3 <= g.State.money) g.ApproveTower();
