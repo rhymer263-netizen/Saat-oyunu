@@ -260,7 +260,7 @@ namespace SaatOyunu.Views
             {
                 bool rumor = t.Rumor(s.day);
                 Notification(list, App.Social, (rumor ? "Söylenti: " : "Gündem: ") + Trends.Name(t.Category),
-                    rumor ? "Yarın fiyatları %" + t.percent + " artabilir." : "Fiyatları bugün %" + t.percent + " daha yüksek.", !t.seen);
+                    rumor ? "Yarın fiyatları %" + t.percent + " artabilir." : "Fiyatları bugün %" + t.percent + " daha yüksek (pahalı saatte daha az).", !t.seen);
             }
 
             if (g.State.bankDebt > 0)

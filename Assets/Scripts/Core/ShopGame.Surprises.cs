@@ -172,6 +172,7 @@ namespace SaatOyunu.Core
             if (kind == KnockKind.Riza) k.look = Oddballs.RizaLook;
             k.signs = (int)NightKnocks.RollSigns(kind, rng);
             k.price = honest || watch.fake || watch.hot ? Math.Max(50, Money.RoundNice(watch.MarketValue * FxMultiplier(model) * ratio)) : 0;
+            if (kind == KnockKind.Bargain && k.price > 0) k.price = Margins.NotTooCheap(k.price, Money.RoundNice(watch.MarketValue * FxMultiplier(model)), model);
             if (k.price > State.money) return null; // en ucuz saat bile kasaya büyük: başka gece
             k.line = NightKnocks.Voice(k);
             return k;

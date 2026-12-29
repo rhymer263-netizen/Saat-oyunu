@@ -600,6 +600,7 @@ namespace SaatOyunu.Core
             }
             double fx = lot.IsBox ? 1.0 : FxMultiplier(lot.Model); // rakipler de bugünkü kuru bilir
             long rivalMax = Money.RoundNice(lot.MarketValue * fx * rng.NextRange(lo, hi));
+            if (!lot.IsBox && lot.stolenId <= 0) rivalMax = Margins.NotTooCheap(rivalMax, Money.RoundNice(lot.MarketValue * fx), lot.Model);
             if (lot.stolenId > 0) rivalMax = Money.RoundNice(rivalMax * 0.85); // çalıntı olduğu sezilen saate az kişi girer
             var a = new AuctionSession(lotIndex, lot, rng, Math.Max(rivalMax, lot.startPrice));
             a.Rivals.AddRange(Auctions.MakeRivals(rng, a.RivalMax, lot.startPrice));

@@ -531,13 +531,13 @@ namespace SaatOyunu.Core
             }
         }
 
-        /// <summary>Bu modelin bugünkü trend çarpanı (trend yoksa 1).</summary>
+        /// <summary>Bu modelin bugünkü trend çarpanı (trend yoksa 1; pahalı saatte artış küçülür).</summary>
         public double TrendMultiplier(WatchModel model)
         {
             double m = 1.0;
             foreach (var t in State.trends)
                 if (t.ActiveOn(State.day) && Trends.Matches(model, t.Category)) m = Math.Max(m, t.Multiplier);
-            return m;
+            return Margins.Trend(m, model); // milyonluk saat gündemden daha az etkilenir
         }
 
         /// <summary>Bugün trend olan saatin artmış değeri (sahte olduğu bilinen saate trend işlemez).</summary>
@@ -984,6 +984,12 @@ namespace SaatOyunu.Core
                 ask = Money.RoundNice(ask * more);
                 floor = Money.RoundNice(floor * more);
             }
+            if (!fake && !hot)
+            {
+                // Pahalı saatte kâr oranı dar kalır (çalıntı ve taklit kendi riskiyle ucuz)
+                ask = Margins.Ask(ask, value, model);
+                floor = Margins.Floor(floor, value, model);
+            }
             if (floor > ask) floor = ask;
             int patience = rng.NextInt(4, 8) + FurniturePatience(shop) + Calendar.WeatherPatience(TodayWeather) + RegularPatience(customer)
                            + Property.DirtPatience(shop.dirt) + persona.SellerPatience + (story != null ? story.Patience : 0);
@@ -1118,6 +1124,11 @@ namespace SaatOyunu.Core
             {
                 ask = Money.RoundNice(ask * 1.06);
                 floor = Money.RoundNice(floor * 1.1);
+            }
+            if (!fake)
+            {
+                ask = Margins.Ask(ask, value, own);
+                floor = Margins.Floor(floor, value, own);
             }
             if (floor > ask) floor = ask;
             int patience = rng.NextInt(4, 8) + FurniturePatience(shop) + Calendar.WeatherPatience(TodayWeather) + RegularPatience(customer)
@@ -1276,7 +1287,7 @@ namespace SaatOyunu.Core
 
             if (customer.Gift && special != null && special.Likes(best.Model)) willingness += 0.06; // tam aradığı hediye
             long list = best.listPrice;
-            long reservation = Math.Min(customer.Budget, Money.RoundNice(customer.MarketValue * willingness));
+            long reservation = Math.Min(customer.Budget, Money.RoundNice(customer.MarketValue * Margins.Willing(willingness, best.Model)));
             long ceiling = Math.Min(reservation, list); // etiketin üstüne asla çıkmaz
 
             long offer = list <= reservation && !haggler

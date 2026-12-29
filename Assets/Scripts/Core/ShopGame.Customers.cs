@@ -325,7 +325,7 @@ namespace SaatOyunu.Core
             if (trend > 1.0) customer.Budget = Money.RoundNice(customer.Budget * trend);
 
             long list = watch.listPrice;
-            long reservation = Math.Min(customer.Budget, Money.RoundNice(customer.MarketValue * (b.Willingness + willingnessBonus)));
+            long reservation = Math.Min(customer.Budget, Money.RoundNice(customer.MarketValue * Margins.Willing(b.Willingness + willingnessBonus, watch.Model)));
             long ceiling = Math.Max(Money.StepFor(list), Math.Min(reservation, list));
             bool haggler = b.Haggler || pitched;
             long offer = list <= reservation && !haggler ? list : Money.RoundNice(ceiling * b.Rng.NextRange(0.8, 0.95));

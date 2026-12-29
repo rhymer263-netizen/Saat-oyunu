@@ -112,7 +112,7 @@ namespace SaatOyunu.Core
                         modelId = model.Id,
                         condition = (int)condition,
                         defects = defects,
-                        price = Math.Max(10, Money.RoundNice(value * ratio)),
+                        price = Math.Max(10, Margins.Floor(Money.RoundNice(value * ratio), value, model)),
                     });
                 }
             }

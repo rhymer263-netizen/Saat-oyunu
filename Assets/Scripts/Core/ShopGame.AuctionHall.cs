@@ -62,6 +62,7 @@ namespace SaatOyunu.Core
             var rng = Rng.For(State.seed, State.day, SaltHallRivals + index);
             bool star = lot.fame > 0;
             long max = Money.RoundNice(lot.MarketValue * FxMultiplier(lot.Model) * rng.NextRange(star ? 0.9 : 0.84, star ? 1.14 : 1.1));
+            max = Margins.NotTooCheap(max, Money.RoundNice(lot.MarketValue * FxMultiplier(lot.Model)), lot.Model);
             var a = new AuctionSession(index, lot, rng, Math.Max(max, lot.startPrice), true);
             a.Rivals.AddRange(Auctions.MakeRivals(rng, a.RivalMax, lot.startPrice, true));
             a.Viewers = 40 + rng.NextInt(0, 35);

@@ -230,6 +230,11 @@ namespace SaatOyunu.Core
             double ask = fake ? rng.NextRange(0.52, 0.7) : rng.NextRange(0.82, 1.0);
             d.price = Math.Max(20, Money.RoundNice(seems * ask));
             d.limit = Math.Max(10, Money.RoundNice(d.price * rng.NextRange(0.76, 0.9)));
+            if (!fake)
+            {
+                d.price = Margins.Ask(d.price, seems, model);
+                d.limit = Math.Min(d.price, Margins.Floor(d.limit, seems, model));
+            }
             return d;
         }
 

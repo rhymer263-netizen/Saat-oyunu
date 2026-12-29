@@ -621,8 +621,9 @@ namespace SaatOyunu.Core
                     FullSet.Roll(rng, model, condition, fake, false, out bool box, out bool papers);
                     long value = Money.RoundNice(FullSet.Value(model, condition, defects, box, papers) * FxMultiplier(model));
                     long floor = Money.RoundNice(value * (fake ? rng.NextRange(0.45, 0.62) : rng.NextRange(0.5, 0.85)) * (1 - buyDiscount));
+                    if (!fake) floor = Margins.Floor(floor, value, model); // pahalı saatte tezgâhtar da az kârla alır
                     long estimate = Money.RoundNice(value * Math.Max(0.3, 1 + (rng.NextDouble() * 2 - 1) * noise));
-                    long target = Money.RoundNice(estimate * Branches.BuyTarget);
+                    long target = Margins.Floor(Money.RoundNice(estimate * Branches.BuyTarget), estimate, model);
                     if (fake && rng.Chance(Property.SenseFake(stars)))
                     {
                         refusedFake++;
@@ -673,7 +674,7 @@ namespace SaatOyunu.Core
                         int diff = (int)w.Model.Tier - tier;
                         if (diff < -1 || diff > 1) continue;
                         long value = ValueToday(w);
-                        long ceiling = Math.Min(budget, Money.RoundNice(value * willingness));
+                        long ceiling = Math.Min(budget, Money.RoundNice(value * Margins.Willing(willingness, w.Model)));
                         long list = w.listPrice > 0 ? w.listPrice : DefaultListPrice(w);
                         long estimate = Money.RoundNice(value * Math.Max(0.3, 1 + (rng.NextDouble() * 2 - 1) * noise));
                         long sellFloor = Math.Min(list, Math.Max(1, Money.RoundNice(estimate * Branches.SellFloor(stars))));

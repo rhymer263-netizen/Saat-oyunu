@@ -120,7 +120,7 @@ namespace SaatOyunu.Core
                 patience = rng.NextInt(3, 5),
                 price = Math.Max(10, Money.RoundNice(value * rng.NextRange(0.84, 1.0))),
             };
-            deal.limit = Math.Max(deal.price, Money.RoundNice(value * (rng.NextRange(0.98, 1.2) + fans)));
+            deal.limit = Math.Max(deal.price, Money.RoundNice(value * Margins.Willing(rng.NextRange(0.98, 1.2) + fans, watch.Model)));
             deal.Say(false, SocialTrade.BuyerLine(rng, watch.Model, deal.price), deal.price);
             State.socialDeals.Add(deal);
             State.nextBuyerDay = State.day + rng.NextInt(SocialTrade.BuyerGapMin, SocialTrade.BuyerGapMax + 1);

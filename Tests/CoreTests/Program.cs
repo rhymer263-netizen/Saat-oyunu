@@ -72,6 +72,13 @@ namespace SaatOyunu.Tests
                 return 0;
             }
 
+            if (args.Length > 0 && args[0] == "kar")
+            {
+                Console.OutputEncoding = System.Text.Encoding.UTF8;
+                MarginCheck.Print(); // saat fiyatına göre alım satım kârı
+                return 0;
+            }
+
             if (args.Length > 0 && args[0] == "sube")
             {
                 BranchCalibration();
@@ -181,8 +188,29 @@ namespace SaatOyunu.Tests
             else Failures.Add(what);
         }
 
+        /// <summary>Pahalı saatte kâr oranı dar, ucuz saatte eskisi gibi; kusurlu pahalı saat yarı fiyatına düşmez.</summary>
+        private static void TestMargins()
+        {
+            var cheap = Catalog.Models.First(m => m.BasePrice <= Margins.From && m.BasePrice > 1_000);
+            Check(Margins.Floor(500, 1_000, cheap) == 500 && Margins.Willing(1.4, cheap) == 1.4 && Margins.Defects(0.45, cheap) == 0.45, "Ucuz saatte kâr ayarı etkisiz");
+            var dear = Catalog.Models.First(m => m.BasePrice >= Margins.Full);
+            Check(Margins.Floor(5_000_000, 10_000_000, dear) >= 8_500_000 && Margins.Willing(1.5, dear) < 1.15 && Margins.Willing(0.9, dear) == 0.9, "Pahalı saatte alış ve satış değere yaklaşır");
+            foreach (var r in Repairs.All)
+                Check((1 - Margins.Defects(r.ValueMultiplier, dear)) * Catalog.ConditionMultiplier(WatchCondition.Yipranmis) * dear.BasePrice > Repairs.Cost(r, dear), r.Name + ": pahalı saatte de bakım zarar ettirmez");
+            Check(Margins.Trend(1.8, cheap) == 1.8 && Margins.Trend(1.8, dear) < 1.2 && Margins.Trend(1.0, dear) == 1.0, "Trend pahalı saatte küçülür");
+            double last = -1;
+            foreach (var m in Catalog.Models.OrderBy(m => m.BasePrice)) { Check(Margins.Tight(m) >= last, "Kâr ayarı fiyatla artar"); last = Margins.Tight(m); }
+            foreach (bool furnished in new[] { false, true })
+            {
+                var r = MarginCheck.Measure(4, 60, furnished);
+                double top = r[5].sell / r[5].fix - 1, low = r[1].sell / r[1].fix - 1;
+                Check(top > 0.03 && top < 0.32 && top < low / 2 && r[5].max < 1.5, $"15 milyon üstü saatte kâr oranı makul (%{top * 100:0}, ucuzda %{low * 100:0}, en çok %{(r[5].max - 1) * 100:0})");
+            }
+        }
+
         private static void RunTests()
         {
+            TestMargins();
             TestMoney();
             TestRng();
             TestCatalog();
@@ -3466,11 +3494,12 @@ namespace SaatOyunu.Tests
                 // Haftanın kirası ve bugünün maaşı için para ayır (kredi çekilemiyorsa iflas olmasın).
                 long reserve = g.LoanAvailable >= g.RentDueThisWeek + g.TotalWages ? 0 : g.RentDueThisWeek + g.TotalWages;
                 Func<long, bool> afford = p => g.CanAfford(n, p).Ok && (n.IsTrade || g.State.money - p >= reserve);
-                if (n.Offer <= value * 0.7 && afford(n.Offer)) { g.AcceptOffer(); return; }
+                double tight = sw != null ? Margins.Tight(sw.Model) : 0; // pahalı saatte dar kâra razı olur
+                if (n.Offer <= value * (0.7 + 0.18 * tight) && afford(n.Offer)) { g.AcceptOffer(); return; }
                 long pick = opts.Where(afford)
-                    .OrderBy(p => Math.Abs(p - value * 0.62)).FirstOrDefault();
+                    .OrderBy(p => Math.Abs(p - value * (0.62 + 0.23 * tight))).FirstOrDefault();
                 if (pick > 0 && n.Patience > 1) g.Counter(pick);
-                else if (n.Offer <= value * 0.85 && afford(n.Offer)) g.AcceptOffer();
+                else if (n.Offer <= value * (0.85 + 0.08 * tight) && afford(n.Offer)) g.AcceptOffer();
                 else g.Reject();
             }
             else

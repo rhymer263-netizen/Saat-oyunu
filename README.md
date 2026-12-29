@@ -275,6 +275,10 @@ Pazarlıkta **TEKLİF VER** düğmesinin altında teklifin nasıl karşılanaca�
   söylenen fiyatlar sırayla yazar ("Sen 900 › O 1.300 › Sen 1.000 …").
   Balon tezgâhtaki saatin hemen üstünden başlar ve yukarı doğru büyür: müşteri uzun konuşsa da saat kapanmaz
   (sahneye sığmazsa yazı küçülür).
+- **Pahalı saatte kâr oranı dardır** (`Core/Margins.cs`): sıfır fiyatı 200 bin TL'nin altındaki saatlerde etkisi yoktur,
+  5 milyon TL'ye kadar yavaş yavaş artar. Milyonluk saatin sahibi de alıcısı da değerini bilir; trend, eşya ve
+  kusur etkileri de küçülür. Takas, Saatgram, mezat, fuar ve şubeler aynı ayarı kullanır. Oranları görmek için:
+  `dotnet run --project Tests/CoreTests -c Release -- kar`.
 - Müşterinin fiyatından çok uzak (%25'ten fazla) bir teklif onu **kızdırır**: sabrı bir değil iki azalır.
   Sabrı biterse kızıp gider ve itibarın düşer.
 - Aradığını vitrinde bulamayan alıcı eli boş döner. Sonuç ekranında ne aradığını ve bütçesini görürsün:

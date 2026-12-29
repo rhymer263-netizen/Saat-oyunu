@@ -430,7 +430,7 @@ namespace SaatOyunu.Core
         public static long MarketValue(WatchModel model, WatchCondition condition, int defects)
         {
             if (defects == 0) return MarketValue(model, condition);
-            return Money.RoundNice(model.BasePrice * ConditionMultiplier(condition) * Repairs.ValueMultiplier(defects));
+            return Money.RoundNice(model.BasePrice * ConditionMultiplier(condition) * Margins.Defects(Repairs.ValueMultiplier(defects), model));
         }
 
         public static int ClampTier(int tier)

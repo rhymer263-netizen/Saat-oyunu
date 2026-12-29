@@ -307,7 +307,7 @@ namespace SaatOyunu.Core
         public static long Cost(RepairDef def, WatchModel model)
         {
             if (def == null || model == null) return 0;
-            return Math.Max(def.MinCost, Money.RoundNice(model.BasePrice * def.CostRate));
+            return Math.Max(def.MinCost, Money.RoundNice(model.BasePrice * Margins.Repair(def.CostRate, model)));
         }
 
         /// <summary>Kusurların adları: "Kirli, Bozuk" (kusursuzsa boş).</summary>
