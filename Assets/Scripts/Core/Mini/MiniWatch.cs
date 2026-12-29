@@ -104,6 +104,9 @@ namespace SaatOyunu.Core
             return w != null && w._layers != null ? w : null;
         }
 
+        /// <summary>Uzun marka yazısı 11 ve 1 çizgilerine değmesin (kadran yarıçapına oranla en fazla genişlik).</summary>
+        public const float BrandWidth = 0.76f;
+
         /// <summary>Yalnız bir parça, saatteki yerinde (saatin ortası x,y). half: kayışın üst (-1) ya da alt (1) yarısı.</summary>
         public void Piece(MiniDraw d, PartKind kind, float x, float y, float u, int half = 0, uint tint = MiniDraw.White)
         {
@@ -112,7 +115,7 @@ namespace SaatOyunu.Core
             if (kind == PartKind.Kadran && tint == MiniDraw.White)
             {
                 d.Part(l.Art, 0f, 0f, 1f, 1f, x + l.X * u, y + l.Y * u, l.W * u, l.H * u);
-                d.Text(_brand, x, y + (_brandY - _brandSize * 0.35f) * u, Math.Max(6, (int)MathF.Round(_brandSize * u)), MiniDraw.Rgb(_brandColor), 0, false);
+                d.Text(_brand, x, y + (_brandY - _brandSize * 0.35f) * u, Math.Max(6, (int)MathF.Round(_brandSize * u)), MiniDraw.Rgb(_brandColor), 0, false, DialRadius * BrandWidth * u);
                 return;
             }
             float v0 = half > 0 ? 0.5f : 0f, v1 = half < 0 ? 0.5f : 1f;
@@ -202,7 +205,7 @@ namespace SaatOyunu.Core
             {
                 var l = _layers[i];
                 if (i == _layers.Count - 1)
-                    d.Text(_brand, x, y + (_brandY - _brandSize * 0.35f) * u, Math.Max(6, (int)MathF.Round(_brandSize * u)), MiniDraw.Rgb(_brandColor), 0, false);
+                    d.Text(_brand, x, y + (_brandY - _brandSize * 0.35f) * u, Math.Max(6, (int)MathF.Round(_brandSize * u)), MiniDraw.Rgb(_brandColor), 0, false, DialRadius * BrandWidth * u);
                 d.Part(l.Art, 0f, 0f, 1f, 1f, x + l.X * u, y + l.Y * u, l.W * u, l.H * u);
             }
         }

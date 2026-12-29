@@ -359,7 +359,7 @@ namespace SaatOyunu.Core
             }
         }
 
-        private static int Segments(float r) => Math.Max(8, Math.Min(72, (int)(MathF.Sqrt(r) * 2.4f) + 4));
+        private static int Segments(float r) => Math.Max(8, Math.Min(120, (int)(MathF.Sqrt(r) * 2.4f + r * 0.1f) + 4));
 
         public void Disc(float x, float y, float r, uint c)
         {

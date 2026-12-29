@@ -1596,11 +1596,12 @@
     const J = baseJobs(catalog);
     const add = (file, fn, args, w, h, opt) => J.push(Object.assign({ file, fn, args, w, h, scale: 1, trim: false }, opt || {}));
     // Atölye parçaları (bkz. PARTS): 400x560 tuvalden kırpılmış katmanlar; oyun hepsini aynı tuvale geri koyar.
+    // Tasarım stüdyosunda saat kocaman durduğundan iki kat çözünürlükte çizilir.
     for (const m of catalog) {
       if (!partDonor(m)) continue;
       for (const part of PARTS) {
         const crop = PART_CROPS[part];
-        add('WatchParts/' + m.id + '_' + part, 'watchPart', [m, part], crop[2], crop[3], { crop, quantize: true });
+        add('WatchParts/' + m.id + '_' + part, 'watchPart', [m, part], crop[2], crop[3], { crop, scale: part === 'strap' ? 1.6 : 2, quantize: true });
       }
     }
     for (const m of catalog) {

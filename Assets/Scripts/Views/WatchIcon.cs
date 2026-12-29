@@ -99,6 +99,8 @@ namespace SaatOyunu.Views
                 TextAnchor.MiddleCenter, FontStyle.Bold);
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
+            float limit = dr * s * MiniWatch.BrandWidth;
+            if (t.preferredWidth > limit) t.fontSize = Mathf.Max(4, Mathf.FloorToInt(t.fontSize * limit / t.preferredWidth));
             float h = size * 1.6f;
             // Yazının dikey ortası taban çizgisinin ~0.36 em üstünde
             UIKit.PlaceTL(t.rectTransform, (WatchParts.CenterX - dr) * s, baseline * s - size * 0.36f - h * 0.5f, 2f * dr * s, h);
