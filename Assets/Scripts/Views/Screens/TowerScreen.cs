@@ -6,25 +6,25 @@ using UnityEngine.UI;
 namespace SaatOyunu.Views
 {
     /// <summary>
-    /// Saat kulesi meydanı (belediye başkanının görevi). Üstte meydan ve kule canlı durur; altta sırayla tasarım, döküm,
-    /// inşaat, açılış ve biten kulenin bilgileri.
+    /// Saat kulesi (belediye başkanının görevi). Tasarım bütün ekranı kaplayan bir stüdyodur; sonrasında üstte meydan canlı durur,
+    /// altta sıradaki iş: çan ve kadran, vinçle inşaat ve makine, açılış, biten kulenin bilgileri.
     /// </summary>
     public sealed class TowerScreen : ScreenView
     {
-        private int _part;
         private MiniTower _scene;
+        private MiniTowerDesigner _studio;
         private string _sceneKey;
 
         public TowerScreen(GameUI ui) : base(ui)
         {
         }
 
-        public override string StateKey => "kule|" + Game.State.tower.stage;
+        public override string StateKey => "kule|" + Game.State.tower.stage + "|" + Game.Tower.Stars + "|" + Game.TowerWork;
 
         public override void OnShow()
         {
-            _part = 0;
             _scene = null;
+            _studio = null;
         }
 
         public override void Build(ScreenHost host)
@@ -33,13 +33,13 @@ namespace SaatOyunu.Views
             switch (t.Stage)
             {
                 case TowerStage.Design: Design(host); break;
-                case TowerStage.Casting: Casting(host); break;
+                case TowerStage.Casting: Workshop(host); break;
                 case TowerStage.Building: Building(host); break;
                 case TowerStage.Opening: Opening(host); break;
                 case TowerStage.Done: Finished(host); break;
                 default:
                 {
-                    Square(host, MiniTower.Scene.Build, 260f);
+                    Square(host, MiniTower.Scene.Site, 260f);
                     var panel = Panel(host, 260f);
                     UIKit.MakeLabel(panel, "Meydan boş. Belediye başkanı bir gün dükkânına uğrayabilir.", 32, Theme.TextSoft);
                     break;
@@ -47,7 +47,7 @@ namespace SaatOyunu.Views
             }
             var row = MiniRowLeft(host);
             BackChip(row, "Harita", () => Ui.GoTo(GameUI.Place.Map));
-            MiniChip(host, true, "clock", t.Started ? Game.TowerName : "Meydan", Theme.Gold);
+            if (t.Stage != TowerStage.Design) MiniChip(host, true, "clock", t.Started ? Game.TowerName : "Meydan", Theme.Gold);
         }
 
         // ------------------------------------------------------------------
@@ -56,21 +56,27 @@ namespace SaatOyunu.Views
         private MiniHost Square(ScreenHost host, MiniTower.Scene mode, float panelHeight, bool drag = false)
         {
             var t = Game.Tower;
-            string key = mode + "|" + t.stage;
+            string key = mode + "|" + t.stage + "|" + t.Stars;
             if (_scene == null || _sceneKey != key)
             {
                 _scene = new MiniTower(t, mode, Environment.TickCount);
                 _sceneKey = key;
             }
+            var scene = _scene;
+            SetClock(scene);
+            scene.TopInset = host.MiniRowTop * MiniPlay.AreaWidth / SafeAreaFitter.ReferenceWidth; // tepesi üst çubuğun altında kalmasın
+            var h = MiniHost.Create(SceneArea(host, panelHeight - 24f), scene, MiniPlay.AreaWidth, 860f, 1900f, true, drag);
+            h.Tick = () => SetClock(scene);
+            return h;
+        }
+
+        private static RectTransform SceneArea(ScreenHost host, float below)
+        {
             var sky = UIKit.MakeImage(host.Root, null, Theme.Sea, "Sky");
             UIKit.Stretch(sky.rectTransform);
             var area = UIKit.MakeRect("Square", host.Root);
-            UIKit.Stretch(area, 0f, 0f, 0f, panelHeight - 24f);
-            var scene = _scene;
-            SetClock(scene);
-            var h = MiniHost.Create(area, scene, MiniPlay.AreaWidth, 860f, 1900f, true, drag);
-            h.Tick = () => SetClock(scene);
-            return h;
+            UIKit.Stretch(area, 0f, 0f, 0f, below);
+            return area;
         }
 
         /// <summary>Kadran cihazın saatini gösterir.</summary>
@@ -88,89 +94,45 @@ namespace SaatOyunu.Views
 
         private void Design(ScreenHost host)
         {
-            const float height = 690f;
+            const float height = 172f;
             var g = Game;
             var t = g.Tower;
-            Square(host, MiniTower.Scene.Design, height);
+            if (_studio == null) _studio = new MiniTowerDesigner(t, Environment.TickCount);
+            var studio = _studio;
+            studio.TopInset = (host.MiniRowBottom + 6f) * MiniPlay.AreaWidth / SafeAreaFitter.ReferenceWidth;
+            studio.Title = g.TowerName;
+            studio.Budget = g.State.money;
+            var stage = MiniHost.Create(SceneArea(host, height), studio, MiniPlay.AreaWidth, 1200f, 2300f);
+            void SetTime()
+            {
+                var now = DateTime.Now;
+                studio.Hour = now.Hour + now.Minute / 60f;
+                studio.Minute = now.Minute;
+            }
+            SetTime();
+            stage.Tick = SetTime;
+
             var panel = Panel(host, height);
-
-            // Bölüm sekmeleri
-            var tabs = UIKit.MakeRow(panel, 10f, true);
-            for (int i = 0; i < ClockTower.PartCount; i++)
+            var slot = UIKit.MakeColumn(panel, 0f);
+            void Approve()
             {
-                int index = i;
-                bool on = i == _part;
-                var tab = UIKit.MakePanel(tabs, on ? Theme.Gold : Theme.Shade, 22f, "Part");
-                UIKit.SetLayout(tab.gameObject, minHeight: 112f, preferredHeight: 112f, preferredWidth: 0f, flexibleWidth: 1f);
-                var v = UIKit.VStack(tab.gameObject, 2f, 0, TextAnchor.MiddleCenter);
-                v.childForceExpandWidth = false;
-                v.childControlHeight = false;
-                UIKit.MakeIcon(tab.transform, ClockTower.PartIcons[i], 46f, on ? Theme.OnGold : Theme.GoldLight);
-                var label = UIKit.MakeBold(tab.transform, i == (int)TowerPart.Ibre ? "İbre" : ClockTower.PartNames[i], 21, on ? Theme.OnGold : Theme.TextSoft, TextAnchor.MiddleCenter);
-                UIKit.FitTextHeight(label, 21);
-                tab.raycastTarget = true;
-                UIKit.AddButton(tab, () =>
-                {
-                    _part = index;
-                    Ui.RefreshNow();
-                });
+                UIKit.Clear(slot);
+                bool enough = g.State.money >= g.TowerCost;
+                var ok = UIKit.MakeButton(slot, "TASARIMI ONAYLA", ButtonStyle.Gold, () => Modal.Confirm(Ui.OverlayLayer, "Tasarım tamam mı?",
+                        g.TowerName + " böyle yapılacak. Kasandan " + Money.Format(g.TowerCost) + " çıkar, sonra tasarım değişmez.", "ONAYLA", ButtonStyle.Green,
+                        Act(g.ApproveTower), "clock"), "check", 116f, 40,
+                    enough ? "masrafın yarısı belediyeden" : "kasan yetmiyor: biriktir, belediye bekler");
+                UIKit.SetInteractable(ok, enough);
             }
-
-            // Seçenekler
-            var part = (TowerPart)_part;
-            var options = ClockTower.Options[_part];
-            var row = UIKit.MakeRow(panel, 12f, true);
-            for (int i = 0; i < options.Length; i++)
+            Approve();
+            studio.Picked = (part, option) =>
             {
-                int index = i;
-                var o = options[i];
-                bool on = t.Choice(part) == i;
-                var card = UIKit.MakePanel(row, on ? Theme.WithAlpha(Theme.Gold, 0.22f) : Theme.Shade, 26f, "Option");
-                UIKit.MakeOutline(card.transform, on ? Theme.Gold : Theme.ShadeBorder, 26f, "Border", on);
-                UIKit.SetLayout(card.gameObject, minHeight: 212f, preferredHeight: 212f, preferredWidth: 0f, flexibleWidth: 1f);
-                var v = UIKit.VStack(card.gameObject, 6f, 0, TextAnchor.MiddleCenter);
-                v.padding = new RectOffset(10, 10, 12, 10);
-                v.childForceExpandWidth = false;
-                var dot = UIKit.MakeCircle(card.transform, Theme.Hex(o.Color), "Color");
-                UIKit.FixedSize(dot.gameObject, 62f, 62f);
-                UIKit.AddShadow(dot, new Color(0f, 0f, 0f, 0.4f), 3f);
-                var name = UIKit.MakeBold(card.transform, o.Name, 25, on ? Theme.GoldLight : Theme.Text, TextAnchor.MiddleCenter);
-                name.horizontalOverflow = HorizontalWrapMode.Wrap;
-                UIKit.SetLayout(name.gameObject, minHeight: 62f, preferredHeight: 62f, preferredWidth: 220f);
-                UIKit.MakeBold(card.transform, o.Cost > 0 ? ShortMoney(o.Cost) : "ücretsiz", 24, Theme.TextMuted, TextAnchor.MiddleCenter);
-                card.raycastTarget = true;
-                UIKit.AddButton(card, () =>
-                {
-                    if (part == TowerPart.Melodi)
-                    {
-                        float seconds = Sfx.Chime(index);
-                        _scene?.Ring(seconds * 0.7f);
-                    }
-                    if (t.Choice(part) == index) return;
-                    g.SetTowerPart(part, index);
-                    if (part != TowerPart.Melodi) _scene?.Bump();
-                });
-            }
-
-            // Ad ve maliyet
-            var info = UIKit.MakeRow(panel, 14f, true);
-            var nameButton = UIKit.MakeButton(info, g.TowerName, ButtonStyle.Dark, AskName, "tag", 108f, 30, "kulenin adını değiştir");
-            UIKit.SetLayout(nameButton.gameObject, preferredWidth: 0f, flexibleWidth: 1.3f);
-            var cost = UIKit.MakeTile(info, "coin", null, ShortMoney(g.TowerCost), "senin payın (yarısı belediyeden)", 108f, 36,
-                g.State.money >= g.TowerCost ? Theme.Text : Theme.NegativeText);
-            UIKit.SetLayout(cost.gameObject, preferredWidth: 0f, flexibleWidth: 1f);
-
-            bool enough = g.State.money >= g.TowerCost;
-            var ok = UIKit.MakeButton(panel, "TASARIMI ONAYLA", ButtonStyle.Gold, () => Modal.Confirm(Ui.OverlayLayer, "Tasarım tamam mı?",
-                    g.TowerName + " böyle yapılacak. Kasandan " + Money.Format(g.TowerCost) + " çıkar, sonra tasarım değişmez.", "ONAYLA", ButtonStyle.Green,
-                    Act(g.ApproveTower), "clock"), "check", 116f, 40,
-                enough ? "sonra fabrikada çarklar dökülecek" : "kasan yetmiyor: biriktir, belediye bekler");
-            UIKit.SetInteractable(ok, enough);
+                g.SetTowerPart(part, option);
+                if (part == TowerPart.Melodi) studio.Ring(Sfx.Chime(option) * 0.7f);
+                if (slot != null) Approve();
+            };
+            studio.Rename = AskName;
         }
-
-        private static string ShortMoney(long v) =>
-            v >= 1_000_000 ? (v % 1_000_000 == 0 ? (v / 1_000_000).ToString() : (v / 100_000 / 10.0).ToString("0.0").Replace('.', ',')) + " milyon" :
-            v >= 1_000 ? (v / 1_000) + " bin" : Money.Format(v);
 
         private void AskName()
         {
@@ -193,86 +155,60 @@ namespace SaatOyunu.Views
         }
 
         // ------------------------------------------------------------------
-        //  Döküm ve makine
+        //  Çan ve kadran
 
-        private void Casting(ScreenHost host)
+        private void Workshop(ScreenHost host)
         {
-            const float height = 820f;
-            var g = Game;
-            var t = g.Tower;
-            Square(host, MiniTower.Scene.Build, height);
-            _scene.Build = 0.07f; // temel atıldı
+            const float height = 560f;
+            Square(host, MiniTower.Scene.Site, height);
             var panel = Panel(host, height);
-
-            bool ready = g.CastingReady;
-            var head = UIKit.MakeRow(panel, 16f);
-            UIKit.MakeIcon(head, "gear", 64f, Theme.GoldLight);
-            var col = UIKit.MakeColumn(head, 0f);
-            UIKit.MakeBold(col, ready ? "MAKİNE KURULACAK" : "FABRİKADA DÖKÜM", 34, Theme.GoldLight);
-            UIKit.MakeLabel(col, ready ? "Bütün parçalar soğudu. Çarkları millere tak, kolu çevir."
-                : "Üç çark ve bir çan dökülecek. Günde " + ClockTower.MoldsPerDay + " kalıp, parça ertesi gün soğur.", 26, Theme.TextSoft)
-                .horizontalOverflow = HorizontalWrapMode.Wrap;
-
-            RectTransform row = null;
-            for (int i = 0; i < ClockTower.CastCount; i++)
-            {
-                if (i % 2 == 0) row = UIKit.MakeRow(panel, 14f, true);
-                CastCard(row, i);
-            }
-
-            if (ready)
-                UIKit.MakeButton(panel, "MAKİNEYİ KUR", ButtonStyle.Gold, () => SceneGame.Open(Ui.OverlayLayer, "Kulenin Makinesi",
-                    new MiniGears(t, Environment.TickCount), () => Ui.Report(g.FinishTowerMovement())), "gear", 116f, 42, "makine " + ClockTower.Accuracy(t.Stars));
-            else
-                UIKit.MakeWarning(panel, g.MoldsLeft > 0 ? "Bugün " + g.MoldsLeft + " kalıp boş." : "Bugünkü kalıplar dolu, metal soğuyor. Yarın devam.",
-                    g.MoldsLeft > 0 ? Theme.PositiveText : Theme.TextSoft, g.MoldsLeft > 0 ? "check" : "calendar");
+            UIKit.MakeBold(panel, "ATÖLYE İŞLERİ", 36, Theme.GoldLight, TextAnchor.MiddleCenter);
+            UIKit.MakeLabel(panel, "Temel atıldı. İkisi de bitince vinç gelir.", 28, Theme.TextSoft, TextAnchor.MiddleCenter);
+            var row = UIKit.MakeRow(panel, 20f, true);
+            JobCard(row, TowerJob.Can, "Kule Çanı", "Kule/bell", "ÇANI DÖK");
+            JobCard(row, TowerJob.Kadran, "Kadran", "Kule/dial" + Game.Tower.Choice(TowerPart.Kadran), "BİRLEŞTİR");
         }
 
-        private void CastCard(RectTransform row, int piece)
+        private void JobCard(RectTransform row, TowerJob job, string title, string art, string action)
         {
-            var g = Game;
-            var t = g.Tower;
-            var card = UIKit.MakePanel(row, Theme.Shade, 28f, "Cast");
-            UIKit.MakeOutline(card.transform, t.cast[piece] > 0 ? Theme.WithAlpha(Theme.Gold, 0.6f) : Theme.ShadeBorder, 28f);
-            UIKit.SetLayout(card.gameObject, minHeight: 236f, preferredHeight: 236f, preferredWidth: 0f, flexibleWidth: 1f);
-            var v = UIKit.VStack(card.gameObject, 8f, 18, TextAnchor.UpperLeft);
+            int stars = Game.Tower.StarsOf(job);
+            var card = UIKit.MakePanel(row, Theme.Shade, 28f, "Job");
+            UIKit.MakeOutline(card.transform, stars > 0 ? Theme.WithAlpha(Theme.Gold, 0.6f) : Theme.ShadeBorder, 28f);
+            UIKit.SetLayout(card.gameObject, minHeight: 380f, preferredHeight: 380f, preferredWidth: 0f, flexibleWidth: 1f);
+            var v = UIKit.VStack(card.gameObject, 10f, 18, TextAnchor.UpperCenter);
             v.childForceExpandHeight = false;
-            var head = UIKit.MakeRow(card.transform, 12f);
-            UIKit.MakeIcon(head, piece == MiniCast.BellPiece ? "music" : "gear", piece == 0 ? 62f : piece == 1 ? 52f : piece == 2 ? 42f : 52f,
-                t.cast[piece] > 0 ? Theme.GoldLight : Theme.TextDim);
-            var col = UIKit.MakeColumn(head, 2f);
-            UIKit.MakeBold(col, ClockTower.CastNames[piece], 32, Theme.Text);
-            if (t.cast[piece] > 0) UIKit.MakeStars(col, t.cast[piece], 3, 32f);
-            else UIKit.MakeLabel(col, "metal " + Money.Format(ClockTower.CastCosts[piece]), 23, Theme.TextMuted);
-
-            var can = g.CanCast(piece);
-            bool redo = t.cast[piece] > 0;
-            if (redo && t.castDay[piece] == g.State.day)
+            var holder = UIKit.MakeRect("Picture", card.transform);
+            UIKit.SetLayout(holder.gameObject, minHeight: 184f, preferredHeight: 184f);
+            var picture = UIKit.MakeArt(holder, art);
+            picture.preserveAspect = true;
+            UIKit.Stretch(picture.rectTransform);
+            UIKit.MakeBold(card.transform, title, 32, Theme.Text, TextAnchor.MiddleCenter);
+            if (stars > 0)
             {
-                UIKit.MakeWarning(card.transform, "soğuyor, yarın hazır", Theme.TextSoft, "snow");
+                var line = UIKit.MakeRow(card.transform, 0f);
+                UIKit.SetLayout(line.gameObject, minHeight: 92f, preferredHeight: 92f);
+                line.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+                UIKit.MakeStars(line, stars, 3, 54f);
                 return;
             }
-            if (redo && t.cast[piece] >= 3)
-            {
-                UIKit.MakeWarning(card.transform, "kusursuz", Theme.PositiveText, "check");
-                return;
-            }
-            var b = UIKit.MakeButton(card.transform, redo ? "YENİDEN DÖK" : "DÖK", redo ? ButtonStyle.Dark : ButtonStyle.Gold, () => Pour(piece), "gear", 92f, 30,
-                can.Ok ? null : g.MoldsLeft <= 0 ? "bugün kalıp dolu" : "metal parası yok");
-            UIKit.SetInteractable(b, can.Ok);
+            UIKit.MakeButton(card.transform, action, ButtonStyle.Gold, () => Work(job), "gear", 92f, 32);
         }
 
-        private void Pour(int piece)
+        private void Work(TowerJob job)
         {
             var g = Game;
-            var can = g.CanCast(piece);
+            var can = g.CanDoTowerJob(job);
             if (!can.Ok)
             {
                 Ui.Report(can);
                 return;
             }
-            var cast = new MiniCast(piece, Environment.TickCount);
-            SceneGame.Open(Ui.OverlayLayer, UIKit.TitleTr(ClockTower.CastNames[piece]) + " Dökümü", cast, () => Ui.Report(g.FinishCast(piece, cast.Stars)));
+            var t = g.Tower;
+            int seed = Environment.TickCount;
+            MiniPlay play = job == TowerJob.Can ? new MiniCast(seed) : job == TowerJob.Kadran ? (MiniPlay)new MiniDial(t, seed)
+                : job == TowerJob.Insaat ? new MiniCrane(t, seed) : new MiniMachine(t, seed);
+            SceneGame.OpenScored(Ui.OverlayLayer, ClockTower.JobNames[(int)job], play,
+                score => g.FinishTowerJob(job, MinigameFrame.StarsOf(score)), Ui.RefreshNow);
         }
 
         // ------------------------------------------------------------------
@@ -280,28 +216,23 @@ namespace SaatOyunu.Views
 
         private void Building(ScreenHost host)
         {
-            const float height = 280f;
             var g = Game;
             var t = g.Tower;
-            Square(host, MiniTower.Scene.Build, height);
-            int total = ClockTower.BuildDays(t.choice), left = Mathf.Max(1, t.readyDay - g.State.day);
-            _scene.Build = Mathf.Lerp(0.18f, 0.94f, Mathf.Clamp01((total - left) / (float)total + 0.12f));
+            bool crane = g.TowerJobReady(TowerJob.Insaat), machine = g.TowerJobReady(TowerJob.Makine);
+            float height = crane || machine ? 330f : 230f;
+            Square(host, MiniTower.Scene.Site, height);
             var panel = Panel(host, height);
-            UIKit.MakeBold(panel, "KULE YÜKSELİYOR", 34, Theme.GoldLight);
-            UIKit.MakeLabel(panel, left == 1 ? "Yarın bitiyor! Başkan açılış için dükkâna gelecek." : left + " gün sonra bitecek. İşçiler taşları diziyor, makine yukarı çekiliyor.", 30,
-                Theme.TextSoft).horizontalOverflow = HorizontalWrapMode.Wrap;
-            var bar = UIKit.MakeRow(panel, 8f, true);
-            UIKit.SetLayout(bar.gameObject, minHeight: 26f, preferredHeight: 26f);
-            for (int i = 0; i < total; i++)
-            {
-                var seg = UIKit.MakePanel(bar, i < total - left ? Theme.Gold : Theme.Well, 12f, "Day");
-                UIKit.SetLayout(seg.gameObject, minHeight: 26f, preferredHeight: 26f, preferredWidth: 0f, flexibleWidth: 1f);
-            }
+            UIKit.MakeBold(panel, crane ? "VİNÇ MEYDANDA" : machine ? "KULE DİKİLDİ" : t.StarsOf(TowerJob.Makine) > 0 ? "YARIN AÇILIŞ" : "VİNÇ YOLDA", 36, Theme.GoldLight, TextAnchor.MiddleCenter);
+            UIKit.MakeLabel(panel, crane ? "Parçalar hazır. Kuleyi kat kat sen dizeceksin." : machine ? "Şimdi içine gir: çarklar, ağırlık ve sarkaç takılacak."
+                : t.StarsOf(TowerJob.Makine) > 0 ? "Kulenin üstü örtüldü. Yarın bütün şehir meydanda." : "Çan ve kadran hazır. Vinç yarın sabah meydanda.", 30,
+                Theme.TextSoft, TextAnchor.MiddleCenter).horizontalOverflow = HorizontalWrapMode.Wrap;
+            if (crane) UIKit.MakeButton(panel, "KULEYİ DİZ", ButtonStyle.Gold, () => Work(TowerJob.Insaat), "check", 116f, 42);
+            if (machine) UIKit.MakeButton(panel, "MAKİNEYİ KUR", ButtonStyle.Gold, () => Work(TowerJob.Makine), "gear", 116f, 42);
         }
 
         private void Opening(ScreenHost host)
         {
-            const float height = 220f;
+            const float height = 190f;
             var g = Game;
             var h = Square(host, MiniTower.Scene.Opening, height, true);
             var scene = _scene;
@@ -310,38 +241,37 @@ namespace SaatOyunu.Views
             h.Tick = () =>
             {
                 tick();
-                if (scene.Cut && !cheered)
+                if (scene.Lit && !cheered)
                 {
                     cheered = true;
                     Sfx.Play(Sfx.Kind.Applause, 0.9f);
-                    Sfx.Chime(g.Tower.Choice(TowerPart.Melodi));
+                    scene.Ring(Mathf.Min(7f, Sfx.Chime(g.Tower.Choice(TowerPart.Melodi)) * 0.8f));
                 }
                 if (!scene.Done || opened) return;
                 opened = true;
                 Ui.Report(g.OpenTower());
             };
             var panel = Panel(host, height);
-            UIKit.MakeBold(panel, "AÇILIŞ GÜNÜ", 36, Theme.GoldLight);
-            UIKit.MakeLabel(panel, "Bütün şehir burada. Makası kurdele boyunca sürükle, kuleyi çalıştır!", 30, Theme.TextSoft).horizontalOverflow = HorizontalWrapMode.Wrap;
+            UIKit.MakeBold(panel, "AÇILIŞ GÜNÜ", 38, Theme.GoldLight, TextAnchor.MiddleCenter);
+            UIKit.MakeLabel(panel, "Bütün şehir burada. İpi aşağı çek, örtüyü indir!", 30, Theme.TextSoft, TextAnchor.MiddleCenter);
         }
 
         private void Finished(ScreenHost host)
         {
-            const float height = 420f;
+            const float height = 370f;
             var g = Game;
             var t = g.Tower;
-            var h = Square(host, MiniTower.Scene.Done, height);
+            Square(host, MiniTower.Scene.Done, height);
             var scene = _scene;
             scene.Tapped = () => scene.Ring(Sfx.Chime(t.Choice(TowerPart.Melodi)) * 0.7f);
             var panel = Panel(host, height);
-            UIKit.MakeBold(panel, UIKit.UpperTr(g.TowerName), 38, Theme.GoldLight);
-            UIKit.MakeLabel(panel, "Açılış: " + Calendar.DateText(t.openedDay) + ". Kuleye dokun, " + ClockTower.Options[(int)TowerPart.Melodi][t.Choice(TowerPart.Melodi)].Name.ToLowerInvariant() + " çalsın.", 28,
-                Theme.TextSoft).horizontalOverflow = HorizontalWrapMode.Wrap;
+            UIKit.MakeBold(panel, UIKit.UpperTr(g.TowerName), 38, Theme.GoldLight, TextAnchor.MiddleCenter);
+            UIKit.MakeLabel(panel, "Açılış: " + Calendar.DateText(t.openedDay) + ". Kuleye dokun, çalsın.", 28, Theme.TextSoft, TextAnchor.MiddleCenter);
             var tiles = UIKit.MakeRow(panel, 14f, true);
             UIKit.MakeTile(tiles, "people", Theme.TextSoft, "+" + g.TowerCustomers, "müşteri / gün", 118f, 38, Theme.PositiveText);
             UIKit.MakeTile(tiles, "star", null, "+" + ClockTower.SundayReputation, "itibar / pazar", 118f, 38, Theme.PositiveText);
-            UIKit.MakeTile(tiles, "gear", Theme.GoldLight, t.Stars + "/" + ClockTower.CastCount * 3, "makine yıldızı", 118f, 38);
-            UIKit.MakeWarning(panel, "Makine " + ClockTower.Accuracy(t.Stars) + ".", Theme.TextSoft, "clock");
+            UIKit.MakeTile(tiles, "gear", Theme.GoldLight, t.Stars + "/" + ClockTower.JobCount * 3, "ustalık yıldızı", 118f, 38);
+            UIKit.MakeLabel(panel, "Makine " + ClockTower.Accuracy(t.Stars) + ".", 26, Theme.TextMuted, TextAnchor.MiddleCenter);
         }
     }
 }

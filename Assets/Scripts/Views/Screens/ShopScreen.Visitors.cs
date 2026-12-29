@@ -192,16 +192,16 @@ namespace SaatOyunu.Views
             if (g.Tower.Stage == TowerStage.Opening)
             {
                 GuestTitle(panel, "clock", UIKit.UpperTr(g.TowerName) + "  ·  AÇILIŞ GÜNÜ");
-                UIKit.MakeLabel(panel, "Kule bitti, meydan seni bekliyor. Kurdeleyi kesince saat çalışmaya başlayacak.", 28, Theme.TextSoft).horizontalOverflow =
+                UIKit.MakeLabel(panel, "Kule bitti, üstü örtülü. İpi çekip örtüyü sen indireceksin.", 28, Theme.TextSoft).horizontalOverflow =
                     HorizontalWrapMode.Wrap;
                 UIKit.MakeButton(panel, "MEYDANA GİT", ButtonStyle.Gold, () => Ui.GoTo(GameUI.Place.Tower), "flag", 124f, 44);
                 return;
             }
             GuestTitle(panel, "clock", "GÖREV  ·  ŞEHRİN SAAT KULESİ");
             var steps = UIKit.MakeRow(panel, 12f, true);
-            UIKit.MakeTile(steps, "wrench", Theme.GoldLight, "Tasarla", "gövde, çatı, kadran, ses", 118f, 30);
-            UIKit.MakeTile(steps, "gear", Theme.GoldLight, "Dök", "üç çark ve bir çan", 118f, 30);
-            UIKit.MakeTile(steps, "flag", Theme.GoldLight, "Aç", "kurdele sende", 118f, 30);
+            UIKit.MakeTile(steps, "wrench", Theme.GoldLight, "Tasarla", "çatısından figürüne", 118f, 30);
+            UIKit.MakeTile(steps, "gear", Theme.GoldLight, "Yap", "çan, kadran, vinç, makine", 118f, 30);
+            UIKit.MakeTile(steps, "flag", Theme.GoldLight, "Aç", "örtü ve havai fişek", 118f, 30);
             UIKit.MakeLabel(panel, "Masrafın yarısı belediyeden, acelesi yok. Biten kule haritada çalışır: günde +" + ClockTower.ExtraCustomers + " müşteri, her pazar itibar.", 26,
                 Theme.TextSoft).horizontalOverflow = HorizontalWrapMode.Wrap;
             var buttons = UIKit.MakeRow(panel, 16f, true);
@@ -227,9 +227,9 @@ namespace SaatOyunu.Views
                     () => Ui.GoTo(GameUI.Place.Tower));
                 lines++;
             }
-            else if (t.Stage == TowerStage.Casting && g.CastingReady)
+            else if (g.TowerWork)
             {
-                UIKit.MakeWarningAction(panel, "Kulenin çarkları soğudu: makineyi kur.", "gear", Theme.PositiveText, "MEYDANA GİT", "gear", ButtonStyle.Gold,
+                UIKit.MakeWarningAction(panel, t.Stage == TowerStage.Casting ? "Kulenin atölye işleri seni bekliyor." : g.TowerJobReady(TowerJob.Insaat) ? "Vinç meydanda: kuleyi diz." : "Kulenin makinesi kurulacak.", "gear", Theme.PositiveText, "MEYDANA GİT", "gear", ButtonStyle.Gold,
                     () => Ui.GoTo(GameUI.Place.Tower));
                 lines++;
             }

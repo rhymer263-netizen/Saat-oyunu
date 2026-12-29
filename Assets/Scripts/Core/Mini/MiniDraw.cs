@@ -315,6 +315,19 @@ namespace SaatOyunu.Core
             }
         }
 
+        /// <summary>Ortası (x,y)'de duran yuvarlak resmin a0-a1 dilimi (pasta dilimi gibi). half: resimde yüzün yarıçapı (0-0,5).</summary>
+        public void Slice(string art, float x, float y, float r, float half, float a0, float a1, uint tint = White)
+        {
+            var it = Mesh(art);
+            int n = Math.Max(3, (int)((a1 - a0) * 12f)), mid = Vert(it, x, y, 0.5f, 0.5f, tint), first = it.Verts.Count;
+            for (int i = 0; i <= n; i++)
+            {
+                float a = a0 + (a1 - a0) * i / n, ca = MathF.Cos(a), sa = MathF.Sin(a);
+                Vert(it, x + ca * r, y + sa * r, 0.5f + ca * half, 0.5f + sa * half, tint);
+            }
+            for (int i = 0; i < n; i++) Tri(it, mid, first + i, first + i + 1);
+        }
+
         // ------------------------------------------------------------------
         //  Düz renkli şekiller
 

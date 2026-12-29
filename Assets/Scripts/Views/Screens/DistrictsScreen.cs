@@ -274,32 +274,31 @@ namespace SaatOyunu.Views
             Tutorial.Tag(go, "map." + place.ToString().ToLowerInvariant()); // map.supplier, map.furniture, map.ads, map.security
         }
 
-        /// <summary>Saat kulesi: inşaat başlayınca kulenin kendisi haritada yükselir, bitince gerçek saati gösterir.</summary>
+        /// <summary>Saat kulesi: inşaat başlayınca şantiye, dikilince kulenin kendisi haritada durur, bitince gerçek saati gösterir.</summary>
         private void TowerMarker(RectTransform map)
         {
             var g = Game;
             var t = g.Tower;
             if (t.Stage < TowerStage.Building)
             {
-                VenueMarker(map, "kule", t.Stage == TowerStage.Design ? "Kule Alanı" : g.CastingReady ? "Makineyi Kur!" : "Kule Dökümü", TowerPoint, GameUI.Place.Tower,
-                    t.Stage == TowerStage.Design || g.CastingReady || g.MoldsLeft > 0);
+                VenueMarker(map, "kule", t.Stage == TowerStage.Design ? "Kule Alanı" : "Kule Atölyesi", TowerPoint, GameUI.Place.Tower, true);
                 return;
             }
             const float width = 170f, height = 330f;
             var area = UIKit.MakeRect("Tower", map);
             At(area, TowerPoint, new Vector2(width, height), new Vector2(0.5f, 10f / height));
-            var icon = new MiniTowerIcon(t, 1);
-            if (t.Stage == TowerStage.Building)
+            bool special = t.Stage == TowerStage.Opening || g.TowerWork, built = t.StarsOf(TowerJob.Insaat) > 0;
+            var icon = new MiniTowerIcon(t, 1)
             {
-                int total = ClockTower.BuildDays(t.choice);
-                icon.Build = Mathf.Lerp(0.18f, 0.94f, Mathf.Clamp01((total - Mathf.Max(1, t.readyDay - g.State.day)) / (float)total + 0.12f));
-            }
+                Built = t.Stage == TowerStage.Building && !built ? 0 : -1,
+                Covered = t.Stage == TowerStage.Opening || t.Stage == TowerStage.Building && t.StarsOf(TowerJob.Makine) > 0,
+            };
             SetTime(icon);
             var stage = MiniHost.Create(area, icon, width, height, height, false);
             stage.Every = 5f;
             stage.Tick = () => SetTime(icon);
-            bool special = t.Stage == TowerStage.Opening;
-            var label = UIKit.MakeTag(map, special ? "Açılış Bugün!" : t.Stage == TowerStage.Building ? "İnşaat sürüyor" : g.TowerName,
+            var label = UIKit.MakeTag(map, t.Stage == TowerStage.Opening ? "Açılış Bugün!" : t.Stage == TowerStage.Done ? g.TowerName
+                    : !special ? (built ? "Yarın açılıyor" : "Vinç yarın geliyor") : built ? "Makineyi Kur!" : "Kuleyi Diz!",
                 special ? Theme.WithAlpha(Theme.Hex(0x8A2E2E), 0.92f) : Theme.WithAlpha(Theme.Well, 0.85f), special ? Theme.Text : Theme.TextWarm, 26, 46f);
             UIKit.FitContent(label.gameObject, true, false);
             At(label, new Vector2(TowerPoint.x, TowerPoint.y + 4f), new Vector2(0f, 46f), new Vector2(0.5f, 1f));

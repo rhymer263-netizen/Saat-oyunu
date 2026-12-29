@@ -1,525 +1,250 @@
 using System;
-using System.Collections.Generic;
 
 namespace SaatOyunu.Core
 {
     /// <summary>
-    /// Saat kulesinin çizimi: seçilen gövde, boy, çatı, kadran, ibre ve süslemeye göre katmanlardan kurulur. Dibinin ortası
-    /// (0,0), y aşağı doğru (kule yukarı, eksiye uzar). Tasarım ekranı, inşaat, açılış ve haritadaki kule bunu kullanır.
+    /// Saat kulesinin çizimi: Art/Kule'deki parçalar (kaide, katlar, saat katı, kadran, çatı) üst üste dizilir, süslemeler
+    /// seçilen tonla boyanır. Gece pencereler, fenerler ve kadran yanar; saat başı figürler balkonda bir kapıdan çıkıp
+    /// ötekine girer. Başlangıç noktası kulenin dibinin ortası, y aşağı; ölçüler çizimin birimi (tower-art.js).
     /// </summary>
     public static class TowerArt
     {
-        private const float StepH = 26f, BaseH = 176f, SegH = 150f, BalconyH = 44f, HouseH = 236f, TopH = 30f;
-        private const float BaseW = 296f, ShaftW = 212f, HouseW = 252f;
-        public const float DialR = 88f;
-
-        private struct Stone
+        /// <summary>Kulenin o andaki hâli.</summary>
+        public struct Look
         {
-            public int Main, Light, Dark, Line, Frame;
+            public float Hour, Minute;
+            /// <summary>Konmuş parça sayısı (Steps: hepsi). Sırası: kaide, katlar, saat katı, kadran, çatı.</summary>
+            public int Built;
+            /// <summary>Günün ışığı: çizimler bu renkle çarpılır.</summary>
+            public int Tint;
+            /// <summary>Kaç parçanın ışığı yandı (alttan üste, kesirli olabilir).</summary>
+            public float Lights;
+            /// <summary>Çanın sallanma açısı.</summary>
+            public float Bell;
+            /// <summary>Figürlerin yolu 0-1; eksiyse kapalı.</summary>
+            public float Show;
+            public float Clock;
+            /// <summary>LiftFrom'dan sonraki parçalar bu kadar havada (tasarımda parça değişince yerine iner).</summary>
+            public float Lift;
+            public int LiftFrom;
+
+            public static Look Day(int[] choice, float hour, float minute) => new Look { Hour = hour, Minute = minute, Built = Steps(choice), Tint = 0xFFFFFF, Show = -1f };
         }
 
-        private static readonly Stone[] Bodies =
+        public const float BaseUp = 264f, FloorUp = 180f, HouseUp = 418f, RoofUp = 356f, DialUp = 260f, DialRadius = 98f, BalconyUp = 48f;
+
+        /// <summary>Süslemelerin tonları: bronz, altın yaldız, bakır yeşili.</summary>
+        public static readonly int[] Tones = { 0xE0A46C, 0xFFD65C, 0x8FE0C0 };
+
+        private static readonly string[][] FigureNames =
         {
-            new Stone { Main = 0xD3BE97, Light = 0xE8D8B6, Dark = 0xA98F66, Line = 0xB59C72, Frame = 0xE3D2AE },
-            new Stone { Main = 0xB2593F, Light = 0xCB7558, Dark = 0x843A28, Line = 0x91452F, Frame = 0xE6D8BE },
-            new Stone { Main = 0xF1EEE7, Light = 0xFFFFFF, Dark = 0xC3BEB2, Line = 0xDCD7CB, Frame = 0xFFFFFF },
-            new Stone { Main = 0x4A6272, Light = 0x7E99A8, Dark = 0x2E414E, Line = 0x37505F, Frame = 0x37505F },
+            new[] { "kedi", "balik" }, new[] { "simitci", "marti" }, new[] { "cayci", "balikci" }, new[] { "davulcu", "trompetci", "zilci" },
         };
 
-        private static readonly int[] Trim = { 0xA87443, 0xE8BE4E, 0x5FA58C };
-        private static readonly int[] TrimDark = { 0x71491F, 0xA97C1E, 0x33705C };
-        private static readonly int[] TrimLight = { 0xD9A871, 0xFFE79A, 0x9BD4BF };
-        private static readonly int[] Hands = { 0x20201F, 0xE0AE35, 0xC4362B };
-        private static readonly string[] Roman = { "XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI" };
+        private static readonly int[] HandColors = { 0x2B2620, 0xF2CF72, 0x17355E, 0x4A2E10 };
 
-        private static int Pick(int[] choice, TowerPart part)
+        private static int Of(int[] choice, TowerPart part) => choice[(int)part];
+
+        public static int Floors(int[] choice) => Of(choice, TowerPart.Boy) + 1;
+        public static int Steps(int[] choice) => Floors(choice) + 4;
+        public static int HouseStep(int[] choice) => Floors(choice) + 1;
+        public static float Height(int[] choice) => BaseUp + FloorUp * Floors(choice) + HouseUp + RoofUp;
+
+        /// <summary>k. parçanın tabanı (yukarısı eksi). Kadranınki ortasıdır.</summary>
+        public static float StepY(int[] choice, int k)
         {
-            int i = (int)part, v = choice != null && i < choice.Length ? choice[i] : 0;
-            return Math.Max(0, Math.Min(ClockTower.Options[i].Length - 1, v));
+            int n = Floors(choice);
+            if (k == 0) return 0f;
+            if (k <= n) return -BaseUp - FloorUp * (k - 1);
+            float house = -BaseUp - FloorUp * n;
+            return k == n + 1 ? house : k == n + 2 ? house - DialUp : house - HouseUp;
         }
 
-        private static int Segments(int[] choice) => 1 + Pick(choice, TowerPart.Boy);
-
-        private static float RoofHeight(int roof) => roof == 0 ? 190f : roof == 1 ? 300f : roof == 2 ? 230f : 262f;
-
-        /// <summary>Kulenin tepesine kadar yükseklik.</summary>
-        public static float Height(int[] choice) =>
-            StepH * 2f + BaseH + SegH * Segments(choice) + BalconyH + HouseH + TopH + RoofHeight(Pick(choice, TowerPart.Cati));
-
-        /// <summary>Kadranın ortasının yerden yüksekliği.</summary>
-        public static float DialHeight(int[] choice) => StepH * 2f + BaseH + SegH * Segments(choice) + BalconyH + HouseH / 2f;
-
-        private static uint C(int rgb, float a = 1f) => MiniDraw.Rgb(rgb, a);
-
-        /// <summary>
-        /// build: 0-1 inşaatın ne kadarı bitti (1: bitti). bell: çanın sallanma açısı. detail: yakından bakılıyorsa taş
-        /// dokusu ve rakamlar; haritada küçük çizilirken kapalı.
-        /// </summary>
-        public static void Draw(MiniDraw d, int[] choice, float hour, float minute, float build = 1f, float bell = 0f, bool detail = true, float clock = 0f)
+        /// <summary>Bölümün kulede başladığı parça.</summary>
+        public static int StepOf(int[] choice, TowerPart part)
         {
-            int body = Pick(choice, TowerPart.Govde), roof = Pick(choice, TowerPart.Cati), trim = Pick(choice, TowerPart.Susleme);
-            int segs = Segments(choice);
-            var s = Bodies[body];
-            float total = Height(choice), top = build >= 1f ? total + 10f : total * Math.Max(0f, build);
-            float y = 0f; // yerden yükseklik
-
-            // Basamaklar
-            if (y < top) Block(d, -190f, y, 380f, StepH, s.Dark, s.Line);
-            y += StepH;
-            if (y < top) Block(d, -168f, y, 336f, StepH, s.Main, s.Dark);
-            y += StepH;
-
-            // Kaide ve kapı
-            if (y < top)
-            {
-                Wall(d, body, y, BaseW, BaseH, s, detail, clock, 0);
-                Door(d, y, trim, s);
-                Cornice(d, y + BaseH - 16f, BaseW + 26f, 22f, s, trim);
-            }
-            y += BaseH;
-
-            // Gövde
-            for (int i = 0; i < segs; i++)
-            {
-                if (y < top)
-                {
-                    Wall(d, body, y, ShaftW, SegH, s, detail, clock, i + 1);
-                    if (body != 3) Window(d, y + SegH * 0.5f, s, trim);
-                    if (i < segs - 1) Block(d, -ShaftW / 2f - 7f, y + SegH - 9f, ShaftW + 14f, 14f, s.Frame, s.Dark);
-                }
-                y += SegH;
-            }
-
-            // Balkon
-            if (y < top) Balcony(d, y, s, trim);
-            y += BalconyH;
-
-            // Saat evi
-            if (y < top)
-            {
-                Wall(d, body, y, HouseW, HouseH, s, detail, clock, 9);
-                Pilaster(d, -HouseW / 2f - 4f, y, s, trim);
-                Pilaster(d, HouseW / 2f - 22f, y, s, trim);
-                if (y + HouseH * 0.6f < top)
-                    Dial(d, 0f, -(y + HouseH / 2f), DialR, Pick(choice, TowerPart.Kadran), Pick(choice, TowerPart.Ibre), trim, hour, minute, detail);
-            }
-            y += HouseH;
-            if (y < top) Cornice(d, y, HouseW + 44f, TopH, s, trim);
-            y += TopH;
-            if (y < top) Roof(d, y, roof, trim, s, bell, detail);
-
-            if (build < 1f) Scaffold(d, total, top, clock);
+            int n = Floors(choice);
+            return part == TowerPart.Boy ? 1 : part == TowerPart.Cati ? n + 3 : part == TowerPart.Kadran ? n + 2 : part == TowerPart.Govde ? 0 : n + 1;
         }
 
         // ------------------------------------------------------------------
-        //  Parçalar
 
-        private static void Block(MiniDraw d, float x, float y, float w, float h, int main, int dark)
+        private static uint Tint(int a, int b = 0xFFFFFF)
         {
-            d.Rect(x, -y - h, w, h, C(main), C(MixRgb(main, dark, 0.35f)));
-            d.Rect(x, -y - h, w, 4f, C(0xFFFFFF, 0.28f));
-            d.Rect(x + w * 0.72f, -y - h, w * 0.28f, h, C(dark, 0.35f));
+            int r = (a >> 16 & 255) * (b >> 16 & 255) / 255, g = (a >> 8 & 255) * (b >> 8 & 255) / 255, l = (a & 255) * (b & 255) / 255;
+            return MiniDraw.Rgb(r << 16 | g << 8 | l);
         }
 
-        private static int MixRgb(int a, int b, float t)
+        public static int Mix(int a, int b, float t)
         {
-            int r = 0;
-            for (int k = 16; k >= 0; k -= 8)
-            {
-                int x = (a >> k) & 255, y = (b >> k) & 255;
-                r |= (int)(x + (y - x) * t + 0.5f) << k;
-            }
-            return r;
+            t = t < 0f ? 0f : t > 1f ? 1f : t;
+            int r = (int)((a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * t), g = (int)((a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * t);
+            int l = (int)((a & 255) + ((b & 255) - (a & 255)) * t);
+            return r << 16 | g << 8 | l;
         }
 
-        private static void Wall(MiniDraw d, int body, float y, float w, float h, Stone s, bool detail, float clock, int index)
-        {
-            float x = -w / 2f, top = -y - h;
-            if (body == 3)
-            {
-                // Çelik çerçeve içinde cam: içeride dönen çarklar görünür
-                d.Rect(x, top, w, h, C(0xA9D3E6), C(0x6FA3BD));
-                if (index > 0 && index < 9)
-                {
-                    Gear(d, -22f, top + h * 0.52f, 46f, 12, clock * 0.5f * (index % 2 == 0 ? 1 : -1), 0xD6A648, 0x8F6A22);
-                    Gear(d, 42f, top + h * 0.34f, 28f, 9, -clock * 0.82f * (index % 2 == 0 ? 1 : -1), 0xC98A4B, 0x7E4F22);
-                }
-                d.Poly(C(0xFFFFFF, 0.22f), x + w * 0.12f, top, x + w * 0.34f, top, x + w * 0.2f, top + h, x - 0f, top + h, x, top + h * 0.6f);
-                int cols = w > 230f ? 4 : 3;
-                for (int i = 0; i <= cols; i++) d.Rect(x + (w - 10f) * i / cols, top, 10f, h, C(s.Main), C(s.Dark));
-                d.Rect(x, top + h * 0.5f - 4f, w, 8f, C(s.Dark));
-                d.Rect(x, top, w, 8f, C(s.Light));
-                d.Zig(5f, C(s.Dark, 0.8f), x + 6f, top + h - 6f, x + w - 6f, top + 6f);
-                d.Rect(x + w * 0.78f, top, w * 0.22f, h, C(s.Dark, 0.22f));
-                return;
-            }
+        private static float Unit(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
 
-            d.Rect(x, top, w, h, C(s.Main));
-            if (detail)
+        /// <summary>Alt ortası (0, y) olan resim.</summary>
+        private static void Put(MiniDraw d, string art, float y, float w, float h, uint tint) => d.Part("Kule/" + art, 0f, 0f, 1f, 1f, -w / 2f, y - h, w, h, tint);
+
+        public static void Draw(MiniDraw d, int[] choice, in Look look)
+        {
+            int n = Floors(choice);
+            for (int k = 0; k < look.Built; k++)
             {
-                float rowH = body == 1 ? 14f : 30f, brick = body == 1 ? 34f : 62f;
-                int rows = (int)MathF.Ceiling(h / rowH);
-                for (int r = 0; r < rows; r++)
+                if (k == n + 2) continue; // kadran saat katıyla çizilir
+                Step(d, choice, k, StepY(choice, k) - (k >= look.LiftFrom ? look.Lift : 0f), look);
+            }
+        }
+
+        /// <summary>Tek parça; y tabanı (kadranda ortası).</summary>
+        public static void Step(MiniDraw d, int[] choice, int k, float y, in Look look)
+        {
+            int m = Of(choice, TowerPart.Govde), n = Floors(choice);
+            uint tint = Tint(look.Tint), tone = Tint(Tones[Of(choice, TowerPart.Susleme)], look.Tint);
+            float lit = Unit(look.Lights - k);
+            if (k == 0)
+            {
+                Put(d, "b" + m + "_base", y, 460f, 280f, tint);
+                Put(d, "t_base", y, 460f, 280f, tone);
+                if (lit <= 0f) return;
+                if (m == 1) for (int s = -1; s <= 1; s += 2) Window(d, s * 130f, y - 86f, 30f, 70f, lit);
+                if (m == 3) d.Box(-50f, y - 164f, 100f, 116f, 2f, MiniDraw.Rgb(0xFFE6A8, 0.7f * lit));
+                for (int s = -1; s <= 1; s += 2)
                 {
-                    float ry = top + r * rowH;
-                    if (body != 2 || r % 2 == 0) d.Rect(x, ry, w, body == 1 ? 2f : 2.5f, C(s.Line, body == 2 ? 0.7f : 0.9f));
-                    if (body == 2) continue;
-                    float off = r % 2 == 0 ? 0f : brick / 2f;
-                    for (float bx = x + brick - off; bx < x + w - 4f; bx += brick)
-                        d.Rect(bx, ry, body == 1 ? 2f : 2.5f, MathF.Min(rowH, top + h - ry), C(s.Line, 0.9f));
-                    // Birkaç taş farklı tonda
-                    int pick = (r * 7 + index * 5) % 5;
-                    float px = x + brick * (pick % Math.Max(1, (int)(w / brick))) + (r % 2 == 0 ? 0f : brick / 2f);
-                    if (px + brick < x + w && r % 2 == index % 2)
-                        d.Rect(px + 2f, ry + 2f, brick - 3f, MathF.Min(rowH, top + h - ry) - 3f, C(pick % 2 == 0 ? s.Light : s.Dark, 0.35f));
+                    d.Box(s * 82f - 7f, y - 142f, 14f, 24f, 2f, MiniDraw.Rgb(0xFFF0BE, lit));
+                    d.Glow(s * 82f, y - 130f, 6f, 74f, MiniDraw.Rgb(0xFFC45A, 0.5f * lit));
                 }
             }
-            if (body == 2)
-                for (int i = 1; i < 6; i++) d.Rect(x + w * i / 6f - 3f, top, 6f, h, C(s.Dark, 0.16f)); // yivler
-            if (body == 1)
+            else if (k <= n)
             {
-                // Köşe taşları
-                for (int r = 0; r * 28f < h; r++)
+                Put(d, "b" + m + "_floor", y, 300f, 180f, tint);
+                Put(d, "t_floor", y, 300f, 180f, tone);
+                if (lit <= 0f) return;
+                if (m == 1) for (int s = -1; s <= 1; s += 2) Window(d, s * 24f, y - 32f, 30f, 88f, lit);
+                else if (m == 3) d.Glow(0f, y - 88f, 20f, 128f, MiniDraw.Rgb(0xFFD98A, 0.62f * lit));
+                else Window(d, 0f, y - 32f, m == 0 ? 52f : 50f, m == 0 ? 92f : 80f, lit);
+            }
+            else if (k == n + 1) House(d, choice, y, look, tint, tone, lit);
+            else if (k == n + 2) Dial(d, choice, 0f, y, DialRadius, look.Hour, look.Minute, look.Tint);
+            else Roof(d, choice, y, look, tint, tone, lit);
+        }
+
+        /// <summary>Yanan pencere: tepesi yuvarlak, çevresine ışığı vurur.</summary>
+        private static void Window(MiniDraw d, float x, float y, float w, float h, float lit)
+        {
+            d.Box(x - w / 2f, y - h, w, h, w / 2f, MiniDraw.Rgb(0xFFDB8C, 0.92f * lit));
+            d.Rect(x - w / 2f, y - h * 0.5f, w, h * 0.5f, MiniDraw.Rgb(0xFFDB8C, 0.92f * lit));
+            d.Rect(x - 1.5f, y - h * 0.94f, 3f, h * 0.94f, MiniDraw.Rgb(0x6B4A22, 0.7f * lit));
+            d.Glow(x, y - h / 2f, w * 0.3f, h * 0.95f, MiniDraw.Rgb(0xFFB84A, 0.3f * lit));
+        }
+
+        private static void House(MiniDraw d, int[] choice, float y, in Look look, uint tint, uint tone, float lit)
+        {
+            Put(d, "b" + Of(choice, TowerPart.Govde) + "_house", y, 420f, 430f, tint);
+            if (look.Built > HouseStep(choice) + 1)
+            {
+                float lift = HouseStep(choice) + 1 == look.LiftFrom ? look.Lift : 0f, on = Unit(look.Lights - HouseStep(choice) - 1);
+                float dy = y - DialUp - lift;
+                Dial(d, choice, 0f, dy, DialRadius, look.Hour, look.Minute, Mix(look.Tint, 0xFFFFFF, on * 0.92f));
+                if (on > 0f)
                 {
-                    float cw = r % 2 == 0 ? 26f : 18f, ch = MathF.Min(26f, h - r * 28f);
-                    d.Rect(x, top + r * 28f, cw, ch, C(s.Frame));
-                    d.Rect(x + w - cw, top + r * 28f, cw, ch, C(MixRgb(s.Frame, s.Dark, 0.2f)));
+                    int warm = Of(choice, TowerPart.Kadran) == 3 ? 0xFFD67A : 0xFFE9BE;
+                    d.Glow(0f, dy, DialRadius * 0.2f, DialRadius * 0.98f, MiniDraw.Rgb(warm, (Of(choice, TowerPart.Kadran) == 3 ? 0.42f : 0.16f) * on));
+                    d.Glow(0f, dy, DialRadius, DialRadius * 2.1f, MiniDraw.Rgb(warm, 0.34f * on));
                 }
             }
-            // Işık solda, gölge sağda
-            d.Rect(x, top, w * 0.12f, h, C(0xFFFFFF, 0.2f));
-            d.Rect(x + w * 0.76f, top, w * 0.24f, h, C(s.Dark, 0.4f));
+            if (lit > 0f) for (int s = -1; s <= 1; s += 2) d.Glow(s * 96f, y - 78f, 8f, 60f, MiniDraw.Rgb(0xFFB84A, 0.75f * lit));
+            if (look.Show >= 0f) Figures(d, choice, y - BalconyUp, look, lit);
+            Put(d, "t_house", y, 420f, 430f, tone);
         }
 
-        private static void Cornice(MiniDraw d, float y, float w, float h, Stone s, int trim)
+        /// <summary>Figürler: sol kapıdan çıkar, balkondan geçer, sağ kapıya girer.</summary>
+        private static void Figures(MiniDraw d, int[] choice, float y, in Look look, float lit)
         {
-            Block(d, -w / 2f, y, w, h, s.Frame, s.Dark);
-            d.Rect(-w / 2f, -y - h * 0.45f, w, 5f, C(Trim[trim]));
-            d.Rect(-w / 2f, -y, w, 7f, C(0x000000, 0.18f));
-        }
-
-        private static void Door(MiniDraw d, float y, int trim, Stone s)
-        {
-            float w = 88f, h = 118f, r = w / 2f;
-            Arch(d, 0f, -y, w + 26f, h + 14f, C(s.Frame));
-            Arch(d, 0f, -y, w + 8f, h + 4f, C(TrimDark[trim]));
-            Arch(d, 0f, -y, w, h, C(0x5A3A22));
-            d.Rect(-2f, -y - h + 6f, 4f, h - 6f, C(0x3A2412));
-            for (int i = -1; i <= 1; i += 2)
+            var names = FigureNames[Of(choice, TowerPart.Figur)];
+            float gap = names.Length > 2 ? 0.24f : 0.34f, span = 1f + gap * (names.Length - 1);
+            uint tint = Tint(Mix(look.Tint, 0xFFFFFF, lit * 0.85f));
+            for (int i = 0; i < names.Length; i++)
             {
-                d.BoxLine(i * 22f - 13f, -y - h * 0.62f, 26f, 26f, 4f, 3f, C(0x7A5232));
-                d.BoxLine(i * 22f - 13f, -y - h * 0.32f, 26f, 26f, 4f, 3f, C(0x7A5232));
-                d.Disc(i * 7f, -y - h * 0.36f, 4f, C(TrimLight[trim]));
-            }
-            // Kapının iki yanında fener
-            for (int i = -1; i <= 1; i += 2)
-            {
-                float lx = i * (r + 44f), ly = -y - 96f;
-                d.Glow(lx, ly, 6f, 40f, C(0xFFD98A, 0.4f));
-                d.Box(lx - 9f, ly - 14f, 18f, 28f, 5f, C(TrimDark[trim]));
-                d.Box(lx - 5f, ly - 9f, 10f, 18f, 3f, C(0xFFE9A8));
+                float s = look.Show * span - gap * i;
+                if (s <= 0f || s >= 1f) continue;
+                float edge = Unit(MathF.Min(s, 1f - s) / 0.1f), size = 0.52f * (0.7f + 0.3f * edge), hop = MathF.Abs(MathF.Sin(look.Clock * 6f + i)) * 4f;
+                d.Img("Kule/f_" + names[i], -96f + 192f * s, y - hop, 170f * size, 190f * size, MathF.Sin(look.Clock * 6f + i) * 0.06f, edge, 0.5f, 0.98f, 1f, 1f, tint);
             }
         }
 
-        /// <summary>Kemerli dikdörtgen (dibi x,y).</summary>
-        private static void Arch(MiniDraw d, float x, float y, float w, float h, uint c)
+        /// <summary>Seçilen figürler yan yana (tasarım kartı).</summary>
+        public static void FigureRow(MiniDraw d, int option, float x, float y, float width)
         {
-            var pts = new float[4 + 2 * 13];
-            float r = w / 2f;
-            pts[0] = x + r; pts[1] = y;
-            pts[2] = x - r; pts[3] = y;
-            for (int i = 0; i <= 12; i++)
+            var names = FigureNames[option];
+            float step = width / names.Length, size = names.Length > 2 ? 0.62f : 0.72f;
+            for (int i = 0; i < names.Length; i++) d.Img("Kule/f_" + names[i], x - width / 2f + step * (i + 0.5f), y, 170f * size, 190f * size, 0f, 1f, 0.5f, 1f);
+        }
+
+        /// <summary>Kadran ve ibreler; r çizimdeki rakamlı yüzün yarıçapı.</summary>
+        public static void Dial(MiniDraw d, int[] choice, float x, float y, float r, float hour, float minute, int tint = 0xFFFFFF)
+        {
+            int k = Of(choice, TowerPart.Kadran);
+            float s = r * 760f / 372f;
+            d.Part("Kule/dial" + k, 0f, 0f, 1f, 1f, x - s / 2f, y - s / 2f, s, s, Tint(tint));
+            Hands(d, k, x, y, r, hour, minute, tint);
+        }
+
+        public static void Hands(MiniDraw d, int dial, float x, float y, float r, float hour, float minute, int tint = 0xFFFFFF)
+        {
+            uint c = Tint(HandColors[dial], tint), hub = Tint(Tones[1], tint);
+            float q = r / 100f;
+            for (int i = 0; i < 2; i++)
             {
-                float a = MathF.PI + MathF.PI * i / 12f;
-                pts[4 + i * 2] = x + MathF.Cos(a) * r;
-                pts[5 + i * 2] = y - h + r + MathF.Sin(a) * r;
-            }
-            d.Poly(c, pts);
-        }
-
-        private static void Window(MiniDraw d, float y, Stone s, int trim)
-        {
-            Arch(d, 0f, -y + 40f, 62f, 92f, C(s.Frame));
-            Arch(d, 0f, -y + 34f, 44f, 78f, C(0x2B3440));
-            Arch(d, -5f, -y + 34f, 26f, 66f, C(0x5F86A0, 0.75f));
-            d.Rect(-2f, -y - 42f, 4f, 76f, C(TrimDark[trim]));
-            d.Rect(-22f, -y - 6f, 44f, 4f, C(TrimDark[trim]));
-            d.Box(-38f, -y + 38f, 76f, 11f, 3f, C(s.Frame));
-        }
-
-        private static void Balcony(MiniDraw d, float y, Stone s, int trim)
-        {
-            float w = HouseW + 52f;
-            for (int i = 0; i < 5; i++)
-            {
-                float x = -w / 2f + 22f + i * (w - 44f) / 4f;
-                d.Poly(C(s.Dark), x - 12f, -y - 14f, x + 12f, -y - 14f, x + 5f, -y + 12f, x - 5f, -y + 12f); // konsollar
-            }
-            Block(d, -w / 2f, y, w, 16f, s.Frame, s.Dark);
-            for (int i = 0; i <= 12; i++) d.Rect(-w / 2f + 6f + i * (w - 16f) / 12f, -y - 40f, 4f, 26f, C(Trim[trim]));
-            d.Rect(-w / 2f, -y - BalconyH, w, 6f, C(TrimLight[trim]));
-        }
-
-        private static void Pilaster(MiniDraw d, float x, float y, Stone s, int trim)
-        {
-            Block(d, x, y, 26f, HouseH, s.Frame, s.Dark);
-            d.Box(x - 4f, -y - HouseH, 34f, 14f, 3f, C(Trim[trim]));
-            d.Box(x - 4f, -y - 14f, 34f, 14f, 3f, C(Trim[trim]));
-        }
-
-        private static void Gear(MiniDraw d, float x, float y, float r, int teeth, float rot, int main, int dark)
-        {
-            d.Save();
-            d.Translate(x, y);
-            d.Rotate(rot);
-            for (int i = 0; i < teeth; i++)
-            {
+                float a = i == 0 ? (hour % 12f) / 12f * MiniDraw.Tau : minute / 60f * MiniDraw.Tau;
                 d.Save();
-                d.Rotate(i * MiniDraw.Tau / teeth);
-                d.Rect(-r * 0.12f, -r * 1.14f, r * 0.24f, r * 0.3f, C(main));
+                d.Translate(x, y);
+                d.Rotate(a);
+                d.Scale(q, q);
+                if (i == 0)
+                {
+                    // Akrep: yaprak uçlu
+                    d.Poly(c, -4.5f, 14f, 4.5f, 14f, 3.6f, -40f, -3.6f, -40f);
+                    d.Poly(c, -3.6f, -34f, 3.6f, -34f, 11f, -44f, 0f, -62f, -11f, -44f);
+                }
+                else d.Poly(c, -3.6f, 20f, 3.6f, 20f, 4.4f, -50f, 0f, -90f, -4.4f, -50f);
                 d.Restore();
             }
-            d.Disc(0f, 0f, r, C(main));
-            d.Ring(0f, 0f, r * 0.8f, r * 0.8f, r * 0.08f, C(dark, 0.6f));
-            for (int i = 0; i < 4; i++)
-            {
-                float a = i * MiniDraw.Tau / 4f;
-                d.Disc(MathF.Cos(a) * r * 0.45f, MathF.Sin(a) * r * 0.45f, r * 0.2f, C(dark, 0.75f));
-            }
-            d.Disc(0f, 0f, r * 0.16f, C(dark));
-            d.Restore();
+            d.Disc(x, y, 9f * q, c);
+            d.Disc(x, y, 5.4f * q, hub);
         }
 
-        // ------------------------------------------------------------------
-        //  Kadran
-
-        public static void Dial(MiniDraw d, float x, float y, float r, int kind, int hands, int trim, float hour, float minute, bool detail)
+        private static void Roof(MiniDraw d, int[] choice, float y, in Look look, uint tint, uint tone, float lit)
         {
-            d.Save();
-            d.Translate(x, y);
-            if (kind == 3) d.Glow(0f, 0f, r, r * 1.7f, C(0xFFDB8A, 0.55f));
-            d.Disc(0f, 0f, r * 1.17f, C(TrimDark[trim]));
-            d.Disc(0f, 0f, r * 1.12f, C(Trim[trim]));
-            d.Arc(0f, 0f, r * 1.1f, r * 0.05f, MathF.PI * 1.05f, MathF.PI * 1.6f, C(TrimLight[trim]), true);
-            int face = kind == 0 ? 0xF7F2E4 : kind == 1 ? 0x24242B : kind == 2 ? 0x2A66A6 : 0xFFF0C2;
-            int ink = kind == 0 ? 0x2B2620 : kind == 1 ? 0xEBC766 : kind == 2 ? 0xF4F7FA : 0x5A3E14;
-            d.Disc(0f, 0f, r, C(face));
-            if (kind == 2)
+            int k = Of(choice, TowerPart.Cati);
+            if (k == 4 && lit > 0f)
             {
-                // Çini: lale yaprakları ve turkuaz halka
-                for (int i = 0; i < 12; i++)
+                // Fenerin dönen huzmesi
+                float a = MathF.Sin(look.Clock * 0.9f);
+                for (int s = -1; s <= 1; s += 2)
                 {
-                    d.Save();
-                    d.Rotate(i * MiniDraw.Tau / 12f);
-                    d.Poly(C(i % 2 == 0 ? 0x4FB6C6 : 0xF4F7FA, 0.85f), 0f, -r * 0.56f, r * 0.1f, -r * 0.38f, 0f, -r * 0.2f, -r * 0.1f, -r * 0.38f);
-                    d.Restore();
-                }
-                d.Disc(0f, 0f, r * 0.16f, C(0xC4362B));
-                d.Ring(0f, 0f, r * 0.64f, r * 0.64f, r * 0.03f, C(0x4FB6C6));
-            }
-            if (kind == 3) for (int i = 0; i < 12; i++) { float a = i * MiniDraw.Tau / 12f; d.Zig(r * 0.02f, C(0xC89A4A, 0.6f), 0f, 0f, MathF.Cos(a) * r, MathF.Sin(a) * r); }
-            d.Ring(0f, 0f, r * 0.95f, r * 0.95f, r * 0.03f, C(ink));
-            for (int i = 0; i < 12; i++)
-            {
-                float a = i * MiniDraw.Tau / 12f;
-                float sx = MathF.Sin(a), cy = -MathF.Cos(a);
-                if (detail && (kind == 0 || kind == 3))
-                {
-                    d.Save();
-                    d.Translate(sx * r * 0.76f, cy * r * 0.76f);
-                    d.Rotate(a);
-                    d.Text(Roman[i], 0f, 0f, Math.Max(8, (int)(r * 0.27f)), C(ink), 0, false);
-                    d.Restore();
-                }
-                else
-                {
-                    bool big = i % 3 == 0;
-                    d.Zig(r * (big ? 0.075f : 0.04f), C(ink), sx * r * (big ? 0.7f : 0.76f), cy * r * (big ? 0.7f : 0.76f), sx * r * 0.87f, cy * r * 0.87f);
+                    float len = 620f * a * s, w = 90f * MathF.Abs(a) + 20f;
+                    d.Poly(MiniDraw.Rgb(0xFFF1B8, 0.2f * lit), 0f, y - 112f, len, y - 112f - w, len, y - 84f + w, 0f, y - 84f);
                 }
             }
-            float ma = minute / 60f * MiniDraw.Tau, ha = (hour % 12f + minute / 60f) / 12f * MiniDraw.Tau;
-            int hc = Hands[hands];
-            Hand(d, ha, r * 0.52f, r * 0.1f, hc);
-            Hand(d, ma, r * 0.82f, r * 0.07f, hc);
-            d.Disc(0f, 0f, r * 0.09f, C(hc));
-            d.Disc(0f, 0f, r * 0.04f, C(TrimLight[trim]));
-            d.Arc(0f, 0f, r * 0.9f, r * 0.06f, MathF.PI * 1.1f, MathF.PI * 1.45f, C(0xFFFFFF, 0.35f), true);
-            d.Restore();
-        }
-
-        private static void Hand(MiniDraw d, float a, float len, float w, int color)
-        {
-            d.Save();
-            d.Rotate(a);
-            d.Poly(C(0x000000, 0.22f), -w * 0.5f + 3f, len * 0.2f + 4f, w * 0.5f + 3f, len * 0.2f + 4f, w * 0.9f + 3f, -len * 0.55f + 4f, 3f, -len + 4f, -w * 0.9f + 3f, -len * 0.55f + 4f);
-            d.Poly(C(color), -w * 0.5f, len * 0.2f, w * 0.5f, len * 0.2f, w * 0.9f, -len * 0.55f, 0f, -len, -w * 0.9f, -len * 0.55f);
-            d.Restore();
-        }
-
-        // ------------------------------------------------------------------
-        //  Çatılar
-
-        private static void Roof(MiniDraw d, float y, int roof, int trim, Stone s, float bell, bool detail)
-        {
-            float w = HouseW + 20f;
-            switch (roof)
+            if (k == 3)
             {
-                case 1: // sivri külah
-                {
-                    Block(d, -w * 0.42f, y, w * 0.84f, 26f, s.Frame, s.Dark);
-                    float b = -y - 26f, h = 236f;
-                    d.Poly(C(0x4C7566), -w * 0.47f, b, w * 0.47f, b, 0f, b - h);
-                    d.Poly(C(0x355446), w * 0.12f, b, w * 0.47f, b, 0f, b - h);
-                    d.Poly(C(0x7BA892, 0.7f), -w * 0.38f, b, -w * 0.27f, b, 0f, b - h);
-                    if (detail)
-                        for (int i = 1; i < 6; i++)
-                        {
-                            float t = i / 6f, hw = w * 0.47f * (1f - t);
-                            d.Rect(-hw, b - h * t, hw * 2f, 3f, C(0x2B4438, 0.55f));
-                        }
-                    for (int i = -1; i <= 1; i += 2) // küçük köşe kuleleri
-                    {
-                        float x = i * w * 0.4f;
-                        d.Rect(x - 13f, b - 26f, 26f, 40f, C(s.Frame));
-                        d.Poly(C(Trim[trim]), x - 17f, b - 24f, x + 17f, b - 24f, x, b - 74f);
-                    }
-                    Finial(d, 0f, b - h + 8f, trim, 42f);
-                    break;
-                }
-                case 3: // açık çan köşkü
-                {
-                    Block(d, -w * 0.4f, y, w * 0.8f, 22f, s.Frame, s.Dark);
-                    float b = -y - 22f, h = 132f;
-                    d.Rect(-w * 0.34f, b - h, w * 0.68f, h, C(0x1E2630, 0.35f), C(0x1E2630, 0.12f));
-                    // Çan
-                    d.Save();
-                    d.Translate(0f, b - h + 10f);
-                    d.Rotate(bell);
-                    d.Rect(-3f, 0f, 6f, 18f, C(0x5A3A1A));
-                    Bell(d, 0f, 16f, 0.62f);
-                    d.Restore();
-                    for (int i = 0; i < 4; i++)
-                    {
-                        float x = -w * 0.37f + i * w * 0.74f / 3f;
-                        d.Rect(x - 9f, b - h, 18f, h, C(s.Frame), C(MixRgb(s.Frame, s.Dark, 0.3f)));
-                        d.Rect(x + 3f, b - h, 6f, h, C(s.Dark, 0.4f));
-                        d.Box(x - 13f, b - 12f, 26f, 12f, 3f, C(Trim[trim]));
-                        d.Box(x - 13f, b - h, 26f, 12f, 3f, C(Trim[trim]));
-                    }
-                    Block(d, -w * 0.45f, -(b - h), w * 0.9f, 18f, s.Frame, s.Dark);
-                    Dome(d, b - h - 18f, w * 0.38f, 58f, 0x8A5A3A, 0x5E3A22, 0xC48C60, detail);
-                    Finial(d, 0f, b - h - 74f, trim, 30f);
-                    break;
-                }
-                default: // kurşun kubbe / altın kubbe
-                {
-                    bool gold = roof == 2;
-                    Block(d, -w * 0.4f, y, w * 0.8f, 34f, s.Frame, s.Dark);
-                    for (int i = 0; i < 5; i++) Arch(d, -w * 0.3f + i * w * 0.15f, -y - 5f, 18f, 25f, C(0x2B3440, 0.85f));
-                    float b = -y - 34f, rw = gold ? w * 0.47f : w * 0.45f, rh = gold ? 136f : 106f;
-                    if (gold) Dome(d, b, rw, rh, 0xE5B53A, 0xA9781A, 0xFFEFA8, detail);
-                    else Dome(d, b, rw, rh, 0x7C8E96, 0x53646C, 0xB4C4CA, detail);
-                    d.Box(-rw - 6f, b - 8f, rw * 2f + 12f, 12f, 5f, C(Trim[trim]));
-                    Finial(d, 0f, b - rh + 6f, trim, 44f);
-                    break;
-                }
+                if (lit > 0f) d.Glow(0f, y - 100f, 30f, 128f, MiniDraw.Rgb(0xFFC45A, 0.6f * lit));
+                d.Img("Kule/bell", 0f, y - 180f, 118f, 141f, look.Bell, 1f, 0.5f, 0.08f, 1f, 1f, Tint(Mix(look.Tint, 0xFFFFFF, lit * 0.8f)));
             }
-        }
-
-        private static void Dome(MiniDraw d, float b, float rw, float rh, int main, int dark, int light, bool detail)
-        {
-            var pts = new float[2 * 25];
-            void Shape(float k, float dx, uint c)
+            Put(d, "roof" + k, y, 420f, 390f, tint);
+            Put(d, "t_roof" + k, y, 420f, 390f, tone);
+            if (lit <= 0f) return;
+            if (k == 0) for (int i = 0; i < 6; i++) Window(d, -122f + 244f * (i + 0.5f) / 6f, y - 6f, 20f, 46f, lit);
+            else if (k == 1) Window(d, 0f, y - 60f, 22f, 30f, lit);
+            else if (k == 2) for (int i = 0; i < 5; i++) Window(d, -116f + 232f * (i + 0.5f) / 5f, y - 6f, 20f, 38f, lit);
+            else if (k == 4)
             {
-                for (int i = 0; i <= 24; i++)
-                {
-                    float a = MathF.PI + MathF.PI * i / 24f;
-                    // hafif sivri kubbe
-                    float px = MathF.Cos(a), py = MathF.Sin(a);
-                    pts[i * 2] = dx + px * rw * k;
-                    pts[i * 2 + 1] = b + py * rh * (1f + 0.06f * (1f - MathF.Abs(px)));
-                }
-                d.Poly(c, pts);
+                d.Glow(0f, y - 98f, 34f, 70f, MiniDraw.Rgb(0xFFF6D0, 0.95f * lit));
+                d.Glow(0f, y - 98f, 20f, 210f, MiniDraw.Rgb(0xFFDE8E, 0.55f * lit));
             }
-            Shape(1f, 0f, C(dark));
-            Shape(0.86f, -rw * 0.13f, C(main));
-            Shape(0.34f, -rw * 0.38f, C(light, 0.45f));
-            if (!detail) return;
-            for (int k = -2; k <= 2; k++)
-            {
-                float t = k / 2.6f;
-                for (int i = 0; i < 8; i++)
-                {
-                    float a0 = MathF.PI / 2f * i / 8f, a1 = MathF.PI / 2f * (i + 1) / 8f;
-                    d.Zig(2.5f, C(dark, 0.7f), t * rw * MathF.Cos(a0), b - rh * MathF.Sin(a0) * 1.04f, t * rw * MathF.Cos(a1), b - rh * MathF.Sin(a1) * 1.04f);
-                }
-            }
-        }
-
-        private static void Finial(MiniDraw d, float x, float y, int trim, float h)
-        {
-            d.Rect(x - 3f, y - h, 6f, h, C(TrimDark[trim]));
-            d.Disc(x, y - h * 0.3f, h * 0.2f, C(Trim[trim]));
-            d.Disc(x, y - h * 0.66f, h * 0.14f, C(Trim[trim]));
-            d.Disc(x - h * 0.06f, y - h * 0.34f, h * 0.07f, C(TrimLight[trim]));
-            d.Poly(C(TrimLight[trim]), x - 4f, y - h, x + 4f, y - h, x, y - h - h * 0.5f);
-        }
-
-        /// <summary>Tunç çan: tepesi (x,y).</summary>
-        public static void Bell(MiniDraw d, float x, float y, float k)
-        {
-            d.Disc(x, y + 6f * k, 10f * k, C(0x8A5A22));
-            d.Disc(x, y + 128f * k, 13f * k, C(0x6B4316));
-            var pts = new List<float>();
-            void Side(int sign)
-            {
-                float[] w = { 20f, 40f, 46f, 50f, 58f, 74f }, h = { 8f, 24f, 52f, 78f, 102f, 122f };
-                for (int i = 0; i < w.Length; i++)
-                {
-                    int q = sign > 0 ? i : w.Length - 1 - i;
-                    pts.Add(x + sign * w[q] * k);
-                    pts.Add(y + h[q] * k);
-                }
-            }
-            Side(1);
-            Side(-1);
-            d.Poly(C(0xC8923A), pts.ToArray());
-            d.Poly(C(0xF0C672, 0.75f), x - 30f * k, y + 22f * k, x - 16f * k, y + 18f * k, x - 26f * k, y + 112f * k, x - 54f * k, y + 116f * k, x - 38f * k, y + 70f * k);
-            d.Poly(C(0x7E5216, 0.55f), x + 22f * k, y + 14f * k, x + 40f * k, y + 24f * k, x + 50f * k, y + 78f * k, x + 74f * k, y + 122f * k, x + 40f * k, y + 122f * k);
-            d.Box(x - 78f * k, y + 114f * k, 156f * k, 14f * k, 6f * k, C(0xA87224));
-            d.Rect(x - 50f * k, y + 76f * k, 100f * k, 5f * k, C(0x8A5A1C));
-        }
-
-        // ------------------------------------------------------------------
-
-        /// <summary>İskele ve vinç.</summary>
-        private static void Scaffold(MiniDraw d, float total, float top, float clock)
-        {
-            float w = 420f, lift = 118f, h = MathF.Min(total + 40f, top + 130f);
-            for (int i = 0; i < 4; i++)
-            {
-                float x = -w / 2f + i * w / 3f;
-                d.Rect(x - 4f, -h, 8f, h, C(0xC9A25A), C(0x9A7838));
-            }
-            for (float y = lift; y < h; y += lift)
-            {
-                d.Rect(-w / 2f - 12f, -y, w + 24f, 9f, C(0xA9743A));
-                d.Rect(-w / 2f - 12f, -y, w + 24f, 3f, C(0xD9A869));
-                d.Zig(4f, C(0xB08A4A, 0.85f), -w / 2f, -y, -w / 6f, -y + lift - 8f);
-                d.Zig(4f, C(0xB08A4A, 0.85f), w / 2f, -y, w / 6f, -y + lift - 8f);
-            }
-            // Vinç: taş indirip kaldırır
-            float mast = -w / 2f - 70f, crane = MathF.Min(total + 170f, h + 150f);
-            d.Rect(mast - 9f, -crane, 18f, crane, C(0xE0A526), C(0xB07A14));
-            for (float y = 20f; y < crane - 30f; y += 36f) d.Zig(3f, C(0x8A5E0E), mast - 8f, -y, mast + 8f, -y - 34f);
-            d.Rect(mast - 70f, -crane - 12f, 420f, 14f, C(0xE0A526));
-            d.Box(mast - 84f, -crane - 8f, 44f, 34f, 5f, C(0x5B5A58));
-            d.Zig(4f, C(0x8A5E0E), mast, -crane - 60f, mast + 330f, -crane - 8f);
-            d.Zig(4f, C(0x8A5E0E), mast, -crane - 60f, mast - 60f, -crane - 8f);
-            float swing = MathF.Sin(clock * 0.7f), hx = mast + 235f + swing * 60f, hy = -crane + 60f + (1f + MathF.Sin(clock * 0.45f)) * 40f;
-            d.Zig(3f, C(0x3A3A3A), hx, -crane, hx, hy);
-            d.Box(hx - 30f, hy, 60f, 34f, 4f, C(0xCDB892));
-            d.Rect(hx - 30f, hy + 24f, 60f, 10f, C(0xA98F66));
         }
     }
 }

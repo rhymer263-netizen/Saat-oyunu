@@ -77,7 +77,7 @@ namespace SaatOyunu.Views
         public void OnPointerUp(PointerEventData e) => Stage.Up(e);
     }
 
-    /// <summary>Sürüklemeyi de alan sahne (kurdele kesme gibi).</summary>
+    /// <summary>Sürüklemeyi de alan sahne (kulenin açılışındaki ip gibi).</summary>
     public sealed class MiniDragHost : MiniHost, IInitializePotentialDragHandler, IDragHandler
     {
         public void OnInitializePotentialDrag(PointerEventData e)

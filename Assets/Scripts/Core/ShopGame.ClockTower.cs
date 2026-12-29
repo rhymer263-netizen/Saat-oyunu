@@ -18,7 +18,7 @@ namespace SaatOyunu.Core
         /// <summary>Başkanın sözü.</summary>
         public string MayorLine =>
             State.tower.Stage == TowerStage.Opening
-                ? "Usta, kule bitti! Meydan doldu taştı, herkes seni bekliyor. Kurdeleyi birlikte keselim."
+                ? "Usta, kule bitti! Meydan doldu taştı, herkes seni bekliyor. Örtüyü sen indireceksin!"
                 : ClockTower.FirstWords[State.tower.Stage == TowerStage.None ? 0 : 1];
 
         private void TowerMorning()
@@ -29,14 +29,14 @@ namespace SaatOyunu.Core
                 if (Property.IsSunday(State.day) && State.day > t.openedDay) AddReputation(ClockTower.SundayReputation);
                 return;
             }
-            if (t.Stage == TowerStage.Building && State.day >= t.readyDay)
+            if (TowerJobReady(TowerJob.Insaat) && t.readyDay == State.day)
+                AddNews("VİNÇ MEYDANDA", "Taşlar yığıldı, işçiler hazır. Haritadan meydana git, kuleyi kat kat diz.", false, "clock");
+            if (t.Stage == TowerStage.Building && t.StarsOf(TowerJob.Makine) > 0 && State.day >= t.readyDay)
             {
                 t.stage = (int)TowerStage.Opening;
                 t.visitDay = OtherMorningGuest ? State.day + 1 : State.day; // davet için dükkâna gelir
                 AddNews("KULE BİTTİ", TowerName + " tamamlandı. Belediye başkanı seni açılışa çağırıyor.", false, "clock");
             }
-            if (t.Stage == TowerStage.Casting && CastingReady)
-                AddNewsOnce("ÇARKLAR SOĞUDU", "Kulenin çarkları ve çanı hazır. Haritadan meydana gidip makineyi kur.", "gear");
 
             if (t.Stage != TowerStage.None && t.Stage != TowerStage.Offered || !TowerUnlocked) return;
             if (t.visitDay <= 0) t.visitDay = State.day + ClockTower.FirstVisitWait;
@@ -53,12 +53,6 @@ namespace SaatOyunu.Core
         private bool OtherMorningGuest =>
             CollectorVisitToday || SeizureToday || OfferedOrder != null || MasterVisitToday || CompetitionToday || ShowToday || BrandToday || FilmOffer != null || BulkOffer != null;
 
-        private void AddNewsOnce(string title, string body, string icon)
-        {
-            if (State.news.Exists(n => n.title == title)) return;
-            AddNews(title, body, false, icon);
-        }
-
         public string TowerName => string.IsNullOrEmpty(State.tower.name) ? ClockTower.DefaultName : State.tower.name;
 
         public ActionResult AcceptTower()
@@ -66,6 +60,7 @@ namespace SaatOyunu.Core
             var t = State.tower;
             if (!MayorVisitToday || t.Stage == TowerStage.Opening) return ActionResult.Fail("Başkan şu an burada değil.");
             t.stage = (int)TowerStage.Design;
+            t.flow = 1;
             t.visitDay = 0;
             AddNews("SAAT KULESİ GÖREVİ", "Meydan senin! Haritadan kule alanına git, kuleyi istediğin gibi tasarla. Acelesi yok, para yettikçe.", false, "clock");
             NotifyChanged();
@@ -106,7 +101,7 @@ namespace SaatOyunu.Core
 
         public long TowerCost => ClockTower.Cost(State.tower.choice);
 
-        /// <summary>Tasarımı onayla ve payını öde: fabrikada döküm başlar.</summary>
+        /// <summary>Tasarımı onayla ve payını öde: atölyede çan ve kadran işi başlar.</summary>
         public ActionResult ApproveTower()
         {
             var hours = CheckBusinessHours();
@@ -115,96 +110,77 @@ namespace SaatOyunu.Core
             if (t.Stage != TowerStage.Design) return ActionResult.Fail("Onaylanacak bir tasarım yok.");
             long cost = TowerCost;
             if (State.money < cost) return ActionResult.Fail("Payın " + Money.Format(cost) + ", kasada o kadar yok. Biriktir, belediye bekler.");
-            PayTower(cost);
-            t.stage = (int)TowerStage.Casting;
-            NotifyChanged();
-            return ActionResult.Success("Tasarım onaylandı! Belediye de payını ödedi. Sıra fabrikada: üç çark ve çan dökülecek.");
-        }
-
-        private void PayTower(long cost)
-        {
             State.money -= cost;
             State.today.other -= cost;
             State.today.tower += cost;
-            State.tower.spent += cost;
+            t.spent += cost;
+            t.stage = (int)TowerStage.Casting;
+            NotifyChanged();
+            return ActionResult.Success("Tasarım onaylandı! Belediye de payını ödedi. Sıra sende: çanı dök, kadranı birleştir.");
         }
 
         // ------------------------------------------------------------------
-        //  Döküm
+        //  İşler: çan, kadran, inşaat, makine
         // ------------------------------------------------------------------
 
-        /// <summary>Bugün boş kalıp sayısı.</summary>
-        public int MoldsLeft
+        /// <summary>Bu iş şimdi yapılabilir mi? Çan ve kadran istediğin sırayla; vinç ertesi gün gelir; makine inşaattan hemen sonra.</summary>
+        public bool TowerJobReady(TowerJob job)
+        {
+            var t = State.tower;
+            if (t.StarsOf(job) > 0) return false;
+            if (job == TowerJob.Can || job == TowerJob.Kadran) return t.Stage == TowerStage.Casting;
+            if (t.Stage != TowerStage.Building) return false;
+            return job == TowerJob.Insaat ? State.day >= t.readyDay : t.StarsOf(TowerJob.Insaat) > 0;
+        }
+
+        /// <summary>Oyuncuyu bekleyen bir kule işi var mı?</summary>
+        public bool TowerWork
         {
             get
             {
-                int used = 0;
-                for (int i = 0; i < ClockTower.CastCount; i++) if (State.tower.castDay[i] == State.day && State.tower.cast[i] > 0) used++;
-                return Math.Max(0, ClockTower.MoldsPerDay - used);
+                for (int i = 0; i < ClockTower.JobCount; i++) if (TowerJobReady((TowerJob)i)) return true;
+                return false;
             }
         }
 
-        /// <summary>Parça soğudu mu (döküldüğünün ertesi günü)?</summary>
-        public bool CastCool(int piece) => State.tower.cast[piece] > 0 && State.tower.castDay[piece] < State.day;
-
-        /// <summary>Bütün parçalar döküldü ve soğudu: makine kurulabilir.</summary>
-        public bool CastingReady
-        {
-            get
-            {
-                for (int i = 0; i < ClockTower.CastCount; i++) if (!CastCool(i)) return false;
-                return true;
-            }
-        }
-
-        public ActionResult CanCast(int piece)
+        public ActionResult CanDoTowerJob(TowerJob job)
         {
             var hours = CheckBusinessHours();
             if (!hours.Ok) return hours;
-            var t = State.tower;
-            if (t.Stage != TowerStage.Casting) return ActionResult.Fail("Şu an döküm yapılmıyor.");
-            if (piece < 0 || piece >= ClockTower.CastCount) return ActionResult.Fail("Böyle bir parça yok.");
-            if (t.cast[piece] >= 3) return ActionResult.Fail("Bu parça zaten kusursuz.");
-            if (t.cast[piece] > 0 && t.castDay[piece] == State.day) return ActionResult.Fail("Parça soğuyor, beğenmezsen yarın yeniden dök.");
-            if (MoldsLeft <= 0) return ActionResult.Fail("Bugünkü iki kalıp da dolu. Metal soğusun, yarın devam.");
-            if (State.money < ClockTower.CastCosts[piece]) return ActionResult.Fail("Metal için " + Money.Format(ClockTower.CastCosts[piece]) + " lazım.");
-            return ActionResult.Success();
+            if (TowerJobReady(job)) return ActionResult.Success();
+            return ActionResult.Fail(State.tower.StarsOf(job) > 0 ? "Bu iş tamam." : job == TowerJob.Insaat ? "Vinç yarın sabah geliyor." : "Sırası henüz gelmedi.");
         }
 
-        /// <summary>Döküm bitti: yıldızı kaydet (metal parası ödenir). Yeniden dökümde iyi olan kalır.</summary>
-        public ActionResult FinishCast(int piece, int stars)
+        /// <summary>İş bitti: yıldızı kaydet. Çan ve kadran tamamsa ertesi gün vinç gelir; makine kurulduysa ertesi gün açılış.</summary>
+        public ActionResult FinishTowerJob(TowerJob job, int stars)
         {
-            var can = CanCast(piece);
+            var can = CanDoTowerJob(job);
             if (!can.Ok) return can;
-            stars = Math.Max(1, Math.Min(3, stars));
             var t = State.tower;
-            PayTower(ClockTower.CastCosts[piece]);
-            bool better = stars > t.cast[piece];
-            if (better) t.cast[piece] = stars;
-            t.castDay[piece] = State.day;
+            t.cast[(int)job] = Math.Max(1, Math.Min(3, stars));
+            string message;
+            if (job == TowerJob.Insaat) message = "Kule dikildi! Şimdi içine gir, makinesini kur.";
+            else if (job == TowerJob.Makine)
+            {
+                t.readyDay = State.day + 1;
+                message = "Makine tıkır tıkır! Kulenin üstü örtüldü, yarın açılış var.";
+            }
+            else if (t.StarsOf(TowerJob.Can) > 0 && t.StarsOf(TowerJob.Kadran) > 0)
+            {
+                t.stage = (int)TowerStage.Building;
+                t.readyDay = State.day + 1;
+                message = "Çan da kadran da hazır! Vinç yarın sabah meydanda.";
+            }
+            else message = job == TowerJob.Can ? "Çan döküldü, sesi pek güzel. Sıra kadranda." : "Kadran hazır. Sıra çanda.";
             NotifyChanged();
-            return ActionResult.Success(ClockTower.CastNames[piece] + (better ? " döküldü. Yarına soğur." : ": eskisi daha iyiydi, onu kullanacağız."));
-        }
-
-        /// <summary>Çarklar millere dizildi: meydanda inşaat başlar.</summary>
-        public ActionResult FinishTowerMovement()
-        {
-            var hours = CheckBusinessHours();
-            if (!hours.Ok) return hours;
-            var t = State.tower;
-            if (t.Stage != TowerStage.Casting || !CastingReady) return ActionResult.Fail("Önce bütün parçalar dökülüp soğumalı.");
-            t.stage = (int)TowerStage.Building;
-            int days = ClockTower.BuildDays(t.choice);
-            t.readyDay = State.day + days;
-            NotifyChanged();
-            return ActionResult.Success("Makine tıkır tıkır! Kule meydanda yükseliyor, " + days + " güne biter.");
+            return ActionResult.Success(message);
         }
 
         // ------------------------------------------------------------------
         //  Açılış
         // ------------------------------------------------------------------
 
-        /// <summary>Kurdele kesilir: kule çalışmaya başlar.</summary>
+        /// <summary>Örtü iner: kule çalışmaya başlar.</summary>
         public ActionResult OpenTower()
         {
             var t = State.tower;

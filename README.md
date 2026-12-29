@@ -829,17 +829,30 @@ Bazı sabahlar tezgâha müşteri değil iş gelir. Aynı sabah en fazla bir mis
 bir saat kulesi yapmanı ister. "Sonra" dersen birkaç güne yine uğrar; görev kaçmaz, süre sınırı yoktur. Kule alanı haritada
 açılır:
 
-1. **Tasarla:** gövde, boy, çatı, kadran, akrep-yelkovan, süsleme ve saat başı melodisi. Kule karşında anında değişir, melodiye
-   dokununca çalar. Kulenin adını sen koyarsın. Masrafın yarısı belediyedendir; ekranda yazan senin payındır.
-2. **Dök:** fabrikada üç büyük çark ve bir çan. Potayı basılı tutup kalıba metal dökersin; çizgide bırakan 3 yıldız alır, sonra
-   kum kırılır, parça çıkar. Günde 2 kalıp dökülür, parça ertesi gün soğur; beğenmediğini yeniden dökebilirsin.
-3. **Makineyi kur:** çarkları doğru millerine takıp kolu çevir.
-4. **İnşaat:** kule haritada ve meydanda günden güne yükselir.
-5. **Açılış:** başkan seni çağırır, kurdeleyi makasla kesersin.
+1. **Tasarla (1. gün):** tam ekran bir stüdyo. Yedi bölüm var: gövde, boy, çatı, kadran, saat başı çıkan figürler, süsleme ve
+   melodi. Seçtiğin parça yukarıdan inip yerine oturur, kamera ona yaklaşır; kuledeki parçaya dokununca sekmesi açılır. Zar,
+   kasana sığan rastgele bir kule kurar; güneş/ay düğmesi gece hâlini gösterir; tabelaya dokunup adını değiştirirsin. Masrafın
+   yarısı belediyedendir; ekranda yazan senin payındır.
+2. **Atölye (aynı gün, istediğin sırayla):**
+   - **Çan dökümü:** basılı tutunca pota eğilir, bronz kalıba dolar; çan tepeye doğru daraldığı için metal sonda hızlanır.
+     Tam dolunca bırakırsın, soğuyunca kalıbı çekiçle kırarsın, ilk vuruş da senindir.
+   - **Kadran:** altı dilim sandıkta karışık durur. Dilimi çembere götürünce döner; rakamları düz duruyorsa yeri orasıdır.
+     Sonra ibreleri göbeğe takarsın.
+3. **Vinç (2. gün):** kaide, katlar, saat katı, kadran ve çatı kancada sallanır, dokununca iner. Biraz kaçarsa işçiler iter,
+   çok kaçarsa vinççi geri çeker; parça kaybolmaz.
+4. **Makine (vinçten hemen sonra):** kulenin içindesin. Üç çarkı millere dizersin (büyüğü sığmaz, küçüğü değmez), taş ağırlığı
+   ipe asar, sarkacın topuzunu takıp itersin; ibreler yürür, kadran aydınlanır.
+5. **Açılış (3. gün):** kule kırmızı örtünün altındadır. Bütün şehrin önünde ipi çekersin; örtü iner, ışıklar alttan üste yanar,
+   figürler çıkar, çan çalar, havai fişekler atılır.
 
-Biten kule haritada durur ve **telefonunun gerçek saatini** gösterir; oyun açıkken saat başı seçtiğin melodiyi çalar. Çalıştığın
+Her işten 1-3 yıldız alırsın; toplam 12 yıldız makinenin doğruluğunu ve açılıştaki itibarı belirler. Eski düzende yarım kalmış
+kule kaldığı yerden sürer.
+
+Biten kule haritada durur ve **telefonunun gerçek saatini** gösterir, akşam olunca ışıkları yanar; meydanda kuleye dokununca
+çalar ve figürler çıkar. Oyun açıkken saat başı seçtiğin melodiyi çalar. Çalıştığın
 dükkâna günde +2 müşteri, her pazar +3 itibar getirir. (Ayarlar: `Core/ClockTower.cs`; kurallar `Core/ShopGame.ClockTower.cs`;
-çizim ve oyunlar `Core/Mini/TowerArt.cs`, `MiniTower.cs`, `MiniCast.cs`, `MiniGears.cs`; ekran `Views/Screens/TowerScreen.cs`.)
+kulenin çizimi `Core/Mini/TowerArt.cs`, meydan `TowerSquare.cs`, sahneler `MiniTower.cs`, `MiniTowerDesigner.cs`, `MiniCast.cs`,
+`MiniDial.cs`, `MiniCrane.cs`, `MiniMachine.cs`; resimler `Tools/ArtGen/tower-art.js`; ekran `Views/Screens/TowerScreen.cs`.)
 
 ### Takvim, hava ve özel günler
 
@@ -1096,7 +1109,7 @@ Altta üç sekme var: **Dükkân**, **Harita** ve **Telefon**.
 | **Atölye** (haritada, Bağdat'ta dükkânın varsa) | İngiliz anahtarı tabelası | Saat sök, parçalardan kendi saatini yap (günde 1), logo, geliştirmeler |
 | **Fabrika** (haritada, Nişantaşı'nda dükkânın varsa) | Dişli tabelası | Bant hattında toplu saat üretimi (günde 3+), toplu parça alımı, geliştirmeler |
 | **Mezat Salonu** (haritada) | Tokmak tabelası | Pazar günleri beş seçme saat; itibarın yetince kendi müzayeden (yukarıda) |
-| **Saat Kulesi** (haritada, görev başlayınca) | Saat tabelası, sonra kulenin kendisi | Tasarım, döküm, makine, inşaat, açılış; bitince çalışan kule |
+| **Saat Kulesi** (haritada, görev başlayınca) | Saat tabelası, sonra kulenin kendisi | Tasarım, çan ve kadran, vinç, makine, açılış; bitince çalışan kule |
 | **Ana menü** | Oyun açılınca; oyunda sol üstteki menü düğmesi ya da geri tuşu | Dükkâna gir, Başarımlar, Koleksiyon, Ayarlar (yukarıda) |
 | **Koleksiyon** | Vitrin dolabının üstündeki **Koleksiyon** çipi ya da ana menüdeki **Koleksiyon** | Müze duvarı: sergilenen saatler, prestij, bilet geliri ve setler |
 | **Telefon** | Telefon sekmesi | Saatgram, Zaman Bank, Canlı Mezat, Takvim, Rozetler, Sarı Site (yukarıda) |
@@ -1658,7 +1671,7 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Saatgram, banka faizleri ve kredi limiti, mezat kuralları | `Core/Phone.cs` |
 | Saatgram'dan mesajla alım satım: sıklık, satıcı dürüstlüğü, konuşma yazıları | `Core/SocialTrade.cs` |
 | Film seti, toplu sipariş, mezat salonu, kendi müzayeden: sıklık, pay, ödüller, kişiler | `Core/FilmSets.cs`, `Core/BulkOrders.cs`, `Core/AuctionHall.cs` |
-| Saat kulesi: seçenekler ve bedelleri, döküm sayısı, inşaat süresi, getirisi | `Core/ClockTower.cs` |
+| Saat kulesi: seçenekler ve bedelleri, işler, dökümün zorluğu, getirisi | `Core/ClockTower.cs` |
 | Haritadaki mekânların yeri | `Views/Screens/DistrictsScreen.cs` |
 | Başlangıç parası, pazarlık davranışı, itibar kuralları | `Core/ShopGame.cs` |
 | Müşteri isimleri ve konuşmaları | `Core/Dialogue.cs` (genel), `Core/Personas.cs` (tipe özgü), `Core/Stories.cs` (hikâyeli) |

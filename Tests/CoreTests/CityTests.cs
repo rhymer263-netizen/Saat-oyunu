@@ -407,17 +407,19 @@ namespace SaatOyunu.Tests
             Check(g.Tower.Choice(TowerPart.Govde) == 2 && g.TowerName == "Koca Saat", "Tasarım kayıtta");
             long money = g.State.money, cost = g.TowerCost;
             Check(cost == ClockTower.Cost(g.Tower.choice) && cost > 20_000_000 && g.ApproveTower().Ok && g.State.money == money - cost, "Pay ödendi");
-            Check(!g.SetTowerPart(TowerPart.Govde, 0).Ok && !g.FinishTowerMovement().Ok, "Onaydan sonra değişmez");
-            Check(g.FinishCast(0, 3).Ok && g.FinishCast(1, 1).Ok && !g.CanCast(2).Ok && g.MoldsLeft == 0 && !g.CastingReady, "Günde iki kalıp");
+            Check(!g.SetTowerPart(TowerPart.Govde, 0).Ok && !g.OpenTower().Ok, "Onaydan sonra değişmez");
+            Check(!g.FinishTowerJob(TowerJob.Insaat, 3).Ok && !g.FinishTowerJob(TowerJob.Makine, 3).Ok && g.TowerWork, "Önce çan ve kadran");
+            Check(g.FinishTowerJob(TowerJob.Kadran, 2).Ok && !g.FinishTowerJob(TowerJob.Kadran, 3).Ok && g.Tower.Stage == TowerStage.Casting, "Kadran bir kez");
+            g = Reload(g);
+            Check(g.Tower.StarsOf(TowerJob.Kadran) == 2 && g.TowerJobReady(TowerJob.Can), "Yarım iş kayıtta");
+            Check(g.FinishTowerJob(TowerJob.Can, 9).Ok && g.Tower.StarsOf(TowerJob.Can) == 3 && g.Tower.Stage == TowerStage.Building && !g.TowerWork, "Vinç yarın");
+            Check(!g.CanDoTowerJob(TowerJob.Insaat).Ok && g.CalendarEntries(g.State.day, g.State.day + 3).Any(e => e.Title == "Vinç geliyor"), "Vinç takvimde");
             PassDay(g);
-            Check(!g.CanCast(0).Ok && g.FinishCast(1, 2).Ok && g.FinishCast(2, 2).Ok && g.Tower.cast[1] == 2, "Yeniden döküm");
+            Check(g.TowerJobReady(TowerJob.Insaat) && g.TodayNews.Any(n => n.title.Contains("VİNÇ")) && !g.TowerJobReady(TowerJob.Makine), "Vinç geldi");
+            Check(g.FinishTowerJob(TowerJob.Insaat, 3).Ok && g.TowerJobReady(TowerJob.Makine) && g.FinishTowerJob(TowerJob.Makine, 3).Ok && !g.TowerWork, "Aynı gün kule ve makine");
+            Check(!g.OpenTower().Ok && g.Tower.Stage == TowerStage.Building && g.CalendarEntries(g.State.day, g.State.day + 3).Any(e => e.Title == "Kulenin açılışı"), "Açılış yarın");
             PassDay(g);
-            Check(g.FinishCast(3, 3).Ok && !g.CastingReady, "Çan soğumalı");
-            PassDay(g);
-            Check(g.CastingReady && g.TodayNews.Any(n => n.title.Contains("SOĞUDU")) && g.FinishTowerMovement().Ok && g.Tower.Stage == TowerStage.Building, "Makine kuruldu");
-            Check(!g.OpenTower().Ok, "Bitmeden açılmaz");
-            for (int d = 0; d < ClockTower.BuildDays(g.Tower.choice); d++) { Check(g.Tower.Stage == TowerStage.Building, "İnşaat sürüyor"); PassDay(g); }
-            Check(g.Tower.Stage == TowerStage.Opening, "Kule bitti");
+            Check(g.Tower.Stage == TowerStage.Opening && g.Tower.Stars == 11, "Kule bitti");
             int rep = g.State.reputation;
             g = Reload(g);
             Check(g.OpenTower().Ok && g.State.reputation == rep + ClockTower.OpeningReputation(g.Tower) && g.Tower.Done && g.TowerCustomers == 2, "Açılış");
@@ -429,35 +431,41 @@ namespace SaatOyunu.Tests
             Check(g.State.customersToday == plain.State.customersToday + ClockTower.ExtraCustomers, "Kule müşteri getirir");
 
             // Eski kayıt / bozuk veri
-            var t = new TowerState { stage = 99, choice = new[] { 7, -1 }, cast = null, castDay = new int[1], name = "   " };
+            var t = new TowerState { stage = 99, choice = new[] { 7, -1 }, cast = null, name = "   " };
             t.Normalize();
             Check(t.stage == 0 && t.choice.Length == ClockTower.PartCount && t.choice[0] == 3 && t.choice[1] == 0 && t.cast.Length == 4 && t.name == null, "Kule kaydı onarılır");
 
-            // Döküm oyunu: çizgide duran üç yıldız alır, boşaltan taşırır
-            int three = 0;
-            for (int piece = 0; piece < ClockTower.CastCount; piece++)
+            // Eski düzende yarım kalan görev kaldığı yerden sürer ve bitirilebilir
+            foreach (int stage in new[] { 2, 3, 4, 5, 6 })
             {
-                var c = new CastingPour(piece);
-                double time = 0;
-                while (!c.Finished && time < 30) { c.Step(0.016, c.Fill + c.Stream * 0.06 < CastingPour.Target - 0.01); time += 0.016; }
-                if (c.Finished && c.Stars == 3) three++;
-                Check(c.Finished && time < 12, "Döküm kısa sürer: " + time.ToString("0.0"));
-                var over = new CastingPour(piece);
-                for (int i = 0; i < 2000 && !over.Finished; i++) over.Step(0.016, true);
-                Check(over.Finished && over.Stars == 1 && over.Verdict.StartsWith("Taştı"), "Taşan döküm");
-                var idle = new CastingPour(piece);
-                for (int i = 0; i < 500; i++) idle.Step(0.016, false);
-                Check(!idle.Finished && idle.Fill == 0, "Başlamadan bitmez");
+                var old = Reload(g);
+                old.State.tower = new TowerState { stage = stage, choice = new[] { 1, 2, 3, 1, 2, 0, 1 }, cast = stage == 2 ? new int[4] : new[] { 3, 2, stage > 3 ? 1 : 0, stage > 3 ? 3 : 0 }, readyDay = stage == 4 ? old.State.day + 4 : 0 };
+                old = Reload(old);
+                var o = old.Tower;
+                Check(o.stage == stage && o.flow == 1 && o.choice[4] == 2, "Eski kule kaydı açılır: " + stage);
+                if (stage == 2) Check(old.ApproveTower().Ok, "Eski tasarım onaylanır");
+                if (stage <= 3) Check(old.FinishTowerJob(TowerJob.Can, 2).Ok && old.FinishTowerJob(TowerJob.Kadran, 2).Ok, "Eski döküm atölyeden sürer");
+                if (stage <= 3) PassDay(old);
+                if (stage <= 4) Check(old.FinishTowerJob(TowerJob.Insaat, 2).Ok && old.FinishTowerJob(TowerJob.Makine, 2).Ok, "Eski inşaat vinçten sürer");
+                if (stage <= 4) PassDay(old);
+                if (stage <= 5) Check(old.OpenTower().Ok, "Eski kule açılır: " + stage);
+                Check(o.Done || old.Tower.Done, "Eski kule biter: " + stage);
             }
-            Check(three == ClockTower.CastCount, "Dikkatli döküm kusursuz: " + three);
 
-            // Çarklar diş dişe
-            for (int i = 0; i + 1 < TowerMovement.Radii.Length; i++)
-            {
-                double dx = TowerMovement.AxleX[i + 1] - TowerMovement.AxleX[i], dy = TowerMovement.AxleY[i + 1] - TowerMovement.AxleY[i];
-                double dist = Math.Sqrt(dx * dx + dy * dy), sum = TowerMovement.Radii[i] + TowerMovement.Radii[i + 1];
-                Check(Math.Abs(dist - sum) < 12, "Çarklar " + i + "-" + (i + 1) + " birbirine değer: " + dist.ToString("0") + " / " + sum.ToString("0"));
-            }
+            // Döküm: çan dolunca bırakan üç yıldız alır, bırakmayan taşırır, eksik bırakan sürdürebilir
+            var c = new CastingPour();
+            double time = 0;
+            while (!c.Finished && time < 30) { c.Step(0.016, c.Level < 0.9 || c.Level < 0.985 && time % 1.0 < 0.2); time += 0.016; }
+            Check(c.Finished && c.Stars >= 2 && time < 15, "Dikkatli döküm: " + c.Stars + ", " + time.ToString("0.0") + " sn, " + c.Level.ToString("0.00"));
+            var over = new CastingPour();
+            for (int i = 0; i < 2000 && !over.Finished; i++) over.Step(0.016, true);
+            Check(over.Finished && over.Stars == 1 && over.Verdict.StartsWith("Taştı"), "Taşan döküm");
+            var half = new CastingPour();
+            for (int i = 0; i < 500; i++) half.Step(0.016, half.Level < 0.4 && i < 200);
+            Check(!half.Finished && half.Level > 0.35 && half.Level < 0.7, "Yarım kalıp bitmez");
+            var idle = new CastingPour();
+            for (int i = 0; i < 500; i++) idle.Step(0.016, false);
+            Check(!idle.Finished && idle.Level == 0, "Başlamadan bitmez");
         }
     }
 }

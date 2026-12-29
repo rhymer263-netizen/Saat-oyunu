@@ -3161,8 +3161,7 @@ namespace SaatOyunu.Tests
                 }
                 if (g.TowerCost * 3 <= g.State.money) g.ApproveTower();
             }
-            for (int i = 0; i < ClockTower.CastCount; i++) if (t.cast[i] == 0 && g.CanCast(i).Ok) g.FinishCast(i, 1 + _hand.Next(3));
-            if (t.Stage == TowerStage.Casting && g.CastingReady) g.FinishTowerMovement();
+            for (int i = 0; i < ClockTower.JobCount; i++) if (g.CanDoTowerJob((TowerJob)i).Ok) g.FinishTowerJob((TowerJob)i, 1 + _hand.Next(3));
             if (t.Stage == TowerStage.Opening && g.OpenTower().Ok) TowerDay = g.State.day;
         }
 

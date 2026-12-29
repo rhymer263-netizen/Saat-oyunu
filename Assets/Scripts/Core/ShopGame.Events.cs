@@ -73,7 +73,8 @@ namespace SaatOyunu.Core
             if (State.tower.Stage == TowerStage.Building && State.tower.readyDay >= from && State.tower.readyDay <= to)
                 list.Add(new CalendarEntry
                 {
-                    Day = State.tower.readyDay, Kind = CalendarKind.Return, Title = "Kule bitiyor", Detail = TowerName + " açılışa hazır olacak.", Icon = "clock",
+                    Day = State.tower.readyDay, Kind = CalendarKind.Return, Title = State.tower.StarsOf(TowerJob.Makine) > 0 ? "Kulenin açılışı" : "Vinç geliyor",
+                    Detail = State.tower.StarsOf(TowerJob.Makine) > 0 ? TowerName + " açılışa hazır olacak." : TowerName + " kat kat dizilecek.", Icon = "clock",
                 });
             AddDueDays(list, from, to);
             foreach (var t in VisibleTrends)

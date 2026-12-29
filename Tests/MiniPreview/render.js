@@ -10,8 +10,10 @@ const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '../..'), ART = path.join(ROOT, 'Assets/Resources/Art');
 const bin = path.join(ROOT, 'Tests/CoreTests/bin/Release'), dll = fs.readdirSync(bin).map(d => path.join(bin, d, 'CoreTests.dll')).find(f => fs.existsSync(f));
 
+const imageOf = n => { const f = path.join(ART, n), jpg = fs.existsSync(f + '.jpg'); return 'data:image/' + (jpg ? 'jpeg' : 'png') + ';base64,' + fs.readFileSync(f + (jpg ? '.jpg' : '.png')).toString('base64'); };
+
 const args = process.argv.slice(2), raw = args.includes('--ham'), out = args[0], jobs = args.slice(1).filter(a => a !== '--ham');
-const TITLES = { clean: 'Temizlik', polish: 'Pasta-Polisaj', repair: 'Tamir', battery: 'Pil Değişimi', circuit: 'Devre Tamiri', spring: 'Zemberek Tamiri', assemble: 'Saatini Topla', takeapart: 'Parçalarına Ayır', shop: 'Dükkân Temizliği', chase: '', design: 'Yeni Saat Tasarla', machine: 'SÖKMATİK 3000' };
+const TITLES = { clean: 'Temizlik', polish: 'Pasta-Polisaj', repair: 'Tamir', battery: 'Pil Değişimi', circuit: 'Devre Tamiri', spring: 'Zemberek Tamiri', assemble: 'Saatini Topla', takeapart: 'Parçalarına Ayır', shop: 'Dükkân Temizliği', chase: '', design: 'Yeni Saat Tasarla', machine: 'SÖKMATİK 3000', cast: 'Çan Dökümü', dial: 'Kulenin Kadranı', crane: 'Kuleyi Diz', gears: 'Kulenin Makinesi', towerdesign: 'Kule Tasarımı' };
 
 const page_ = `<!doctype html><meta charset=utf-8><style>body{margin:0;background:#222;display:flex;gap:16px;padding:16px;width:max-content;align-items:flex-start}canvas{display:block}</style><script>
 const VS='attribute vec2 p;attribute vec2 u;attribute vec4 c;uniform vec2 s;varying vec2 q;varying vec4 k;void main(){q=u;k=c;gl_Position=vec4(p.x/s.x*2.,-p.y/s.y*2.,0.,1.);}';
@@ -45,7 +47,7 @@ async function show(d,title,images,raw,full){for(const f of d.frames){const W=fu
   await p.setContent(page_);
   for (const j of jobs) {
     const [game, height, at, extra] = j.split(':'), d = JSON.parse(execFileSync('dotnet', [dll, 'mini', game, height, '--at', at || '1', ...(extra ? extra.trim().split(/\s+/) : [])], { maxBuffer: 1 << 28 }).toString());
-    const need = [...new Set(d.frames.flatMap(f => f.items.map(i => i.art).filter(Boolean)))], uris = Object.fromEntries(need.map(n => [n, 'data:image/png;base64,' + fs.readFileSync(path.join(ART, n + '.png')).toString('base64')]));
+    const need = [...new Set(d.frames.flatMap(f => f.items.map(i => i.art).filter(Boolean)))], uris = Object.fromEntries(need.map(n => [n, imageOf(n)]));
     await p.evaluate(async ([d, t, u, raw, full]) => { const im = {}; await Promise.all(Object.entries(u).map(([k, s]) => new Promise(r => { const i = new Image(); i.onload = r; i.src = s; im[k] = i; }))); await show(d, t, im, raw, full); }, [d, TITLES[game], uris, raw, game === 'chase']);
   }
   const box = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]);
