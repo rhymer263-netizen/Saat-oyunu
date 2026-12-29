@@ -156,22 +156,22 @@ namespace SaatOyunu.Core
                 }
             }
             if (lit > 0f) for (int s = -1; s <= 1; s += 2) d.Glow(s * 96f, y - 78f, 8f, 60f, MiniDraw.Rgb(0xFFB84A, 0.75f * lit));
-            if (look.Show >= 0f) Figures(d, choice, y - BalconyUp, look, lit);
             Put(d, "t_house", y, 420f, 430f, tone);
+            if (look.Show >= 0f) Figures(d, choice, y, look, lit);
         }
 
-        /// <summary>Figürler: sol kapıdan çıkar, balkondan geçer, sağ kapıya girer.</summary>
+        /// <summary>Figürler: sol kapıdan çıkar, korkuluğun üstündeki raydan geçer, sağ kapıya girer.</summary>
         private static void Figures(MiniDraw d, int[] choice, float y, in Look look, float lit)
         {
             var names = FigureNames[Of(choice, TowerPart.Figur)];
-            float gap = names.Length > 2 ? 0.24f : 0.34f, span = 1f + gap * (names.Length - 1);
+            float gap = names.Length > 2 ? 0.36f : 0.42f, span = 1f + gap * (names.Length - 1);
             uint tint = Tint(Mix(look.Tint, 0xFFFFFF, lit * 0.85f));
             for (int i = 0; i < names.Length; i++)
             {
                 float s = look.Show * span - gap * i;
                 if (s <= 0f || s >= 1f) continue;
-                float edge = Unit(MathF.Min(s, 1f - s) / 0.1f), size = 0.52f * (0.7f + 0.3f * edge), hop = MathF.Abs(MathF.Sin(look.Clock * 6f + i)) * 4f;
-                d.Img("Kule/f_" + names[i], -96f + 192f * s, y - hop, 170f * size, 190f * size, MathF.Sin(look.Clock * 6f + i) * 0.06f, edge, 0.5f, 0.98f, 1f, 1f, tint);
+                float edge = Unit(MathF.Min(s, 1f - s) / 0.12f), size = 0.56f * (0.55f + 0.45f * edge), hop = MathF.Abs(MathF.Sin(look.Clock * 6f + i)) * 4f;
+                d.Img("Kule/f_" + names[i], -96f + 192f * s, y - BalconyUp - 40f * edge - hop, 170f * size, 190f * size, MathF.Sin(look.Clock * 6f + i) * 0.06f, edge, 0.5f, 0.98f, 1f, 1f, tint);
             }
         }
 
