@@ -433,6 +433,8 @@
     for (const m of catalog) {
       J.push({ file: 'StrapGame/' + m.id + '_head', fn: 'strapHead', args: [m], w: 380, h: 380, scale: 1.3, crop: [10, 90, 380, 380], trim: false, quantize: true });
       J.push({ file: 'StrapGame/' + m.id + '_strap', fn: 'strapSheet', args: [m], w: 800, h: 290, scale: 1.3, trim: false, quantize: true });
+      // Atölye parçası: kayışın tamamı (tokalı üst ve delikli alt yarı yan yana), tasarımda kocaman görünür
+      if (Art.partDonor(m)) J.push({ file: 'WatchParts/' + m.id + '_belt', fn: 'strapSheet', args: [m], w: 400, h: 290, scale: 1.8, crop: [0, 0, 400, 290], trim: false, quantize: true });
     }
     for (const [k, w, h] of [['mat', 1000, 900], ['tray', 1000, 280], ['tool', 420, 70], ['caliper', 560, 190], ['jaw', 230, 190]])
       J.push({ file: 'Minigame/strap_' + k, fn: 'strapTool', args: [k], w, h, scale: 1, trim: false });

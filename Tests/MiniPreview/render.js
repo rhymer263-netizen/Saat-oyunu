@@ -11,7 +11,7 @@ const ROOT = path.resolve(__dirname, '../..'), ART = path.join(ROOT, 'Assets/Res
 const bin = path.join(ROOT, 'Tests/CoreTests/bin/Release'), dll = fs.readdirSync(bin).map(d => path.join(bin, d, 'CoreTests.dll')).find(f => fs.existsSync(f));
 
 const args = process.argv.slice(2), raw = args.includes('--ham'), out = args[0], jobs = args.slice(1).filter(a => a !== '--ham');
-const TITLES = { clean: 'Temizlik', polish: 'Pasta-Polisaj', repair: 'Tamir', battery: 'Pil Değişimi', circuit: 'Devre Tamiri', spring: 'Zemberek Tamiri', assemble: 'Saatini Topla', takeapart: 'Parçalarına Ayır', shop: 'Dükkân Temizliği', chase: '' };
+const TITLES = { clean: 'Temizlik', polish: 'Pasta-Polisaj', repair: 'Tamir', battery: 'Pil Değişimi', circuit: 'Devre Tamiri', spring: 'Zemberek Tamiri', assemble: 'Saatini Topla', takeapart: 'Parçalarına Ayır', shop: 'Dükkân Temizliği', chase: '', design: 'Yeni Saat Tasarla', machine: 'SÖKMATİK 3000' };
 
 const page_ = `<!doctype html><meta charset=utf-8><style>body{margin:0;background:#222;display:flex;gap:16px;padding:16px;width:max-content;align-items:flex-start}canvas{display:block}</style><script>
 const VS='attribute vec2 p;attribute vec2 u;attribute vec4 c;uniform vec2 s;varying vec2 q;varying vec4 k;void main(){q=u;k=c;gl_Position=vec4(p.x/s.x*2.,-p.y/s.y*2.,0.,1.);}';

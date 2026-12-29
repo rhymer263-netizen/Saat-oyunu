@@ -699,9 +699,23 @@ namespace SaatOyunu.Tests
             Shot("tasarim_7_sec");
             Tap("MAKİNEYE AT", 1.4f);
             Shot("tasarim_8_makine");
-            Lite.Frames(2.4f);
+            var m = Play<MiniDismantler>();
+            void Lever()
+            {
+                for (int i = 0; i < 90 && !m.Ready; i++) Lite.Frames(0.1f);
+                var k = m.KnobPos;
+                m.PointerDown(k.X, k.Y);
+                m.PointerMove(k.X, k.Y + 420f);
+                m.PointerUp(k.X, k.Y + 420f);
+            }
+            Lever();
+            Lite.Frames(0.62f);
+            Shot("tasarim_8b_tara");
+            Lite.Frames(0.68f);
             Shot("tasarim_9_makine");
-            Lite.Frames(6f);
+            Lite.Frames(2f);
+            for (int i = 0; i < 2; i++) { Lever(); Lite.Frames(3f); }
+            Lite.Frames(3f);
             Tap("SÖK", 0.4f, 0);
             Tap("Sök", 0.9f, 0);
             Shot("tasarim_a_sokum");

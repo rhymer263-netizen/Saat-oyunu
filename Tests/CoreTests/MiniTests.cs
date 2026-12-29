@@ -287,7 +287,23 @@ namespace SaatOyunu.Tests
             return g;
         }
 
-        /// <summary>1,5: parça seç · 3: bilek · 5: parçala · 7: kayış · 9: zar · 11: yastık</summary>
+        /// <summary>Her saatte kolu çeker.</summary>
+        private static IEnumerable<int> Play(MiniDismantler g)
+        {
+            var f = new Finger(g);
+            while (!g.Done)
+            {
+                if (g.Ready)
+                {
+                    foreach (int _ in Finger.Wait(0.5f)) yield return 0;
+                    var p = g.KnobPos;
+                    foreach (int _ in Drag(f, p, new MiniVec(p.X, p.Y + 420f), 0f)) yield return 0;
+                }
+                yield return 0;
+            }
+        }
+
+        /// <summary>1,5: parça seç · 3: bilek · 5: parçala · 7: kayış · 9: zar · 11: tam</summary>
         private static IEnumerable<int> Play(MiniDesigner g)
         {
             var f = new Finger(g);
@@ -307,7 +323,7 @@ namespace SaatOyunu.Tests
             foreach (int _ in Finger.Wait(1.95f)) yield return 0;
             foreach (int _ in f.Tap(g.DicePos.X, g.DicePos.Y)) yield return 0;
             foreach (int _ in Finger.Wait(1.95f)) yield return 0;
-            p = g.ViewPos(MiniDesigner.View.Yastik);
+            p = g.ViewPos(MiniDesigner.View.Tam);
             foreach (int _ in f.Tap(p.X, p.Y)) yield return 0;
             while (true) yield return 0;
         }
@@ -473,7 +489,14 @@ namespace SaatOyunu.Tests
                 case "battery": return new MiniBattery(seed);
                 case "circuit": return new MiniCircuit(seed, model.Style.Digital);
                 case "spring": return new MiniSpring(seed);
-                case "design": LoadPeople(); return Studio(seed);
+                case "design": return Studio(seed);
+                case "machine":
+                    var pool = WatchParts.Donors.Select(Catalog.Get).ToList();
+                    return new MiniDismantler(Enumerable.Range(0, 4).Select(i => new ShopGame.MachineResult
+                    {
+                        Model = pool[(seed * 7 + i * 11) % pool.Count], Fake = i == 1,
+                        Kept = i == 1 ? new List<PartKind>() : Enumerable.Range(0, Crafting.PartCount).Where(k => k != i).Select(k => (PartKind)k).ToList(),
+                    }).ToList(), seed);
                 case "assemble": return new MiniAssemble(PartedOf(model, seed), seed);
                 case "takeapart": return new MiniTakeApart(PartedOf(model, seed), seed);
                 case "shop":
@@ -484,7 +507,7 @@ namespace SaatOyunu.Tests
         }
 
         private static IEnumerable<int> Bot(MiniPlay g) =>
-            g is MiniDesigner w ? Play(w) : g is MiniClean c ? Play(c) : g is MiniPolish p ? Play(p) : g is MiniRepair r ? Play(r) : g is MiniBattery b ? Play(b) : g is MiniCircuit u ? Play(u) : g is MiniSpring z ? Play(z)
+            g is MiniDesigner w ? Play(w) : g is MiniDismantler d ? Play(d) : g is MiniClean c ? Play(c) : g is MiniPolish p ? Play(p) : g is MiniRepair r ? Play(r) : g is MiniBattery b ? Play(b) : g is MiniCircuit u ? Play(u) : g is MiniSpring z ? Play(z)
             : g is MiniAssemble a ? Play(a) : g is MiniTakeApart k ? Play(k) : g is MiniShop s ? Play(s) : Play((MiniChase)g);
 
         /// <summary>Oyunu botla oynatır; frame her karede (süre) çağrılır, false dönerse durur.</summary>
@@ -662,7 +685,6 @@ namespace SaatOyunu.Tests
         /// <summary>Tasarım masası (dokunma, kaydırma, zar) ve söküm makinesinin seyri.</summary>
         public static void RunCraft(Action<bool, string> check)
         {
-            LoadPeople();
             var art = new HashSet<string>();
             int most = 0, changed = 0, renamed = 0;
             var donors = WatchParts.Donors.ToList();
@@ -704,7 +726,7 @@ namespace SaatOyunu.Tests
                     Tap(new MiniVec(0f, g.ViewPos(MiniDesigner.View.Bilek).Y - 6f));
                     check(g.Kind != (int)PartKind.Kayis, "Saate dokununca sekme açılmadı: " + v);
                 }
-                Tap(g.ViewPos(MiniDesigner.View.Yastik));
+                Tap(g.ViewPos(MiniDesigner.View.Tam));
                 // Renk süzgeci: yalnız o renkler kalır, sekme değişince kalkar
                 g.Open((int)PartKind.Kadran);
                 check(g.DotCount > 2, "Renk noktaları yok");
@@ -742,20 +764,31 @@ namespace SaatOyunu.Tests
 
             var jobs = donors.Take(4).Select((id, i) => new ShopGame.MachineResult
                 { Model = Catalog.Get(id), Fake = i == 2, Kept = i == 2 ? new List<PartKind>() : Enumerable.Range(0, 5).Where(k => k != i).Select(k => (PartKind)k).ToList() }).ToList();
-            foreach (bool tap in new[] { false, true })
+            // 0: hiç dokunma (kendi başlar), 1: kolu çek, 2: dokun ve hızlandır, 3: kol hep basılı
+            for (int way = 0; way < 4; way++)
             {
                 var m = new MiniDismantler(jobs, 3);
-                m.Resize(tap ? 1200f : 1700f);
+                m.Resize(way == 2 ? 1200f : 1700f);
                 float t = 0f;
-                for (; t < 30f && !m.Done; t += Dt)
+                bool held = false;
+                for (; t < 60f && !m.Done; t += Dt)
                 {
-                    if (tap && (int)(t * 60f) % 30 == 0) { m.PointerDown(0f, 0f); m.PointerUp(0f, 0f); }
+                    if (way == 1 && m.Ready || way == 3 && m.Ready && !held)
+                    {
+                        var p = m.KnobPos;
+                        m.PointerDown(p.X, p.Y);
+                        for (int i = 1; i <= 10; i++) m.PointerMove(p.X, p.Y + i * 42f);
+                        held = way == 3;
+                        if (!held) m.PointerUp(p.X, p.Y + 420f);
+                        check(!m.Ready, "Kol çekilince makine çalışmadı");
+                    }
+                    if (way == 2 && (int)(t * 60f) % 30 == 0) { m.PointerDown(0f, 0f); m.PointerUp(0f, 0f); }
                     m.Advance(Dt);
                     m.Step(Dt);
                     if ((int)(t * 60f) % 7 == 0) Inspect(m, "söküm makinesi", art, check, ref most);
                     m.Sounds.Clear();
                 }
-                check(m.Done && t < (tap ? 8f : 12f), "Makine bitirmedi: " + t);
+                check(m.Done && t < new[] { 40f, 15f, 12f, 15f }[way], "Makine bitirmedi: " + way + " " + t);
             }
             string root = OnboardingTests.Root();
             if (root != null)

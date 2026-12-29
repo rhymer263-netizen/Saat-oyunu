@@ -5,8 +5,8 @@ namespace SaatOyunu.Core
 {
     /// <summary>
     /// Pilli saatin devresi. Kapağı açılmış büyük bir saat: üstte ölü ekran, lamba ve zil; altta devre kartı ve pil. Sök: tüten
-    /// yanık parçaları cımbızla çekip çıkar. Bağla: karttaki yollara dokununca döner; pilden çıkan akım bağlanan yollarda ilerler,
-    /// üç uca da ulaşınca bağlantı tamamdır. Lehimle: parlayan ekleri havyayla tuttur; saat canlanır.
+    /// yanık parçaları cımbızla çek. Bağla: pilden yukarı tek bir yol çıkar; sıradaki karo parlar, dokundukça döner, doğru
+    /// oturunca kilitlenir ve akım ilerler. Lehimle: parlayan ekleri havyayla tuttur; saat canlanır.
     /// </summary>
     public sealed class MiniCircuit : MiniPlateRepair
     {
@@ -23,7 +23,7 @@ namespace SaatOyunu.Core
             public int Goal;
             public int Part = -1;       // döndürülmeyen yerde duran parça
             public bool Burnt;          // üstünde yanık parça var
-            internal float Turn, Lit, Pop, Smoke;
+            internal float Turn, Lit, Pop, Smoke, Loose;
             internal int Depth = -1;
             internal bool Was;
         }
@@ -33,22 +33,22 @@ namespace SaatOyunu.Core
             public float X, Y;          // birim
             public float Heat;          // 0-1
             public bool Done => Heat >= 1f;
-                    }
+        }
 
         private static readonly string[] Art = { "kristal", "cip", "sigac" };
 
         public readonly Tile[] Tiles = new Tile[Cols * Rows];
         public readonly List<Joint> Joints = new List<Joint>();
-        /// <summary>Akımın ulaşması gereken üç uç: lamba, ekran (saat), zil. Hangi sütundan beslenirler?</summary>
-        public readonly int[] Ends = { 0, 1, 3 };
+        /// <summary>Akımın yolu, pilden yukarı sırayla. Son karonun üst ucu ekranı, lambayı ve zili besler.</summary>
+        public readonly List<Tile> Road = new List<Tile>();
         public readonly int Source;
         private readonly bool _digital;
         private readonly float[] _reach = new float[3];
-        private readonly bool[] _on = new bool[3];
+        private float _feed, _wait;
 
         private Tile _pulled;
         private float _px, _py, _strain;
-        private bool _free, _iron, _full, _touchedRoad;
+        private bool _free, _iron, _full;
         private MiniVec _tip;
         private float _fx, _fy = 9999f, _fvx, _fvy, _frot;
         private int _fkind;
@@ -58,63 +58,42 @@ namespace SaatOyunu.Core
         public MiniCircuit(int seed, bool digital = true) : base(seed, "Sök", "Bağla", "Lehimle")
         {
             _digital = digital;
-            Limit = 75f;
-            Fast = 24f;
-            Slow = 56f;
+            Limit = 110f;
+            Fast = 28f;
+            Slow = 80f;
             Hint = "Tüten yanık parçaları cımbızla çekip çıkar.";
             Status = "Saat ölmüş. Yanık parçaya bas ve çek.";
-            Ends[1] = 1 + Rng.Next(2);
             Source = Rng.Next(Cols);
             for (int i = 0; i < Tiles.Length; i++) Tiles[i] = new Tile { Col = i % Cols, Row = i / Cols };
-            Tree();
-            var road = new List<Tile>();
-            foreach (var t in Tiles) if (t.Goal != 0) road.Add(t);
-            Shuffle(road);
+            Lay();
 
-            // Boş yerler: ikisi işe yaramayan yol, ötekiler parça
+            // Yol dışındaki yerler döndürülmez: birkaçında sağlam parça durur
             var rest = new List<Tile>();
             foreach (var t in Tiles) if (t.Goal == 0) rest.Add(t);
             Shuffle(rest);
             int part = Rng.Next(3);
-            for (int i = 0; i < rest.Count; i++)
+            for (int i = 0; i < rest.Count && i < 6; i++) rest[i].Part = part++ % 3;
+            // İki karo yerinde başlar, ötekiler bir ya da iki dokunuş ister
+            var mixed = new List<Tile>(Road);
+            Shuffle(mixed);
+            for (int i = 0; i < mixed.Count; i++)
             {
-                if (i < 2) rest[i].Mask = Spin(Chance(0.5f) ? N | E : N | S, Rng.Next(4));
-                else rest[i].Part = part++ % 3;
+                var t = mixed[i];
+                t.Mask = i < 2 ? t.Goal : Spin(t.Goal, t.Goal == (N | S) || t.Goal == (E | W) ? 1 : 2 + Rng.Next(2));
             }
-            // Yollar karışık başlar: doğru durana dek 1-3 dokunuş
-            foreach (var t in road)
+            // Yanık parçalar birbirinden uzak iki karoda
+            int first = Rng.Next(Road.Count / 2);
+            foreach (int i in new[] { first, first + Road.Count / 2 })
             {
-                t.Mask = t.Goal;
-                if (t.Goal == 15) continue;
-                do t.Mask = Spin(t.Goal, 1 + Rng.Next(3)); while (t.Mask == t.Goal);
+                Road[i].Burnt = true;
+                Road[i].Part = Rng.Next(3);
             }
-            int burnt = 0;
-            foreach (var t in road)
+            // Lehim yerleri: yolun başında, ortasında ve sonunda üç ek
+            foreach (int i in new[] { 0, Road.Count / 2 - 1, Road.Count - 2 })
             {
-                if (burnt == 2) break;
-                bool near = false;
-                foreach (var o in Tiles) near |= o.Burnt && Math.Abs(o.Col - t.Col) + Math.Abs(o.Row - t.Row) == 1;
-                if (near && burnt == 1 && road.IndexOf(t) < road.Count - 1) continue;
-                t.Burnt = true;
-                t.Part = Rng.Next(3);
-                burnt++;
+                Tile a = Road[i], b = Road[i + 1];
+                Joints.Add(new Joint { X = (CenterX(a.Col) + CenterX(b.Col)) / 2f, Y = (CenterY(a.Row) + CenterY(b.Row)) / 2f });
             }
-
-            // Lehim yerleri: yol üstündeki komşu eklerden dördü, birbirinden uzak
-            var seams = new List<Joint>();
-            foreach (var t in Tiles)
-            {
-                if ((t.Goal & E) != 0) seams.Add(new Joint { X = CenterX(t.Col) + Cell / 2f, Y = CenterY(t.Row) });
-                if ((t.Goal & S) != 0 && t.Row < Rows - 1) seams.Add(new Joint { X = CenterX(t.Col), Y = CenterY(t.Row) + Cell / 2f });
-            }
-            Shuffle(seams);
-            for (float gap = Cell * 1.5f; Joints.Count < 4 && gap > 10f; gap *= 0.7f)
-                foreach (var s in seams)
-                {
-                    bool ok = Joints.Count < 4 && !Joints.Contains(s);
-                    foreach (var j in Joints) ok &= MiniVec.Dist(j.X, j.Y, s.X, s.Y) > gap;
-                    if (ok) Joints.Add(s);
-                }
             Flow();
         }
 
@@ -138,54 +117,42 @@ namespace SaatOyunu.Core
             dy = side == S ? 1 : side == N ? -1 : 0;
         }
 
-        /// <summary>Pilden üç uca giden rastgele ağaç: önce bütün kartı dolaşır, sonra uçsuz dallar kırpılır.</summary>
-        private void Tree()
+        /// <summary>Pilden en üst sıraya giden kıvrımlı tek yol: 6-8 karo, kendine hiç değmez.</summary>
+        private void Lay()
         {
-            var sides = new List<int> { N, E, S, W };
+            var sides = new List<int> { N, E, W, S };
             while (true)
             {
+                Road.Clear();
                 foreach (var t in Tiles) t.Goal = 0;
-                var seen = new HashSet<Tile>();
-                var stack = new List<Tile> { Slot(Source, Rows - 1) };
-                seen.Add(stack[0]);
-                while (stack.Count > 0)
+                var at = Slot(Source, Rows - 1);
+                Road.Add(at);
+                int into = S;
+                while (at != null)
                 {
-                    int at = Chance(0.7f) ? stack.Count - 1 : Rng.Next(stack.Count);
-                    var t = stack[at];
+                    if (at.Row == 0 && Road.Count >= 6)
+                    {
+                        at.Goal = into | N;
+                        return;
+                    }
+                    Tile next = null;
                     Shuffle(sides);
-                    bool grown = false;
                     foreach (int s in sides)
                     {
                         Side(s, out int dx, out int dy);
-                        var n = Slot(t.Col + dx, t.Row + dy);
-                        if (n == null || !seen.Add(n)) continue;
-                        t.Goal |= s;
-                        n.Goal |= Spin(s, 2);
-                        stack.Add(n);
-                        grown = true;
+                        var n = Slot(at.Col + dx, at.Row + dy);
+                        if (n == null || Road.Contains(n)) continue;
+                        int touch = 0;
+                        foreach (var r in Road) if (Math.Abs(r.Col - n.Col) + Math.Abs(r.Row - n.Row) == 1) touch++;
+                        if (touch != 1) continue;
+                        at.Goal = into | s;
+                        into = Spin(s, 2);
+                        next = n;
                         break;
                     }
-                    if (!grown) stack.RemoveAt(at);
+                    if (next == null || Road.Count == 8) break;
+                    Road.Add(at = next);
                 }
-                Slot(Source, Rows - 1).Goal |= S;
-                foreach (int e in Ends) Slot(e, 0).Goal |= N;
-                for (bool cut = true; cut;)
-                {
-                    cut = false;
-                    foreach (var t in Tiles)
-                    {
-                        if (t.Goal != N && t.Goal != E && t.Goal != S && t.Goal != W) continue;
-                        Side(t.Goal, out int dx, out int dy);
-                        var n = Slot(t.Col + dx, t.Row + dy);
-                        if (n == null) continue;
-                        n.Goal &= ~Spin(t.Goal, 2);
-                        t.Goal = 0;
-                        cut = true;
-                    }
-                }
-                int count = 0;
-                foreach (var t in Tiles) if (t.Goal != 0) count++;
-                if (count >= 9 && count <= 12) return;
             }
         }
 
@@ -213,14 +180,14 @@ namespace SaatOyunu.Core
                     queue.Enqueue(n);
                 }
             }
-            _full = true;
-            for (int i = 0; i < Ends.Length; i++)
-            {
-                var t = Slot(Ends[i], 0);
-                _on[i] = t.Depth >= 0 && (t.Mask & N) != 0;
-                _full &= _on[i];
-            }
+            var last = Road[Road.Count - 1];
+            _full = last.Depth >= 0 && last.Mask == last.Goal;
         }
+
+        private static bool Right(Tile t) => t.Depth >= 0 && t.Mask == t.Goal;
+
+        /// <summary>Sıradaki karo: akımın takıldığı ilk yer. Bağlantı tamsa null.</summary>
+        public Tile Next => Road.Find(t => !Right(t));
 
         public MiniVec TilePos(Tile t) => At(CenterX(t.Col), CenterY(t.Row));
         public MiniVec JointPos(Joint j) => At(j.X, j.Y);
@@ -254,45 +221,59 @@ namespace SaatOyunu.Core
             var t = Under(p);
             if (Stage == 0)
             {
+                // Parmak yanına değse de en yakın yanık parça tutulur
+                foreach (var o in Tiles)
+                    if (o.Burnt && MiniVec.Dist(p, TilePos(o)) < Cell * 0.95f * Ps && (t == null || !t.Burnt)) t = o;
                 if (t == null) return;
                 if (t.Burnt)
                 {
                     _pulled = t;
                     _free = false;
-                    _strain = 0f;
+                    _strain = t.Loose;
                     var c = TilePos(t);
                     _px = c.X;
                     _py = c.Y;
                     Play(MiniSfx.Tick, 0.9f);
                     return;
                 }
-                Errors++;
                 t.Pop = 1f;
-                Wrong("Orası sağlam. Dumanı tüten parçayı çek.");
+                Play(MiniSfx.Tick, 0.7f, 0.4f);
+                Status = "Orası sağlam. Dumanı tüten parçayı çek.";
             }
             else if (Stage == 1)
             {
                 if (t == null) return;
                 t.Pop = 1f;
-                if (t.Mask == 0)
+                if (t.Mask == 0 || Right(t))
                 {
                     Play(MiniSfx.Tick, 0.7f, 0.4f);
-                    Status = "Bu parça sabit. Yollara dokun, dönsünler.";
+                    Status = t.Mask == 0 ? "Burası sabit. Parlayan karoya dokun." : "Orası tamam. Parlayan karoya geç.";
                     return;
                 }
-                _touchedRoad = true;
                 t.Mask = Spin(t.Mask, 1);
                 t.Turn += 1f;
+                _wait = 0f;
                 Play(MiniSfx.Tick, 1.25f, 0.9f);
-                int before = Reached;
                 Flow();
-                if (Reached > before) Status = Reached == 3 ? "Akım her yere ulaştı!" : Reached == 2 ? "İki uç tamam, biri kaldı." : "Bir uca ulaştı. İkisi daha var.";
-                else if (Reached < before) Status = "Akım o uçtan kesildi.";
+                if (!Right(t)) return;
+                Play(MiniSfx.Pop, 0.9f + 0.08f * t.Depth, 0.6f);
+                var c = TilePos(t);
+                Twinkle(c.X, c.Y, 5, 60f * Ps);
+                Status = _full ? "Akım yukarı ulaştı!" : "Klik! Akım ilerliyor, sıradaki karo.";
             }
             else if (Stage == 2) _iron = true;
         }
 
-        private int Reached => (_on[0] ? 1 : 0) + (_on[1] ? 1 : 0) + (_on[2] ? 1 : 0);
+        /// <summary>Yolun baştan kaçı bağlandı.</summary>
+        private int Reached
+        {
+            get
+            {
+                int n = 0;
+                while (n < Road.Count && Right(Road[n])) n++;
+                return n;
+            }
+        }
 
         protected override void Move(MiniVec p, MiniVec d)
         {
@@ -300,26 +281,33 @@ namespace SaatOyunu.Core
             _tip = p;
             if (_pulled == null) return;
             var c = TilePos(_pulled);
-            float dx = p.X - c.X, dy = p.Y - c.Y, len = MathF.Sqrt(dx * dx + dy * dy), snap = 105f * Ps;
+            float dx = p.X - c.X, dy = p.Y - c.Y, len = MathF.Sqrt(dx * dx + dy * dy), snap = 80f * Ps;
             if (!_free)
             {
                 // Lehim bırakana kadar parça direnir
-                _strain = Clamp01(len / snap);
+                _strain = MathF.Max(_pulled.Loose, Clamp01(_pulled.Loose + len / snap));
                 _px = c.X + dx * 0.22f;
                 _py = c.Y + dy * 0.22f;
                 if (Chance(0.25f)) Play(MiniSfx.Tick, 0.6f + _strain * 0.5f, 0.3f);
                 if (_strain < 1f) return;
-                _free = true;
-                _pulled.Burnt = false;
-                _pulled.Pop = 1f;
-                Shake = 8f;
-                Play(MiniSfx.Pop, 0.8f);
-                Play(MiniSfx.Thud, 1.1f, 0.5f);
-                Burst(c.X, c.Y, 16, 480f, 8f, 0xFF9A3C, 0xFFE9A6, 0x59626A);
-                Puff(c.X, c.Y, 7);
+                Pop();
             }
             _px = p.X;
             _py = p.Y;
+        }
+
+        /// <summary>Lehim bıraktı, parça elde.</summary>
+        private void Pop()
+        {
+            var c = TilePos(_pulled);
+            _free = true;
+            _pulled.Burnt = false;
+            _pulled.Pop = 1f;
+            Shake = 8f;
+            Play(MiniSfx.Pop, 0.8f);
+            Play(MiniSfx.Thud, 1.1f, 0.5f);
+            Burst(c.X, c.Y, 16, 480f, 8f, 0xFF9A3C, 0xFFE9A6, 0x59626A);
+            Puff(c.X, c.Y, 7);
         }
 
         protected override void Up(MiniVec p)
@@ -327,12 +315,19 @@ namespace SaatOyunu.Core
             Press = _iron = false;
             if (_pulled == null) return;
             var t = _pulled;
-            _pulled = null;
             if (!_free)
             {
-                Status = "Az kaldı, biraz daha güçlü çek.";
-                return;
+                // Çekemeyen dokuna dokuna da gevşetir
+                t.Loose = MathF.Max(_strain, t.Loose) + 0.4f;
+                if (t.Loose < 1f)
+                {
+                    _pulled = null;
+                    Status = "Gevşedi! Bir daha çek.";
+                    return;
+                }
+                Pop();
             }
+            _pulled = null;
             _fx = _px;
             _fy = _py;
             _fvx = _px >= 0f ? 420f : -420f;
@@ -351,8 +346,8 @@ namespace SaatOyunu.Core
             Idle = 0f;
             Flow();
             Play(MiniSfx.Ding, 1.1f);
-            Hint = "Yollara dokun, dönsünler: akım lambaya, saate ve zile ulaşsın.";
-            Status = "Pilden çıkan akımı üç uca bağla.";
+            Hint = "Parlayan karoya dokun, dönsün: akım pilden yukarı ulaşsın.";
+            Status = "Yolu pilden başlayarak bağla.";
         }
 
         // ------------------------------------------------------------------
@@ -361,7 +356,7 @@ namespace SaatOyunu.Core
         {
             if (!Press) Idle += dt;
             _hum += dt;
-            int lit = 0;
+            _wait += dt;
             foreach (var t in Tiles)
             {
                 t.Turn = MathF.Max(0f, t.Turn - dt * (5.5f + t.Turn * 3f));
@@ -374,7 +369,6 @@ namespace SaatOyunu.Core
                 t.Lit = Approach(t.Lit, on ? 1f : 0f, dt * (on ? 9f : 6f));
                 if (on && t.Lit > 0.5f)
                 {
-                    lit++;
                     if (!t.Was && Stage == 1) Play(MiniSfx.Ding, 0.8f + 0.07f * t.Depth, 0.28f);
                     t.Was = true;
                 }
@@ -387,10 +381,11 @@ namespace SaatOyunu.Core
                 Puff(c.X, c.Y - 10f * Ps, 1);
                 if (Chance(0.16f)) Burst(c.X + Rand(-30f, 30f), c.Y, 3, 300f, 5f, 0xFFE07A, 0xFF9A3C);
             }
+            // Akım besleme yolundan önce lambaya, sonra ekrana ve zile varır
+            _feed = Approach(_feed, _full && Road[Road.Count - 1].Lit > 0.9f ? 1f : 0f, dt * 5f);
             for (int i = 0; i < 3; i++)
             {
-                var t = Slot(Ends[i], 0);
-                bool on = _on[i] && t.Lit > 0.9f;
+                bool on = (i == 0 ? _feed : _reach[i - 1]) >= 0.9f;
                 if (on && _reach[i] <= 0f)
                 {
                     Play(MiniSfx.Star, 0.9f + 0.15f * i, 0.8f);
@@ -408,7 +403,7 @@ namespace SaatOyunu.Core
                 _frot += dt * 9f;
             }
 
-            if (Stage == 1 && _full && _reach[0] >= 1f && _reach[1] >= 1f && _reach[2] >= 1f)
+            if (Stage == 1 && _reach[2] >= 1f)
             {
                 Stage = 2;
                 Idle = 0f;
@@ -422,8 +417,8 @@ namespace SaatOyunu.Core
             foreach (var t in Tiles) if (t.Burnt) plucked--;
             float heat = 0f;
             foreach (var j in Joints) heat += j.Heat;
-            if (Stage < 3) Progress = Stage == 0 ? 0.1f * plucked : Stage == 1 ? 0.2f + 0.16f * Reached + 0.008f * lit : 0.72f + 0.26f * heat / Joints.Count;
-            else if (_live > 2f) Finish(TimeScore(Fast, Slow) - Errors * 0.08f, Errors > 0 ? "Önce tüten parçalara bak, sağlamlara dokunma." : "Saat cin gibi, tıkır tıkır çalışıyor.");
+            if (Stage < 3) Progress = Stage == 0 ? 0.1f * plucked : Stage == 1 ? 0.2f + 0.5f * Reached / Road.Count : 0.72f + 0.26f * heat / Joints.Count;
+            else if (_live > 2f) Finish(TimeScore(Fast, Slow), "Saat cin gibi, tıkır tıkır çalışıyor.");
             else if (_live > 0.55f && _live - dt <= 0.55f) Play(MiniSfx.Ding, 1.9f, 0.9f);
             else if (_live > 0.75f && _live - dt <= 0.75f) Play(MiniSfx.Ding, 1.9f, 0.9f);
         }
@@ -436,12 +431,8 @@ namespace SaatOyunu.Core
             {
                 if (j.Done) { done++; continue; }
                 var c = JointPos(j);
-                if (!_iron || MiniVec.Dist(_tip, c) > 88f * Ps)
-                {
-                    j.Heat = MathF.Max(0f, j.Heat - dt * 0.4f);
-                    continue;
-                }
-                j.Heat = MathF.Min(1f, j.Heat + dt / 0.5f);
+                if (!_iron || MiniVec.Dist(_tip, c) > 115f * Ps) continue;
+                j.Heat = MathF.Min(1f, j.Heat + dt / 0.4f);
                 if (Chance(dt * 26f)) Burst(c.X, c.Y, 2, 330f, 5f, 0xFFD27A, 0xFFF6D8);
                 if (Chance(dt * 9f)) Puff(c.X, c.Y, 1);
                 if (Chance(dt * 12f)) Play(MiniSfx.Spray, 1.5f, 0.2f);
@@ -494,6 +485,7 @@ namespace SaatOyunu.Core
             DrawFeeds();
             foreach (var t in Tiles) if (t.Turn <= 0.01f) DrawTile(t);
             foreach (var t in Tiles) if (t.Turn > 0.01f) DrawTile(t);
+            if (Stage == 1) DrawNext();
             if (Stage >= 2) foreach (var j in Joints) DrawJoint(j);
             foreach (var t in Tiles) if (t.Burnt && t != _pulled) DrawBurnt(t);
             D.Restore();
@@ -533,11 +525,17 @@ namespace SaatOyunu.Core
         /// <summary>Pilden karta ve karttan pencereye giden sabit yollar.</summary>
         private void DrawFeeds()
         {
-            float top = CenterY(0) - Cell / 2f, low = CenterY(Rows - 1) + Cell / 2f;
-            for (int i = 0; i < 3; i++)
+            float top = CenterY(0) - Cell / 2f, low = CenterY(Rows - 1) + Cell / 2f, x = CenterX(Road[Road.Count - 1].Col);
+            const float bus = -296f; // pencerenin altındaki ortak hat
+            for (int k = 0; k < 2; k++)
             {
-                float x = CenterX(Ends[i]);
-                Wire(_reach[i], 99, x, top + 2f, x, -310f);
+                // Önce hepsinin gölgesi, sonra teller
+                Wire(k, _feed, x, top + 2f, x, bus);
+                Wire(k, _reach[0], EndX(0), bus, EndX(1), bus);
+                Wire(k, _reach[2], EndX(1), bus, EndX(2), bus);
+                Wire(k, _reach[0], EndX(0), bus + 12f, EndX(0), -330f);
+                Wire(k, _reach[1], EndX(1), bus, EndX(1), -330f);
+                Wire(k, _reach[2], EndX(2), bus + 12f, EndX(2), -330f);
             }
             float sx = CenterX(Source);
             float on = Stage >= 1 ? 1f : 0f;
@@ -547,14 +545,18 @@ namespace SaatOyunu.Core
             D.Img("Mini/bat_new", sx, low + 26f, 92f, 92f);
         }
 
-        private void Wire(float lit, int depth, float ax, float ay, float bx, float by)
+        private void Wire(int pass, float lit, float ax, float ay, float bx, float by)
         {
-            D.Zig(36f, C(0x081422, 0.75f), ax, ay + 2f, bx, by + 2f);
-            D.Zig(24f, Metal(lit), ax, ay, bx, by);
-            if (lit > 0f) D.Zig(9f, C(0xFFFBE6, lit * Wave(depth)), ax, ay, bx, by);
+            if (pass == 0)
+            {
+                D.Zig(34f, C(0x05080C, 0.9f), ax, ay + 2f, bx, by + 2f);
+                return;
+            }
+            D.Zig(22f, Metal(lit), ax, ay, bx, by);
+            if (lit > 0f) D.Zig(8f, C(0xFFFBE6, lit * Wave(7)), ax, ay, bx, by);
         }
 
-        private float Wave(int depth) => Stage == 2 ? 0.35f : 0.55f + 0.45f * MathF.Sin(_hum * 9f - (depth > 50 ? 7 : depth) * 1.25f);
+        private float Wave(int depth) => Stage == 2 ? 0.35f : 0.55f + 0.45f * MathF.Sin(_hum * 9f - depth * 1.25f);
 
         private static uint Metal(float lit)
         {
@@ -573,7 +575,12 @@ namespace SaatOyunu.Core
             {
                 // Sabit yer: kartın çukurunda sağlam bir parça
                 D.Box(-h + 6f, -h + 6f, Cell - 12f, Cell - 12f, 20f, C(0x0F2440, 0.55f));
-                if (t.Part >= 0) D.Img("Mini/c_" + Art[t.Part], 0f, 0f, 132f, 132f);
+                if (t.Part < 0)
+                {
+                    // Boş yer: dört delik
+                    for (int i = 0; i < 4; i++) D.Disc(i % 2 * 56f - 28f, i / 2 * 56f - 28f, 9f, C(0x2F6296, 0.55f));
+                }
+                else D.Img("Mini/c_" + Art[t.Part], 0f, 0f, 132f, 132f);
                 D.Restore();
                 return;
             }
@@ -594,16 +601,23 @@ namespace SaatOyunu.Core
                 D.Glow(0f, 0f, 8f, 70f, C(0xFFD45A, 0.3f * t.Lit));
                 Track(t.Mask, 10f, C(0xFFFBE6, t.Lit * Wave(t.Depth)), 0f);
             }
-            if (Bits(t.Mask) > 2)
-            {
-                D.Disc(0f, 1f, 25f, C(0x0B1C30));
-                D.Disc(0f, 0f, 21f, Metal(t.Lit));
-                D.Disc(0f, 0f, 9f, C(t.Lit > 0.5f ? 0xFFFBE6 : 0x5A3C22));
-            }
             D.Restore();
         }
 
-        private static int Bits(int m) => (m & 1) + (m >> 1 & 1) + (m >> 2 & 1) + (m >> 3 & 1);
+        /// <summary>Sıradaki karonun çerçevesi parlar; oyuncu duraklarsa karo hafifçe silkinir.</summary>
+        private void DrawNext()
+        {
+            var t = Next;
+            if (t == null || t.Turn > 0.3f) return;
+            float x = CenterX(t.Col), y = CenterY(t.Row), k = Pulse, g = 4f * k;
+            D.Glow(x, y, 50f, 150f, C(GoldLight, 0.16f + 0.16f * k));
+            D.BoxLine(x - Cell / 2f + 2f - g, y - Cell / 2f + 2f - g, Cell - 4f + g * 2f, Cell - 4f + g * 2f, 24f, 8f, C(GoldLight, 0.65f + 0.35f * k));
+            if (_wait > 3f && t.Pop <= 0f)
+            {
+                t.Pop = 1f;
+                _wait = 1.2f;
+            }
+        }
 
         private static int Blend(int a, int b, float t)
         {
@@ -775,10 +789,9 @@ namespace SaatOyunu.Core
                     break;
                 }
             }
-            else if (Stage == 1 && !_touchedRoad && Idle > 1.6f)
+            else if (Stage == 1 && Idle > 2.2f && Next != null)
             {
-                // Cevabı söylemez; yalnızca yolların döndüğünü gösterir
-                var c = TilePos(Slot(Source, Rows - 1));
+                var c = TilePos(Next);
                 Hand(c.X, c.Y, Clock * 1.3f % 1f < 0.4f);
             }
             else if (Stage == 2 && Idle > 1.6f)

@@ -109,7 +109,6 @@ namespace SaatOyunu.Views
 
             var options = new List<MiniDesigner.Option>[Crafting.PartCount];
             for (int k = 0; k < options.Length; k++) options[k] = OptionsOf(k);
-            MiniHost.LoadPeople();
             var scene = new MiniDesigner(_draft, options, p => g.PreviewModel(Site, p, name), Environment.TickCount) 
             {
                 TopInset = top * MiniPlay.AreaWidth / SafeAreaFitter.ReferenceWidth,
@@ -278,10 +277,10 @@ namespace SaatOyunu.Views
             var row = UIKit.MakeRow(card, 20f);
             var pic = UIKit.MakeImage(row, Art.Get("Mini/sokmatik"), Color.white, "Machine");
             pic.preserveAspect = true;
-            UIKit.FixedSize(pic.gameObject, 190f, 209f);
+            UIKit.FixedSize(pic.gameObject, 190f, 281f);
             var col = UIKit.MakeColumn(row, 6f, 1f);
             UIKit.MakeBold(col, Crafting.MachineName, 38, Theme.GoldLight);
-            UIKit.MakeLabel(col, "Saatleri kendi söker: günde " + Crafting.MachinePerDay + " saat. Sen seç, huniye at.", 27, Theme.TextSoft)
+            UIKit.MakeLabel(col, "Saatleri kendi söker: günde " + Crafting.MachinePerDay + " saat. Sen seç, kolu çek.", 27, Theme.TextSoft)
                 .horizontalOverflow = HorizontalWrapMode.Wrap;
             if (!g.HasDismantler)
             {

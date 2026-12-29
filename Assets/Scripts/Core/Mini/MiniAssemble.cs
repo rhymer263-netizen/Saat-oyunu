@@ -30,7 +30,7 @@ namespace SaatOyunu.Core
         protected override void Layout()
         {
             float top = Height - 306f - 96f;
-            U = MathF.Min(2.05f, (top - 6f) / 566f);
+            U = MathF.Min(2.05f, (top - 12f) / (MiniWatch.StrapEnd * 2f)); // kayış tokasından ucuna sığar
             Py = -Height / 2f + 96f + top / 2f;
             BoxY = Height / 2f - 168f;
         }
@@ -41,9 +41,9 @@ namespace SaatOyunu.Core
         /// <summary>Parçanın kutudaki yeri; saatin ortasına göre çizildiği için kayış yarıları kaydırılır.</summary>
         protected void BoxHome(Piece q)
         {
-            float s = q.Kind == PartKind.Kayis ? 215f / (560f * U) : 156f / ((q.Movement ? 250f : q.Kind == PartKind.Kasa ? 360f : 285f) * U);
-            q.HomeScale = q.Kind == PartKind.Kayis ? 170f / (190f * U) : s;
-            q.HomeX = SlotX(SlotOf[(int)q.Kind]) + q.Half * 38f;
+            float s = 156f / ((q.Movement ? 250f : q.Kind == PartKind.Kasa ? 360f : 285f) * U);
+            q.HomeScale = q.Kind == PartKind.Kayis ? 206f / (290f * U) : s;
+            q.HomeX = SlotX(SlotOf[(int)q.Kind]) + q.Half * 40f;
             q.HomeY = BoxY - 25f;
         }
 
@@ -432,7 +432,7 @@ namespace SaatOyunu.Core
             uint c = C(_badT > 0f ? Red : GoldLight, 0.35f + 0.3f * Pulse);
             if (q.Kind == PartKind.Kayis)
             {
-                D.BoxLine(-52f * U, g.Y - 92f * U, 104f * U, 184f * U, 20f, 7f, c);
+                D.BoxLine(-60f * U, g.Y - 145f * U, 120f * U, 290f * U, 20f, 7f, c);
                 return;
             }
             float r = (q.Kind == PartKind.Kasa ? 132f : q.Kind == PartKind.Ibre ? 14f : 118f) * U;

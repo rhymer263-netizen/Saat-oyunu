@@ -524,8 +524,8 @@ Mini oyunlar (süre ilk dokunuşta başlar, ilk hamleyi bir el gösterir):
   - *Tamir*: bozuk saatin **dört çeşit arızası** var; bakım penceresinde adı yazar ve o saatte değişmez. Mekanik saatte
     çark ya da zemberek, pilli saatte pil ya da devre çıkar (`Core/Faults.cs`).
   - *Pil Değişimi*: akmış pili çek, yuvadaki pası pamukla sil, doğru boydaki pili artı yüzü üstte tak, saati ayarla.
-  - *Devre Tamiri*: tüten yanık çipleri cımbızla çek, kart üstündeki yollara dokunup döndürerek pilin akımını lambaya, ekrana
-    ve zile ulaştır (akım kare kare parlayarak ilerler), sonra ekleri havyayla lehimle; saat canlanır.
+  - *Devre Tamiri*: tüten yanık çipleri cımbızla çek, sonra pilden başlayan **tek yolu** bağla: sıradaki karo altın çerçeveyle
+    parlar, dokundukça döner, doğru gelince kilitlenir ve akım bir kare ilerler. Üç eki havyayla tuttur; lamba, ekran ve zil canlanır.
   - *Zemberek Tamiri*: kapağı çevirip aç, kopan zembereği çıkar, yenisini sar ve kararında kur.
   - *Çark Değişimi*, dört kısa adım: **Sök** (KIRIK yazan çarka dokun), **Tak** (altın, bakır ve gümüş çarkı aynı boy ve renkteki
     yuvaya sürükle), **Kur** (kurma kolunu sağa sola çevir, çarklar dönmeye başlar), **Ayar** (kolu kaydırıp ayar
@@ -765,17 +765,19 @@ akrep-yelkovanı... Kadrana **kendi logon** basılır.
   **Söküm aletleri** geliştirmesi kırılmayı azaltır. Taklit saat sökerken anlaşılır, saat geri konur.
   Dijital, kare ve özel kasalı saatler sökülmez.
   **Elle söküm**: kayışı, ibreyi, kadranı, bezeli ve kasayı sırayla çekip ayırırsın; özenli sökersen parça daha az kırılır.
-- **Sökmatik 3000** (250.000 TL, atölyeden alınır): saatleri kendi söken makine, **günde 5 saat**. Vitrinden saatleri seç,
-  huniye at; parçalar gözlere dökülür, taklit saat geri fırlar. Dokunursan hızlanır, **GEÇ** ile atlanır.
-- **Tasarım stüdyosu**: **YENİ SAAT TASARLA** ile açılır, bütün ekranı kaplar. Saat kocaman, kadife yastığının üstünde spot
-  ışığında durur; sağdaki düğmelerle **bileğe takılır** ya da **parçalarına ayrılıp** havada kat kat görünür. Beş sekmede (kasa,
+- **Sökmatik 3000** (250.000 TL, atölyeden alınır): saatleri kendi söken makine, **günde 5 saat**. Vitrinden saatleri seç, yandaki
+  **kırmızı kolu aşağı çek**: kıskaçlar saati kavrar, ışık baştan aşağı tarar, saat cam odada kat kat açılır ve parçalar çekmecelerine
+  uçar. Kırılan parça duman olur, taklit saati yaylı boks eldiveni dışarı atar. Dokunursan hızlanır, kolu basılı tutarsan ara
+  vermeden devam eder, **GEÇ** ile atlanır. (`Core/Mini/MiniDismantler.cs`)
+- **Tasarım stüdyosu**: **YENİ SAAT TASARLA** ile açılır, bütün ekranı kaplar. Saat **tokasından ucuna bütün
+  kayışıyla** spot ışığında durur; sağdaki düğmelerle **bileğe takılır** ya da **parçalarına ayrılıp** havada kat kat görünür. Beş sekmede (kasa,
   bezel, kadran, ibre, kayış) parçalar tepside kayar, renk noktaları yalnız o rengi gösterir. Parça seçince eskisi fırlar, yenisi
   yerine oturur. Saatin bir parçasına dokunmak o sekmeyi açar, saati yana kaydırmak sıradaki parçayı dener. **Zar** parçaları slot
   makinesi gibi döndürüp yakışan bir saat bulur. Ada dokununca saate **kendi adını** verirsin. Tezgâhtaki pirinç etiketlerde
   değeri, masrafı ve kazancı canlı yazar.
 - **Uyum yıldızları**: kasa ile bezelin metali, kayışın rengi, parçaların tarzı ve sınıfı birbirine yakışırsa yıldız artar; hepsi aynı
-  saattense "kopya" sayılır. 3 / 4 / 5 yıldız saatin değerine **+%2 / 5 / 8** ekler (usta ve fabrika üretiminde de geçer). Hikmet Usta
-  tezgâhın arkasından her değişikliğe laf atar: *"Takım elbiseye terlik giydirmişsin."* (`Core/Harmony.cs`)
+  saattense "kopya" sayılır. 3 / 4 / 5 yıldız saatin değerine **+%2 / 5 / 8** ekler (usta ve fabrika üretiminde de geçer). Yıldızlara
+  dokununca neyin yakışıp yakışmadığı yazar: *"Takım elbiseye terlik giydirmişsin."* (`Core/Harmony.cs`)
 - **KENDİN TOPLA**: seçtiğin parçaları sırayla sen takarsın (kasa, makine ve vidaları, bezel, kadran, ibre, kayış). Saat
   **hemen hazır** olur, iyi işçilik değerini **+%6 / 4 / 2** artırır. Günde bir kez; o gece usta ayrıca saat yapmaz. Fabrikada
   bir numune toplarsın, bonus bütün partiye geçer. Yarıda bırakırsan hiçbir şey harcanmaz.
@@ -1710,7 +1712,7 @@ ARTGEN_ONLY=Menu node Tools/ArtGen/build.js
 Sadece değişen PNG'ler yeniden yazılır; Unity'ye döndüğünde kendiliğinden yüklenir. Aynı komut 3D saatin dokularını
 (`Art/Watch3D`) ve ölçülerini (`Core/WatchFaces.Generated.cs`) de üretir; böylece 3D saat her zaman resmiyle aynı kalır.
 Kendi yapılan saatler için parça katmanları da (`Art/WatchParts`, `Core/WatchParts.Generated.cs`) buradan çıkar
-(`ARTGEN_ONLY=WatchParts`); dosyaları küçültmek için Python 3 ve Pillow (`pip install pillow`) gerekir, yoksa
+(`ARTGEN_ONLY=WatchParts`; `<model>_belt.png` tam boy kayıştır: solda tokalı üst, sağda delikli alt yarı); dosyaları küçültmek için Python 3 ve Pillow (`pip install pillow`) gerekir, yoksa
 PNG'ler küçültülmeden yazılır.
 
 ---

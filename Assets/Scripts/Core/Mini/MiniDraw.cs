@@ -275,9 +275,9 @@ namespace SaatOyunu.Core
 
         /// <summary>
         /// nx x ny parçaya bölünmüş resim (art boşsa düz renk); köşe renkleri tek tek verilir ((nx+1)*(ny+1), satır satır).
-        /// Silinen leke, süpürülen toz ve yumuşak geçişler bununla çizilir.
+        /// Silinen leke, süpürülen toz ve yumuşak geçişler bununla çizilir. u0-u1: resmin yan yana gözlerinden biri.
         /// </summary>
-        public void Grid(string art, float x, float y, float w, float h, int nx, int ny, uint[] colors)
+        public void Grid(string art, float x, float y, float w, float h, int nx, int ny, uint[] colors, float u0 = 0f, float u1 = 1f)
         {
             var it = Mesh(art);
             int first = it.Verts.Count, row = nx + 1;
@@ -285,7 +285,7 @@ namespace SaatOyunu.Core
             for (int i = 0; i <= nx; i++)
             {
                 float u = (float)i / nx, v = (float)j / ny;
-                Vert(it, x + w * u, y + h * v, u, v, colors[j * row + i]);
+                Vert(it, x + w * u, y + h * v, u0 + (u1 - u0) * u, v, colors[j * row + i]);
             }
             for (int j = 0; j < ny; j++)
             for (int i = 0; i < nx; i++)

@@ -4,10 +4,10 @@ using System.Collections.Generic;
 namespace SaatOyunu.Core
 {
     /// <summary>
-    /// Kendi saatinin tasarım stüdyosu. Saat kocaman, yastığının üstünde ve spot ışığında durur; istersen bileğine takar,
+    /// Kendi saatinin tasarım stüdyosu. Saat tokasından ucuna bütün kayışıyla spot ışığında durur; istersen bileğine takar,
     /// istersen parçalarına ayırıp bakarsın. Altta beş parçanın sekmesi, renk süzgeci ve parçaların dizildiği tepsi. Parça
-    /// seçince eskisi fırlar, yenisi yerine oturur; Hikmet Usta kenardan söylenir, parçalar yakıştıkça yıldızlar artar.
-    /// Zar bütün parçaları karıştırır. Seçilenler Parts dizisine yazılır, her değişiklikte Changed çağrılır.
+    /// seçince eskisi fırlar, yenisi yerine oturur; parçalar yakıştıkça yıldızlar artar. Zar bütün parçaları karıştırır.
+    /// Seçilenler Parts dizisine yazılır, her değişiklikte Changed çağrılır.
     /// </summary>
     public sealed class MiniDesigner : MiniPlay
     {
@@ -18,8 +18,8 @@ namespace SaatOyunu.Core
             public bool InStock, Missing; // Missing: ne kutuda var ne sipariş edilir
         }
 
-        /// <summary>Saatin duruşu: yastıkta, bilekte, parçaları ayrılmış.</summary>
-        public enum View { Yastik, Bilek, Parca }
+        /// <summary>Saatin duruşu: boydan boya, bilekte, parçaları ayrılmış.</summary>
+        public enum View { Tam, Bilek, Parca }
 
         private const int K = Crafting.PartCount;
         private const float CardW = 218f, Pitch = 232f, CardH = 268f, DotPitch = 66f;
@@ -54,13 +54,11 @@ namespace SaatOyunu.Core
         public float TopInset;
 
         private readonly Func<string[], WatchModel> _build;
-        private readonly MiniPerson _usta = new MiniPerson(Contests.MasterLook, false, 1, Persona.Emekli);
-        private readonly bool _master;
         private readonly List<int> _tints = new List<int>();
         private readonly string[] _mix = new string[K];
 
         // Yerleşim
-        private float _top, _floor, _tabY, _dotY, _trayY, _mid, _pillowK, _u0, _u1, _u2;
+        private float _top, _floor, _tabY, _dotY, _trayY, _mid, _armK, _u0, _u1, _u2;
 
         // Raf
         private float _scroll, _speed, _downX, _downY, _moved, _swipe;
@@ -74,31 +72,29 @@ namespace SaatOyunu.Core
         private string[] _final;
         private float _score, _tier;
         private readonly double[] _money = new double[3]; // etiketlerdeki sayılar akarak değişir
-        private string[] _say = new string[0];
-        private float _sayT = 99f, _blink = 2f;
-        private string _mood = "happy";
+        private string _say = "";
+        private float _sayT = 99f;
 
-        /// <summary>master: Hikmet Usta kenarda dursun mu?</summary>
-        public MiniDesigner(string[] parts, List<Option>[] options, Func<string[], WatchModel> build, int seed, bool master = true) : base(seed)
+        public MiniDesigner(string[] parts, List<Option>[] options, Func<string[], WatchModel> build, int seed) : base(seed)
         {
             Limit = 1e9f; // süresiz: tasarım istediğin kadar sürer
             Parts = parts;
             Options = options;
             _build = build;
-            _master = master;
             Array.Copy(parts, _mix, K);
             _now = MiniWatch.Parted(build(parts));
-            Judge(false);
+            Match = Harmony.Rate(parts);
             _score = Match?.Stars ?? 0;
             _tier = _now != null ? (int)_now.Model.Tier : 0;
             Kind = (int)PartKind.Kadran;
             Refill();
             _scroll = Clamp(IndexOf(Kind), MinScroll, MaxScroll);
-            Say("Hoş geldin! Seç bakalım, nasıl bir saat olacak?", "happy");
         }
 
         // ------------------------------------------------------------------
         //  Yerler
+
+        private const float ArmHalf = 192f, WristReach = 236f; // kolun yarı kalınlığı (çizimin pikseli), bilekte görünen kayış
 
         protected override void Layout()
         {
@@ -108,12 +104,12 @@ namespace SaatOyunu.Core
             _dotY = _trayY - CardH / 2f - 44f;
             _tabY = _dotY - 36f - 54f;
             _floor = _tabY - 54f - 124f; // tezgâhın üst kenarı
-            float room = _floor + 24f - (_top + 176f);
-            _pillowK = MathF.Min(1.2f, room / 850f);
-            _mid = _floor + 24f - 850f * _pillowK + 398f * _pillowK;
-            _u0 = 383f * _pillowK / 212f;
-            _u1 = MathF.Min(1.42f, room / 580f);
-            _u2 = MathF.Min(1.32f, room / 620f);
+            float high = _top + 186f, room = _floor - 22f - high;
+            _mid = high + room / 2f;
+            _u0 = MathF.Min(1.85f, room / (MiniWatch.StrapEnd * 2f));
+            _armK = MathF.Min(1.36f, room / 520f);
+            _u1 = ArmHalf * _armK / WristReach;
+            _u2 = MathF.Min(1.36f, room / 760f);
         }
 
         public MiniVec TabPos(int kind) => new MiniVec((kind - 2) * 200f, _tabY);
@@ -185,7 +181,7 @@ namespace SaatOyunu.Core
         {
             if (Mode == v) return;
             Mode = v;
-            Play(MiniSfx.Whoosh, v == View.Yastik ? 1f : 1.2f, 0.5f);
+            Play(MiniSfx.Whoosh, v == View.Tam ? 1f : 1.2f, 0.5f);
         }
 
         // Raf uçlarında ilk ve son kart kenara yaslanır; az kart varsa ortada toplanır.
@@ -201,7 +197,7 @@ namespace SaatOyunu.Core
             if (o.Missing)
             {
                 Play(MiniSfx.Buzz, 1f, 0.5f);
-                Say("O parça şu an bulunmuyor. Saat sökersen çıkar belki.", "neutral");
+                Say("O parça şu an bulunmuyor.");
                 return;
             }
             _swapDir = IndexOf(kind) <= Options[kind].IndexOf(o) ? 1 : -1;
@@ -211,7 +207,7 @@ namespace SaatOyunu.Core
             _swapK = kind;
             _swap = 0f;
             Play(MiniSfx.Whoosh, 1.25f, 0.45f);
-            Judge(true);
+            Match = Harmony.Rate(Parts);
             Changed?.Invoke();
         }
 
@@ -248,40 +244,15 @@ namespace SaatOyunu.Core
             _sayT = 99f;
             _score = 0f;
             Play(MiniSfx.Whoosh, 0.9f);
-            Judge(false);
+            Match = Harmony.Rate(Parts);
             Changed?.Invoke();
             if (Filter >= 0) SetFilter(-1);
         }
 
-        /// <summary>Uyum puanı ve ustanın sözü.</summary>
-        private void Judge(bool speak)
+        private void Say(string text)
         {
-            Match = Harmony.Rate(Parts);
-            if (speak && Match != null) Say(Match.Comment, Match.Mood);
-        }
-
-        private void Say(string text, string mood)
-        {
-            _say = Wrap(text, 34);
+            _say = text;
             _sayT = 0f;
-            _mood = mood;
-        }
-
-        private static string[] Wrap(string text, int width)
-        {
-            var lines = new List<string>();
-            string line = "";
-            foreach (string w in text.Split(' '))
-            {
-                if (line.Length > 0 && line.Length + w.Length + 1 > width)
-                {
-                    lines.Add(line);
-                    line = "";
-                }
-                line += (line.Length > 0 ? " " : "") + w;
-            }
-            lines.Add(line);
-            return lines.ToArray();
         }
 
         // ------------------------------------------------------------------
@@ -341,13 +312,9 @@ namespace SaatOyunu.Core
             if (_tints.Count > 0 && MathF.Abs(p.Y - _dotY) < 38f)
                 for (int i = 0; i <= _tints.Count; i++)
                     if (MathF.Abs(p.X - DotPos(i).X) < DotPitch / 2f) { SetFilter(i == 0 ? -1 : _tints[i - 1]); return; }
-            if (p.Y < _top + 130f && MathF.Abs(p.X) < 320f) { Rename?.Invoke(); return; }
-            if (_master && Mode != View.Parca && p.X < -270f && p.Y > _floor - 300f && p.Y < _floor)
-            {
-                if (Match != null) Say(Match.Comment, Match.Mood);
-                Play(MiniSfx.Pop, 1.1f, 0.5f);
-                return;
-            }
+            if (p.Y < _top + 118f && MathF.Abs(p.X) < 320f) { Rename?.Invoke(); return; }
+            // Yıldızlara dokununca neyin yakışıp yakışmadığı yazar
+            if (p.Y < _top + 182f && MathF.Abs(p.X) < 320f) { if (Match != null) Say(Match.Comment); return; }
             if (_stage) Touch(p);
         }
 
@@ -399,8 +366,6 @@ namespace SaatOyunu.Core
         {
             _tabT += dt;
             _sayT += dt;
-            _blink -= dt;
-            if (_blink < -0.14f) _blink = Rand(1.8f, 4.2f);
             _dice = MathF.Max(0f, _dice - dt * 1.1f);
             _thump = MathF.Max(0f, _thump - dt * 4f);
             float want = Mode == View.Parca || _roll >= 0f ? 1f : 0f;
@@ -495,7 +460,6 @@ namespace SaatOyunu.Core
             Play(MiniSfx.Thud, 1.1f);
             Play(MiniSfx.Fanfare, 1.15f, 0.45f);
             Burst(0f, _mid, 26, 620f, 10f, GoldLight, White, 0x79A6DC, 0xF08A9A);
-            Judge(true);
         }
 
         // ------------------------------------------------------------------
@@ -512,11 +476,10 @@ namespace SaatOyunu.Core
             int light = Mix(Lights[(int)_tier], Lights[Math.Min(5, (int)_tier + 1)], _tier - (int)_tier);
             DrawRoom(light);
             DrawArm();
-            DrawMaster();
             DrawCounter();
             if (_now != null) DrawWatch();
-            DrawBubble();
             DrawTitle();
+            DrawNote();
             DrawButtons();
             DrawPanel();
         }
@@ -544,39 +507,42 @@ namespace SaatOyunu.Core
 
         private float LayerY(int order)
         {
-            float low = _floor - 20f - 106f * _u2, high = _top + 196f + 54f * _u2, step = MathF.Min((low - high) / 5f, 122f * _u2);
-            return low - (low - high - step * 5f) * 0.4f - order * step;
+            // Kayış yatarken uzundur: tokası kasanın altında kalmasın diye arada geniş bir boşluk kalır
+            float gap = 200f * _u2, low = _floor - 34f - MiniWatch.StrapEnd * Flat * _u2, high = _top + 200f + 142f * Flat * _u2, step = MathF.Min((low - high - gap) / 4f, 108f * _u2);
+            return low - (low - high - gap - step * 4f) * 0.5f - (order == 0 ? 0f : gap + (order - 1) * step);
         }
+
+        private const float Flat = 0.38f; // havada yatan katların basıklığı
 
         private void DrawWatch()
         {
-            float o = Smooth(_open), away = MathF.Max(o, _wrist);
-            // Yastık
-            if (away < 0.99f)
-            {
-                float w = 520f * _pillowK;
-                D.Img("Mini/ds_pillow", 0f, _mid - 398f * _pillowK + 120f * away, w, 860f * _pillowK, 0f, 1f - away, 0.5f, 0f);
-            }
+            float o = Smooth(_open);
             float closed = Lerp(_u0, _u1, _wrist);
             float bump = 1f + 0.035f * MathF.Sin(_thump * MathF.PI);
             if (o < 0.02f) Closed(closed * bump);
             else Exploded(o, closed);
         }
 
-        private float Reach(float u) => Lerp(212f, 196f * 0.98f / 1.3f, _wrist);
+        /// <summary>Kayışın görünen boyu: bilekte kolun altına döner.</summary>
+        private float Reach => _wrist < 0.01f ? MiniWatch.StrapEnd : Lerp(MiniWatch.StrapEnd + 60f, WristReach, _wrist);
 
-        /// <summary>Toplu saat: yastıkta ya da bilekte.</summary>
+        /// <summary>Toplu saat: boydan boya ya da bilekte.</summary>
         private void Closed(float u)
         {
-            float t = _swap, reach = Reach(u), x = _swipe * 0.16f;
+            float t = _swap, reach = Reach, x = _swipe * 0.16f;
             bool swap = t < 1f && _swapK >= 0;
             float land = Ease(Clamp01(t / 0.72f));
             if (swap && _swapK == (int)PartKind.Kayis)
             {
-                if (t < 0.5f) _old?.Band(D, x - _swapDir * 700f * Ease(t * 2f), _mid, u, reach, 1f, 1f - t * 2f);
-                _now.Band(D, x + _swapDir * 620f * (1f - land), _mid, u, reach, 1f, Clamp01(t * 3f));
+                if (t < 0.5f) _old?.Band(D, x - _swapDir * 700f * Ease(t * 2f), _mid, u, reach, 1f - t * 2f);
+                _now.Band(D, x + _swapDir * 620f * (1f - land), _mid, u, reach, Clamp01(t * 3f));
             }
-            else _now.Band(D, x, _mid, u, reach, 1f);
+            else
+            {
+                if (_wrist < 0.5f)
+                    for (int i = 1; i <= 2; i++) _now.Piece(D, PartKind.Kayis, x + 5f * i, _mid + 11f * i, u, 0, C(Black, 0.2f * (1f - _wrist * 2f)));
+                _now.Band(D, x, _mid, u, reach);
+            }
 
             D.Img("UI/shadow", x, _mid + 26f * u, 400f * u, 390f * u, 0f, 0.75f);
             for (int k = 0; k < K - 1; k++)
@@ -613,7 +579,7 @@ namespace SaatOyunu.Core
             // Seçilen sekmenin yeri bir kez parlar
             if (_tabT >= 0.7f) return;
             float a = 1f - _tabT / 0.7f, g = 1f + 0.1f * _tabT;
-            if (Kind == (int)PartKind.Kayis) D.BoxLine(x - 72f * u, _mid - reach * u, 144f * u, reach * 2f * u, 30f, 9f, C(GoldLight, a));
+            if (Kind == (int)PartKind.Kayis) D.BoxLine(x - 72f * u, _mid - MathF.Min(reach, MiniWatch.StrapEnd) * u, 144f * u, MathF.Min(reach, MiniWatch.StrapEnd) * 2f * u, 30f, 9f, C(GoldLight, a));
             else
             {
                 float rr = (Kind == (int)PartKind.Kasa ? 152f : Kind == (int)PartKind.Bezel ? _now.DialRadius + 14f : Kind == (int)PartKind.Kadran ? _now.DialRadius * 0.96f : 46f) * u * g;
@@ -624,9 +590,8 @@ namespace SaatOyunu.Core
         /// <summary>Parçaları ayrılmış saat: katlar yatık durur, üst üste havada süzülür. o: 0 kapalı, 1 açık.</summary>
         private void Exploded(float o, float closed)
         {
-            float u = Lerp(closed, _u2, o), flat = Lerp(1f, 0.38f, o), idle = o * 5f;
+            float u = Lerp(closed, _u2, o), flat = Lerp(1f, Flat, o), idle = o * 5f;
             bool swap = _swap < 1f && _swapK >= 0;
-            D.Glow(0f, _mid + 230f * _pillowK, 40f, 330f, C(Black, 0.35f * o));
             for (int n = 0; n < 6; n++)
             {
                 float y = Lerp(_mid, LayerY(n) + MathF.Sin(Clock * 1.7f + n * 0.8f) * idle, o);
@@ -636,16 +601,16 @@ namespace SaatOyunu.Core
                 if (swap && kind == _swapK)
                 {
                     float q = Ease(_swap);
-                    if (_old != null && _swap < 0.6f) Sheet(_old, kind, -_swapDir * 640f * _swap, y, u, flat, o, 1f - _swap / 0.6f);
+                    if (_old != null && _swap < 0.6f) _old.Sheet(D, (PartKind)kind, -_swapDir * 640f * _swap, y, u, flat, o, 1f - _swap / 0.6f);
                     x = _swapDir * 640f * (1f - q);
                     fade = Clamp01(_swap * 3f);
                 }
                 if (pick) D.Glow(0f, y, 60f * u, 210f * u, C(GoldLight, 0.22f + 0.08f * MathF.Sin(Clock * 4f)));
                 if (kind < 0)
                 {
-                    if (o > 0.25f) Movement(y, u, flat, (o - 0.25f) / 0.75f);
+                    if (o > 0.25f) MiniWatch.Movement(D, 0f, y, u, flat, (o - 0.25f) / 0.75f, Clock);
                 }
-                else Sheet(_now, kind, x, y, u, flat, o, fade);
+                else _now.Sheet(D, (PartKind)kind, x, y, u, flat, o, fade, Reach);
             }
             float a = Clamp01((o - 0.7f) / 0.3f);
             if (Mode != View.Parca || _roll >= 0f || a <= 0f) return;
@@ -659,53 +624,6 @@ namespace SaatOyunu.Core
                 D.Text(Tabs[k], -494f, y - 19f, 24, C(on ? GoldLight : 0x9FB2CC, a), -1, true, 225f);
                 D.Text(opt.Name, -494f, y + 12f, 30, C(White, a), -1, true, 198f);
             }
-        }
-
-        /// <summary>Havada yatan tek kat; altında kalınlığı görünür.</summary>
-        private void Sheet(MiniWatch w, int kind, float x, float y, float u, float flat, float o, float alpha)
-        {
-            if (alpha <= 0.01f) return;
-            int thick = kind == (int)PartKind.Kasa ? 5 : kind == (int)PartKind.Bezel ? 3 : kind == (int)PartKind.Kayis ? 2 : 1;
-            for (int i = thick; i >= 0; i--)
-            {
-                if (i > 0 && o < 0.1f) continue;
-                D.Save();
-                D.Alpha *= alpha;
-                D.Translate(x, y + i * 4.5f * o);
-                D.Scale(1f, flat);
-                uint tint = i == 0 ? MiniDraw.White : C(i == thick ? 0x15191E : 0x59616A);
-                if (kind == (int)PartKind.Kayis)
-                {
-                    if (i == 0) w.Band(D, 0f, 0f, u, Lerp(Reach(u), 290f, o), 1f - o);
-                    else if (o > 0.9f) w.Piece(D, PartKind.Kayis, 0f, 0f, u, 0, tint);
-                }
-                else if (kind == (int)PartKind.Bezel) w.Hoop(D, 0f, 0f, u, tint);
-                else if (kind != (int)PartKind.Ibre || i == 0) w.Piece(D, (PartKind)kind, 0f, 0f, u, 0, tint);
-                if (kind == (int)PartKind.Kasa && i == 0 && o > 0.05f)
-                {
-                    // Makinenin oturduğu yuva
-                    float r = w.DialRadius * 1.02f * u;
-                    D.Disc(0f, 0f, r, C(0x59616A, o));
-                    D.Disc(0f, 9f, r * 0.97f, C(0x1B2026, o));
-                    D.Glow(0f, r * 0.5f, 0f, r * 0.7f, C(0x6E7A86, 0.5f * o));
-                }
-                D.Restore();
-            }
-        }
-
-        private void Movement(float y, float u, float flat, float a)
-        {
-            D.Save();
-            D.Alpha *= Clamp01(a);
-            D.Translate(0f, y);
-            D.Scale(1f, flat);
-            float w = 216f * u;
-            for (int i = 3; i > 0; i--) D.Disc(0f, i * 11f, w * 0.5f, C(i == 3 ? 0x15191E : 0x59616A));
-            D.Disc(0f, 0f, w * 0.5f, C(0x7D8891));
-            D.Disc(0f, -1f, w * 0.485f, C(0x39424B));
-            D.Img("Watch3D/cal_altin_bridge", 0f, 0f, w * 0.97f, w * 0.97f);
-            D.Img("Watch3D/cal_altin_balance", -w * 0.15f, w * 0.2f, w * 0.3f, w * 0.3f, MathF.Sin(Clock * 13f) * 1.6f);
-            D.Restore();
         }
 
         private void DrawCounter()
@@ -741,37 +659,18 @@ namespace SaatOyunu.Core
         private void DrawArm()
         {
             if (_wrist <= 0.01f) return;
-            float k = _u1 / 1.3f * 0.98f, e = Ease(_wrist) * (1f - Smooth(_open));
+            float k = _armK, e = Ease(_wrist) * (1f - Smooth(_open));
             D.Img("Mini/ds_arm", -1150f * (1f - e), _mid, 1240f * k, 640f * k);
         }
 
-        /// <summary>Usta tezgâhın arkasından bakar; parçalar ayrılınca çekilir.</summary>
-        private void DrawMaster()
+        /// <summary>Yıldızların altında kısa bir söz; birkaç saniyede söner.</summary>
+        private void DrawNote()
         {
-            float hide = Smooth(_open);
-            if (!_master || hide > 0.98f) return;
-            float bob = MathF.Sin(Clock * 1.4f) * 2f + (_sayT < 1.4f ? MathF.Sin(Clock * 14f) * 2.5f : 0f);
-            _usta.Bust(D, -384f, _floor + 6f + 330f * hide + bob, 268f, _mood, _blink < 0f, 1f - hide);
-        }
-
-        private void DrawBubble()
-        {
-            float a = _sayT < 0.16f ? _sayT / 0.16f : _sayT > 4.4f ? 1f - (_sayT - 4.4f) / 0.4f : 1f;
-            if (!_master || a <= 0f || _open > 0.3f || _roll >= 0f) return;
-            float h = 40f + _say.Length * 40f, bw = 0f;
-            foreach (string s in _say) bw = MathF.Max(bw, s.Length * 17.4f);
-            bw = MathF.Max(200f, bw + 56f);
-            float bx = -258f, by = _floor - 34f - h;
-            D.Save();
-            D.Translate(bx, by + h);
-            D.Scale(0.9f + 0.1f * a, 0.9f + 0.1f * a);
-            D.Translate(-bx, -by - h);
-            D.Alpha *= a;
-            D.Box(bx + 3f, by + 9f, bw, h, 30f, C(Black, 0.35f));
-            D.Poly(C(0xFFFBF0), bx + 4f, by + h - 62f, bx - 34f, by + h - 28f, bx + 26f, by + h - 24f);
-            D.Box(bx, by, bw, h, 30f, C(0xFFFBF0));
-            for (int i = 0; i < _say.Length; i++) D.Text(_say[i], bx + bw / 2f, by + 40f + i * 40f, 33, C(0x33241A), 0, false, bw - 36f);
-            D.Restore();
+            float a = MathF.Min(Clamp01(_sayT / 0.16f), Clamp01((3.6f - _sayT) / 0.4f));
+            if (a <= 0f || _roll >= 0f) return;
+            float w = MathF.Min(900f, Wide(_say) * 16.5f + 70f), y = _top + 212f;
+            D.Box(-w / 2f, y - 30f, w, 60f, 30f, C(0x070C16, 0.82f * a));
+            D.Text(_say, 0f, y, 31, C(Warm, a), 0, false, w - 40f);
         }
 
         private void DrawTitle()

@@ -6,7 +6,7 @@ namespace SaatOyunu.Core
     /// <summary>Göze görünen renk aileleri: tasarım masasında renk süzgeci ve uyum puanı bunlarla çalışır.</summary>
     public enum Tint { Celik, Siyah, Beyaz, Altin, Gul, Kahve, Kirmizi, Yesil, Mavi, Mor }
 
-    /// <summary>Bir tasarımın zevk notu: parçalar birbirine yakışıyor mu, Hikmet Usta ne diyor?</summary>
+    /// <summary>Bir tasarımın zevk notu: parçalar birbirine yakışıyor mu?</summary>
     public sealed class HarmonyNote
     {
         /// <summary>0-100.</summary>
@@ -15,8 +15,8 @@ namespace SaatOyunu.Core
         public int Stars;
         /// <summary>Uyumlu tasarımın değerine katkısı (yüzde puan).</summary>
         public int Bonus;
-        /// <summary>Ustanın sözü ve yüzü (CustomerStyle ifadesi).</summary>
-        public string Comment, Mood;
+        /// <summary>Neyin yakıştığını ya da yakışmadığını söyleyen kısa söz.</summary>
+        public string Comment;
     }
 
     /// <summary>
@@ -143,24 +143,20 @@ namespace SaatOyunu.Core
             string Say(params string[] a) => a[pick % a.Length];
             if (kinds == 1)
             {
-                n.Mood = "annoyed";
-                n.Comment = Say("Bu düpedüz \"" + body.Name + "\". Hani senin imzan?", "Kopya çekmişsin evladım, hepsi aynı saatten.");
+                n.Comment = Say("Bu düpedüz \"" + body.Name + "\". Hani senin imzan?", "Kopya gibi olmuş, hepsi aynı saatten.");
             }
             else if (n.Stars == 5)
             {
-                n.Mood = "bigsmile";
-                n.Comment = Say("İşte bu! Bunu ben bile takarım.", "Kırk yıldır böyle saat görmedim.", "Vitrine koy, kapıda kuyruk olur.", "Ver şunu bir takayım, geri veririm. Belki.");
+                n.Comment = Say("İşte bu! Her parça yerini bulmuş.", "Vitrine koy, kapıda kuyruk olur.", "Müzelik oldu, camın arkasına koy.");
             }
             else if (n.Stars == 4)
             {
-                n.Mood = "happy";
                 n.Comment = Say("Eline sağlık, pek yakışmış.", "Güzel! Bir dokunuş daha, efsane olur.", "Bu satılır. Hem de çabuk satılır.");
             }
             else
             {
                 // En çok puan kaçıran yer ne ise onu söyler
                 int a = (20 - frame) * 5, b = (25 - belt) * 4, c = (20 - manner) * 5, d = (20 - level) * 5, worst = Math.Max(Math.Max(a, b), Math.Max(c, d));
-                n.Mood = n.Stars == 3 ? "neutral" : "annoyed";
                 if (n.Stars == 3 && worst < 50) n.Comment = Say("Fena değil ama bir kıvılcımı eksik.", "Eli yüzü düzgün, biraz uslu durmuş.", "Olur bu. Bir parçayı daha dene.");
                 else if (worst == a) n.Comment = Say("Kasayla bezel birbirini tanımıyor.", "Kasa düğünde, bezel tamirhanede.", "O bezel bu kasaya misafir gibi durmuş.");
                 else if (worst == b) n.Comment = Say("Kayış bu kadrana küsmüş, belli.", "Takım elbiseye terlik giydirmişsin.", "O kayışı başka bir saate sakla.");
