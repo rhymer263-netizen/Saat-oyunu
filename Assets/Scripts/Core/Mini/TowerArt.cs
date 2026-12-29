@@ -4,8 +4,8 @@ namespace SaatOyunu.Core
 {
     /// <summary>
     /// Saat kulesinin çizimi: Art/Kule'deki parçalar (kaide, katlar, saat katı, kadran, çatı) üst üste dizilir, süslemeler
-    /// seçilen tonla boyanır. Gece pencereler, fenerler ve kadran yanar; saat başı figürler balkonda bir kapıdan çıkıp
-    /// ötekine girer. Başlangıç noktası kulenin dibinin ortası, y aşağı; ölçüler çizimin birimi (tower-art.js).
+    /// seçilen tonla, gövde seçilen renkle boyanır; cephe katmanı (begonvil, flama, ışık, çiçek) en üste gelir. Gece pencereler,
+    /// fenerler, projektörler ve kadran yanar. Başlangıç noktası kulenin dibinin ortası, y aşağı; ölçüler çizimin birimi (tower-art.js).
     /// </summary>
     public static class TowerArt
     {
@@ -19,16 +19,18 @@ namespace SaatOyunu.Core
             public int Tint;
             /// <summary>Kaç parçanın ışığı yandı (alttan üste, kesirli olabilir).</summary>
             public float Lights;
+            /// <summary>Projektörlerin gücü (0-1): kule seçilen gece ışığının rengine boyanır.</summary>
+            public float Flood;
+            /// <summary>Yalnız boyansın, hüzme ve lamba çizilmesin (haritadaki küçük kule).</summary>
+            public bool NoBeams;
             /// <summary>Çanın sallanma açısı.</summary>
             public float Bell;
-            /// <summary>Figürlerin yolu 0-1; eksiyse kapalı.</summary>
-            public float Show;
             public float Clock;
             /// <summary>LiftFrom'dan sonraki parçalar bu kadar havada (tasarımda parça değişince yerine iner).</summary>
             public float Lift;
             public int LiftFrom;
 
-            public static Look Day(int[] choice, float hour, float minute) => new Look { Hour = hour, Minute = minute, Built = Steps(choice), Tint = 0xFFFFFF, Show = -1f };
+            public static Look Day(int[] choice, float hour, float minute) => new Look { Hour = hour, Minute = minute, Built = Steps(choice), Tint = 0xFFFFFF };
         }
 
         public const float BaseUp = 264f, FloorUp = 180f, HouseUp = 418f, RoofUp = 356f, DialUp = 260f, DialRadius = 98f, BalconyUp = 48f;
@@ -36,10 +38,8 @@ namespace SaatOyunu.Core
         /// <summary>Süslemelerin tonları: bronz, altın yaldız, bakır yeşili.</summary>
         public static readonly int[] Tones = { 0xE0A46C, 0xFFD65C, 0x8FE0C0 };
 
-        private static readonly string[][] FigureNames =
-        {
-            new[] { "kedi", "balik" }, new[] { "simitci", "marti" }, new[] { "cayci", "balikci" }, new[] { "davulcu", "trompetci", "zilci" },
-        };
+        /// <summary>Gövdenin boyası; 0 malzemenin kendi rengi.</summary>
+        public static readonly int[] Paints = { 0xFFFFFF, 0xF4B9AC, 0xA9CDE6, 0xF6D489, 0xCDBDEB };
 
         private static readonly int[] HandColors = { 0x2B2620, 0xF2CF72, 0x17355E, 0x4A2E10 };
 
@@ -64,7 +64,7 @@ namespace SaatOyunu.Core
         public static int StepOf(int[] choice, TowerPart part)
         {
             int n = Floors(choice);
-            return part == TowerPart.Boy ? 1 : part == TowerPart.Cati ? n + 3 : part == TowerPart.Kadran ? n + 2 : part == TowerPart.Govde ? 0 : n + 1;
+            return part == TowerPart.Boy ? 1 : part == TowerPart.Cati ? n + 3 : part == TowerPart.Kadran ? n + 2 : part == TowerPart.Govde || part == TowerPart.Renk || part == TowerPart.Cephe ? 0 : n + 1;
         }
 
         // ------------------------------------------------------------------
@@ -88,26 +88,71 @@ namespace SaatOyunu.Core
         /// <summary>Alt ortası (0, y) olan resim.</summary>
         private static void Put(MiniDraw d, string art, float y, float w, float h, uint tint) => d.Part("Kule/" + art, 0f, 0f, 1f, 1f, -w / 2f, y - h, w, h, tint);
 
+        /// <summary>Projektörün rengi; at: kulenin neresi (0 dip, 1 tepe).</summary>
+        public static int FloodColor(int option, float at, float clock)
+        {
+            if (option == 1) return 0x7CC4FF;
+            if (option == 2) return at < 0.5f ? Mix(0xFFB04A, 0xFF6A7A, at * 2f) : Mix(0xFF6A7A, 0x9A6CFF, at * 2f - 1f);
+            if (option != 3) return 0xFFE6BC;
+            float h = ((clock * 0.09f + at * 0.55f) % 1f + 1f) % 1f * 6f;
+            int i = (int)h;
+            var wheel = new[] { 0xFF6A6A, 0xFFD25A, 0x7CF08A, 0x6AE0FF, 0x8C8CFF, 0xFF7AE0 };
+            return Mix(wheel[i % 6], wheel[(i + 1) % 6], h - i);
+        }
+
+        /// <summary>Yerden vuran projektörler: kulenin arkasında iki ışık hüzmesi, dibinde iki lamba.</summary>
+        private static void Beams(MiniDraw d, int[] choice, in Look look)
+        {
+            int o = Of(choice, TowerPart.Isik);
+            float h = Height(choice) + 260f;
+            for (int s = -1; s <= 1; s += 2)
+            {
+                float a = s * (0.13f + (o == 3 ? 0.07f * MathF.Sin(look.Clock * 0.8f + s) : 0f));
+                int low = FloodColor(o, 0f, look.Clock + s), high = FloodColor(o, 1f, look.Clock + s);
+                for (int k = 0; k < 2; k++)
+                {
+                    float w = k == 0 ? 190f : 96f;
+                    d.Save();
+                    d.Translate(s * 236f, -6f);
+                    d.Rotate(a);
+                    d.Rect(-w / 2f, -h, w, h, MiniDraw.Rgb(high, 0f), MiniDraw.Rgb(low, (o == 0 ? 0.10f : 0.2f) * look.Flood));
+                    d.Restore();
+                }
+                d.Glow(s * 236f, -14f, 10f, 90f, MiniDraw.Rgb(low, 0.7f * look.Flood));
+            }
+        }
+
         public static void Draw(MiniDraw d, int[] choice, in Look look)
         {
             int n = Floors(choice);
+            if (look.Flood > 0f && look.Built > 0 && !look.NoBeams) Beams(d, choice, look);
             for (int k = 0; k < look.Built; k++)
             {
                 if (k == n + 2) continue; // kadran saat katıyla çizilir
                 Step(d, choice, k, StepY(choice, k) - (k >= look.LiftFrom ? look.Lift : 0f), look);
             }
+            if (look.Flood > 0f && look.Built > 0 && !look.NoBeams)
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    d.Box(s * 236f - 22f, -20f, 44f, 22f, 6f, MiniDraw.Rgb(0x1E2428));
+                    d.Box(s * 236f - 17f, -25f, 34f, 12f, 5f, MiniDraw.Rgb(Mix(0x3A4248, FloodColor(Of(choice, TowerPart.Isik), 0f, look.Clock + s), look.Flood)));
+                }
         }
 
         /// <summary>Tek parça; y tabanı (kadranda ortası).</summary>
-        public static void Step(MiniDraw d, int[] choice, int k, float y, in Look look)
+        public static void Step(MiniDraw d, int[] choice, int k, float y, in Look at)
         {
-            int m = Of(choice, TowerPart.Govde), n = Floors(choice);
-            uint tint = Tint(look.Tint), tone = Tint(Tones[Of(choice, TowerPart.Susleme)], look.Tint);
+            var look = at;
+            int m = Of(choice, TowerPart.Govde), n = Floors(choice), light = Of(choice, TowerPart.Isik), front = Of(choice, TowerPart.Cephe);
+            if (look.Flood > 0f) look.Tint = Mix(look.Tint, FloodColor(light, (float)k / (n + 3), look.Clock), (light == 0 ? 0.42f : 0.82f) * look.Flood);
+            string b = Body(choice);
+            uint tint = Tint(Paints[Of(choice, TowerPart.Renk)], look.Tint), day = Tint(look.Tint), tone = Tint(Tones[Of(choice, TowerPart.Susleme)], look.Tint);
             float lit = Unit(look.Lights - k);
             if (k == 0)
             {
-                Put(d, "b" + m + "_base", y, 460f, 280f, tint);
+                Put(d, b + "_base", y, 460f, 280f, tint);
                 Put(d, "t_base", y, 460f, 280f, tone);
+                Front(d, front, 0, 0, y, look, day);
                 if (lit <= 0f) return;
                 if (m == 1) for (int s = -1; s <= 1; s += 2) Window(d, s * 130f, y - 86f, 30f, 70f, lit);
                 if (m == 3) d.Box(-50f, y - 164f, 100f, 116f, 2f, MiniDraw.Rgb(0xFFE6A8, 0.7f * lit));
@@ -119,8 +164,9 @@ namespace SaatOyunu.Core
             }
             else if (k <= n)
             {
-                Put(d, "b" + m + "_floor", y, 300f, 180f, tint);
+                Put(d, b + "_floor", y, 300f, 180f, tint);
                 Put(d, "t_floor", y, 300f, 180f, tone);
+                Front(d, front, 1, k, y, look, day);
                 if (lit <= 0f) return;
                 if (m == 1) for (int s = -1; s <= 1; s += 2) Window(d, s * 24f, y - 32f, 30f, 88f, lit);
                 else if (m == 3) d.Glow(0f, y - 88f, 20f, 128f, MiniDraw.Rgb(0xFFD98A, 0.62f * lit));
@@ -128,8 +174,52 @@ namespace SaatOyunu.Core
             }
             else if (k == n + 1) House(d, choice, y, look, tint, tone, lit);
             else if (k == n + 2) Dial(d, choice, 0f, y, DialRadius, look.Hour, look.Minute, look.Tint);
-            else Roof(d, choice, y, look, tint, tone, lit);
+            else Roof(d, choice, y, look, day, tone, lit);
         }
+
+        /// <summary>Gövde çizimi: boyanınca tuğlanın kireçli hâli kullanılır (kırmızı üstüne renk tutmaz).</summary>
+        public static string Body(int[] choice)
+        {
+            int m = Of(choice, TowerPart.Govde);
+            return m == 1 && Of(choice, TowerPart.Renk) > 0 ? "b4" : "b" + m;
+        }
+
+        /// <summary>Cephe katmanı. piece: 0 kaide, 1 kat, 2 saat katı; k: kaçıncı kat (sarmaşık bir sağdan bir soldan tırmanır).</summary>
+        public static void Front(MiniDraw d, int option, int piece, int k, float y, in Look look, uint tint)
+        {
+            if (option == 0) return;
+            float w = piece == 0 ? 460f : piece == 1 ? 300f : 420f, h = piece == 0 ? 280f : piece == 1 ? 180f : 430f;
+            if (option != 3)
+            {
+                bool flip = option == 1 && piece == 1 && k % 2 == 0;
+                d.Part("Kule/c" + option + (piece == 0 ? "_base" : piece == 1 ? "_floor" : "_house"), flip ? 1f : 0f, 0f, flip ? 0f : 1f, 1f, -w / 2f, y - h, w, h, tint);
+                return;
+            }
+            // Işık zinciri: sarkan kablo ve renkli ampuller
+            float half = piece == 0 ? 186f : piece == 1 ? 122f : 172f, top = y - (piece == 0 ? 236f : piece == 1 ? 164f : 34f), on = Unit(look.Lights - k);
+            int swags = piece == 1 ? 2 : 3;
+            for (int s = 0; s < swags; s++)
+            {
+                float x0 = -half + 2f * half * s / swags, x1 = x0 + 2f * half / swags, sag = piece == 1 ? 26f : 22f, px = x0, py = top;
+                for (int i = 1; i <= 8; i++)
+                {
+                    float t = i / 8f, x = x0 + (x1 - x0) * t, q = top + sag * 4f * t * (1f - t);
+                    d.Zig(2.5f, MiniDraw.Rgb(0x2A2018, 0.85f), px, py, x, q);
+                    px = x;
+                    py = q;
+                }
+                for (int i = 0; i < 5; i++)
+                {
+                    float t = (i + 0.5f) / 5f, x = x0 + (x1 - x0) * t, q = top + sag * 4f * t * (1f - t) + 7f;
+                    int c = Bulbs[(i + s * 2 + k) % Bulbs.Length];
+                    float blink = on * (0.65f + 0.35f * MathF.Sin(look.Clock * 3f + i * 1.7f + s + k));
+                    if (on > 0f) d.Glow(x, q, 3f, 26f, MiniDraw.Rgb(c, 0.75f * blink));
+                    d.Disc(x, q, 5.5f, MiniDraw.Rgb(Mix(Mix(0x5A5248, c, 0.72f), Mix(c, 0xFFFFFF, 0.55f), blink)));
+                }
+            }
+        }
+
+        private static readonly int[] Bulbs = { 0xFF5A4A, 0xFFD24A, 0x5AC8FF, 0x7CE07A, 0xFF8AC8 };
 
         /// <summary>Yanan pencere: tepesi yuvarlak, çevresine ışığı vurur.</summary>
         private static void Window(MiniDraw d, float x, float y, float w, float h, float lit)
@@ -142,7 +232,10 @@ namespace SaatOyunu.Core
 
         private static void House(MiniDraw d, int[] choice, float y, in Look look, uint tint, uint tone, float lit)
         {
-            Put(d, "b" + Of(choice, TowerPart.Govde) + "_house", y, 420f, 430f, tint);
+            int front = Of(choice, TowerPart.Cephe);
+            uint day = Tint(look.Tint);
+            Put(d, Body(choice) + "_house", y, 420f, 430f, tint);
+            if (front == 2) Front(d, front, 2, HouseStep(choice), y, look, day); // flamalar kadranın arkasında kalır
             if (look.Built > HouseStep(choice) + 1)
             {
                 float lift = HouseStep(choice) + 1 == look.LiftFrom ? look.Lift : 0f, on = Unit(look.Lights - HouseStep(choice) - 1);
@@ -155,32 +248,9 @@ namespace SaatOyunu.Core
                     d.Glow(0f, dy, DialRadius, DialRadius * 2.1f, MiniDraw.Rgb(warm, 0.34f * on));
                 }
             }
-            if (lit > 0f) for (int s = -1; s <= 1; s += 2) d.Glow(s * 96f, y - 78f, 8f, 60f, MiniDraw.Rgb(0xFFB84A, 0.75f * lit));
+            if (lit > 0f) for (int s = -1; s <= 1; s += 2) Window(d, s * 96f, y - BalconyUp, 42f, 78f, lit);
             Put(d, "t_house", y, 420f, 430f, tone);
-            if (look.Show >= 0f) Figures(d, choice, y, look, lit);
-        }
-
-        /// <summary>Figürler: sol kapıdan çıkar, korkuluğun üstündeki raydan geçer, sağ kapıya girer.</summary>
-        private static void Figures(MiniDraw d, int[] choice, float y, in Look look, float lit)
-        {
-            var names = FigureNames[Of(choice, TowerPart.Figur)];
-            float gap = names.Length > 2 ? 0.36f : 0.42f, span = 1f + gap * (names.Length - 1);
-            uint tint = Tint(Mix(look.Tint, 0xFFFFFF, lit * 0.85f));
-            for (int i = 0; i < names.Length; i++)
-            {
-                float s = look.Show * span - gap * i;
-                if (s <= 0f || s >= 1f) continue;
-                float edge = Unit(MathF.Min(s, 1f - s) / 0.12f), size = 0.56f * (0.55f + 0.45f * edge), hop = MathF.Abs(MathF.Sin(look.Clock * 6f + i)) * 4f;
-                d.Img("Kule/f_" + names[i], -96f + 192f * s, y - BalconyUp - 40f * edge - hop, 170f * size, 190f * size, MathF.Sin(look.Clock * 6f + i) * 0.06f, edge, 0.5f, 0.98f, 1f, 1f, tint);
-            }
-        }
-
-        /// <summary>Seçilen figürler yan yana (tasarım kartı).</summary>
-        public static void FigureRow(MiniDraw d, int option, float x, float y, float width)
-        {
-            var names = FigureNames[option];
-            float step = width / names.Length, size = names.Length > 2 ? 0.62f : 0.72f;
-            for (int i = 0; i < names.Length; i++) d.Img("Kule/f_" + names[i], x - width / 2f + step * (i + 0.5f), y, 170f * size, 190f * size, 0f, 1f, 0.5f, 1f);
+            if (front != 2) Front(d, front, 2, HouseStep(choice), y, look, day);
         }
 
         /// <summary>Kadran ve ibreler; r çizimdeki rakamlı yüzün yarıçapı.</summary>

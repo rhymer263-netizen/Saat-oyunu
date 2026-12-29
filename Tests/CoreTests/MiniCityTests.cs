@@ -28,14 +28,16 @@ namespace SaatOyunu.Tests
                 case "tower":
                     LoadPeople();
                     var mode = (MiniTower.Scene)Enum.Parse(typeof(MiniTower.Scene), opt("scene", "Done"));
-                    var state = TowerOf(opt("choice", "0-1-0-0-0-0-0"));
+                    var state = TowerOf(opt("choice", "0-1-0-0-0-0"));
                     if (opt("built", "0") == "1") state.cast[(int)TowerJob.Insaat] = 3;
                     return new MiniTower(state, mode, seed) { Hour = float.Parse(opt("hour", "10"), inv) };
-                case "towerdesign": return Studio(TowerOf(opt("choice", "0-1-0-0-0-1-0")), seed, opt("tab", "-1"));
+                case "towerdesign": return Studio(TowerOf(opt("choice", "0-1-0-0-1-0")), seed, opt("tab", "-1"));
                 case "cast": return new MiniCast(seed);
-                case "dial": return new MiniDial(TowerOf(opt("choice", "0-1-2-2-0-1-0")), seed);
-                case "crane": return new MiniCrane(TowerOf(opt("choice", "1-1-2-2-0-1-0")), seed);
-                case "gears": return new MiniMachine(TowerOf(opt("choice", "0-1-2-2-0-1-0")), seed);
+                case "dial": return new MiniDial(TowerOf(opt("choice", "0-1-2-2-1-0")), seed);
+                case "crane": return new MiniCrane(TowerOf(opt("choice", "1-1-2-2-1-0")), seed);
+                case "gears": return new MiniMachine(TowerOf(opt("choice", "0-1-2-2-1-0")), seed);
+                case "tune": return new MiniTune(opt("tune", ""), seed);
+                case "towerredo": return Studio(TowerOf(opt("choice", "0-1-0-0-1-0-0-0-0-0")), seed, opt("tab", "-1"), true);
                 case "auction":
                     LoadPeople();
                     var stage = (MiniAuction.Stage)Enum.Parse(typeof(MiniAuction.Stage), opt("stage", "Hall"));
@@ -54,6 +56,7 @@ namespace SaatOyunu.Tests
             if (g is MiniDial l) return Play(l);
             if (g is MiniCrane v) return Play(v);
             if (g is MiniMachine m) return Play(m);
+            if (g is MiniTune u) return Play(u);
             if (g is MiniAuction a) return Play(a);
             return Idle();
         }
@@ -173,7 +176,7 @@ namespace SaatOyunu.Tests
             var f = new Finger(g) { Speed = 1500f };
             foreach (int _ in Finger.Wait(0.8f)) yield return 0;
             // Önce büyük çark yanlış mile denenir, sonra doğruları
-            foreach (var (i, axles) in new[] { (1, new[] { 0, 1 }), (0, new[] { 0 }), (2, new[] { 2 }) })
+            foreach (var (i, axles) in new[] { (1, new[] { 0, 1 }), (0, new[] { 0 }), (2, new[] { 2 }), (3, new[] { 3 }) })
                 foreach (int axle in axles)
                 {
                     var p = g.GearPos(i);
@@ -183,8 +186,19 @@ namespace SaatOyunu.Tests
                     f.Up();
                     foreach (int _ in Finger.Wait(0.7f)) yield return 0;
                 }
-            while (g.Now == MiniMachine.Stage.Weight || g.Now == MiniMachine.Stage.Bob)
+            while (g.Now == MiniMachine.Stage.Weight || g.Now == MiniMachine.Stage.Wind || g.Now == MiniMachine.Stage.Bob)
             {
+                if (g.Now == MiniMachine.Stage.Wind)
+                {
+                    // Kolu parmakla daire çizerek çevirir
+                    foreach (int _ in Finger.Wait(0.5f)) yield return 0;
+                    var c = g.CrankPos;
+                    f.Down(c.X + 110f, c.Y);
+                    for (float q = 0f; g.Now == MiniMachine.Stage.Wind; q += 0.42f)
+                        foreach (int _ in f.To(c.X + MathF.Cos(q) * 110f, c.Y + MathF.Sin(q) * 110f)) yield return 0;
+                    f.Up();
+                    continue;
+                }
                 foreach (int _ in Finger.Wait(0.8f)) yield return 0;
                 var p = g.ItemPos;
                 f.Down(p.X, p.Y);
@@ -199,12 +213,39 @@ namespace SaatOyunu.Tests
                 foreach (int _ in f.To(b.X + 130f, b.Y - 20f)) yield return 0;
                 f.Up();
             }
+            while (g.Now == MiniMachine.Stage.Rate)
+            {
+                foreach (int _ in Finger.Wait(1.2f)) yield return 0;
+                if (g.Now != MiniMachine.Stage.Rate) break;
+                var b = g.BobPos;
+                float off = g.RateError;
+                f.Down(b.X, b.Y);
+                foreach (int _ in f.To(b.X, b.Y - off * 0.9f)) yield return 0;
+                f.Up();
+            }
             while (!g.Done) yield return 0;
         }
 
-        private static MiniTowerDesigner Studio(TowerState t, int seed, string tab)
+        /// <summary>Beste: üç pim çakılır, biri sökülür, zar atılır, dinlenir, takılır.</summary>
+        private static IEnumerable<int> Play(MiniTune g)
         {
-            var d = new MiniTowerDesigner(t, seed) { Title = "Koca Saat", Budget = 40_000_000, TopInset = 0f };
+            var f = new Finger(g);
+            foreach (int _ in Finger.Wait(0.4f)) yield return 0;
+            foreach (var (row, bell) in new[] { (0, 4), (3, 6), (3, 6), (5, 1) })
+            {
+                var p = g.HolePos(row, bell);
+                foreach (int _ in f.Tap(p.X, p.Y)) yield return 0;
+                foreach (int _ in Finger.Wait(0.4f)) yield return 0;
+            }
+            foreach (int _ in f.Tap(g.PlayPos.X, g.PlayPos.Y)) yield return 0;
+            while (g.Playing) yield return 0;
+            foreach (int _ in f.Tap(g.DonePos.X, g.DonePos.Y)) yield return 0;
+            while (!g.Done) yield return 0;
+        }
+
+        private static MiniTowerDesigner Studio(TowerState t, int seed, string tab, bool redo = false)
+        {
+            var d = new MiniTowerDesigner(t, seed, redo) { Title = "Koca Saat", Budget = 40_000_000, TopInset = 0f };
             d.Picked = (part, option) => t.choice[(int)part] = option;
             int k = int.Parse(tab, CultureInfo.InvariantCulture);
             if (k >= 0) d.Open((TowerPart)k);
@@ -219,7 +260,8 @@ namespace SaatOyunu.Tests
             foreach (int _ in Finger.Wait(0.5f)) yield return 0;
             for (int part = 0; part < ClockTower.PartCount; part++)
             {
-                Tap(g.TabPos(part));
+                if (!g.Has((TowerPart)part)) continue;
+                Tap(g.TabPos((TowerPart)part));
                 foreach (int _ in Finger.Wait(0.5f)) yield return 0;
                 for (int o = 0; o < ClockTower.Options[part].Length; o++)
                 {
@@ -282,12 +324,12 @@ namespace SaatOyunu.Tests
                     Inspect(icon, who + "harita", art, check, ref most);
                 }
             {
-                var g = new MiniTower(TowerOf("1-1-1-1-1-1-1"), MiniTower.Scene.Opening, 3);
+                var g = new MiniTower(TowerOf("1-1-1-1-1-1"), MiniTower.Scene.Opening, 3);
                 float end = 0f;
                 Drive(g, 1300f, CityBot(g), t => { end = t; if ((int)(t * 60f) % 20 == 0) Inspect(g, "açılış", art, check, ref most); return true; });
                 check(g.Done && g.Lit && end < 20f, "açılış: ip çekilince tören bitmeli (" + end + " sn)");
                 int tapped = 0;
-                var done = new MiniTower(TowerOf("1-1-1-1-1-1-1"), MiniTower.Scene.Done, 3);
+                var done = new MiniTower(TowerOf("1-1-1-1-1-1"), MiniTower.Scene.Done, 3);
                 done.Tapped = () => { tapped++; done.Ring(3f); };
                 done.Resize(1300f);
                 done.PointerDown(0f, 0f);
@@ -299,13 +341,13 @@ namespace SaatOyunu.Tests
             // Tasarım: her kart seçilir, zar kasaya sığan kule bulur, kuledeki parçaya dokununca sekmesi açılır
             foreach (float height in new[] { 1300f, 1750f, 2050f })
             {
-                var t = TowerOf("0-0-0-0-0-0-0");
+                var t = TowerOf("0-0-0-0-0-0");
                 var g = Studio(t, 5, "-1");
                 g.TopInset = 90f;
                 var picked = new HashSet<string>();
                 for (int i = 0; i < t.choice.Length; i++) picked.Add((TowerPart)i + "-0"); // baştan seçili
                 g.Picked = (part, o) => { t.choice[(int)part] = o; picked.Add(part + "-" + o); };
-                Drive(g, height, CityBot(g), s => { if ((int)(s * 60f) % 24 == 0) Inspect(g, "kule tasarımı", art, check, ref most); return s < 27f; });
+                Drive(g, height, CityBot(g), s => { if ((int)(s * 60f) % 24 == 0) Inspect(g, "kule tasarımı", art, check, ref most); return s < 42f; });
                 check(picked.Count == ClockTower.Options.Sum(x => x.Length), "kule tasarımı: bütün kartlar seçilebilmeli: " + picked.Count);
                 check(g.NightView && !g.Done, "kule tasarımı: gece düğmesi");
                 g.Budget = 14_000_000;
@@ -317,8 +359,8 @@ namespace SaatOyunu.Tests
                 }
                 g.Open(TowerPart.Govde);
                 for (int f = 0; f < 90; f++) g.Step(Dt);
-                g.PointerDown(0f, g.TabPos(0).Y - 170f);
-                g.PointerUp(0f, g.TabPos(0).Y - 170f);
+                g.PointerDown(0f, g.TabPos(TowerPart.Govde).Y - 170f);
+                g.PointerUp(0f, g.TabPos(TowerPart.Govde).Y - 170f);
                 check(g.Tab == TowerPart.Govde, "kaideye dokununca gövde: " + g.Tab);
             }
             check(MiniTowerDesigner.Short(18_500_000) == "18,5 milyon" && MiniTowerDesigner.Short(800_000) == "800 bin" && MiniTowerDesigner.Short(0) == "ücretsiz", "tutar yazısı");
@@ -348,11 +390,11 @@ namespace SaatOyunu.Tests
             // Kadran: yanlış göze oturmaz, altı dilim ve ibreler takılınca biter
             for (int face = 0; face < ClockTower.Options[(int)TowerPart.Kadran].Length; face++)
             {
-                var g = new MiniDial(TowerOf("0-0-0-" + face + "-0-1-0"), 3 + face);
+                var g = new MiniDial(TowerOf("0-0-0-" + face + "-1-0"), 3 + face);
                 float end = 0f;
                 Drive(g, new[] { 1200f, 1500f, 1900f, 1350f }[face], CityBot(g), t => { end = t; if ((int)(t * 60f) % 30 == 0) Inspect(g, "kadran", art, check, ref most); return t < 60f; });
                 check(g.Done && g.Mistakes == 1 && end < 40f, "kadran " + face + ": hata " + g.Mistakes + ", " + end + " sn");
-                var idle = new MiniDial(TowerOf("0-0-0-0-0-0-0"), 2);
+                var idle = new MiniDial(TowerOf("0-0-0-0-0-0"), 2);
                 Drive(idle, 1500f, Idle(), t => t < 10f);
                 check(!idle.Done && !idle.Complete, "kadran: dokunmadan bitti");
             }
@@ -364,26 +406,79 @@ namespace SaatOyunu.Tests
                 float end = 0f;
                 Drive(g, 1300f + 300f * height, CityBot(g), t => { end = t; if ((int)(t * 60f) % 30 == 0) Inspect(g, "vinç", art, check, ref most); return t < 90f; });
                 check(g.Done && g.Missed == 0 && g.Score > 0.9 && end < 45f, "vinç " + height + ": puan " + g.Score.ToString("0.00") + ", kaçan " + g.Missed + ", " + end + " sn");
-                var bad = new MiniCrane(TowerOf("0-0-0-0-0-0-0"), 9);
+                var bad = new MiniCrane(TowerOf("0-0-0-0-0-0"), 9);
                 Drive(bad, 1500f, Play(bad, 90f), t => t < 90f);
                 check(bad.Done && bad.Score < 0.9 && bad.Score > 0.4, "vinç: özensiz puan " + bad.Score.ToString("0.00"));
             }
             {
-                var miss = new MiniCrane(TowerOf("0-0-0-0-0-0-0"), 9);
+                var miss = new MiniCrane(TowerOf("0-0-0-0-0-0"), 9);
                 Drive(miss, 1500f, Play(miss, 200f), t => t < 6f);
                 check(miss.Missed > 0 && miss.Built == 0, "vinç: uzağa düşen parça oturmamalı");
             }
 
-            // Makine: büyük çark dar yere sığmaz; çarklar, ağırlık, sarkaç
+            // Makine: büyük çark dar yere sığmaz; çarklar, ağırlık, kol, sarkaç, ayar
             for (int face = 0; face < ClockTower.Options[(int)TowerPart.Kadran].Length; face++)
             {
-                var g = new MiniMachine(TowerOf("0-1-0-" + face + "-0-1-0"), 4 + face);
+                var g = new MiniMachine(TowerOf("0-1-0-" + face + "-1-0"), 4 + face);
                 float end = 0f;
                 Drive(g, new[] { 1200f, 1500f, 1900f, 1350f }[face], CityBot(g), t => { end = t; if ((int)(t * 60f) % 30 == 0) Inspect(g, "makine", art, check, ref most); return t < 60f; });
-                check(g.Done && g.Mistakes == 1 && end < 40f, "makine " + face + ": hata " + g.Mistakes + ", aşama " + g.Now + ", " + end + " sn");
-                var idle = new MiniMachine(TowerOf("0-0-0-0-0-0-0"), 2);
+                check(g.Done && g.Mistakes == 1 && g.Score > 0.9 && end < 45f, "makine " + face + ": hata " + g.Mistakes + ", aşama " + g.Now + ", " + end + " sn");
+                var idle = new MiniMachine(TowerOf("0-0-0-0-0-0"), 2);
                 Drive(idle, 1500f, Idle(), t => t < 10f);
                 check(!idle.Done && idle.Now == MiniMachine.Stage.Gears, "makine: dokunmadan kuruldu");
+            }
+            {
+                // Fazla çark (19 diş) hiçbir mile uymaz: tambur yanında boşa döner, kadranın yanına sığmaz
+                var g = new MiniMachine(TowerOf("0-1-0-0-1-0"), 5);
+                g.Resize(1500f);
+                void Put(int gear, int axle)
+                {
+                    var a = g.GearPos(gear);
+                    var b = g.AxlePos(axle);
+                    g.PointerDown(a.X, a.Y);
+                    g.PointerMove(b.X, b.Y);
+                    g.PointerUp(b.X, b.Y);
+                    for (int i = 0; i < 60; i++) g.Step(Dt);
+                }
+                Put(4, 0);
+                check(g.Mistakes == 1 && MiniVec.Dist(g.GearPos(4), g.AxlePos(0)) < 4f, "fazla çark boşa döner: " + g.Mistakes);
+                Put(4, 2);
+                check(g.Mistakes == 2 && MiniVec.Dist(g.GearPos(4), g.AxlePos(2)) > 100f, "fazla çark sığmaz: " + g.Mistakes);
+                foreach (int i in new[] { 3, 2, 1, 0 }) Put(i, i);
+                check(g.Now == MiniMachine.Stage.Weight && g.Mistakes == 2, "çarklar her sırayla takılabilir: " + g.Now + ", " + g.Mistakes);
+            }
+
+            // Beste: pim çakılır, sökülür, boş silindir takılmaz
+            {
+                var g = new MiniTune(null, 4);
+                Drive(g, 1300f, CityBot(g), t => { if ((int)(t * 60f) % 20 == 0) Inspect(g, "beste", art, check, ref most); return t < 40f; });
+                check(g.Done && g.Tune == "534052302310", "beste: " + g.Tune);
+                var empty = new MiniTune("100000000000", 4);
+                empty.Resize(1900f);
+                var p = empty.HolePos(0, 0);
+                empty.PointerDown(p.X, p.Y);
+                empty.PointerUp(p.X, p.Y);
+                empty.PointerDown(empty.DonePos.X, empty.DonePos.Y);
+                empty.PointerUp(empty.DonePos.X, empty.DonePos.Y);
+                for (int i = 0; i < 600; i++) empty.Step(Dt);
+                check(!empty.Done && empty.Tune == "000000000000", "boş beste takılmaz");
+                empty.PointerDown(empty.DicePos.X, empty.DicePos.Y);
+                check(empty.Tune == ClockTower.CleanTune(empty.Tune) && empty.Playing, "zar beste yapar: " + empty.Tune);
+            }
+            {
+                // Biten kulenin süslemesi: yapı sekmeleri yok, para yalnız değişenlerden
+                var t = TowerOf("1-2-2-1-1-0-1-1-1-1");
+                var was = (int[])t.choice.Clone();
+                var g = Studio(t, 6, "-1", true);
+                Drive(g, 1700f, CityBot(g), s => { if ((int)(s * 60f) % 24 == 0) Inspect(g, "kule süslemesi", art, check, ref most); return s < 30f; });
+                check(!g.Has(TowerPart.Govde) && !g.Has(TowerPart.Kadran) && t.choice.Take(4).SequenceEqual(was.Take(4)), "süslemede yapı değişmez");
+                g.Budget = 0;
+                for (int i = 0; i < 4; i++)
+                {
+                    g.Shuffle();
+                    check(g.Price(t.choice) == 0, "parasız zar bedava süs bulur: " + g.Price(t.choice));
+                    for (int f = 0; f < 70; f++) { g.Advance(Dt); g.Step(Dt); }
+                }
             }
 
             // Mezat: üç sahne, saat ve kutu; salonun bütün kişileri

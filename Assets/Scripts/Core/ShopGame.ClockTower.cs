@@ -119,6 +119,35 @@ namespace SaatOyunu.Core
             return ActionResult.Success("Tasarım onaylandı! Belediye de payını ödedi. Sıra sende: çanı dök, kadranı birleştir.");
         }
 
+        /// <summary>Kendi besten (melodi silindirindeki pimler).</summary>
+        public ActionResult SetTowerTune(string tune)
+        {
+            State.tower.tune = ClockTower.CleanTune(tune);
+            NotifyChanged();
+            return ActionResult.Success();
+        }
+
+        /// <summary>Bitmiş kuleyi yeniden süsle: yalnız ClockTower.Decor bölümleri değişir, değişenlerin parası ödenir.</summary>
+        public ActionResult RedecorateTower(int[] wanted)
+        {
+            var hours = CheckBusinessHours();
+            if (!hours.Ok) return hours;
+            var t = State.tower;
+            if (!t.Done) return ActionResult.Fail("Önce kulenin açılışı yapılmalı.");
+            if (wanted == null || wanted.Length != ClockTower.PartCount) return ActionResult.Fail("Böyle bir tasarım yok.");
+            foreach (var part in ClockTower.Decor)
+                if (wanted[(int)part] < 0 || wanted[(int)part] >= ClockTower.Options[(int)part].Length) return ActionResult.Fail("Böyle bir seçenek yok.");
+            long cost = ClockTower.RedoCost(t.choice, wanted);
+            if (State.money < cost) return ActionResult.Fail("Payın " + Money.Format(cost) + ", kasada o kadar yok.");
+            State.money -= cost;
+            State.today.other -= cost;
+            State.today.tower += cost;
+            t.spent += cost;
+            foreach (var part in ClockTower.Decor) t.choice[(int)part] = wanted[(int)part];
+            NotifyChanged();
+            return ActionResult.Success(cost > 0 ? "Kule yeni süsleriyle meydanda!" : "Kule yenilendi.");
+        }
+
         // ------------------------------------------------------------------
         //  İşler: çan, kadran, inşaat, makine
         // ------------------------------------------------------------------

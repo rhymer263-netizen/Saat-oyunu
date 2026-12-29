@@ -3,7 +3,10 @@ using System.Collections.Generic;
 
 namespace SaatOyunu.Core
 {
-    /// <summary>Kulenin meydanı: saate göre değişen gökyüzü, Boğaz ve köprü, evler, fenerler ve gezinen insanlar.</summary>
+    /// <summary>
+    /// Kulenin meydanı: saate göre değişen gökyüzü, Boğaz ve köprü, evler, fenerler ve gezinen insanlar. Garden seçilen meydan
+    /// düzenidir (TowerPart.Meydan): süs havuzu, lale bahçesi, eski tramvay, çınar altı.
+    /// </summary>
     public sealed class TowerSquare
     {
         private const float Foot = 500f; // çizimde kulenin oturduğu yer
@@ -29,6 +32,10 @@ namespace SaatOyunu.Core
         public int Tint { get; private set; } = 0xFFFFFF;
         public float Night { get; private set; }
         public int SkyTop => _skyTop;
+        /// <summary>TowerPart.Meydan seçeneği.</summary>
+        public int Garden;
+        private float _tram = 3.6f;
+        private const float TramEvery = 15f, TramCross = 8f, TramY = 108f;
 
         public TowerSquare(Random rng, int people)
         {
@@ -59,8 +66,12 @@ namespace SaatOyunu.Core
 
         private float _hour;
 
+        /// <summary>Tramvay hemen gelsin (seçilince beklemeden görünsün).</summary>
+        public void CallTram() => _tram = 0f;
+
         public void Tick(float dt)
         {
+            _tram = (_tram + dt) % TramEvery;
             foreach (var w in _people)
             {
                 w.X += w.Speed * dt;
@@ -118,14 +129,82 @@ namespace SaatOyunu.Core
             d.Scale(1f, 0.16f);
             d.Glow(0f, 0f, 170f, 290f, MiniDraw.Rgb(0x1A1208, 0.4f));
             d.Restore();
+            if (Garden == 4) for (int s = -1; s <= 1; s += 2) Item(d, "plane", s * 392f, foot + 30f, 380f, 460f, 446f, 0.96f, s);
+            if (Garden == 3)
+                for (int i = 0; i < 2; i++)
+                {
+                    d.Rect(-512f, foot + TramY - 12f + i * 13f, 1024f, 5f, Shade(0x5A5348));
+                    d.Rect(-512f, foot + TramY - 13f + i * 13f, 1024f, 2f, Shade(0xD8DEE2));
+                }
         }
 
-        /// <summary>Gezinenler: kulenin önünden geçerler.</summary>
-        public void People(MiniDraw d, float foot)
+        /// <summary>Meydanın süsü: (x, y) dibinin ortası; w x h çizimin boyu, bottom çizimde dibi, side -1 aynalar.</summary>
+        private void Item(MiniDraw d, string art, float x, float y, float w, float h, float bottom, float s, int side)
+        {
+            uint tint = MiniDraw.Rgb(TowerArt.Mix(Tint, 0xFFE6BC, 0.3f * Night));
+            d.Part("Kule/" + art, side < 0 ? 0f : 1f, 0f, side < 0 ? 1f : 0f, 1f, x - w * s / 2f, y - bottom * s, w * s, h * s, tint);
+        }
+
+        /// <summary>Kulenin önü: gezinenler ve meydanın süsleri (uzaktakiler önce).</summary>
+        public void Front(MiniDraw d, float foot, float clock)
+        {
+            float line = Garden == 3 ? TramY : 78f;
+            Walk(d, foot, -1f, line);
+            if (Garden == 1) for (int s = -1; s <= 1; s += 2) Fountain(d, s * 344f, foot + 72f, 0.9f, clock + s);
+            if (Garden == 2)
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    Item(d, "tulips", s * 344f, foot + 60f, 380f, 130f, 122f, 0.86f, s);
+                    Item(d, "tulips", s * 300f, foot + 196f, 380f, 130f, 122f, 1.05f, -s);
+                }
+            if (Garden == 3) Tram(d, foot);
+            if (Garden == 4) for (int s = -1; s <= 1; s += 2) Item(d, "tea", s * 344f, foot + 92f, 260f, 150f, 142f, 0.94f, s);
+            Walk(d, foot, line, 1e9f);
+        }
+
+        private void Tram(MiniDraw d, float foot)
+        {
+            float t = _tram / TramCross;
+            if (t >= 1f) return;
+            float x = -780f + 1560f * t, y = foot + TramY + MathF.Sin(_tram * 13f) * 0.8f;
+            Item(d, "tram", x, y, 460f, 230f, 222f, 1f, -1);
+            if (Night < 0.2f) return;
+            for (int i = 0; i < 6; i++) d.Box(x - 230f + 95f + i * 47f, y - 149f, 32f, 26f, 4f, MiniDraw.Rgb(0xFFDB8C, 0.55f * Night));
+            d.Glow(x, y - 120f, 60f, 230f, MiniDraw.Rgb(0xFFC45A, 0.28f * Night));
+            d.Glow(x + 212f, y - 62f, 6f, 90f, MiniDraw.Rgb(0xFFF0BE, 0.8f * Night));
+        }
+
+        /// <summary>Fıskiye: su ağızdan yükselir, üst çanağa ve havuza dökülür.</summary>
+        private void Fountain(MiniDraw d, float x, float y, float s, float clock)
+        {
+            Item(d, "fountain", x, y, 340f, 230f, 222f, s, -1);
+            float mouth = y - 166f * s, pool = y - 68f * s;
+            int water = TowerArt.Mix(0xDDF4FF, 0x9CC4FF, Night * 0.6f);
+            if (Night > 0.2f) d.Glow(x, mouth, 14f, 120f, MiniDraw.Rgb(0x7CC4FF, 0.45f * Night));
+            for (int i = 0; i < 26; i++)
+            {
+                float t = (clock * 0.85f + i * 0.0385f * 7f) % 1f, side = (i % 2 == 0 ? 1f : -1f) * (0.35f + i * 5 % 13 / 13f * 0.65f);
+                float px = x + side * 108f * s * t, py = mouth - 96f * s * 4f * t * (1f - t) * (1f - 0.35f * MathF.Abs(side)) + (pool - mouth) * t * t;
+                d.Disc(px, py, (4.6f - 1.6f * t) * s, MiniDraw.Rgb(water, 0.85f * (1f - t * t * 0.6f)));
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                float t = (clock * 0.7f + i * 0.25f) % 1f;
+                d.Save();
+                d.Translate(x + (i % 2 == 0 ? 1f : -1f) * (58f + i * 12f) * s, pool + 2f);
+                d.Scale(1f, 0.26f);
+                d.Ring(0f, 0f, 8f + 26f * t, 8f + 26f * t, 4f, MiniDraw.Rgb(0xFFFFFF, 0.6f * (1f - t)));
+                d.Restore();
+            }
+        }
+
+        private void Walk(MiniDraw d, float foot, float from, float to)
         {
             foreach (var w in _people)
             {
-                float y = foot + 34f + w.Y * 210f, s = w.Size * (0.9f + w.Y * 0.62f), leg = MathF.Sin(w.Phase) * 9f;
+                float deep = 34f + w.Y * 210f;
+                if (deep < from || deep >= to) continue;
+                float y = foot + deep, s = w.Size * (0.9f + w.Y * 0.62f), leg = MathF.Sin(w.Phase) * 9f;
                 Person(d, w.X, y - MathF.Abs(MathF.Sin(w.Phase)) * 4f, s, w.Cloth, w.Skin, w.Hair, w.Speed > 0f ? 1f : -1f, leg, false, false);
                 if (!w.Balloon) continue;
                 float bx = w.X + s * (30f + MathF.Sin(w.Phase * 0.15f) * 4f);

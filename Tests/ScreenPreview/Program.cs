@@ -1224,7 +1224,7 @@ namespace SaatOyunu.Tests
             Use(g, Place.Shop);
             Shot("kule_1_baskan");
             g.AcceptTower();
-            var picks = new[] { 1, 1, 2, 2, 1, 1, 1 };
+            var picks = new[] { 1, 1, 2, 2, 1, 1 };
             for (int i = 0; i < picks.Length; i++) g.SetTowerPart((TowerPart)i, picks[i]);
             g.SetTowerName("Koca Saat");
             Use(g, Place.Tower);
@@ -1241,8 +1241,21 @@ namespace SaatOyunu.Tests
             Shot("kule_2_tasarim_cati");
             Card(TowerPart.Kadran, 1, 1.4f);
             Shot("kule_2_tasarim_kadran");
-            Card(TowerPart.Figur, 3, 2.6f);
-            Shot("kule_2_tasarim_figur");
+            Card(TowerPart.Susleme, 2, 1.2f);
+            Shot("kule_2_tasarim_sus");
+            Card(TowerPart.Susleme, 1, 0.5f);
+            Card(TowerPart.Renk, 1, 1f);
+            Shot("kule_2_tasarim_renk");
+            Card(TowerPart.Cephe, 1, 1.2f);
+            Shot("kule_2_tasarim_cephe");
+            Card(TowerPart.Isik, 2, 1.6f);
+            Shot("kule_2_tasarim_isik");
+            Card(TowerPart.Meydan, 3, 4.2f);
+            Shot("kule_2_tasarim_meydan");
+            Card(TowerPart.Meydan, 1, 1f);
+            Card(TowerPart.Melodi, 3, 1.2f);
+            Shot("kule_2_tasarim_beste");
+            Tap("BIRAK", 0.3f);
             Card(TowerPart.Melodi, 1, 0.9f);
             Shot("kule_2_tasarim_melodi");
             Card(TowerPart.Kadran, 2, 1f);
@@ -1293,6 +1306,12 @@ namespace SaatOyunu.Tests
             g.OpenTower();
             Use(g, Place.Tower);
             Shot("kule_c_bitti");
+            Tap("KULEYİ SÜSLE", 0.8f);
+            Shot("kule_d_susle");
+            studio = Play<MiniTowerDesigner>();
+            Card(TowerPart.Cephe, 4, 1.2f);
+            Shot("kule_d_susle_cephe");
+            Tap("Vazgeç", 0.5f);
             Use(g, Place.Map);
             Shot("kule_harita_3");
         }

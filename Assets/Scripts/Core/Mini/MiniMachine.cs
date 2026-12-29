@@ -3,27 +3,33 @@ using System;
 namespace SaatOyunu.Core
 {
     /// <summary>
-    /// Kulenin içi: kadran arkadan görünür, demir çerçevede üç boş mil var. Yerdeki üç çark millere takılır; büyüğü sığmazsa
-    /// geri düşer, küçüğü değmezse çevirmez (yanlışı geri alınır). Hepsi diş dişe gelince taş ağırlık ipe asılır, sarkaç
-    /// takılıp itilir: makine tıklar, ibreler yürür, kadran aydınlanır.
+    /// Kulenin içi: kadran arkadan görünür, demir çerçevede dört boş mil var. Yerdeki beş çarktan dördü millere takılır (biri
+    /// fazladır): büyüğü sığmaz geri düşer, küçüğü değmez boşa döner. Sonra taş ağırlık ipe asılır, kol çevrilip yukarı kurulur,
+    /// sarkaç takılıp itilir ve topuzu kaydırılarak saat ayarlanır (yukarısı hızlandırır, aşağısı yavaşlatır; yerdeki ayar saatinin
+    /// ibresi yeşilde durmalı). Sonunda makine yürür, kadran aydınlanır, çekiç çana vurur.
     /// </summary>
     public sealed class MiniMachine : MiniPlay
     {
-        public enum Stage { Gears, Weight, Bob, Push, Run }
+        public enum Stage { Gears, Weight, Wind, Bob, Push, Rate, Run }
 
         private sealed class Gear
         {
             public string Art;
+            public int Teeth;
             public float X, Y, R, HomeX, HomeY;
             public int Axle = -1;      // takıldığı mil
             public float Flash;
         }
 
         // Odanın ölçüleri (çizimdeki yerler, 1020x1900)
-        private const float DialX = 510f, DialY = 480f, DialR = 228f, FloorY = 1604f, HookX = 172f, HookY = 1300f, PivotX = 510f, PivotY = 1306f, Rod = 270f, Mesh = 11f;
-        private static readonly float[] AxleX = { 440f, 676f, 621f }, AxleY = { 1074f, 1116f, 912f };
+        private const float DialX = 510f, DialY = 480f, DialR = 228f, FloorY = 1604f, HookX = 172f, HookY = 1300f, HookLow = 1486f, PivotX = 510f, PivotY = 1306f, Rod = 262f, RodRange = 58f, Mesh = 11f,
+            Pitch = 4.8f, WindTurns = 18f, GreenZone = 9f, BellX = 798f, BellY = 1352f, GaugeX = 842f, GaugeY = 1712f;
+        private static readonly float[] AxleX = { 440f, 676f, 621f, 772f }, AxleY = { 1074f, 1116f, 912f, 1282f };
         /// <summary>Sabit çarklar: ipin sarıldığı tambur ve kadran milinin çarkı.</summary>
         private static readonly float[] FixX = { 245f, 510f }, FixY = { 1165f, 835f }, FixR = { 109f, 58f };
+
+        /// <summary>Millerin komşuları (0-3 mil, 4 tambur, 5 kadranın çarkı).</summary>
+        private static readonly int[][] Next = { new[] { 4, 1 }, new[] { 0, 2, 3 }, new[] { 1, 5 }, new[] { 1 } };
 
         private readonly TowerState _t;
         private readonly Gear[] _gears;
@@ -31,8 +37,11 @@ namespace SaatOyunu.Core
         private bool _carry;             // ağırlık ya da topuz elde
         private MiniVec _item;
         private float _angle, _speed, _run, _turn, _beat, _drop, _itemIn;
+        private float _crank, _wound, _click, _grip;    // kol
+        private float _len = Rod, _rate, _steady, _hammer;  // sarkacın boyu, ayar ibresi, çekiç
+        private int _strikes;
         private int _wrong, _ticks;
-        private bool _pulling;
+        private bool _pulling, _cranking, _sliding;
 
         public Stage Now { get; private set; }
         public int Mistakes => _wrong;
@@ -41,11 +50,22 @@ namespace SaatOyunu.Core
         {
             _t = tower;
             Limit = 1e9f;
-            Hint = "Çarklar diş dişe gelsin";
-            var home = new[] { 210f, 520f, 800f };
-            Shuffle(home);
-            _gears = new[] { New("g22", 106f, home[0]), New("g28", 134f, home[1]), New("g16", 77f, home[2]) };
-            Gear New(string art, float r, float x) => new Gear { Art = "Mini/" + art, R = r, X = x, Y = FloorY, HomeX = x, HomeY = FloorY };
+            Hint = "Çarklar diş dişe gelsin, biri fazla";
+            // Son çark (19 diş) fazladır; yerde karışık dizilirler
+            _gears = new[] { New(22), New(28), New(16), New(12), New(19) };
+            var order = new[] { 0, 1, 2, 3, 4 };
+            Shuffle(order);
+            float x = 40f;
+            foreach (int i in order)
+            {
+                var g = _gears[i];
+                x += g.R;
+                g.X = g.HomeX = x;
+                g.Y = g.HomeY = FloorY + (g.R < 80f ? 60f : 2f);
+                x += g.R + 1f;
+            }
+            _len = Rod + (Chance(0.5f) ? 1f : -1f) * Rand(36f, RodRange - 6f);
+            Gear New(int teeth) => new Gear { Art = "Mini/g" + teeth, Teeth = teeth, R = teeth * Pitch };
         }
 
         // Oda ekrana sığacak kadar uzaktan görünür
@@ -56,8 +76,11 @@ namespace SaatOyunu.Core
         public MiniVec GearPos(int i) => View(_gears[i].X, _gears[i].Y);
         public MiniVec AxlePos(int i) => View(AxleX[i], AxleY[i]);
         public MiniVec ItemPos => View(_item.X, _item.Y);
-        public MiniVec ItemGoal => Now == Stage.Weight ? View(HookX, HookY + 90f) : View(PivotX, PivotY + Rod);
-        public MiniVec BobPos => View(PivotX + MathF.Sin(_angle) * Rod, PivotY + MathF.Cos(_angle) * Rod);
+        public MiniVec ItemGoal => Now == Stage.Weight ? View(HookX, HookLow + 90f) : View(PivotX, PivotY + _len);
+        public MiniVec BobPos => View(PivotX + MathF.Sin(_angle) * _len, PivotY + MathF.Cos(_angle) * _len);
+        public MiniVec CrankPos => View(FixX[0], FixY[0]);
+        /// <summary>Topuz doğru yerinden ne kadar uzakta (+: aşağıda), ekran biriminde.</summary>
+        public float RateError => (_len - Rod) * K;
 
         protected override void Down(MiniVec at)
         {
@@ -81,8 +104,16 @@ namespace SaatOyunu.Core
                 case Stage.Bob:
                     if (_itemIn >= 1f && MathF.Abs(p.X - _item.X) < 130f && MathF.Abs(p.Y - _item.Y) < 170f) { _carry = true; Play(MiniSfx.Pop, 0.9f, 0.5f); }
                     break;
+                case Stage.Wind:
+                    if (MiniVec.Dist(p.X, p.Y, FixX[0], FixY[0]) > 290f) return;
+                    _cranking = true;
+                    _grip = MathF.Atan2(p.Y - FixY[0], p.X - FixX[0]);
+                    break;
                 case Stage.Push:
                     if (MiniVec.Dist(at, BobPos) < 170f) _pulling = true;
+                    break;
+                case Stage.Rate:
+                    if (MathF.Abs(p.X - PivotX) < 230f && p.Y > PivotY + 40f) _sliding = true;
                     break;
             }
         }
@@ -91,6 +122,15 @@ namespace SaatOyunu.Core
         {
             if (_held != null) { _held.X += d.X / K; _held.Y += d.Y / K; }
             else if (_carry) _item = new MiniVec(_item.X + d.X / K, _item.Y + d.Y / K);
+            else if (_cranking)
+            {
+                var p = Room(at);
+                float a = MathF.Atan2(p.Y - FixY[0], p.X - FixX[0]), turn = Clamp(Turn(_grip, a), -0.7f, 0.7f);
+                _grip = a;
+                _crank += turn;
+                Wind(MathF.Abs(turn));
+            }
+            else if (_sliding) _len = Clamp(_len + d.Y / K, Rod - RodRange, Rod + RodRange);
             else if (_pulling)
             {
                 var p = Room(at);
@@ -107,11 +147,36 @@ namespace SaatOyunu.Core
                 _pulling = false;
                 if (MathF.Abs(_angle) < 0.14f) { Status = "Biraz daha yana çek, bırak"; return; }
                 _speed = 0f;
-                Now = Stage.Run;
-                Hint = "";
-                Status = "Saat yürüyor!";
+                Now = Stage.Rate;
+                Hint = "Topuzu kaydır, ibre yeşilde dursun";
+                Status = _len > Rod ? "Saat geri kalıyor" : "Saat ileri gidiyor";
                 Play(MiniSfx.Whoosh, 0.8f, 0.5f);
             }
+            _cranking = _sliding = false;
+        }
+
+        /// <summary>Kol döndükçe ip tambura sarılır, taş yükselir; mandal her dişte tıklar.</summary>
+        private void Wind(float turn)
+        {
+            _wound += turn;
+            _click += turn;
+            if (_click > 0.52f)
+            {
+                _click = 0f;
+                Play(MiniSfx.Tick, 0.6f + 0.35f * Clamp01(_wound / WindTurns), 0.8f);
+            }
+            if (_wound < WindTurns) return;
+            _wound = WindTurns;
+            _cranking = false;
+            Now = Stage.Bob;
+            Hint = "Sarkacın topuzunu tak";
+            Status = "Kuruldu!";
+            _drop = 0.6f;
+            Play(MiniSfx.Thud, 0.8f, 0.8f);
+            Play(MiniSfx.Ding, 1f, 0.6f);
+            var v = View(FixX[0], FixY[0]);
+            Twinkle(v.X, v.Y, 8, 120f);
+            Item(780f, FloorY);
         }
 
         private void DropGear()
@@ -120,7 +185,7 @@ namespace SaatOyunu.Core
             _held = null;
             int k = -1;
             float best = 110f;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < AxleX.Length; i++)
             {
                 float d = MiniVec.Dist(g.X, g.Y, AxleX[i], AxleY[i]);
                 bool taken = false;
@@ -130,53 +195,59 @@ namespace SaatOyunu.Core
                 k = i;
             }
             if (k < 0) return;
-            // Komşularına çarpıyor mu?
-            for (int i = 0; i < 2 + _gears.Length; i++)
+            // Komşularına bakılır: çarpışırsa geri düşer, değmiyorsa boşa döner
+            bool right = g == _gears[k], loose = false;
+            foreach (int n in Next[k])
             {
                 float x, y, r;
-                if (i < 2) { x = FixX[i]; y = FixY[i]; r = FixR[i]; }
+                if (n >= 4) { x = FixX[n - 4]; y = FixY[n - 4]; r = FixR[n - 4]; }
                 else
                 {
-                    var o = _gears[i - 2];
-                    if (o == g || o.Axle < 0) continue;
-                    x = AxleX[o.Axle];
-                    y = AxleY[o.Axle];
+                    var o = On(n);
+                    if (o == null) continue;
+                    x = AxleX[n];
+                    y = AxleY[n];
                     r = o.R;
                 }
-                if (MiniVec.Dist(AxleX[k], AxleY[k], x, y) >= g.R + r - Mesh) continue;
-                _wrong++;
-                Wrong("Sığmadı, dişler çarpışıyor", 10f);
-                return;
+                float gap = MiniVec.Dist(AxleX[k], AxleY[k], x, y) - g.R - r;
+                if (gap < -Mesh)
+                {
+                    if (!right) _wrong++;
+                    Wrong("Sığmadı, dişler çarpışıyor", 10f);
+                    return;
+                }
+                loose |= gap > Mesh;
             }
             g.Axle = k;
             g.Flash = 1f;
             Play(MiniSfx.Thud, 1.2f, 0.7f);
-            bool tight = Tight(g);
-            int on = 0;
-            foreach (var o in _gears) if (o.Axle >= 0) on++;
-            if (Ready())
+            bool ready = true;
+            for (int i = 0; i < AxleX.Length; i++) ready &= On(i) == _gears[i];
+            if (ready)
             {
                 Now = Stage.Weight;
                 Hint = "Taş ağırlığı ipe as";
                 Status = "Dişler tuttu!";
                 Play(MiniSfx.Ding, 1.1f, 0.7f);
-                foreach (var o in _gears) { o.Flash = 1f; var v = View(AxleX[o.Axle], AxleY[o.Axle]); Twinkle(v.X, v.Y, 5, 70f); }
-                Item(700f, FloorY - 20f);
+                foreach (var o in _gears)
+                {
+                    if (o.Axle < 0) continue;
+                    o.Flash = 1f;
+                    var v = View(AxleX[o.Axle], AxleY[o.Axle]);
+                    Twinkle(v.X, v.Y, 5, 70f);
+                }
+                Item(600f, FloorY - 20f);
                 return;
             }
-            if (!tight) { _wrong++; Status = "Dişler değmiyor, boşa döner"; Play(MiniSfx.Boing, 1f, 0.4f); }
-            else Status = "";
+            if (loose && !right) _wrong++;
+            Status = loose ? "Dişler değmiyor, boşa döner" : "";
+            if (loose) Play(MiniSfx.Boing, 1f, 0.4f);
         }
 
-        private static readonly int[] Fits = { 0, 1, 2 }; // i. mile hangi çark uyar
-
-        /// <summary>Bu çark komşu millerdekilere (doğru boydaysa) değer mi?</summary>
-        private bool Tight(Gear g) => _gears[Fits[g.Axle]] == g;
-
-        private bool Ready()
+        private Gear On(int axle)
         {
-            for (int i = 0; i < 3; i++) if (_gears[Fits[i]].Axle != i) return false;
-            return true;
+            foreach (var g in _gears) if (g.Axle == axle) return g;
+            return null;
         }
 
         private void Item(float x, float y)
@@ -188,18 +259,17 @@ namespace SaatOyunu.Core
         private void DropItem()
         {
             _carry = false;
-            float gx = Now == Stage.Weight ? HookX : PivotX, gy = Now == Stage.Weight ? HookY + 90f : PivotY + Rod;
+            float gx = Now == Stage.Weight ? HookX : PivotX, gy = Now == Stage.Weight ? HookLow + 90f : PivotY + _len;
             if (MiniVec.Dist(_item.X, _item.Y, gx, gy) > 170f) return;
             Play(MiniSfx.Thud, 0.9f, 0.9f);
             var v = View(gx, gy);
             Twinkle(v.X, v.Y, 8, 80f);
             if (Now == Stage.Weight)
             {
-                Now = Stage.Bob;
-                Hint = "Sarkacın topuzunu tak";
+                Now = Stage.Wind;
+                Hint = "Kolu çevir, ağırlığı yukarı kur";
                 Status = "";
                 _drop = 1f;
-                Item(780f, FloorY);
                 return;
             }
             Now = Stage.Push;
@@ -209,7 +279,7 @@ namespace SaatOyunu.Core
 
         protected override void Tick(float dt)
         {
-            Progress = Now == Stage.Gears ? 0f : ((int)Now) / 4f;
+            Progress = Now == Stage.Gears ? 0f : Now == Stage.Wind ? (1f + _wound / WindTurns) / 6f : (int)Now / 6f;
             _drop = MathF.Max(0f, _drop - dt * 2f);
             _itemIn = MathF.Min(1f, _itemIn + dt * 2.2f);
             foreach (var g in _gears)
@@ -223,19 +293,53 @@ namespace SaatOyunu.Core
             if (Now == Stage.Weight || Now == Stage.Bob)
             {
                 if (_carry) return;
-                float hx = Now == Stage.Weight ? 700f : 780f;
+                float hx = Now == Stage.Weight ? 600f : 780f;
                 _item = new MiniVec(Lerp(_item.X, hx, Rate(10f, dt)), Lerp(_item.Y, FloorY - (Now == Stage.Weight ? 20f : 0f), Rate(10f, dt)));
             }
             if (Now == Stage.Push && !_pulling) _angle = Lerp(_angle, 0f, Rate(3f, dt));
-            if (Now != Stage.Run) { _turn += dt * 0.05f * (Now == Stage.Gears ? 0f : 1f); return; }
+            if ((int)Now < (int)Stage.Rate) return;
+            Swing(dt);
+            if (Now == Stage.Rate)
+            {
+                // Topuz yukarıdaysa sarkaç kısa, saat ileri gider
+                _rate = Lerp(_rate, Clamp((Rod - _len) / RodRange, -1f, 1f), Rate(5f, dt));
+                bool ok = MathF.Abs(_len - Rod) <= GreenZone;
+                Status = ok ? "Tam vaktinde…" : _len > Rod ? "Saat geri kalıyor" : "Saat ileri gidiyor";
+                _steady = ok && !_sliding ? _steady + dt : 0f;
+                if (_steady < 0.9f) return;
+                Now = Stage.Run;
+                Hint = "";
+                Status = "Saat yürüyor!";
+                Play(MiniSfx.Ding, 1.2f, 0.7f);
+                var g = View(GaugeX, GaugeY - 60f);
+                Twinkle(g.X, g.Y, 10, 110f);
+                return;
+            }
             _run += dt;
-            // Gerçek sarkaç gibi; genliği yerleşik bir değere oturur
-            float before = _angle;
-            _speed += -MathF.Sin(_angle) * 26f * dt;
+            _len = Lerp(_len, Rod, Rate(3f, dt));
+            _hammer = MathF.Max(0f, _hammer - dt * 2.4f);
+            if (_run > 1.6f && _run - dt <= 1.6f) { Play(MiniSfx.Fanfare, 1.05f, 0.6f); var v = View(DialX, DialY); Twinkle(v.X, v.Y, 20, 230f); }
+            // Çekiç üç kez vurur
+            if (_strikes < 3 && _run > 2.2f + _strikes * 0.8f)
+            {
+                _strikes++;
+                _hammer = 1f;
+                Play(MiniSfx.Ding, 0.36f, 1f);
+                var v = View(BellX, BellY + 70f);
+                Twinkle(v.X, v.Y, 6, 80f);
+            }
+            if (_run > 5.4f) Finish(_wrong <= 1 ? 1.0 : _wrong <= 3 ? 0.78 : 0.45, _wrong == 0 ? "Çarkları ilk seferde dizdin!" : "Makine çalışıyor.");
+        }
+
+        /// <summary>Gerçek sarkaç gibi: boyu kısaldıkça hızlanır, genliği yerleşik bir değere oturur.</summary>
+        private void Swing(float dt)
+        {
+            float before = _angle, pull = 26f * MathF.Pow(Rod / _len, 2.2f);
+            _speed += -MathF.Sin(_angle) * pull * dt;
             _angle += _speed * dt;
             if (before < 0f != _angle < 0f)
             {
-                float want = 0.3f * MathF.Sqrt(26f);
+                float want = (_sliding ? 0.2f : 0.28f) * MathF.Sqrt(pull);
                 _speed = MathF.Sign(_speed) * Lerp(MathF.Abs(_speed), want, 0.5f);
                 _ticks++;
                 Play(MiniSfx.Tick, _ticks % 2 == 0 ? 0.7f : 0.85f, 1f);
@@ -243,8 +347,6 @@ namespace SaatOyunu.Core
             }
             _beat = MathF.Max(0f, _beat - dt * 4.5f);
             _turn += dt * (0.25f + 3f * _beat);
-            if (_run > 1.6f && _run - dt <= 1.6f) { Play(MiniSfx.Fanfare, 1.05f, 0.7f); var v = View(DialX, DialY); Twinkle(v.X, v.Y, 20, 230f); }
-            if (_run > 4.2f) Finish(_wrong <= 1 ? 1.0 : _wrong <= 3 ? 0.78 : 0.45, _wrong == 0 ? "Çarkları ilk seferde dizdin!" : "Makine çalışıyor.");
         }
 
         // ------------------------------------------------------------------
@@ -287,13 +389,17 @@ namespace SaatOyunu.Core
             D.Disc(DialX, DialY, 26f, C(0x22292E));
             D.Disc(DialX, DialY - 2f, 20f, C(0xD9A93A));
 
+            Plate();
+            Chimes();
             Drum();
-            Wheel("Mini/g16", FixX[1], FixY[1], FixR[1], -Angle(1), 0f, false);
-            for (int i = 0; i < 3; i++) Axle(AxleX[i], AxleY[i]);
+            Wheel("Mini/g12", 12, FixX[1], FixY[1], FixR[1], -Angle(1), 0f, false);
+            for (int i = 0; i < AxleX.Length; i++) Axle(AxleX[i], AxleY[i]);
             Pendulum();
-            foreach (var g in _gears) if (g != _held) Wheel(g.Art, g.X, g.Y, g.R, g.Axle >= 0 ? GearTurn(g) : 0.2f, g.Flash, g.Axle < 0);
+            if ((int)Now >= (int)Stage.Push) Gauge();
+            foreach (var g in _gears) if (g != _held && (g.Axle >= 0 || Now == Stage.Gears)) Wheel(g.Art, g.Teeth, g.X, g.Y, g.R, g.Axle >= 0 ? GearTurn(g) : 0.2f, g.Flash, g.Axle < 0);
+            if ((int)Now >= (int)Stage.Wind) Crank();
             if (Now == Stage.Weight || Now == Stage.Bob) Loose();
-            if (_held != null) Wheel(_held.Art, _held.X, _held.Y, _held.R * 1.05f, 0.2f, 0f, true);
+            if (_held != null) Wheel(_held.Art, _held.Teeth, _held.X, _held.Y, _held.R * 1.05f, 0.2f, 0f, true);
             D.Restore();
         }
 
@@ -313,10 +419,9 @@ namespace SaatOyunu.Core
             D.Rect(x + 3f, y, w * 0.35f, h, C(0xA9B6BF));
         }
 
-        private void Wheel(string art, float x, float y, float r, float rot, float flash, bool loose)
+        private void Wheel(string art, int teeth, float x, float y, float r, float rot, float flash, bool loose)
         {
             // Çizimde diş çemberinin yarıçapı 4 x diş sayısı; resim çevresinde 16 pay var
-            int teeth = art == "Mini/g28" ? 28 : art == "Mini/g22" ? 22 : 16;
             float size = r * 2f * ((teeth * 8f + 32f) / (teeth * 8f));
             D.Shadow(art, x, y, size, size, loose ? 10f : 6f, loose ? 20f : 12f, loose ? 0.5f : 0.4f, rot);
             D.Img(art, x, y, size, size, rot);
@@ -333,7 +438,8 @@ namespace SaatOyunu.Core
 
         private void Drum()
         {
-            float r = FixR[0], rot = Angle(0), size = r * 2f * 304f / 272f, end = (int)Now > (int)Stage.Weight ? HookY + 18f * MathF.Sin(_drop * 9f) * _drop : HookY + MathF.Sin(Clock * 1.7f) * 3f;
+            float r = FixR[0], rot = Angle(0) + _crank, size = r * 2f * 304f / 272f;
+            float end = Lerp(HookLow, HookY, Clamp01(_wound / WindTurns)) + ((int)Now > (int)Stage.Weight ? 14f * MathF.Sin(_drop * 9f) * _drop : MathF.Sin(Clock * 1.7f) * 3f);
             D.Rect(HookX - 5f, FixY[0], 12f, end - FixY[0], C(0x000000, 0.25f));
             D.Rect(HookX - 5f, FixY[0], 10f, end - FixY[0], C(0x8A6A3A));
             for (float y = FixY[0] + 6f; y < end; y += 14f) D.Zig(3f, C(0xD9BC84), HookX - 4f, y + 5f, HookX + 4f, y);
@@ -349,35 +455,129 @@ namespace SaatOyunu.Core
 
         private void Stone(float x, float top, float s) => D.Img("Kule/weight", x, top, 128f * s, 196f * s, 0f, 1f, 0.5f, 0.03f);
 
+        /// <summary>Kurma kolu: tamburun göbeğinden çıkar, ucunda tahta topuz var.</summary>
+        private void Crank()
+        {
+            float x = FixX[0], y = FixY[0];
+            if (Now != Stage.Wind) return; // kurulunca kol çıkarılır
+            D.Glow(x, y, 60f, 190f + 10f * MathF.Sin(Clock * 5f), C(GoldLight, _wound <= 0f ? 0.3f : 0.05f));
+            D.Save();
+            D.Translate(x, y);
+            D.Rotate(_crank - 0.9f);
+            D.Box(-18f, -13f, 176f, 40f, 16f, C(0x000000, 0.35f));
+            D.Box(-22f, -20f, 180f, 40f, 18f, C(0x22292E));
+            D.Box(-18f, -16f, 172f, 32f, 15f, C(0x8E99A2));
+            D.Box(-14f, -14f, 164f, 10f, 5f, C(0xE3E9EE));
+            D.Disc(0f, 0f, 26f, C(0x22292E));
+            D.Disc(0f, 0f, 21f, C(0xD9A93A));
+            D.Disc(144f, 6f, 36f, C(0x000000, 0.35f));
+            D.Disc(140f, 0f, 35f, C(0x4C2A14));
+            D.Disc(140f, 0f, 30f, C(0xB8683A));
+            D.Disc(132f, -9f, 11f, C(0xE8A878));
+            D.Restore();
+            // Ne kadar kuruldu: tamburun çevresinde dolan yay
+            D.Arc(x, y, 192f, 12f, -MathF.PI / 2f, MathF.PI * 1.5f, C(0x1A120C, 0.5f));
+            if (_wound > 0f) D.Arc(x, y, 192f, 12f, -MathF.PI / 2f, -MathF.PI / 2f + Tau * _wound / WindTurns, C(GoldLight), true);
+        }
+
+        /// <summary>Çerçevedeki pirinç levha: kulenin adı.</summary>
+        private void Plate()
+        {
+            string name = string.IsNullOrEmpty(_t.name) ? ClockTower.DefaultName : _t.name;
+            D.Box(206f, 1285f, 252f, 46f, 8f, C(0x000000, 0.35f));
+            D.Box(204f, 1282f, 252f, 46f, 8f, C(0x6B4312));
+            D.Box(207f, 1285f, 246f, 40f, 6f, C(0xE3B03C));
+            D.Box(207f, 1285f, 246f, 14f, 6f, C(0xFFE79A, 0.8f));
+            D.Text(name, 330f, 1306f, 25, C(0x4A2E1C), 0, false, 226f);
+            D.Disc(214f, 1305f, 4f, C(0x6B4312));
+            D.Disc(446f, 1305f, 4f, C(0x6B4312));
+        }
+
+        /// <summary>Çan ve çekici: dördüncü çarkın kamı çekici kaldırır.</summary>
+        private void Chimes()
+        {
+            float hit = _hammer > 0.72f ? (1f - _hammer) / 0.28f : Clamp01(1f - (0.72f - _hammer) / 0.72f), a = -0.34f + 0.42f * (_hammer > 0f ? hit : 0f);
+            D.Rect(BellX - 5f, 1322f, 10f, 40f, C(0x22292E));
+            if (_hammer > 0f) D.Glow(BellX, BellY + 70f, 30f, 150f, C(0xFFE08A, 0.55f * _hammer));
+            D.Shadow("Kule/bell", BellX, BellY + 64f, 108f, 129f, 6f, 10f, 0.4f);
+            D.Img("Kule/bell", BellX, BellY, 108f, 129f, MathF.Sin(Clock * 22f) * 0.07f * _hammer, 1f, 0.5f, 0.02f);
+            D.Save();
+            D.Translate(716f, 1338f);
+            D.Rotate(-a - 0.34f);
+            D.Box(-6f, 0f, 12f, 104f, 5f, C(0x22292E));
+            D.Box(-4f, 0f, 5f, 104f, 2f, C(0x9AA5AE));
+            D.Box(-22f, 88f, 46f, 34f, 9f, C(0x3A2410));
+            D.Box(-20f, 89f, 42f, 28f, 8f, C(0xB9793E));
+            D.Restore();
+            D.Disc(716f, 1338f, 11f, C(0x22292E));
+            D.Disc(716f, 1337f, 7f, C(0xD9A93A));
+        }
+
+        /// <summary>Yerdeki ayar saati: ibre solda geri kalıyor, sağda ileri gidiyor, ortası doğru.</summary>
+        private void Gauge()
+        {
+            float x = GaugeX, y = GaugeY, r = 150f, half = GreenZone / RodRange * 1.15f;
+            D.Glow(x, y + 14f, 60f, 190f, C(0x000000, 0.35f));
+            D.Arc(x, y, r * 0.5f, r + 34f, MathF.PI, Tau, C(0x4C2A14));
+            D.Arc(x, y, r * 0.5f, r + 18f, MathF.PI, Tau, C(0xD9A93A));
+            D.Arc(x, y, r * 0.5f, r, MathF.PI, Tau, C(0xF7EBCB));
+            D.Box(x - r * 0.5f - 92f, y - 6f, r + 184f, 34f, 12f, C(0x4C2A14));
+            D.Box(x - r * 0.5f - 86f, y - 4f, r + 172f, 14f, 7f, C(0x8A5530));
+            float mid = -MathF.PI / 2f;
+            D.Arc(x, y, r - 24f, 26f, mid - 1.25f, mid - half, C(0xE8A24A));
+            D.Arc(x, y, r - 24f, 26f, mid + half, mid + 1.25f, C(0xE8A24A));
+            D.Arc(x, y, r - 24f, 26f, mid - half, mid + half, C(0x3FA563));
+            D.Text("GERİ", x - 74f, y - 34f, 22, C(0x4A2E1C), 0, false, 70f);
+            D.Text("İLERİ", x + 74f, y - 34f, 22, C(0x4A2E1C), 0, false, 70f);
+            float a = mid + _rate * 1.15f + 0.025f * MathF.Sin(Clock * 9f) * (Now == Stage.Rate ? 1f : 0f);
+            float cx = MathF.Cos(a), sy = MathF.Sin(a);
+            D.Zig(9f, C(0x000000, 0.25f), x + 4f, y + 5f, x + cx * (r - 20f) + 4f, y + sy * (r - 20f) + 5f);
+            D.Zig(8f, C(0xB3282C), x, y, x + cx * (r - 20f), y + sy * (r - 20f));
+            D.Disc(x, y, 17f, C(0x4A2E1C));
+            D.Disc(x, y - 1f, 11f, C(0xD9A93A));
+        }
+
         private void Pendulum()
         {
             bool bob = (int)Now >= (int)Stage.Push;
+            float rod = Rod + RodRange + 60f;
             D.Save();
             D.Translate(PivotX, PivotY);
             D.Rotate(-_angle);
-            D.Rect(-3f, 0f, 14f, Rod, C(0x000000, 0.25f));
-            D.Rect(-7f, 0f, 14f, Rod, C(0xB8862A));
-            D.Rect(-5f, 0f, 5f, Rod, C(0xFFE79A));
-            if (bob) D.Img("Kule/bob", 0f, Rod, 210f, 210f);
-            else D.Disc(0f, Rod, 12f, C(0x8A5E10));
+            D.Rect(-3f, 0f, 14f, rod, C(0x000000, 0.25f));
+            D.Rect(-7f, 0f, 14f, rod, C(0xB8862A));
+            D.Rect(-5f, 0f, 5f, rod, C(0xFFE79A));
+            for (int i = -3; i <= 3; i++) D.Rect(-12f, Rod + i * 18f - 1.5f, 24f, 3f, C(0x6B4312)); // ayar çentikleri
+            if (bob)
+            {
+                D.Img("Kule/bob", 0f, _len, 196f, 196f);
+                if (Now == Stage.Rate) D.Glow(0f, _len, 60f, 128f + 8f * MathF.Sin(Clock * 5f), C(GoldLight, _sliding ? 0.35f : 0.2f));
+            }
+            else D.Disc(0f, _len, 12f, C(0x8A5E10));
             D.Restore();
             D.Disc(PivotX, PivotY, 20f, C(0x22292E));
             D.Disc(PivotX, PivotY - 2f, 14f, C(0xD9A93A));
-            if (Now == Stage.Bob) D.Glow(PivotX, PivotY + Rod, 20f, 100f + 14f * MathF.Sin(Clock * 5f), C(GoldLight, 0.45f));
+            if (Now == Stage.Bob) D.Glow(PivotX, PivotY + _len, 20f, 100f + 14f * MathF.Sin(Clock * 5f), C(GoldLight, 0.45f));
         }
 
         private void Loose()
         {
             float x = _item.X, y = _item.Y + 400f * (1f - Ease(_itemIn));
             if (Now == Stage.Weight) Stone(x, y - 100f, _carry ? 1.05f : 1f);
-            else D.Img("Kule/bob", x, y, 210f, 210f);
+            else D.Img("Kule/bob", x, y, 196f, 196f);
         }
 
         protected override void Over()
         {
+            if (Now == Stage.Wind && !_cranking && _wound < 3f)
+            {
+                float a = Clock * 2.4f;
+                var c = View(FixX[0] + MathF.Cos(a) * 140f, FixY[0] + MathF.Sin(a) * 140f);
+                Hand(c.X, c.Y, true);
+            }
             if (Now != Stage.Push || _pulling) return;
             float t = Smooth(Clock * 0.7f % 1f);
-            var b = View(PivotX + 170f * t, PivotY + Rod - 20f * t);
+            var b = View(PivotX + 170f * t, PivotY + _len - 20f * t);
             Hand(b.X, b.Y, true);
         }
     }

@@ -378,7 +378,7 @@ namespace SaatOyunu.Views
             bool first = _chimeHour < 0;
             _chimeHour = now.Hour;
             if (first || now.Minute != 0 || _place == Place.Menu || !Game.Tower.Done) return;
-            Sfx.Chime(Game.Tower.Choice(TowerPart.Melodi), 0.45f);
+            Sfx.Chime(Game.Tower, 0.45f);
         }
 
         /// <summary>Açık pencere ya da mini oyun var mı (bildirimler sayılmaz)?</summary>

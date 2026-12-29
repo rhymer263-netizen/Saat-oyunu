@@ -430,6 +430,31 @@ namespace SaatOyunu.Tests
             plain.StartDay();
             Check(g.State.customersToday == plain.State.customersToday + ClockTower.ExtraCustomers, "Kule müşteri getirir");
 
+            // Bitmiş kule yeniden süslenir: yapısına dokunulmaz, yalnız değişenin parası ödenir
+            {
+                var r = Reload(g);
+                r.State.money = 50_000_000;
+                var want = (int[])r.Tower.choice.Clone();
+                int body = want[0];
+                want[0] = (body + 1) % 4;
+                foreach (var part in ClockTower.Decor) want[(int)part] = 2;
+                long price = ClockTower.RedoCost(r.Tower.choice, want), sum = 0;
+                foreach (var part in ClockTower.Decor) if (r.Tower.Choice(part) != 2) sum += ClockTower.Options[(int)part][2].Cost;
+                Check(price == sum && price > 0 && r.RedecorateTower(want).Ok && r.State.money == 50_000_000 - price, "Süsleme bedeli");
+                Check(r.Tower.choice[0] == body && r.Tower.Choice(TowerPart.Meydan) == 2 && r.Tower.Choice(TowerPart.Renk) == 2, "Süsler değişir, gövde değişmez");
+                Check(ClockTower.RedoCost(r.Tower.choice, want) == 0, "Aynı süs bedava");
+                want[(int)TowerPart.Meydan] = 9;
+                Check(!r.RedecorateTower(want).Ok && !r.RedecorateTower(null).Ok, "Olmayan seçenek");
+                want[(int)TowerPart.Meydan] = 3;
+                r.State.money = 10;
+                Check(!r.RedecorateTower(want).Ok && r.State.money == 10 && r.Tower.Choice(TowerPart.Meydan) == 2, "Para yetmezse değişmez");
+                Check(r.SetTowerTune("7050x").Ok && r.Tower.tune == "705000000000" && Reload(r).Tower.tune == "705000000000", "Beste saklanır: " + r.Tower.tune);
+                Check(ClockTower.CleanTune("0000") == ClockTower.DefaultTune && ClockTower.CleanTune(null) == ClockTower.DefaultTune, "Boş beste");
+                Check(Math.Abs(ClockTower.BellPitch(5) - 2f) < 0.001f && ClockTower.BellPitch(0) == 1f, "Çan sesleri");
+                var early = new ShopGame(new GameState());
+                Check(!early.RedecorateTower(new int[ClockTower.PartCount]).Ok, "Açılmamış kule süslenmez");
+            }
+
             // Eski kayıt / bozuk veri
             var t = new TowerState { stage = 99, choice = new[] { 7, -1 }, cast = null, name = "   " };
             t.Normalize();
@@ -442,7 +467,7 @@ namespace SaatOyunu.Tests
                 old.State.tower = new TowerState { stage = stage, choice = new[] { 1, 2, 3, 1, 2, 0, 1 }, cast = stage == 2 ? new int[4] : new[] { 3, 2, stage > 3 ? 1 : 0, stage > 3 ? 3 : 0 }, readyDay = stage == 4 ? old.State.day + 4 : 0 };
                 old = Reload(old);
                 var o = old.Tower;
-                Check(o.stage == stage && o.flow == 1 && o.choice[4] == 2, "Eski kule kaydı açılır: " + stage);
+                Check(o.stage == stage && o.flow == 1 && o.choice.SequenceEqual(new[] { 1, 2, 3, 1, 0, 1, 0, 0, 0, 0 }) && o.tune == ClockTower.DefaultTune, "Eski kule kaydı açılır: " + stage);
                 if (stage == 2) Check(old.ApproveTower().Ok, "Eski tasarım onaylanır");
                 if (stage <= 3) Check(old.FinishTowerJob(TowerJob.Can, 2).Ok && old.FinishTowerJob(TowerJob.Kadran, 2).Ok, "Eski döküm atölyeden sürer");
                 if (stage <= 3) PassDay(old);

@@ -116,7 +116,52 @@ namespace SaatOyunu.Views
 
         private static readonly float[] ChimeStep = { 0.62f, 0.36f, 0.2f };
 
-        /// <summary>Kulenin melodisini çalar; ne kadar sürdüğünü (sn) döndürür.</summary>
+        private static AudioClip _ownClip;
+        private static string _ownTune;
+
+        /// <summary>Kulenin seçili melodisi; "kendi besten" seçiliyse oyuncunun dizdiği notalar.</summary>
+        public static float Chime(TowerState tower, float volume = 1f)
+        {
+            int melody = tower.Choice(TowerPart.Melodi);
+            if (melody != ClockTower.OwnTune) return Chime(melody, volume);
+            string tune = ClockTower.CleanTune(tower.tune);
+            float seconds = ClockTower.TuneSteps * ClockTower.TuneStep + 1.6f;
+            if (Muted) return seconds;
+            try
+            {
+                EnsureSources();
+                if (_ownClip == null || _ownTune != tune)
+                {
+                    var data = new float[(int)(seconds * Rate)];
+                    for (int i = 0; i < tune.Length; i++)
+                        if (tune[i] != '0') Strike(data, i * ClockTower.TuneStep, 392f * ClockTower.BellPitch(tune[i] - '1'), 1.3f, 0.34f);
+                    for (int i = 0; i < data.Length; i++) data[i] = Mathf.Clamp(data[i], -1f, 1f);
+                    if (_ownClip != null) UnityEngine.Object.Destroy(_ownClip);
+                    _ownClip = AudioClip.Create("chime_own", data.Length, 1, Rate, false);
+                    _ownClip.SetData(data, 0);
+                    _ownTune = tune;
+                }
+                Ring(_ownClip, volume);
+            }
+            catch (Exception)
+            {
+                // Ses sistemi yoksa sessizce geç.
+            }
+            return seconds;
+        }
+
+        private static void Ring(AudioClip clip, float volume)
+        {
+            foreach (var s in _sources) if (s.isPlaying && s.clip == clip) return; // üst üste binmesin
+            var src = _sources[_next];
+            _next = (_next + 1) % _sources.Length;
+            src.pitch = 1f;
+            src.volume = Mathf.Clamp01(volume) * 0.6f * Level;
+            src.clip = clip;
+            src.Play();
+        }
+
+        /// <summary>Hazır melodilerden birini çalar; ne kadar sürdüğünü (sn) döndürür.</summary>
         public static float Chime(int melody, float volume = 1f)
         {
             melody = Mathf.Clamp(melody, 0, Chimes.Length - 1);
@@ -131,13 +176,7 @@ namespace SaatOyunu.Views
                     Chimes[melody] = AudioClip.Create("chime_" + melody, data.Length, 1, Rate, false);
                     Chimes[melody].SetData(data, 0);
                 }
-                foreach (var s in _sources) if (s.isPlaying && s.clip == Chimes[melody]) return seconds; // üst üste binmesin
-                var src = _sources[_next];
-                _next = (_next + 1) % _sources.Length;
-                src.pitch = 1f;
-                src.volume = Mathf.Clamp01(volume) * 0.6f * Level;
-                src.clip = Chimes[melody];
-                src.Play();
+                Ring(Chimes[melody], volume);
             }
             catch (Exception)
             {

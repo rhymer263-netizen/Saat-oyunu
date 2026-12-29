@@ -4,8 +4,8 @@ namespace SaatOyunu.Core
 {
     /// <summary>
     /// Kulenin durduğu meydan. Şantiyede konmuş parçaları gösterir; açılışta kule kırmızı örtünün altındadır: ip çekilir,
-    /// örtü iner, ışıklar alttan üste yanar, figürler çıkar, çan çalar, havai fişekler atılır. Çalışan kule cihazın saatini
-    /// ve gündüz-geceyi gösterir; dokununca çalar, kamera figürlere yaklaşır.
+    /// örtü iner, ışıklar alttan üste yanar, çan çalar, havai fişekler atılır. Çalışan kule cihazın saatini
+    /// ve gündüz-geceyi gösterir; dokununca çalar, kamera kadrana yaklaşır.
     /// </summary>
     public sealed class MiniTower : MiniPlay
     {
@@ -17,7 +17,7 @@ namespace SaatOyunu.Core
         private readonly TowerSquare _square;
         private readonly MiniPerson _mayor;
         private float _ring, _swing;         // çanın çalma süresi, sallanma gücü
-        private float _show = -1f, _zoom;
+        private float _zoom;                 // çalarken kadrana yaklaşma
         private float _pull, _shown;         // çekilen ip (0-1), örtü indi
         private bool _holding, _dropped;
         private float _since;                // örtü ineli
@@ -56,12 +56,8 @@ namespace SaatOyunu.Core
 
         public MiniVec RopePos => new MiniVec(306f, Foot - 420f + _pull * PullLength);
 
-        /// <summary>Çan çalsın, figürler çıksın (ses ekrandan).</summary>
-        public void Ring(float seconds)
-        {
-            _ring = MathF.Max(_ring, seconds);
-            if (_show < 0f) _show = 0f;
-        }
+        /// <summary>Çan çalsın (ses ekrandan).</summary>
+        public void Ring(float seconds) => _ring = MathF.Max(_ring, seconds);
 
         protected override void Down(MiniVec p)
         {
@@ -96,13 +92,7 @@ namespace SaatOyunu.Core
             _square.Tick(dt);
             _ring = MathF.Max(0f, _ring - dt);
             _swing = Lerp(_swing, _ring > 0f ? 0.34f : 0f, Rate(2.5f, dt));
-            if (_show >= 0f)
-            {
-                _show += dt / 7f;
-                if (_show >= 1f) _show = _ring > 0.8f ? 0f : -1f;
-            }
-            bool close = _show >= 0f && _show < 0.94f && (Mode == Scene.Done || _since > 4.6f);
-            _zoom = Lerp(_zoom, close ? 1f : 0f, Rate(2.2f, dt));
+            _zoom = Lerp(_zoom, Mode == Scene.Done && Ringing ? 1f : 0f, Rate(2.2f, dt));
             if (Mode != Scene.Opening) return;
 
             if (!_dropped)
@@ -133,7 +123,6 @@ namespace SaatOyunu.Core
                 {
                     Play(MiniSfx.Fanfare, 1f, 0.8f);
                     Confetti();
-                    if (_show < 0f) _show = 0f;
                 }
             }
             if (_lit < steps) return;
@@ -179,10 +168,12 @@ namespace SaatOyunu.Core
             float foot = Foot, top = -Height / 2f, k = Fit(foot);
             float hour = Mode == Scene.Opening ? EveningHour : Mode == Scene.Site ? 11f : Hour;
             _square.SetTime(hour);
+            _square.Garden = Mode == Scene.Site ? 0 : _t.Choice(TowerPart.Meydan);
             float night = _square.Night;
 
-            // Saat başı gösterisinde kamera balkona yaklaşır
-            float z = Lerp(1f, 1.95f, Smooth(_zoom)), focus = foot + (TowerArt.StepY(_t.choice, TowerArt.HouseStep(_t.choice)) - 150f) * k, mid = -40f;
+            D.Rect(-512f, top - 4f, 1024f, Height + 8f, C(_square.SkyTop)); // kamera yaklaşınca göğün devamı
+            // Çalarken kamera kadrana ve çana yaklaşır
+            float z = Lerp(1f, 1.25f, Smooth(_zoom)), focus = foot + (TowerArt.StepY(_t.choice, TowerArt.HouseStep(_t.choice)) - 260f) * k, mid = -40f;
             D.Save();
             D.Translate(0f, Lerp(0f, mid, Smooth(_zoom)));
             D.Scale(z, z);
@@ -192,9 +183,8 @@ namespace SaatOyunu.Core
             var look = TowerArt.Look.Day(_t.choice, Mode == Scene.Opening ? EveningHour : Hour, Mode == Scene.Opening ? 6f : Minute);
             look.Tint = _square.Tint;
             float flood = Mode == Scene.Done ? night : Mode == Scene.Opening ? (float)_lit / TowerArt.Steps(_t.choice) : 0f;
-            if (flood > 0f) look.Tint = TowerArt.Mix(look.Tint, 0xFFE6BC, 0.42f * flood); // projektörler
+            look.Flood = flood;
             look.Clock = Clock;
-            look.Show = _show;
             look.Bell = MathF.Sin(Clock * 4.4f) * _swing;
             if (Mode == Scene.Site) look.Built = _t.StarsOf(TowerJob.Insaat) > 0 ? look.Built : 0;
             look.Lights = Mode == Scene.Done ? (night > 0.2f ? 99f * night : 0f) : Mode == Scene.Opening ? _lit : 0f;
@@ -209,6 +199,7 @@ namespace SaatOyunu.Core
             if (covered || Mode == Scene.Opening && _shown < 1f) Cover(TowerArt.Height(_t.choice) - 10f);
             D.Restore();
 
+            _square.Front(D, foot, Clock);
             if (_swing > 0.04f) Waves(foot, k);
             if (Mode == Scene.Opening)
             {
@@ -216,7 +207,6 @@ namespace SaatOyunu.Core
                 if (!_dropped) Rope();
                 Mayor();
             }
-            else _square.People(D, foot);
             if (Mode == Scene.Site && look.Built == 0) Workers(foot);
             D.Restore();
             if (Mode == Scene.Opening) Crowd();
@@ -373,7 +363,14 @@ namespace SaatOyunu.Core
             var look = TowerArt.Look.Day(_t.choice, Hour, Minute);
             if (Built >= 0) look.Built = Math.Min(Built, look.Built);
             bool night = Hour < 6f || Hour > 19f;
-            if (night && !Covered && Built < 0) look.Lights = 99f;
+            look.Clock = Clock;
+            if (night && !Covered && Built < 0)
+            {
+                look.Lights = 99f;
+                look.Tint = 0xB9BEDA;
+                look.Flood = 1f;
+                look.NoBeams = true;
+            }
             if (!Covered) TowerArt.Draw(D, _t.choice, look);
             if (look.Built == 0) Yard();
             if (Covered)

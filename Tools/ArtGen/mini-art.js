@@ -481,7 +481,7 @@
   }
 
   // ================= TAMİR 2: renkli çarklar, gölge yuvalar, kurma kolu =================
-  const GCOL = { gold: ['#FFE9A6', '#E3B03C', '#8A5E10', '#F5CD4E'], steel: ['#FFFFFF', '#BFCAD3', '#5C6872', '#E3ECF3'], copper: ['#FFC9A6', '#DA7A4C', '#7E3216', '#FF9A68'], rust: ['#9C7A62', '#66432C', '#2C180C', '#FF6A5A'] };
+  const GCOL = { gold: ['#FFE9A6', '#E3B03C', '#8A5E10', '#F5CD4E'], steel: ['#FFFFFF', '#BFCAD3', '#5C6872', '#E3ECF3'], copper: ['#FFC9A6', '#DA7A4C', '#7E3216', '#FF9A68'], rust: ['#9C7A62', '#66432C', '#2C180C', '#FF6A5A'], blue: ['#DCEEFF', '#7FAAD6', '#2C4E74', '#9CCBF5'], bronze: ['#E9CFA4', '#A9824E', '#55391A', '#D9AE74'] };
   function gearC(z, col, broken) {
     const r = MOD * z / 2, S = Math.ceil((r + MOD) * 2 + 16), c = S / 2, [hi, mid, dk] = GCOL[col], gp = gearPath(c, c, z, broken ? [1, 2, 3, 4, Math.floor(z * 0.6), Math.floor(z * 0.6) + 1] : null);
     let b = path(gp, '#000', 'opacity="0.45" transform="translate(4 8)"') + path(gp, dk) + path(gp, 'url(#m)', 'transform="translate(0 -2.5)"'); const inner = r - MOD * 2.1, n = z <= 16 ? 3 : z <= 22 ? 4 : 5, hub = Math.max(18, r * 0.28), gap = 0.17;
@@ -732,6 +732,7 @@
       add('gb' + z, 'gearC', [z, 'rust', true], 1.3);
       add('gs' + z, 'gearSlot', [z, c], 1.3);
     }
+    add('g12', 'gearC', [12, 'blue'], 1.3); add('g19', 'gearC', [19, 'bronze'], 1.3); // kule makinesinin öteki çarkları
     add('gear_pinion', 'gear', [10, 'steel'], 1.3);
     add('mv_barrel', 'barrel', []);
     add('mv_dark', 'mvPlateDark', []);

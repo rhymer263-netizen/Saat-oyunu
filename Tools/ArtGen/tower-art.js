@@ -1,5 +1,5 @@
-// Saat kulesi (Art/Kule): kulenin parçaları (4 gövde, 5 çatı, 4 kadran, süsleme katmanları), meydan, saat başı figürleri,
-// dökümhane, atölye ve kulenin içi. Yerleşim ölçüleri: Assets/Scripts/Core/Mini/TowerArt.cs ile aynı olmalı.
+// Saat kulesi (Art/Kule): kulenin parçaları (4 gövde, 5 çatı, 4 kadran, süsleme ve cephe katmanları), meydan ve süsleri,
+// dökümhane, atölye, kulenin içi ve makinesi. Yerleşim ölçüleri: Assets/Scripts/Core/Mini/TowerArt.cs ile aynı olmalı.
 // Süsleme katmanları (t_*) gridir, oyunda seçilen rengin tonuyla çarpılır.
 (function (global) {
   'use strict';
@@ -25,14 +25,16 @@
     { main: '#B4553B', tones: ['#BE5E43', '#A94C34', '#C76A4C', '#B05037', '#9E4530'], line: '#8A3B28', dark: '#5E2417', light: '#E08A68', frame: '#F1E4CB', frameDk: '#BFA982', glass: '#2C4356' },
     { main: '#F1EDE4', tones: ['#F5F2EA', '#EAE5DA', '#F1EDE4', '#EFEAE0', '#F8F6F0'], line: '#D3CCBD', dark: '#A39B89', light: '#FFFFFF', frame: '#FFFFFF', frameDk: '#C3BBAA', glass: '#35506A' },
     { main: '#8FC3DA', tones: ['#A7D6E8', '#86BAD2', '#9BCDE1', '#7BAFC8', '#B8E0EE'], line: '#3E5868', dark: '#22333E', light: '#E4F6FC', frame: '#50697A', frameDk: '#2C404D', glass: '#1E3340' },
+    { main: '#EDE6DA', tones: ['#F4EEE4', '#E4DBCB', '#EFE8DC', '#E9E0D2', '#DDD3C2'], line: '#C8BBA6', dark: '#8C7F6A', light: '#FFFFFF', frame: '#FFFFFF', frameDk: '#C6BAA6', glass: '#2C4356' }, // boyalı tuğla
   ];
+  const brick = m => m === 1 || m === 4;
   const SHADE = lg('sh', [[0, '#FFFFFF', 0.3], [0.16, '#FFFFFF', 0.16], [0.42, '#FFFFFF', 0], [0.6, '#2A1408', 0], [0.84, '#2A1408', 0.26], [1, '#2A1408', 0.42]]);
   let clipN = 0;
   /** Duvar: malzemenin dokusu + yuvarlak gölge. */
   function wall(m, x, y, w, h, seed) {
     const M = MAT[m], r = rnd(seed * 97 + 13), id = 'w' + (++clipN);
     let b = `<clipPath id="${id}">${rect(x, y, w, h, '#fff')}</clipPath><g clip-path="url(#${id})">` + rect(x, y, w, h, M.main);
-    if (m === 0 || m === 1) {
+    if (m === 0 || brick(m)) {
       const rh = m ? 13 : 30, bw = m ? 34 : 64;
       for (let j = 0; j * rh < h; j++) {
         const yy = y + h - (j + 1) * rh, off = (j % 2) * bw / 2;
@@ -76,7 +78,7 @@
   function window_(m, cx, by) {
     const M = MAT[m];
     if (m === 0) return path(archD(cx, by + 8, 84, 118, 1), M.frameDk) + path(archD(cx, by + 6, 80, 114, 1), M.frame) + path(archD(cx, by, 58, 96, 1), M.dark) + pane(cx, by, 52, 92, 1) + range(5).map(i => { const a = -2.6 + i * 0.52, p = pol(cx, by - 62, 38, a); return circ(p[0], p[1], 4, M.frameDk); }).join('') + rect(cx - 50, by + 2, 100, 13, M.frame, 3) + rect(cx - 46, by + 13, 92, 5, M.frameDk, 2);
-    if (m === 1) return [-24, 24].map(o => path(archD(cx + o, by + 6, 46, 104), M.frameDk) + path(archD(cx + o, by + 4, 44, 102), M.frame) + pane(cx + o, by, 30, 88)).join('') + rect(cx - 56, by + 2, 112, 12, M.frame, 3) + rect(cx - 52, by + 13, 104, 5, M.frameDk, 2) + path(`M${cx - 9} ${by - 96} h18 l-4 26 h-10 Z`, M.frame);
+    if (brick(m)) return [-24, 24].map(o => path(archD(cx + o, by + 6, 46, 104), M.frameDk) + path(archD(cx + o, by + 4, 44, 102), M.frame) + pane(cx + o, by, 30, 88)).join('') + rect(cx - 56, by + 2, 112, 12, M.frame, 3) + rect(cx - 52, by + 13, 104, 5, M.frameDk, 2) + path(`M${cx - 9} ${by - 96} h18 l-4 26 h-10 Z`, M.frame);
     if (m === 2) return rect(cx - 42, by - 88, 84, 96, M.frameDk, 4) + rect(cx - 42, by - 90, 84, 96, '#FFFFFF', 4) + path(`M${cx - 52} ${by - 88} Q${cx} ${by - 134} ${cx + 52} ${by - 88} Z`, '#FFFFFF', `stroke="${M.frameDk}" stroke-width="3"`) + circ(cx, by - 100, 8, M.frameDk) + circ(cx, by - 101, 6, '#F8F6F0') + pane(cx, by, 50, 80) + rect(cx - 50, by, 100, 12, '#FFFFFF', 3) + rect(cx - 46, by + 11, 92, 5, M.frameDk, 2) + range(6).map(i => rect(cx - 36 + i * 13, by - 20, 6, 20, '#FFFFFF', 3, `stroke="${M.frameDk}" stroke-width="1"`)).join('') + rect(cx - 40, by - 25, 80, 6, '#FFFFFF', 2, `stroke="${M.frameDk}" stroke-width="1"`);
     return '';
   }
@@ -90,7 +92,7 @@
       // Taç kapı: basamaklı kemer ve rozet
       b += path(archD(230, 232, 156, 178, 1), M.frameDk) + path(archD(230, 232, 150, 174, 1), M.frame) + path(archD(230, 232, 126, 156, 1), M.dark, 'opacity="0.55"') + path(archD(230, 232, 118, 150, 1), M.frame) + path(archD(230, 232, 96, 132, 1), M.dark);
       b += [104, 356].map(x => circ(x, 116, 25, M.frameDk) + circ(x, 114, 23, M.frame) + range(8).map(i => { const p = pol(x, 114, 13, i * 0.785); return circ(p[0], p[1], 6, i % 2 ? M.line : M.dark, 'opacity="0.75"'); }).join('') + circ(x, 114, 5, M.dark)).join('');
-    } else if (m === 1) {
+    } else if (brick(m)) {
       b += path(archD(230, 232, 132, 170), M.frameDk) + path(archD(230, 232, 128, 167), M.frame) + range(9).map(i => { const a = Math.PI + i * Math.PI / 8, p = pol(230, 129, 47, a), q = pol(230, 129, 64, a); return line(`M${f(p[0])} ${f(p[1])} L${f(q[0])} ${f(q[1])}`, M.frameDk, 2); }).join('') + path(archD(230, 232, 96, 134), M.dark);
       b += [100, 360].map(x => path(archD(x, 200, 44, 84), M.frame) + pane(x, 194, 30, 70) + rect(x - 28, 196, 56, 9, M.frame, 2)).join('');
     } else if (m === 2) {
@@ -116,7 +118,7 @@
     if (m === 2) b += [44, 256].map(x => circ(x, 8, 5, MAT[2].frameDk)).join('');
     return svg(300, 180, b, DEFS);
   }
-  /** Saat katı: 420x430. Kadran ortası (210,170), yarıçap 98; figür kapıları 114 ve 306, dibi 382. */
+  /** Saat katı: 420x430. Kadran ortası (210,170), yarıçap 98; balkon kapıları 114 ve 306, dibi 382. */
   function towHouse(m) {
     const M = MAT[m]; let b = path('M94 430 L326 430 L372 400 L48 400 Z', M.frameDk) + path('M94 430 L240 430 L240 400 L48 400 Z', M.frame);
     for (let i = 0; i < 9; i++) b += path(`M${62 + i * 35} 398 h20 l-3 20 q-7 8 -14 0 Z`, M.frame, `stroke="${M.frameDk}" stroke-width="2"`);
@@ -125,8 +127,8 @@
     for (const x of [66, 324]) b += rect(x, 44, 30, 340, M.frame, 2) + rect(x, 44, 7, 340, '#FFFFFF', 0, 'opacity="0.5"') + rect(x + 22, 44, 8, 340, M.frameDk, 0, 'opacity="0.6"') + (m === 3 ? range(7).map(i => circ(x + 15, 64 + i * 48, 4, '#93AAB8')).join('') : rect(x + 9, 70, 12, 280, M.frameDk, 5, 'opacity="0.35"'));
     // Kadranın yuvası
     b += circ(210, 174, 126, '#1C0E06', 'opacity="0.25"') + circ(210, 170, 124, M.frameDk) + circ(210, 168, 122, M.frame) + range(24).map(i => { const p = pol(210, 169, 117, i * 0.2618); return circ(p[0], p[1], 3.2, M.frameDk); }).join('') + circ(210, 170, 110, M.dark);
-    // Figürlerin kapıları
-    for (const x of [114, 306]) b += path(archD(x, 382, 62, 96, m === 0 ? 1 : 0), M.frame, `stroke="${M.frameDk}" stroke-width="3"`) + path(archD(x, 382, 46, 82, m === 0 ? 1 : 0), '#140C08');
+    // Balkon kapıları
+    for (const x of [114, 306]) b += path(archD(x, 382, 62, 96, m === 0 ? 1 : 0), M.frame, `stroke="${M.frameDk}" stroke-width="3"`) + pane(x, 382, 46, 82, m === 0 ? 1 : 0) + rect(x - 1.5, 302, 3, 80, '#4A3A28') + rect(x - 22, 330, 44, 3, '#4A3A28');
     b += rect(140, 312, 140, 34, M.frame, 6, `stroke="${M.frameDk}" stroke-width="3"`);
     b += mold(m, 40, 382, 340, 18, false);
     b += mold(m, 50, 24, 320, 24) + range(17).map(i => rect(60 + i * 18, 46, 10, 9, M.frame, 1) + rect(60 + i * 18, 53, 10, 3, M.frameDk)).join('') + mold(m, 62, 10, 296, 15, false);
@@ -161,6 +163,111 @@
     b += band(42, 344, 336, 8) + band(42, 378, 336, 5);
     for (const x of [44, 376]) b += rect(x - 6, 340, 12, 44, 'url(#tg)', 3, `stroke="${G.dd}" stroke-width="1.5"`) + ball(x, 332, 8);
     return svg(420, 430, b, TG);
+  }
+
+  // ------------------------------------------------------------------
+  //  Cephe katmanları: kaide 460x280, kat 300x180, saat katı 420x430; gövdenin üstüne aynı yere konur.
+  const PINK = ['#D6337F', '#E8559A', '#B81F68', '#F48CBC', '#DB4A8E'], LEAF = ['#4E7D3E', '#3C6630', '#6A9A4E'];
+  /** Çiçek kümesi: altta yapraklar, üstte çiçekler. */
+  function bloom(r, x, y, R, n, colors, leaf) {
+    let b = '';
+    for (let i = 0; i < n * (leaf || 0.8); i++) { const a = r() * 6.283, d = Math.sqrt(r()) * R * 1.12, q = [x + Math.cos(a) * d, y + Math.sin(a) * d]; b += ell(q[0], q[1], 7, 4, LEAF[Math.floor(r() * 3)], `transform="rotate(${f(r() * 180)} ${f(q[0])} ${f(q[1])})"`); }
+    for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * R * 0.92, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d, s = 4.2 + r() * 2.4, c = colors[Math.floor(r() * colors.length)], t = r() * 2; b += [0, 2.09, 4.19].map(k => { const p = pol(px, py, s * 0.62, t + k); return circ(p[0], p[1], s * 0.72, c); }).join('') + circ(px, py, 1.5, '#FFF2D6'); }
+    return b;
+  }
+  /** Tırmanan dal: noktalar boyunca gövde ve kümeler. */
+  function vine(r, pts, R) {
+    let b = line('M' + pts.map(p => f(p[0]) + ' ' + f(p[1])).join(' L'), '#5A3A22', 6) + line('M' + pts.map(p => f(p[0] - 1) + ' ' + f(p[1])).join(' L'), '#8A6238', 2.5);
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / (R * 0.85)));
+      for (let k = 0; k < n; k++) { const t = (k + r() * 0.5) / n, q = R * (0.62 + r() * 0.6); b += bloom(r, x0 + (x1 - x0) * t + (r() - 0.5) * R * 0.8, y0 + (y1 - y0) * t, q, Math.round(q * 0.85), PINK); }
+    }
+    return b;
+  }
+  const flag = (x, y, w, h, c, dk) => path(`M${x + 3} ${y + 5} h${w} v${h} l${-w / 2} -16 l${-w / 2} 16 Z`, '#1C0E06', 'opacity="0.28"') + path(`M${x} ${y} h${w} v${h} l${-w / 2} -16 l${-w / 2} 16 Z`, c) + path(`M${x + w * 0.62} ${y} h${w * 0.38} v${h} l${-w * 0.38} ${f(-12)} Z`, dk, 'opacity="0.5"')
+    + path(`M${x + 4} ${y + 6} V${y + h - 8} M${x + w - 4} ${y + 6} V${y + h - 8}`, 'none', 'stroke="#F2CF72" stroke-width="2"') + rect(x - 4, y - 5, w + 8, 7, '#8A5E10', 3) + rect(x - 4, y - 6, w + 8, 4, '#F2CF72', 2)
+    + circ(x + w / 2, y + h * 0.4, w * 0.3, '#F2CF72') + circ(x + w / 2, y + h * 0.4, w * 0.22, '#FFF8E4') + line(`M${x + w / 2} ${f(y + h * 0.4 - w * 0.15)} V${f(y + h * 0.4)} l${f(w * 0.1)} ${f(w * 0.06)}`, '#4A2E1C', 2);
+  /** Üçgen bayraklı ip: iki uç arasında sarkar. */
+  function bunting(x0, x1, y, sag, n) {
+    const at = t => [x0 + (x1 - x0) * t, y + sag * 4 * t * (1 - t)]; let b = '';
+    for (let i = 0; i < n; i++) { const a = at((i + 0.12) / n), c = at((i + 0.88) / n), m = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2 + (x1 - x0) / n * 1.05]; b += path(`M${f(a[0])} ${f(a[1])} L${f(c[0])} ${f(c[1])} L${f(m[0])} ${f(m[1])} Z`, ['#C8322E', '#F2C443', '#3E78B8', '#F7EBCB', '#E8764A'][i % 5], 'stroke="#2A1408" stroke-width="1" stroke-opacity="0.35"'); }
+    return b + line(`M${x0} ${y} Q${(x0 + x1) / 2} ${y + sag * 2} ${x1} ${y}`, '#5A3A22', 2.5);
+  }
+  const RED = ['#D8332E', '#F0524A', '#F7D24E', '#FFF4E4', '#EE7A9E'];
+  /** Çiçek dolu saksı kutusu. */
+  function planter(r, x, y, w) {
+    let b = ''; for (let i = 0; i * 16 < w - 8; i++) b += bloom(r, x + 10 + i * 16, y - 8 - r() * 7, 13, 9, RED, 1.1);
+    b += rect(x, y, w, 17, '#7A3E22', 3) + rect(x, y, w, 6, '#C2754A', 3);
+    for (let i = 0; i * 30 < w - 16; i++) b += bloom(r, x + 14 + i * 30 + r() * 8, y + 8 + r() * 10, 9, 4, RED, 1.6);
+    return b;
+  }
+  function facade(kind, piece) {
+    const r = rnd(kind * 71 + piece * 13 + 5); let b = '';
+    if (piece === 0) {
+      if (kind === 1) b += vine(r, [[66, 262], [74, 190], [60, 120], [82, 52], [150, 34], [214, 26]], 25) + vine(r, [[398, 262], [392, 206], [402, 168]], 22) + bloom(r, 84, 246, 26, 24, PINK, 1.4) + bloom(r, 386, 250, 22, 18, PINK, 1.4);
+      if (kind === 2) b += bunting(56, 230, 56, 11, 7) + bunting(230, 404, 56, 11, 7) + [56, 230, 404].map(x => circ(x, 56, 5, '#8A5E10') + circ(x - 1, 55, 3.4, '#F2CF72')).join('');
+      if (kind === 4) for (const x of [94, 366]) b += path(`M${x - 25} 196 h50 l-7 40 h-36 Z`, '#8E4A28', 'stroke="#5A2A14" stroke-width="2"') + path(`M${x - 25} 196 h22 l-4 40 h-11 Z`, '#C9794E') + rect(x - 29, 190, 58, 10, '#C2754A', 3) + bloom(r, x, 170, 31, 34, RED, 1.3) + bloom(r, x, 146, 20, 16, RED, 1.3);
+      return svg(460, 280, b);
+    }
+    if (piece === 1) {
+      if (kind === 1) b += vine(r, [[48, 180], [40, 128], [60, 84], [42, 38], [52, 0]], 24) + vine(r, [[60, 78], [96, 46], [146, 30]], 16) + bloom(r, 254, 166, 17, 13, PINK, 1.2);
+      if (kind === 2) b += flag(42, 24, 36, 132, '#C8322E', '#7E1512') + flag(222, 24, 36, 132, '#2F62A6', '#17355E');
+      if (kind === 4) b += planter(r, 88, 154, 124);
+      return svg(300, 180, b);
+    }
+    if (kind === 1) b += vine(r, [[60, 430], [76, 396], [58, 340], [80, 280], [66, 210], [82, 140], [70, 84]], 23) + vine(r, [[76, 398], [140, 404], [196, 394]], 20) + vine(r, [[372, 392], [330, 402], [300, 396]], 17);
+    if (kind === 2) b += bunting(60, 210, 60, 8, 7) + bunting(210, 360, 60, 8, 7) + bunting(48, 210, 388, 10, 7) + bunting(210, 372, 388, 10, 7);
+    if (kind === 4) b += planter(r, 48, 352, 324);
+    return svg(420, 430, b);
+  }
+
+  // ------------------------------------------------------------------
+  //  Meydanın süsleri
+  /** Fıskiyeli havuz: 340x230, dibi 222; fıskiye ağzı (170,52). */
+  function fountain() {
+    let b = ell(170, 206, 164, 22, '#1C0E06', 'opacity="0.3"') + path('M14 158 Q14 218 170 218 Q326 218 326 158 Z', '#A9987A') + path('M14 158 Q14 218 170 218 L170 158 Z', '#D9CBAC');
+    b += range(9).map(i => rect(34 + i * 32, 170 + Math.sin((i + 0.5) / 9 * Math.PI) * 14, 16, 22, '#8C7A5A', 3, 'opacity="0.5"')).join('') + ell(170, 156, 160, 30, '#8C7A5A') + ell(170, 153, 160, 30, '#F1E6CC') + ell(170, 153, 142, 23, '#2E7FA6') + ell(170, 156, 136, 19, '#5CB6D8') + ell(130, 152, 60, 7, '#BFE8F5', 'opacity="0.7"');
+    b += path('M154 156 Q160 128 156 104 L184 104 Q180 128 186 156 Z', '#C9B894') + path('M154 156 Q160 128 156 104 L168 104 L168 156 Z', '#F1E6CC') + ell(170, 102, 66, 16, '#A9987A') + ell(170, 99, 66, 15, '#F6EDD6') + ell(170, 99, 55, 10, '#3E93BA') + ell(158, 98, 26, 4, '#BFE8F5', 'opacity="0.8"');
+    b += path('M162 98 Q166 78 162 64 L178 64 Q174 78 178 98 Z', '#D9CBAC') + ell(170, 62, 18, 6, '#F6EDD6') + circ(170, 56, 6, '#C9A45C');
+    return svg(340, 230, b);
+  }
+  /** Lale tarhı: 380x130, dibi 122. */
+  function tulips() {
+    const r = rnd(57), C = [['#D8332E', '#F0665C'], ['#F2B62E', '#FFDC6A'], ['#E0609A', '#F59AC2'], ['#7C4AA6', '#A97CCB'], ['#F7EFE0', '#FFFFFF']]; let b = ell(190, 114, 186, 14, '#1C0E06', 'opacity="0.28"') + ell(190, 96, 182, 30, '#8C7A5A') + ell(190, 92, 182, 30, '#E6D8B8') + ell(190, 92, 166, 23, '#5A3A22') + ell(190, 90, 160, 19, '#6A4A2C');
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 17 - Math.abs(j - 1.5) * 2; i++) {
+      const n = 17 - Math.abs(j - 1.5) * 2, x = 190 + (i - (n - 1) / 2) * 19 + (r() - 0.5) * 5, y = 80 + j * 9, h = 34 + r() * 12, c = C[(j + Math.floor(i / 4)) % 5];
+      b += line(`M${f(x)} ${f(y)} q2 ${f(-h / 2)} 0 ${f(-h)}`, '#4E8A3E', 3) + path(`M${f(x)} ${f(y)} q-10 -10 -8 ${f(-h * 0.6)} q8 8 8 ${f(h * 0.6)} Z`, '#5E9A48') + path(`M${f(x - 7)} ${f(y - h - 8)} l3.5 5 l3.5 -7 l3.5 7 l3.5 -5 q2 14 -7 17 q-9 -3 -7 -17 Z`, c[0]) + path(`M${f(x - 7)} ${f(y - h - 8)} l3.5 5 l1.5 -3 q-2 9 0 14 q-7 -4 -5 -16 Z`, c[1]);
+    }
+    return svg(380, 130, b);
+  }
+  /** Eski tramvay: 460x230, tekerlek dibi 222. */
+  function tram() {
+    let b = ell(230, 220, 200, 8, '#1C0E06', 'opacity="0.35"') + [96, 146, 314, 364].map(x => circ(x, 202, 20, '#1E2428') + circ(x, 202, 13, '#7E8F98') + circ(x, 202, 5, '#22292E')).join('') + rect(60, 184, 340, 14, '#22292E', 4);
+    b += path('M22 176 L30 66 H430 L438 176 Q438 190 424 190 H36 Q22 190 22 176 Z', '#8E1A1C') + path('M26 172 L33 66 H427 L434 172 Q434 184 422 184 H38 Q26 184 26 172 Z', '#C8322E') + path('M31 104 L33 60 H427 L429 104 Z', '#F6EAD0') + rect(28, 126, 404, 5, '#F2CF72') + rect(27, 166, 406, 4, '#F2CF72');
+    b += rect(18, 44, 424, 20, '#5A3416', 9) + rect(18, 42, 424, 14, '#A9673A', 7) + path('M60 42 Q230 20 400 42 Z', '#7A4A24') + line('M230 30 L300 4', '#22292E', 4) + circ(301, 4, 5, '#7E8F98');
+    for (let i = 0; i < 6; i++) b += rect(92 + i * 47, 70, 38, 50, '#5A3416', 5) + rect(95 + i * 47, 73, 32, 44, '#8FC3DA', 4) + path(`M${97 + i * 47} 116 L${113 + i * 47} 74 h9 L${106 + i * 47} 116 Z`, '#FFFFFF', 'opacity="0.35"');
+    for (const x of [40, 384]) b += rect(x, 70, 36, 112, '#5A3416', 5) + rect(x + 4, 74, 28, 48, '#8FC3DA', 3) + rect(x + 4, 130, 28, 48, '#A3282A', 3);
+    b += [110, 157, 204, 251, 298, 345].map((x, i) => circ(x, 96, 8, ['#F2C9A1', '#DDA77B', '#F2C9A1', '#B57D53', '#F2C9A1', '#DDA77B'][i]) + path(`M${x - 11} 117 q0 -14 11 -14 q11 0 11 14 Z`, ['#3E6FA3', '#E0A93B', '#4F8F6A', '#7C5BA6', '#C8553D', '#E8E2D4'][i])).join('');
+    b += circ(20, 160, 10, '#5A3416') + circ(20, 160, 7, '#FFE9A8') + circ(440, 160, 10, '#5A3416') + circ(440, 160, 7, '#FFE9A8') + rect(166, 136, 128, 24, '#F6EAD0', 5) + `<text x="230" y="154" text-anchor="middle" font-family="Liberation Sans,Arial,sans-serif" font-weight="700" font-size="17" fill="#8E1A1C">MEYDAN</text>`;
+    return svg(460, 230, b);
+  }
+  /** Çınar: 380x460, dibi 446. */
+  function plane() {
+    const r = rnd(91), G = ['#3E6E3A', '#4E8446', '#639C54', '#7DB366']; let b = ell(190, 446, 120, 12, '#1C0E06', 'opacity="0.3"') + path('M160 448 Q174 380 168 300 L120 220 L136 212 L180 268 L186 190 L204 190 L206 262 L256 206 L270 216 L216 300 Q212 380 228 448 Z', '#6A5236') + path('M160 448 Q174 380 168 300 L120 220 L128 216 L182 288 Q190 380 184 448 Z', '#9A8058');
+    const at = [[110, 200, 70], [270, 196, 72], [190, 120, 86], [96, 134, 60], [288, 128, 60], [190, 206, 66], [140, 84, 58], [244, 78, 58]];
+    for (let k = 0; k < 4; k++) for (const [x, y, R] of at) b += circ(x - k * 5, y - k * 9, R * (1 - k * 0.2), G[k], k ? 'opacity="0.75"' : '');
+    for (let i = 0; i < 150; i++) { const [x, y, R] = at[i % at.length], a = r() * 6.283, d = Math.sqrt(r()) * R; b += path(`M${f(x + Math.cos(a) * d)} ${f(y + Math.sin(a) * d)} q8 -9 15 0 q-7 8 -15 0 Z`, G[1 + Math.floor(r() * 3)]); }
+    return svg(380, 460, b);
+  }
+  /** Çay bahçesi masası: 260x150, dibi 142. */
+  function teaTable() {
+    let b = ell(130, 138, 120, 9, '#1C0E06', 'opacity="0.28"');
+    for (const x of [34, 226]) b += line(`M${x - 18} 136 L${x - 12} 98 M${x + 18} 136 L${x + 12} 98`, '#5A3416', 6) + rect(x - 26, 88, 52, 13, '#7A4A24', 4) + rect(x - 26, 87, 52, 6, '#C2925A', 3);
+    b += line('M88 136 L100 66 M172 136 L160 66', '#5A3416', 7) + path('M62 56 H198 L206 92 q-10 8 -19 0 q-10 8 -19 0 q-10 8 -19 0 q-10 8 -19 0 q-10 8 -19 0 q-10 8 -19 0 q-10 8 -18 0 q-9 6 -20 0 Z', '#C8322E');
+    b += range(7).map(i => rect(66 + i * 20, 56, 9, 36, '#F7EBCB', 0, 'opacity="0.85"')).join('') + ell(130, 55, 70, 10, '#E0564A') + ell(130, 53, 70, 9, '#F08A7A');
+    for (const x of [104, 156]) b += ell(x, 52, 14, 4, '#FFFFFF') + path(`M${x - 7} 28 q3 9 -1 14 q0 8 8 8 q8 0 8 -8 q-4 -5 -1 -14 Z`, '#C24A1C', 'opacity="0.92"') + path(`M${x - 7} 28 h14 v5 h-14 Z`, '#FFFFFF', 'opacity="0.7"');
+    b += path('M122 50 V34 q0 -8 9 -8 q9 0 9 8 V50 Z', '#B9C2C9') + rect(124, 22, 14, 5, '#8E99A2', 2) + line('M140 34 q9 2 6 11', '#8E99A2', 3);
+    return svg(260, 150, b);
   }
 
   // ---- çatılar: 420x390, dibi 390
@@ -255,47 +362,6 @@
       b += circ(x, y + 3, r + 2, '#000000', 'opacity="0.25"') + circ(x, y, r, P.rim) + circ(x, y, r - 5, 'url(#pt)') + `<text x="${f(x)}" y="${f(y + (big ? 19 : 14))}" ${SERIF} font-size="${big ? 56 : i === 8 ? 34 : 41}" font-weight="bold" fill="${k === 2 ? (big ? '#C4362B' : '#1B4C86') : P.ink}" text-anchor="middle">${ROMAN[i]}</text>`;
     }
     return svg(760, 760, b, rg('fc', [[0, P.face[0]], [1, P.face[1]]], 0.42, 0.36, 0.72) + rg('pt', [[0, P.plate[0]], [1, P.plate[1]]], 0.4, 0.3, 0.8));
-  }
-
-  // ------------------------------------------------------------------
-  //  Saat başı figürleri: kurmalı oyuncak gibi, ahşap tabanda. 170x190, dibi (85,186)
-  function figure(kind) {
-    let b = ell(85, 180, 44, 9, '#1C0E06', 'opacity="0.35"') + rect(47, 168, 76, 14, '#7A4A24', 7) + rect(47, 166, 76, 8, '#B9793E', 4) + circ(85, 176, 3, '#F2CF72');
-    const O = '#33211A', eye = (x, y, r) => circ(x, y, r || 3.4, '#241812') + circ(x - 1, y - 1.2, 1.2, '#FFFFFF');
-    const man = (coat, dk, pants, skin, extra, arms) => rect(66, 134, 15, 36, pants, 5) + rect(89, 134, 15, 36, pants, 5) + rect(62, 160, 21, 10, O, 5) + rect(87, 160, 21, 10, O, 5) + (arms || '') + path('M58 92 Q85 76 112 92 L117 142 Q85 152 53 142 Z', coat) + path('M96 84 Q110 86 112 92 L117 142 Q108 147 98 148 Z', dk) + [102, 116, 130].map(y => circ(85, y, 3, '#F2CF72')).join('') + circ(85, 62, 25, skin) + circ(70, 68, 5, '#F0957A', 'opacity="0.6"') + circ(100, 68, 5, '#F0957A', 'opacity="0.6"') + eye(76, 60) + eye(94, 60) + circ(85, 67, 5, '#E8A27C') + (extra || '');
-    const arm = (d, c, hx, hy, skin) => line(d, O, 17) + line(d, c, 13) + circ(hx, hy, 7.5, skin);
-    const S1 = '#F6CDA4', S2 = '#D99E6E', S3 = '#EDB98B';
-    const mus = path('M85 71 Q74 70 68 78 Q78 82 85 76 Q92 82 102 78 Q96 70 85 71 Z', '#4A2C18');
-    if (kind === 'simitci') {
-      const simit = (x, y, s) => ell(x, y, 15 * s, 8 * s, 'none', `stroke="#8A4A18" stroke-width="${9 * s}"`) + ell(x, y - 1, 15 * s, 8 * s, 'none', `stroke="#D98A3A" stroke-width="${6 * s}"`) + range(6).map(i => { const p = pol(x, y - 1, 15 * s, i * 1.05); return circ(p[0], y - 1 + (p[1] - y + 1) * 0.55, 1.3, '#FFF1CE'); }).join('');
-      b += man('#F4EFE2', '#CFC6B0', '#3E4C66', S2, mus + rect(62, 34, 46, 10, '#C23A28', 4) + path('M64 36 Q85 18 106 36 Z', '#D94A36'), arm('M60 98 Q42 74 48 34', '#F4EFE2', 48, 32, S2) + arm('M110 98 Q124 112 120 126', '#F4EFE2', 120, 127, S2));
-      b += path('M64 100 h42 l4 40 h-50 Z', '#C23A28') + rect(24, 22, 122, 9, '#7A4A24', 4) + rect(24, 20, 122, 5, '#B9793E', 2) + simit(52, 15, 0.9) + simit(84, 15, 0.9) + simit(116, 15, 0.9) + simit(68, 8, 0.8) + simit(100, 8, 0.8);
-    } else if (kind === 'cayci') {
-      b += man('#5B8F6B', '#3E6A4C', '#2E3440', S1, mus + path('M60 52 Q62 34 85 34 Q108 34 110 52 Q98 44 85 45 Q70 44 60 52 Z', '#6A6A70'), arm('M60 98 Q46 108 52 124', '#5B8F6B', 52, 125, S1) + arm('M110 98 Q132 92 138 76', '#5B8F6B', 138, 75, S1));
-      b += line('M138 78 L112 116 M138 78 L164 116 M138 78 V112', '#B9C2C9', 2.5) + ell(138, 118, 30, 8, '#8E99A2') + ell(138, 115, 30, 8, '#E4EAEE') + [124, 138, 152].map(x => path(`M${x - 6} 98 q1 7 3 8 q-3 4 -2 8 h10 q1 -4 -2 -8 q2 -1 3 -8 Z`, '#C24A1E') + rect(x - 6, 96, 12, 3, '#FFFFFF', 1, 'opacity="0.8"')).join('');
-    } else if (kind === 'davulcu') {
-      b += man('#C23A28', '#8E2214', '#F4EFE2', S1, path('M62 44 Q85 26 108 44 L106 18 Q85 10 64 18 Z', '#22304A') + rect(60, 40, 50, 7, '#F2CF72', 3) + circ(85, 26, 6, '#F2CF72'), arm('M60 98 Q34 98 32 116', '#C23A28', 32, 117, S1) + arm('M112 98 Q136 96 140 110', '#C23A28', 140, 111, S1));
-      b += line('M32 116 L52 108', '#8A5530', 6) + circ(54, 107, 7, '#F7EBCB') + line('M140 110 L120 106', '#8A5530', 6) + circ(118, 105, 7, '#F7EBCB') + ell(86, 128, 35, 33, O) + ell(86, 128, 32, 30, '#C23A28') + ell(86, 126, 25, 24, '#F7EBCB') + ell(82, 121, 12, 9, '#FFFFFF', 'opacity="0.8"') + range(8).map(i => { const p = pol(86, 127, 29, i * 0.785); return circ(p[0], p[1], 2.6, '#F2CF72'); }).join('');
-    } else if (kind === 'trompetci') {
-      b += man('#2F62A6', '#1C3E70', '#F4EFE2', S3, path('M62 44 Q85 26 108 44 L106 18 Q85 10 64 18 Z', '#22304A') + rect(60, 40, 50, 7, '#F2CF72', 3) + circ(85, 26, 6, '#F2CF72'), arm('M60 98 Q48 112 60 122', '#2F62A6', 61, 122, S3));
-      b += line('M92 78 L134 66', '#8A5E10', 9) + line('M92 78 L134 66', '#F2CF72', 6) + path('M130 68 L160 44 L166 84 L132 72 Z', '#8A5E10') + path('M132 67 L159 48 L163 80 L134 71 Z', '#F2CF72') + ell(161, 64, 5, 17, '#A9781A') + arm('M111 100 Q126 96 118 80', '#2F62A6', 116, 78, S3);
-    } else if (kind === 'zilci') {
-      b += man('#D9A62E', '#A2761A', '#3E4C66', S2, mus + path('M62 44 Q85 26 108 44 L106 18 Q85 10 64 18 Z', '#8E2214') + rect(60, 40, 50, 7, '#F7EBCB', 3) + circ(85, 26, 6, '#F7EBCB'), arm('M60 98 Q40 108 56 118', '#D9A62E', 58, 118, S2) + arm('M110 98 Q132 108 114 118', '#D9A62E', 112, 118, S2));
-      b += ell(68, 118, 9, 27, '#8A5E10', 'transform="rotate(12 68 118)"') + ell(65, 118, 9, 26, '#FFE79A', 'transform="rotate(12 65 118)"') + ell(102, 118, 9, 27, '#8A5E10', 'transform="rotate(-12 102 118)"') + ell(105, 118, 9, 26, '#FFE79A', 'transform="rotate(-12 105 118)"');
-    } else if (kind === 'balikci') {
-      b += man('#F0B62E', '#C2871A', '#F0B62E', S1, path('M52 50 Q85 40 118 50 Q112 58 85 54 Q58 58 52 50 Z', '#C2871A') + path('M62 48 Q64 26 85 26 Q106 26 108 48 Q85 42 62 48 Z', '#F0B62E') + path('M66 72 Q85 104 104 72 Q98 78 85 77 Q72 78 66 72 Z', '#E9E6DF'), arm('M60 98 Q48 110 58 122', '#F0B62E', 60, 122, S1) + arm('M110 98 Q124 106 118 118', '#F0B62E', 117, 119, S1));
-      b += line('M56 134 L150 28', '#5A3416', 6) + line('M56 134 L150 28', '#B9793E', 3) + line('M150 28 Q160 70 156 118', '#DCE3E8', 2) + circ(156, 122, 5, '#C23A28') + circ(74, 122, 9, '#59626A') + circ(74, 122, 4, '#DCE3E8');
-    } else if (kind === 'balik') {
-      b += rect(80, 120, 10, 48, '#8A5530', 3) + path('M22 84 Q-4 56 6 50 Q28 50 40 72 Q84 34 134 66 Q156 80 160 90 Q140 116 98 122 Q62 124 40 100 Q28 124 6 120 Q-2 112 22 84 Z', '#163E5A') + path('M26 84 Q4 60 12 56 Q30 56 42 76 Q84 40 132 70 Q150 82 154 90 Q136 112 98 118 Q64 120 42 96 Q30 116 12 114 Q4 108 26 84 Z', '#3E8FC0') + path('M48 100 Q90 116 150 92 Q136 112 98 118 Q64 120 48 100 Z', '#E4F2F8') + path('M70 58 Q92 30 112 52 Z', '#2A6E9A') + range(3).map(i => path(`M${64 + i * 20} 74 q12 12 0 26`, 'none', 'stroke="#1F5F88" stroke-width="3"')).join('') + circ(134, 82, 8, '#FFFFFF') + circ(136, 82, 4.5, '#12202A') + path('M152 92 q-10 6 -16 2', 'none', 'stroke="#163E5A" stroke-width="3"');
-    } else if (kind === 'kedi') {
-      const o = '#EE9A3E', d = '#C06A18';
-      b += path('M112 150 Q150 140 144 100 Q142 84 130 88 Q136 110 126 126 Q118 134 106 134 Z', d) + path('M58 168 Q50 116 70 98 H102 Q120 116 112 168 Z', o) + path('M70 168 Q66 130 85 118 Q104 130 100 168 Z', '#FBE6C4') + line('M66 110 Q52 96 50 78', d, 17) + line('M66 110 Q52 96 50 78', o, 13) + line('M104 110 Q120 98 124 80', d, 17) + line('M104 110 Q120 98 124 80', o, 13) + circ(50, 76, 9, '#FBE6C4') + circ(124, 78, 9, '#FBE6C4') + ell(70, 166, 13, 7, '#FBE6C4') + ell(100, 166, 13, 7, '#FBE6C4');
-      b += path('M56 54 L52 22 L76 36 Z M114 54 L118 22 L94 36 Z', d) + path('M59 48 L58 30 L72 38 Z M111 48 L112 30 L98 38 Z', '#F7B9A6') + ell(85, 62, 33, 28, o) + path('M85 34 v14 M73 36 l3 12 M97 36 l-3 12', 'none', `stroke="${d}" stroke-width="5" stroke-linecap="round"`) + ell(85, 74, 18, 12, '#FBE6C4') + ell(72, 58, 6.5, 8, '#FFFFFF') + ell(98, 58, 6.5, 8, '#FFFFFF') + ell(73, 59, 3.4, 6, '#1E3A1E') + ell(97, 59, 3.4, 6, '#1E3A1E') + path('M80 68 h10 l-5 6 Z', '#D0605A') + line('M85 74 q-6 7 -11 3 M85 74 q6 7 11 3', '#5A2E10', 2.4) + line('M58 70 L40 66 M58 75 L40 78 M112 70 L130 66 M112 75 L130 78', '#5A2E10', 1.8);
-    } else {
-      // martı: ağzında simit
-      b += path('M66 120 L58 168 M96 120 L104 168', 'none', 'stroke="#E8902A" stroke-width="6" stroke-linecap="round"') + path('M48 168 h20 M94 168 h20', 'none', 'stroke="#E8902A" stroke-width="6" stroke-linecap="round"') + path('M30 104 L6 124 L38 122 Z', '#4A545C') + path('M28 108 Q36 72 78 70 Q96 40 118 44 Q142 48 140 72 Q136 118 96 130 Q50 138 28 108 Z', '#8E99A2') + path('M32 106 Q42 76 80 74 Q98 44 118 47 Q138 50 136 72 Q132 114 96 126 Q54 132 32 106 Z', '#FFFFFF') + path('M34 100 Q58 74 96 88 Q88 116 48 116 Q36 112 34 100 Z', '#A9B6BF') + path('M34 104 Q24 110 14 118 Q34 122 50 116 Z', '#4A545C') + circ(122, 62, 4.6, '#241812') + circ(120.6, 60.4, 1.5, '#FFFFFF') + path('M136 64 L164 72 Q162 80 152 76 L136 76 Z', '#F0A02E', 'stroke="#B8680E" stroke-width="2"') + ell(154, 92, 13, 14, 'none', 'stroke="#8A4A18" stroke-width="9"') + ell(154, 91, 13, 14, 'none', 'stroke="#D98A3A" stroke-width="6"');
-    }
-    return svg(170, 190, b);
   }
 
   // ------------------------------------------------------------------
@@ -482,7 +548,7 @@
   /** Sarkacın topuzu: 220x220 */
   const bob = () => svg(220, 220, circ(116, 120, 98, '#000', 'opacity="0.35"') + circ(110, 110, 100, '#6B4312') + circ(110, 109, 96, 'url(#b)') + circ(110, 109, 74, 'none', 'stroke="#8A5E18" stroke-width="5"') + circ(110, 109, 70, 'none', 'stroke="#FFF1BE" stroke-width="2.5"') + range(8).map(i => { const p = pol(110, 109, 44, i * 0.785); return ell(p[0], p[1], 20, 10, '#C08A30', `transform="rotate(${i * 45} ${f(p[0])} ${f(p[1])})" stroke="#8A5E18" stroke-width="2.5"`); }).join('') + circ(110, 109, 17, '#8A5E18') + circ(108, 107, 12, '#FFE7A2') + path('M34 84 Q50 34 104 24 Q64 50 52 98 Z', '#FFFFFF', 'opacity="0.55"'), rg('b', [[0, '#FFEDB0'], [0.5, '#E3B03C'], [1, '#A8701E']], 0.36, 0.3, 0.8));
 
-  const FN = { towBase, towFloor, towHouse, trimBase, trimFloor, trimHouse, towRoof, trimRoof, towDial, figure, square, farCity, cloud, crowd, foundry, moldBox, bell, pot, hall, room, weight, bob };
+  const FN = { towBase, towFloor, towHouse, trimBase, trimFloor, trimHouse, towRoof, trimRoof, towDial, square, farCity, cloud, crowd, foundry, moldBox, bell, pot, hall, room, weight, bob, facade, fountain, tulips, tram, plane, teaTable };
   for (const k of Object.keys(FN)) Art['tower_' + k] = FN[k];
 
   function towerJobs() {
@@ -492,8 +558,10 @@
     };
     for (let m = 0; m < 4; m++) { add('b' + m + '_base', 'towBase', [m], 1.5); add('b' + m + '_floor', 'towFloor', [m], 1.5); add('b' + m + '_house', 'towHouse', [m], 1.5); add('dial' + m, 'towDial', [m]); }
     add('t_base', 'trimBase', [], 1.5); add('t_floor', 'trimFloor', [], 1.5); add('t_house', 'trimHouse', [], 1.5);
+    for (const p of ['base', 'floor', 'house']) add('b4_' + p, 'tow' + p[0].toUpperCase() + p.slice(1), [4], 1.5);
+    for (const k of [1, 2, 4]) ['base', 'floor', 'house'].forEach((p, i) => add('c' + k + '_' + p, 'facade', [k, i], 1.5));
+    add('fountain', 'fountain', [], 1.2); add('tulips', 'tulips', [], 1.4); add('tram', 'tram', [], 1.4); add('plane', 'plane', [], 1.2); add('tea', 'teaTable', [], 1.2);
     for (let k = 0; k < 5; k++) { add('roof' + k, 'towRoof', [k], 1.5); add('t_roof' + k, 'trimRoof', [k], 1.5); }
-    for (const k of ['kedi', 'marti', 'simitci', 'cayci', 'davulcu', 'trompetci', 'zilci', 'balikci', 'balik']) add('f_' + k, 'figure', [k], 1.4);
     add('square', 'square', [false], 1.2); add('lights', 'square', [true], 0.6, false); add('far', 'farCity', []);
     add('cloud0', 'cloud', [0]); add('cloud1', 'cloud', [1]); add('crowd0', 'crowd', [0], 1, false); add('crowd1', 'crowd', [1], 1, false);
     add('foundry', 'foundry', [], 1, false, 'jpg'); add('mold', 'moldBox', []); add('bell', 'bell', []); add('pot', 'pot', []);

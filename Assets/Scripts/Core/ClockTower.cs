@@ -21,9 +21,12 @@ namespace SaatOyunu.Core
         Boy = 1,
         Cati = 2,
         Kadran = 3,
-        Figur = 4,     // saat başı balkona çıkan figürler
-        Susleme = 5,
-        Melodi = 6,
+        Susleme = 4,
+        Melodi = 5,
+        Renk = 6,      // gövdenin boyası
+        Cephe = 7,     // begonvil, flamalar, ışıklar, çiçekler
+        Isik = 8,      // gece projektörlerin rengi
+        Meydan = 9,    // kulenin çevresi
     }
 
     /// <summary>Kulede oyuncunun elleriyle yaptığı işler (sırayla).</summary>
@@ -58,6 +61,7 @@ namespace SaatOyunu.Core
         public int readyDay;                  // vincin geleceği gün; makine kurulunca açılış günü
         public int openedDay;                 // açılış günü
         public long spent;                    // harcadığın para
+        public string tune;                   // kendi besten: ClockTower.TuneSteps vuruş, her biri 0 (sus) ya da 1-7 (çan)
         public int flow;                      // 0: eski görev düzeninden kalma kayıt (üç çark, dört döküm)
 
         public TowerStage Stage => (TowerStage)stage;
@@ -72,6 +76,8 @@ namespace SaatOyunu.Core
         public void Normalize()
         {
             if (stage < 0 || stage > (int)TowerStage.Done) stage = 0;
+            if (choice != null && choice.Length == 7) // eski kayıt: kaldırılan figür seçimi (5. sıra) atlanır
+                choice = new[] { choice[0], choice[1], choice[2], choice[3], choice[5], choice[6] };
             choice = Fix(choice, ClockTower.PartCount);
             for (int i = 0; i < choice.Length; i++)
                 choice[i] = Math.Max(0, Math.Min(ClockTower.Options[i].Length - 1, choice[i]));
@@ -91,6 +97,7 @@ namespace SaatOyunu.Core
             }
             if (spent < 0) spent = 0;
             name = ClockTower.CleanName(name);
+            tune = ClockTower.CleanTune(tune);
         }
 
         private static int[] Fix(int[] a, int n)
@@ -104,7 +111,7 @@ namespace SaatOyunu.Core
 
     /// <summary>
     /// Saat kulesi: Nişantaşı'nda dükkânı ve fabrikası olan saatçiye belediye başkanı gelir, meydana bir saat kulesi ister.
-    /// Kuleyi sen tasarlarsın (gövde, boy, çatı, kadran, figürler, süsleme, melodi), çanını dökersin, kadranını birleştirirsin;
+    /// Kuleyi sen tasarlarsın (gövde, boy, çatı, kadran, renk, süsler, gece ışığı, meydan, melodi), çanını dökersin, kadranını birleştirirsin;
     /// ertesi gün vinçle kat kat dizersin, makinesini kurarsın; sonraki gün örtüsünü indirip açılışı yaparsın. Kule haritada
     /// kalır, gerçek saati gösterir, saat başı çalar; şehre gelenler dükkânlarına da uğrar.
     /// </summary>
@@ -113,7 +120,8 @@ namespace SaatOyunu.Core
         public const string MayorName = "Orhan Bey";
         public const string MayorTitle = "Belediye Başkanı";
         public const int MayorLook = 1073;       // gümüş saç ve bıyık, lacivert takım (Persona.Emekli ile)
-        public const int PartCount = 7;
+        public const int PartCount = 10;
+        public const int OwnTune = 3;              // Melodi seçeneği: notaları oyuncunun dizdiği
         public const int JobCount = 4;
         public const int FirstVisitWait = 2;       // koşullar sağlanınca başkanın gelmesi
         public const int VisitGap = 5;             // "sonra" dersen kaç gün sonra yine gelir
@@ -122,7 +130,9 @@ namespace SaatOyunu.Core
         public const int MaxNameLength = 22;
         public const string DefaultName = "Meydan Saat Kulesi";
 
-        public static readonly string[] PartNames = { "Gövde", "Boy", "Çatı", "Kadran", "Figür", "Süsleme", "Melodi" };
+        public static readonly string[] PartNames = { "Gövde", "Boy", "Çatı", "Kadran", "Süsleme", "Melodi", "Renk", "Cephe", "Gece ışığı", "Meydan" };
+        /// <summary>Kule bittikten sonra da değişebilen bölümler (yapısına dokunmayanlar).</summary>
+        public static readonly TowerPart[] Decor = { TowerPart.Renk, TowerPart.Susleme, TowerPart.Cephe, TowerPart.Isik, TowerPart.Meydan, TowerPart.Melodi };
         public static readonly string[] JobNames = { "Çan Dökümü", "Kulenin Kadranı", "Kuleyi Diz", "Kulenin Makinesi" };
 
         public static readonly TowerOption[][] Options =
@@ -143,13 +153,28 @@ namespace SaatOyunu.Core
                 new TowerOption("Beyaz mine", 1_000_000), new TowerOption("Gece siyahı", 1_200_000), new TowerOption("Mavi çini", 3_000_000),
                 new TowerOption("Işıklı cam", 5_000_000),
             },
+            new[] { new TowerOption("Bronz", 500_000), new TowerOption("Altın yaldız", 4_000_000), new TowerOption("Bakır yeşili", 800_000) },
+            new[] { new TowerOption("Klasik çan", 0), new TowerOption("Boğaz havası", 0), new TowerOption("Neşeli zil", 0), new TowerOption("Kendi besten", 0) },
             new[]
             {
-                new TowerOption("Kedi ile balık", 800_000), new TowerOption("Simitçi ile martı", 1_200_000), new TowerOption("Çaycı ile balıkçı", 1_200_000),
-                new TowerOption("Mahalle bandosu", 2_500_000),
+                new TowerOption("Kendi rengi", 0), new TowerOption("Gül kurusu", 900_000), new TowerOption("Boğaz mavisi", 900_000),
+                new TowerOption("Safran", 900_000), new TowerOption("Lavanta", 1_100_000),
             },
-            new[] { new TowerOption("Bronz", 500_000), new TowerOption("Altın yaldız", 4_000_000), new TowerOption("Bakır yeşili", 800_000) },
-            new[] { new TowerOption("Klasik çan", 0), new TowerOption("Boğaz havası", 0), new TowerOption("Neşeli zil", 0) },
+            new[]
+            {
+                new TowerOption("Sade", 0), new TowerOption("Begonvil", 1_500_000), new TowerOption("Flamalar", 800_000),
+                new TowerOption("Işık zinciri", 1_800_000), new TowerOption("Çiçekli balkon", 1_200_000),
+            },
+            new[]
+            {
+                new TowerOption("Sıcak sarı", 0), new TowerOption("Buz mavisi", 1_000_000), new TowerOption("Gün batımı", 1_600_000),
+                new TowerOption("Renk cümbüşü", 3_000_000),
+            },
+            new[]
+            {
+                new TowerOption("Sade meydan", 0), new TowerOption("Süs havuzu", 4_000_000), new TowerOption("Lale bahçesi", 1_500_000),
+                new TowerOption("Eski tramvay", 6_000_000), new TowerOption("Çınar altı", 2_500_000),
+            },
         };
 
         /// <summary>Seçilen tasarımın sana maliyeti (yarısını belediye öder).</summary>
@@ -167,6 +192,44 @@ namespace SaatOyunu.Core
         /// <summary>Makinenin doğruluğu (yaptığın işlerin yıldızlarına göre).</summary>
         public static string Accuracy(int stars) =>
             stars >= JobCount * 3 ? "saniyesi şaşmaz" : stars >= 9 ? "haftada bir saniye şaşar" : stars >= 6 ? "günde bir saniye şaşar" : "günde birkaç saniye şaşar";
+
+        // ------------------------------------------------------------------
+        //  Kendi besten: melodi silindirine çakılan pimler
+
+        public const int TuneSteps = 12, TuneBells = 7;
+        public const float TuneStep = 0.34f;                    // vuruşlar arası (sn)
+        public const string DefaultTune = "134654302310";
+        /// <summary>Çanların sesi (yarım ses olarak): beş notalı dizi, ne dizilse kulağa hoş gelir.</summary>
+        private static readonly int[] BellTones = { 0, 2, 4, 7, 9, 12, 14 };
+
+        /// <summary>Çanın sesi, en kalınına göre kaç kat (0: 1).</summary>
+        public static float BellPitch(int bell) => (float)Math.Pow(2, BellTones[Math.Max(0, Math.Min(TuneBells - 1, bell))] / 12.0);
+
+        /// <summary>Bozuk ya da boş besteyi hazır olana çevirir.</summary>
+        public static string CleanTune(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return DefaultTune;
+            var c = new char[TuneSteps];
+            bool any = false;
+            for (int i = 0; i < c.Length; i++)
+            {
+                c[i] = i < s.Length && s[i] >= '0' && s[i] <= '0' + TuneBells ? s[i] : '0';
+                any |= c[i] != '0';
+            }
+            return any ? new string(c) : DefaultTune;
+        }
+
+        /// <summary>Bitmiş kulede değişen süslerin bedeli (yarısını yine belediye öder).</summary>
+        public static long RedoCost(int[] was, int[] now)
+        {
+            long sum = 0;
+            foreach (var part in Decor)
+            {
+                int i = (int)part;
+                if (was[i] != now[i]) sum += Options[i][now[i]].Cost;
+            }
+            return sum;
+        }
 
         public static string CleanName(string s)
         {

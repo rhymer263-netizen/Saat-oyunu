@@ -829,8 +829,10 @@ Bazı sabahlar tezgâha müşteri değil iş gelir. Aynı sabah en fazla bir mis
 bir saat kulesi yapmanı ister. "Sonra" dersen birkaç güne yine uğrar; görev kaçmaz, süre sınırı yoktur. Kule alanı haritada
 açılır:
 
-1. **Tasarla (1. gün):** tam ekran bir stüdyo. Yedi bölüm var: gövde, boy, çatı, kadran, saat başı çıkan figürler, süsleme ve
-   melodi. Seçtiğin parça yukarıdan inip yerine oturur, kamera ona yaklaşır; kuledeki parçaya dokununca sekmesi açılır. Zar,
+1. **Tasarla (1. gün):** tam ekran bir stüdyo. On bölüm var: gövde, renk, boy, çatı, kadran, süsleme, cephe
+   (begonvil, flama, ışık zinciri, çiçekli balkon), gece ışığı, meydan (süs havuzu, lale bahçesi, tramvay, çınar) ve melodi.
+   Seçtiğin parça yukarıdan inip yerine oturur, kamera ona yaklaşır; kuledeki parçaya dokununca sekmesi açılır. Melodide
+   "Kendi besten" seçilirse pirinç silindir açılır: 12 vuruşa 7 çandan pim çakıp kendi melodini yaparsın. Zar,
    kasana sığan rastgele bir kule kurar; güneş/ay düğmesi gece hâlini gösterir; tabelaya dokunup adını değiştirirsin. Masrafın
    yarısı belediyedendir; ekranda yazan senin payındır.
 2. **Atölye (aynı gün, istediğin sırayla):**
@@ -840,19 +842,21 @@ açılır:
      Sonra ibreleri göbeğe takarsın.
 3. **Vinç (2. gün):** kaide, katlar, saat katı, kadran ve çatı kancada sallanır, dokununca iner. Biraz kaçarsa işçiler iter,
    çok kaçarsa vinççi geri çeker; parça kaybolmaz.
-4. **Makine (vinçten hemen sonra):** kulenin içindesin. Üç çarkı millere dizersin (büyüğü sığmaz, küçüğü değmez), taş ağırlığı
-   ipe asar, sarkacın topuzunu takıp itersin; ibreler yürür, kadran aydınlanır.
+4. **Makine (vinçten hemen sonra):** kulenin içindesin. Beş çarktan dördünü millere dizersin, biri fazladır (büyüğü sığmaz,
+   küçüğü değmez). Taş ağırlığı ipe asar, kolu çevirip yukarı kurarsın; sarkacı takıp iter, topuzunu kaydırarak saati ayarlarsın
+   (yukarısı ileri, aşağısı geri gösterir). Sonunda ibreler yürür, kadran aydınlanır, çekiç çana vurur.
 5. **Açılış (3. gün):** kule kırmızı örtünün altındadır. Bütün şehrin önünde ipi çekersin; örtü iner, ışıklar alttan üste yanar,
-   figürler çıkar, çan çalar, havai fişekler atılır.
+   çan çalar, havai fişekler atılır.
 
 Her işten 1-3 yıldız alırsın; toplam 12 yıldız makinenin doğruluğunu ve açılıştaki itibarı belirler. Eski düzende yarım kalmış
 kule kaldığı yerden sürer.
 
 Biten kule haritada durur ve **telefonunun gerçek saatini** gösterir, akşam olunca ışıkları yanar; meydanda kuleye dokununca
-çalar ve figürler çıkar. Oyun açıkken saat başı seçtiğin melodiyi çalar. Çalıştığın
+çalar. Oyun açıkken saat başı seçtiğin melodiyi çalar. **Kuleyi süsle** ile renk, süsleme, cephe, gece ışığı, meydan ve melodi
+sonradan da değişir; yalnız değişen parçanın parası ödenir, gövde, boy, çatı ve kadran kalır. Çalıştığın
 dükkâna günde +2 müşteri, her pazar +3 itibar getirir. (Ayarlar: `Core/ClockTower.cs`; kurallar `Core/ShopGame.ClockTower.cs`;
 kulenin çizimi `Core/Mini/TowerArt.cs`, meydan `TowerSquare.cs`, sahneler `MiniTower.cs`, `MiniTowerDesigner.cs`, `MiniCast.cs`,
-`MiniDial.cs`, `MiniCrane.cs`, `MiniMachine.cs`; resimler `Tools/ArtGen/tower-art.js`; ekran `Views/Screens/TowerScreen.cs`.)
+`MiniDial.cs`, `MiniCrane.cs`, `MiniMachine.cs`, `MiniTune.cs` (beste silindiri); resimler `Tools/ArtGen/tower-art.js`; ekran `Views/Screens/TowerScreen.cs`.)
 
 ### Takvim, hava ve özel günler
 

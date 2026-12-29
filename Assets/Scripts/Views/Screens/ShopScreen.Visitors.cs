@@ -199,7 +199,7 @@ namespace SaatOyunu.Views
             }
             GuestTitle(panel, "clock", "GÖREV  ·  ŞEHRİN SAAT KULESİ");
             var steps = UIKit.MakeRow(panel, 12f, true);
-            UIKit.MakeTile(steps, "wrench", Theme.GoldLight, "Tasarla", "çatısından figürüne", 118f, 30);
+            UIKit.MakeTile(steps, "wrench", Theme.GoldLight, "Tasarla", "çatısından çanına", 118f, 30);
             UIKit.MakeTile(steps, "gear", Theme.GoldLight, "Yap", "çan, kadran, vinç, makine", 118f, 30);
             UIKit.MakeTile(steps, "flag", Theme.GoldLight, "Aç", "örtü ve havai fişek", 118f, 30);
             UIKit.MakeLabel(panel, "Masrafın yarısı belediyeden, acelesi yok. Biten kule haritada çalışır: günde +" + ClockTower.ExtraCustomers + " müşteri, her pazar itibar.", 26,
