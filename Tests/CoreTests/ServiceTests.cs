@@ -50,7 +50,7 @@ namespace SaatOyunu.Tests
             for (int seed = 1; seed <= 20; seed++)
             {
                 var g = ShopGame.NewGame(seed);
-                for (int d = 0; d < 10; d++)
+                for (int d = 0; d < 21; d++)
                 {
                     g.StartDay();
                     int guard = 0;
@@ -82,8 +82,13 @@ namespace SaatOyunu.Tests
                     g.AdvanceToNextDay();
                 }
             }
-            double share = drops / (double)Math.Max(1, total);
-            Check(share > 0.04 && share < 0.3, $"Servis müşterisi arada bir gelir ({drops}/{total})");
+            double week = drops / (20 * 3.0);
+            Check(week > 1.8 && week <= 3.0, $"Haftada 2-3 servis müşterisi gelir ({week:0.0}, {drops}/{total})");
+            for (int seed = 1; seed <= 200; seed++)
+            {
+                int visits7 = Enumerable.Range(8, 7).Count(day => Services.VisitSlot(seed, day, 6) >= 0);
+                if (visits7 < Services.WeekMin || visits7 > Services.WeekMax) Check(false, "Haftalık servis sayısı: " + visits7);
+            }
 
             // İşi al: saat servis rafına girer, ücret teslimde alınır.
             Action<ShopGame> setup = x =>

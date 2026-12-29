@@ -10,7 +10,6 @@ namespace SaatOyunu.Core
     /// </summary>
     public sealed partial class ShopGame
     {
-        private const int SaltServiceBase = 12000;
         private const int SaltServiceDeal = 12500;
         private const int SaltServicePickup = 13000;
         private const int SaltServiceUpsell = 13500;
@@ -82,11 +81,7 @@ namespace SaatOyunu.Core
         private bool WantsService(int index)
         {
             if (State.day < Services.FirstDay || ServiceShelfFree <= 0) return false;
-            double chance = Services.Chance;
-            if (TodayWeather == Weather.Yagmurlu) chance += Services.RainBonus;
-            double avg = TodayCustomerAverage;
-            if (avg < Services.QuietBelow) chance += Services.QuietBonus * (Services.QuietBelow - avg) / Services.QuietBelow;
-            return Rng.For(State.seed, State.day, SaltServiceBase + index).Chance(chance);
+            return Services.VisitSlot(State.seed, State.day, State.customersToday) == index;
         }
 
         /// <summary>Saatini bakıma getiren müşteri: ücreti pazarlıkla belirlenir (o az verir, sen tarifene doğru istersin).</summary>

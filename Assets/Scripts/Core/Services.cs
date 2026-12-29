@@ -66,29 +66,45 @@ namespace SaatOyunu.Core
     /// Servis tezgâhı: bazı müşteriler saat almaya ya da satmaya değil, kendi saatini bakıma getirmeye gelir (temizlik,
     /// pasta-polisaj, kayış, tamir). Ücreti pazarlıkla belirlenir, saat servis rafında bekler, işi mini oyunlarla
     /// kendin yaparsın (ya da ustaya verirsin). Müşteri söz verilen gün gelir: hazırsa ücreti öder, değilse söylenir.
-    /// Sakin günlerde küçük ama düzenli bir gelir.
+    /// Haftada iki üç kez gelen küçük bir gelir.
     /// </summary>
     public static class Services
     {
         public const int FirstDay = 3;
-        /// <summary>Bir müşterinin servis için gelme ihtimali (yağmurda ve sakin günlerde biraz daha çok).</summary>
-        public const double Chance = 0.11;
-        public const double RainBonus = 0.05;
-        public const double QuietBonus = 0.08;
-        public const double QuietBelow = 8.0;    // ortalama müşteri bunun altındaysa gün "sakin" sayılır
+        /// <summary>Haftada kaç servis müşterisi gelir (o haftanın 2 ya da 3 günü, günde bir kişi).</summary>
+        public const int WeekMin = 2, WeekMax = 3;
+        private const int SaltWeek = 12500;
+
+        /// <summary>
+        /// Bu gün servis günü mü ve öyleyse günün kaçıncı müşterisi saatini bakıma getirir (değilse -1)? Oyunun
+        /// tohumundan hesaplanır: kayıttan dönünce değişmez.
+        /// </summary>
+        public static int VisitSlot(int seed, int day, int customers)
+        {
+            if (day < FirstDay || customers <= 0) return -1;
+            var rng = Rng.For(seed, Property.WeekOf(day), SaltWeek);
+            int left = rng.NextInt(WeekMin, WeekMax + 1), today = (day - 1) % 7;
+            for (int d = 0; d < 7; d++)
+            {
+                bool visit = rng.NextInt(0, 7 - d) < left;
+                if (visit) left--;
+                if (d == today) return visit ? Rng.For(seed, day, SaltWeek + 1).NextInt(0, customers) : -1;
+            }
+            return -1;
+        }
 
         /// <summary>Servis rafı: bir dükkânda aynı anda bekleyebilecek saat (saatçi tezgâhı rafı büyütür).</summary>
         public const int ShelfCapacity = 4;
         public const int BenchShelfBonus = 2;
 
-        /// <summary>Adil ücret: usta bedelinin bu katı (en az iş başına taban ücret).</summary>
-        public const double FeeRate = 1.6;
+        /// <summary>Adil ücret: usta bedelinin bu katı (küçük bir kazanç; asıl para saat alım satımında) (en az iş başına taban ücret).</summary>
+        public const double FeeRate = 1.25;
         /// <summary>Tarife (pazarlıkta istenebilecek en yüksek): adil ücretin bu katı.</summary>
-        public const double TariffRate = 1.35;
+        public const double TariffRate = 1.2;
         /// <summary>Müşterinin gözden çıkardığı en yüksek ücret: adil ücretin bu aralıkta bir katı.</summary>
-        public const double ReserveMin = 0.85, ReserveMax = 1.3;
+        public const double ReserveMin = 0.9, ReserveMax = 1.15;
         /// <summary>Bakım başına taban ücret (Repairs.All sırasıyla: temizlik, pasta-polisaj, kayış, tamir).</summary>
-        private static readonly long[] MinFees = { 60, 100, 120, 150 };
+        private static readonly long[] MinFees = { 50, 80, 95, 120 };
         /// <summary>Hangi bakımın ne sıklıkla istendiği (Repairs.All sırasıyla).</summary>
         private static readonly int[] WorkWeights = { 40, 22, 25, 13 };
         public const double SecondWorkChance = 0.3;
@@ -120,7 +136,7 @@ namespace SaatOyunu.Core
             return k >= 0 && k < MinFees.Length ? MinFees[k] : 100;
         }
 
-        /// <summary>Bu işin adil ücreti (ustaya verilecek paranın 1,6 katı; iş başına bir taban ücretle).</summary>
+        /// <summary>Bu işin adil ücreti (ustaya verilecek paranın 1,25 katı; iş başına bir taban ücretle).</summary>
         public static long FairFee(int work, WatchModel model)
         {
             if (model == null) return 0;

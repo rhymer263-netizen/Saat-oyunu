@@ -347,12 +347,11 @@ vardır. İstediği saat tezgâhın solunda (**SENİN SAATİN** etiketiyle), get
 
 ### Servis tezgâhı
 
-3. günden itibaren gelen müşterilerin bir kısmı (~%11; yağmurlu ve sakin günlerde biraz daha çok) saat almaya ya da
-satmaya değil, **kendi saatini bakıma** getirir: "Saatim durdu usta. Babamın hatırası, tamir edebilir misiniz?"
-Üstünde yeşil **SERVİS İSTİYOR** etiketi vardır. Sakin günlerde küçük ama düzenli bir gelirdir.
+3. günden itibaren **haftada 2-3 müşteri** saat almaya ya da satmaya değil, **kendi saatini bakıma** getirir: "Saatim durdu usta. Babamın hatırası, tamir edebilir misiniz?"
+Üstünde yeşil **SERVİS İSTİYOR** etiketi vardır. Küçük bir ek gelirdir.
 
 - **Ücret pazarlıkla belirlenir:** müşteri az verir, sen tarifene doğru istersin. Adil ücret, işi ustaya vermenin
-  ~1,6 katıdır; tarifen bunun 1,35 katı. Anlaşınca saat **servis rafına** konur ve müşteriye bir **teslim günü**
+  ~1,25 katıdır; tarifen bunun 1,2 katı. Anlaşınca saat **servis rafına** konur ve müşteriye bir **teslim günü**
   verilir (1-3 gün sonra; tamir isteyen saatte en az 2 gün). Ücret teslimde ödenir.
 - Müşterinin saati vitrine girmez, satılamaz. Vitrin dolabının üstündeki **SERVİS RAFI** kartında bekler (her saatin
   teslim günü ve kalan işi yazar). **BAKIM** düğmesi atölye penceresini açar: her iş için **KENDİN YAP** (mini oyun,
