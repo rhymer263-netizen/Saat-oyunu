@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using SaatOyunu.Core;
 
@@ -190,6 +191,98 @@ namespace SaatOyunu.Tests
             full.StartDay();
             while (full.Phase == DayPhase.Open) { if (full.Current != null && full.Current.IsOpen) full.Reject(); else if (full.Current == null) full.CloseDay(); else full.NextCustomer(); }
             Check(full.Site(CraftSite.Fabrika).madeLastNight == 0 && full.Site(CraftSite.Fabrika).Queued == 3, "Depo doluyken üretim bekler");
+        }
+
+        /// <summary>Elle toplama: saat hemen biter, iyi iş değer katar, günde bir; o gece usta ayrıca yapmaz.</summary>
+        private static void TestCraftByHand()
+        {
+            var g = CraftGame(81);
+            var parts = SampleParts();
+            Check(!g.CanAssemble(parts).Ok, "Atölye yokken toplanmaz");
+            g.OpenSite(CraftSite.Atolye);
+            g.State.phase = (int)DayPhase.Morning;
+            var site = g.Site(CraftSite.Atolye);
+            var q = g.Quote(CraftSite.Atolye, parts, 1, true);
+            long money = g.State.money;
+            var r = g.AssembleCraft(parts, 0.95);
+            Check(r.Ok && site.output.Count == 1, "Elle toplanan saat hemen depoda: " + r.Message);
+            Check(g.State.money == money - q.Cash, "Bedeli ödendi");
+            var made = Crafting.Parse(site.output[0].modelId);
+            Check(made != null && made.ValuePercent == g.ValuePercentAt(CraftSite.Atolye) + 6, "İyi işçilik +6 puan");
+            Check(!g.AssembleCraft(parts, 1.0).Ok && site.output.Count == 1, "Günde bir saat toplanır");
+            Check(g.OrderCraft(CraftSite.Atolye, parts, 1).Ok, "Ustaya da iş verilebilir");
+            var run = typeof(ShopGame).GetMethod("RunCraftSites", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            run.Invoke(g, null);
+            Check(site.output.Count == 1 && site.Queued == 1, "Elle toplanan günün gecesi usta saat yapmaz");
+            g.State.day++;
+            run.Invoke(g, null);
+            Check(site.output.Count == 2 && site.Queued == 0, "Ertesi gece usta işini yapar");
+            g.State.day++;
+            Check(g.AssembleCraft(parts, 0.1).Ok && Crafting.Parse(site.output[2].modelId).ValuePercent == g.ValuePercentAt(CraftSite.Atolye), "Kötü iş değer katmaz");
+
+            // Fabrikada iyi numune bütün partiye yansır ve kayıtta kalır
+            site.queue.Add(new CraftOrder { parts = parts, count = 2, brand = "BEN", name = "Bir", bonus = 99 });
+            g.State.Normalize();
+            Check(g.Site(CraftSite.Atolye).queue[0].bonus == 6, "Kayıttaki bozuk işçilik puanı düzelir");
+        }
+
+        /// <summary>Söküm makinesi: bir kez alınır, günde beş saat söker, taklidi geri verir.</summary>
+        private static void TestCraftMachine()
+        {
+            var g = CraftGame(82);
+            Check(!g.BuyDismantler().Ok, "Atölye yokken makine alınmaz");
+            g.OpenSite(CraftSite.Atolye);
+            g.State.phase = (int)DayPhase.Morning;
+            g.State.inventory.Clear();
+            var donor = Catalog.Get(SampleParts()[2]);
+            var first = AddModelWatch(g, donor, WatchCondition.Sifir);
+            Check(!g.RunDismantler(new[] { first.id }, null).Ok, "Makine yokken çalışmaz");
+            g.State.money = Crafting.MachineCost + 5_000;
+            Check(g.BuyDismantler().Ok && g.State.money == 5_000 && g.HasDismantler, "Makine alındı");
+            Check(!g.BuyDismantler().Ok, "İkinci makine yok");
+            var fake = AddModelWatch(g, donor, WatchCondition.Sifir);
+            fake.fake = true;
+            var results = new List<ShopGame.MachineResult>();
+            var r = g.RunDismantler(new[] { first.id, fake.id }, results);
+            Check(r.Ok && results.Count == 2 && results[0].Kept.Count == Crafting.PartCount && results[1].Fake, "Biri söküldü, taklit anlaşıldı: " + r.Message);
+            Check(g.FindWatch(first.id) == null && g.FindWatch(fake.id) != null && fake.fakeKnown, "Taklit geri geldi");
+            Check(g.DismantlerLeft == Crafting.MachinePerDay - 1, "Taklit haktan düşmez");
+            var many = Enumerable.Range(0, 5).Select(i => AddModelWatch(g, donor, WatchCondition.Iyi).id).ToArray();
+            Check(!g.RunDismantler(many, null).Ok && many.All(id => g.FindWatch(id) != null), "Günlük hakkı aşan seçim hiç sökülmez");
+            Check(g.RunDismantler(many.Take(4).ToArray(), null).Ok && g.DismantlerLeft == 0, "Hak doldu");
+            g.State.day++;
+            Check(g.DismantlerLeft == Crafting.MachinePerDay, "Ertesi gün yine çalışır");
+
+            // Özenli elle söküm daha az kırar
+            int Kept(double score)
+            {
+                var h = CraftGame(83);
+                h.OpenSite(CraftSite.Atolye);
+                h.State.phase = (int)DayPhase.Morning;
+                h.State.inventory.Clear();
+                int before = h.State.parts.Sum(p => p.count);
+                for (int i = 0; i < 60; i++) h.Dismantle(AddModelWatch(h, donor, WatchCondition.Hasarli).id, score);
+                return h.State.parts.Sum(p => p.count) - before;
+            }
+            int good = Kept(1.0), plain = Kept(-1.0);
+            Check(good > plain + 15, "Özenli söküm: " + good + " parça, ustasız: " + plain);
+        }
+
+        /// <summary>Bozuk saatin arızası: pilli ile mekanik ayrı, dört çeşidi de çıkar, aynı saatte değişmez.</summary>
+        private static void TestFaults()
+        {
+            var seen = new Dictionary<FaultKind, int>();
+            foreach (var m in Catalog.Models)
+                for (int i = 0; i < 12; i++)
+                {
+                    var w = new WatchItem { id = i * 31 + 7, modelId = m.Id, serial = "S" + (i * 7919 + 13) };
+                    var f = Faults.Of(w);
+                    seen[f] = seen.TryGetValue(f, out int n) ? n + 1 : 1;
+                    bool quartz = f == FaultKind.Pil || f == FaultKind.Devre;
+                    if (quartz != Faults.IsQuartz(m)) Check(false, m.Id + ": arızası makinesine uymuyor");
+                    if (Faults.Of(w) != f || Faults.Name(f).Length == 0) Check(false, m.Id + ": arıza değişti");
+                }
+            Check(seen.Count == 4 && seen.Values.All(n => n > 60), "Dört arıza da çıkıyor: " + string.Join(", ", seen.Select(x => x.Key + " " + x.Value)));
         }
 
         private static void TestCraftDismantle()

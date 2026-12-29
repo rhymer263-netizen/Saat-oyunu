@@ -9,10 +9,8 @@ namespace SaatOyunu.Views
     /// Saat yapılan yer (atölye ya da fabrika): kurulum, logo ve marka bilinirliği, tasarım masası (parçaları seçip
     /// canlı önizleme), hazır saatler deposu, iş sırası, parça kutusu, söküm (atölyede) ve geliştirmeler.
     /// </summary>
-    public abstract class CraftScreen : VenueScreen
+    public abstract partial class CraftScreen : VenueScreen
     {
-        private const float PreviewWidth = 300f;
-
         // Tasarım masasında seçili parçalar (ekran açık kaldıkça hatırlanır)
         private string[] _draft;
         private int _count = 1;
@@ -69,14 +67,15 @@ namespace SaatOyunu.Views
             BulkCard(list);
             BrandCard(list);
             var design = UIKit.MakeButton(list, "YENİ SAAT TASARLA", ButtonStyle.Gold, () => OpenDesigner(null), "wrench", 130f, 40,
-                Site == CraftSite.Atolye ? "Günde 1 saat · el işçiliği" : "Günde " + g.SiteCapacity(Site) + " saat · seri üretim");
-            UIKit.SetInteractable(design, g.MaxOrderCount(Site) > 0);
-            if (g.MaxOrderCount(Site) > 0)
+                Site == CraftSite.Atolye ? "Parçaları seç, kendi elinle topla" : "Günde " + g.SiteCapacity(Site) + " saat · seri üretim");
+            bool room = g.MaxOrderCount(Site) > 0 || Site == CraftSite.Atolye; // elle toplama sıraya bakmaz
+            UIKit.SetInteractable(design, room);
+            if (room)
             {
                 Tutorial.Tag(design, "craft.design");
                 Tutorial.Offer("craft",
                     TutorialStep.Tap("craft.design", "Kendi saatini tasarla"),
-                    TutorialStep.Tap("craft.go", "Parçaları seç, üretime ver"));
+                    TutorialStep.Tap("craft.go", "Parçaları seç, saatini topla"));
             }
             OutputSection(list);
             QueueSection(list);
@@ -123,7 +122,7 @@ namespace SaatOyunu.Views
                 UIKit.MakeLabel(card, "• Vitrindeki saatleri sök: kasası, bezeli, kadranı, akrep-yelkovanı ve kayışı parça kutusuna girer.", 28, Theme.TextSoft);
                 UIKit.MakeLabel(card, "• Parçaları istediğin gibi birleştir, kadrana kendi logonu bas. Eksik parçayı sipariş et: sadece bayi dergisinde açık saatlerin parçası satılır.", 28, Theme.TextSoft);
                 UIKit.MakeLabel(card, "• Mor (Premium) ve üstü sınıf saatler atölyede yapılamaz; onlar fabrikada yapılır.", 28, Theme.TextSoft);
-                UIKit.MakeLabel(card, "• Usta her gece 1 saat yapar. Kendi saatlerin satıldıkça markan tanınır, değeri artar.", 28, Theme.TextSoft);
+                UIKit.MakeLabel(card, "• Saati kendi elinle toplarsan hemen hazır olur, iyi işçilik değerini artırır. Ustaya bırakırsan gece yapar. Kendi saatlerin satıldıkça markan tanınır, değeri artar.", 28, Theme.TextSoft);
             }
             else
             {
@@ -331,7 +330,7 @@ namespace SaatOyunu.Views
                 var parts = d.parts;
                 var again = UIKit.MakeButton(row, "YAP", ButtonStyle.Gold, () => OpenDesigner(parts), null, 80f, 28);
                 UIKit.SetLayout(again.gameObject, preferredWidth: 150f);
-                UIKit.SetInteractable(again, g.MaxOrderCount(Site) > 0);
+                UIKit.SetInteractable(again, g.MaxOrderCount(Site) > 0 || Site == CraftSite.Atolye);
             }
         }
 
@@ -371,6 +370,7 @@ namespace SaatOyunu.Views
         {
             var g = Game;
             Section(list, "Söküm · " + g.ActiveDistrict.Name + " vitrini");
+            MachineCard(list);
             var any = false;
             foreach (var w in g.State.inventory.ToArray())
             {
@@ -384,9 +384,7 @@ namespace SaatOyunu.Views
                 UIKit.MakeLabel(col, Catalog.ConditionName(w.Condition) + " · aldığın " + Money.Format(w.purchasePrice), 24, Theme.TextMuted);
                 int id = w.id;
                 string name = w.Model.FullName;
-                var b = UIKit.MakeButton(row, "SÖK", ButtonStyle.Red, () =>
-                    Modal.Confirm(Ui.OverlayLayer, "Saat sökülsün mü?", name + " parçalarına ayrılacak; saat vitrinden çıkar. " +
-                                  "Yıpranmış saatte bazı parçalar kırılabilir.", "Sök", ButtonStyle.Red, Act(() => g.Dismantle(id)), "hammer"),
+                var b = UIKit.MakeButton(row, "SÖK", ButtonStyle.Red, () => AskDismantle(id, name),
                     "hammer", 80f, 28);
                 UIKit.SetLayout(b.gameObject, preferredWidth: 170f);
             }
@@ -421,197 +419,6 @@ namespace SaatOyunu.Views
             var buy = UIKit.MakeButton(card, "SATIN AL  ·  " + Money.Format(cost), ButtonStyle.Gold, Act(() => g.BuyCraftUpgrade(Site, i)), "coin",
                 100f, 34);
             UIKit.SetInteractable(buy, g.State.money >= cost);
-        }
-
-        // ------------------------------------------------------------------
-        //  Tasarım masası
-        // ------------------------------------------------------------------
-
-        /// <summary>Başlangıç taslağı: verilen tasarım, yoksa son tasarım, yoksa kutudaki / en ucuz parçalar.</summary>
-        private string[] DefaultDraft()
-        {
-            var g = Game;
-            if (g.State.designs.Count > 0) return (string[])g.State.designs[0].parts.Clone();
-            var draft = new string[Crafting.PartCount];
-            for (int k = 0; k < Crafting.PartCount; k++)
-            {
-                var have = g.State.parts.Find(p => p.kind == k);
-                string open = null;
-                foreach (var id in WatchParts.Donors)
-                    if (g.CanBuyPart(Catalog.Get(id))) { open = id; break; }
-                draft[k] = have != null ? have.modelId : open ?? (WatchParts.Donors.Count > 0 ? WatchParts.Donors[0] : null);
-            }
-            return draft;
-        }
-
-        private void OpenDesigner(string[] parts)
-        {
-            if (parts != null) _draft = (string[])parts.Clone();
-            if (_draft == null || !Crafting.ValidParts(_draft)) _draft = DefaultDraft();
-            _count = Mathf.Clamp(_count, 1, Mathf.Max(1, Game.MaxOrderCount(Site)));
-            ShowDesigner();
-        }
-
-        private void ShowDesigner()
-        {
-            var g = Game;
-            var ui = Ui;
-            var modal = Modal.Open(ui.OverlayLayer, "Tasarım masası", "wrench");
-            var preview = g.PreviewModel(Site, _draft);
-
-            // Önizleme: saat + adı + değeri
-            var top = UIKit.MakeRow(modal.Body, 22f);
-            if (preview != null) WatchIcon.Create(top, preview, PreviewWidth);
-            var info = UIKit.MakeColumn(top, 6f, 1f);
-            if (preview != null)
-            {
-                UIKit.MakeBold(info, UIKit.UpperTr(preview.Brand), 28, Theme.TierColor(preview.Tier));
-                UIKit.MakeBold(info, preview.Name, 38, Theme.TextWarm);
-                var tags = UIKit.MakeRow(info, 8f);
-                TierTag(tags, preview.Tier, 24, 44f);
-                CategoryRow(info, preview, 22, 40f);
-                long value = FullSet.Value(preview, WatchCondition.Sifir, 0, true, true);
-                UIKit.MakeLabel(info, "Tanesinin değeri ~" + Money.Format(value) + "\n(kutusu ve belgesiyle)", 28, Theme.PositiveText);
-            }
-
-            // Parça seçimleri
-            for (int k = 0; k < Crafting.PartCount; k++) SlotRow(modal, k);
-
-            // Adet (fabrikada)
-            int max = g.MaxOrderCount(Site);
-            if (Site == CraftSite.Fabrika && max > 1)
-            {
-                var row = UIKit.MakeRow(modal.Body, 16f, true);
-                UIKit.MakeBold(row, "Adet", 34, Theme.TextWarm);
-                foreach (int step in new[] { -5, -1, 1, 5 })
-                {
-                    int d = step;
-                    var b = UIKit.MakeButton(row, (d > 0 ? "+" : "") + d, ButtonStyle.Dark, () =>
-                    {
-                        _count = Mathf.Clamp(_count + d, 1, max);
-                        modal.Close();
-                        ShowDesigner();
-                    }, null, 80f, 30);
-                    UIKit.EqualWidth(b);
-                }
-                var n = UIKit.MakeBold(row, _count.ToString(), 44, Theme.Gold, TextAnchor.MiddleCenter);
-                UIKit.SetLayout(n.gameObject, preferredWidth: 110f);
-            }
-            else _count = 1;
-
-            // Maliyet
-            var q = g.Quote(Site, _draft, _count);
-            var cost = UIKit.MakeCard(modal.Body, Theme.Shade, 22, 4);
-            UIKit.MakeInfoRow(cost, "Parça siparişi", Money.Format(q.PartsCost));
-            UIKit.MakeInfoRow(cost, "İşçilik", Money.Format(q.Labor));
-            if (q.StockCost > 0) UIKit.MakeInfoRow(cost, "Kutudan kullanılan parça", Money.Format(q.StockCost), Theme.TextMuted);
-            UIKit.MakeInfoRow(cost, "Kasadan çıkacak", Money.Format(q.Cash), Theme.GoldLight);
-            if (!q.Ok) UIKit.MakeWarning(modal.Body, q.Problem);
-
-            var buttons = UIKit.MakeRow(modal.Body, 20f, true);
-            var close = UIKit.MakeButton(buttons, "Kapat", ButtonStyle.Dark, modal.Close, "x", 110f, 34);
-            UIKit.EqualWidth(close);
-            int count = _count;
-            var parts = (string[])_draft.Clone();
-            var go = UIKit.MakeButton(buttons, "ÜRETİME VER", ButtonStyle.Gold, () =>
-            {
-                var r = g.OrderCraft(Site, parts, count);
-                modal.Close();
-                ui.Report(r);
-                ui.RefreshNow();
-            }, "check", 110f, 34);
-            UIKit.EqualWidth(go);
-            UIKit.SetInteractable(go, q.Ok);
-            Tutorial.Tag(go, "craft.go");
-        }
-
-        private void SlotRow(Modal modal, int k)
-        {
-            var g = Game;
-            var donor = Catalog.Get(_draft[k]);
-            var kind = (PartKind)k;
-            var card = UIKit.MakeCard(modal.Body, null, 18, 4);
-            var row = UIKit.MakeRow(card, 14f);
-            UIKit.MakeIcon(row, Crafting.PartIcons[k], 46f, Theme.GoldLight);
-            var col = UIKit.MakeColumn(row, 0f, 1f);
-            UIKit.MakeBold(col, UIKit.UpperTr(Crafting.PartNames[k]), 22, Theme.TextDim);
-            UIKit.MakeBold(col, donor != null ? donor.FullName : "—", 30, Theme.TextWarm);
-            UIKit.MakeLabel(col, PartNote(donor, kind), 22, Theme.TextMuted);
-            var change = UIKit.MakeButton(row, "Değiştir", ButtonStyle.Dark, () =>
-            {
-                modal.Close();
-                ShowPicker(k);
-            }, null, 80f, 28);
-            UIKit.SetLayout(change.gameObject, preferredWidth: 200f);
-        }
-
-        private string PartNote(WatchModel donor, PartKind kind)
-        {
-            if (donor == null) return "";
-            var g = Game;
-            int have = g.PartsInStock(kind, donor.Id);
-            string price = g.CanBuyPart(donor) ? "sipariş " + Money.Format(g.PartPrice(donor, kind))
-                : donor.Tier >= WatchTier.Luks ? "satılmaz (lüks)"
-                : !Dealer.Sells(donor) ? "satılmaz (markasız)"
-                : "bayide kapalı";
-            return have > 0 ? "Kutuda " + have + " tane · " + price : price;
-        }
-
-        /// <summary>Bir parçanın hangi saatten geleceğini seçme listesi: kutudakiler önce, sonra sipariş edilebilenler.</summary>
-        private void ShowPicker(int k)
-        {
-            var g = Game;
-            var kind = (PartKind)k;
-            var modal = Modal.Open(Ui.OverlayLayer, Crafting.PartNames[k] + " seç", Crafting.PartIcons[k]);
-            var holder = UIKit.MakeRect("PickerHolder", modal.Body);
-            UIKit.SetLayout(holder.gameObject, minHeight: 1180f, preferredHeight: 1180f);
-            UIKit.MakeScroll(holder, out var list, 6f, 10f, 12f, 0);
-
-            var donors = new List<WatchModel>();
-            foreach (var id in WatchParts.Donors)
-            {
-                var m = Catalog.Get(id);
-                if (m != null && (g.PartsInStock(kind, id) > 0 || g.CanBuyPart(m))) donors.Add(m);
-            }
-            UIKit.MakeLabel(list, "Sadece bayi dergisinde açık saatlerin parçası sipariş edilir (bir saati bir kez satınca açılır). " +
-                                  "Diğer parçalar atölyede saat sökerek çıkar." +
-                                  (Site == CraftSite.Atolye ? " Mor (Premium) ve üstü sınıf saat atölyede yapılamaz." : ""), 24, Theme.TextMuted);
-            if (donors.Count == 0)
-                UIKit.MakeLabel(list, "Henüz seçilebilecek parça yok: bayi dergisinde açık saat yok ve kutu boş.", 28, Theme.TextSoft);
-            donors.Sort((a, b) =>
-            {
-                int sa = g.PartsInStock(kind, a.Id) > 0 ? 0 : 1, sb = g.PartsInStock(kind, b.Id) > 0 ? 0 : 1;
-                if (sa != sb) return sa.CompareTo(sb);
-                return a.BasePrice.CompareTo(b.BasePrice);
-            });
-
-            foreach (var m in donors)
-            {
-                bool selected = _draft[k] == m.Id;
-                var card = UIKit.MakePanel(list, selected ? Theme.WithAlpha(Theme.Gold, 0.25f) : Theme.PanelLight, 22f, "Donor");
-                card.raycastTarget = true;
-                var h = UIKit.HStack(card.gameObject, 16f, 0, TextAnchor.MiddleLeft);
-                h.padding = new RectOffset(16, 16, 10, 10);
-                h.childForceExpandWidth = false;
-                UIKit.FitContent(card.gameObject, false, true);
-                WatchIcon.Create(card.transform, m, 70f);
-                var col = UIKit.MakeColumn(card.transform, 0f, 1f);
-                UIKit.MakeBold(col, BrandText(m), 20, Theme.TierColor(m.Tier));
-                UIKit.MakeBold(col, m.Name, 28, Theme.TextWarm);
-                UIKit.MakeLabel(col, PartNote(m, kind), 22, g.PartsInStock(kind, m.Id) > 0 ? Theme.PositiveText : Theme.TextMuted);
-                string id = m.Id;
-                UIKit.AddButton(card, () =>
-                {
-                    _draft[k] = id;
-                    modal.Close();
-                    ShowDesigner();
-                });
-            }
-            UIKit.MakeButton(modal.Body, "Geri", ButtonStyle.Dark, () =>
-            {
-                modal.Close();
-                ShowDesigner();
-            }, "arrowleft", 100f, 32);
         }
     }
 

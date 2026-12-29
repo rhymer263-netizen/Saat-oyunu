@@ -141,7 +141,7 @@ namespace SaatOyunu.Views
             Faces.Quote(panel, rival.Before[(g.State.day / 7 + round) % rival.Before.Length], 82f);
             bool strong = rival.Best == defect;
             var b = UIKit.MakeButton(panel, "MAÇA BAŞLA", ButtonStyle.Green, Play, Repairs.Get(defect).Icon, 122f, 46,
-                "iş: " + Repairs.Get(defect).Name + (strong ? " (" + rival.Name + " bunda çok iyi)" : ""));
+                "iş: " + Faults.JobName(g.Cup.Watches[round], defect) + (strong ? " (" + rival.Name + " bunda çok iyi)" : ""));
             Tutorial.Tag(b, "cup.play");
         }
 

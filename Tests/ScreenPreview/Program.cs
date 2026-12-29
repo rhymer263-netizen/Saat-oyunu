@@ -635,6 +635,89 @@ namespace SaatOyunu.Tests
             Shot("mini_kovalamaca");
         }
 
+        /// <summary>Dört arıza: bakım penceresi ve tamir oyunları.</summary>
+        private static void Sahne_ariza()
+        {
+            var g = Rich(5, false);
+            Use(g, Place.Shop);
+            foreach (FaultKind f in Enum.GetValues(typeof(FaultKind)))
+            {
+                var w = Give(g, f == FaultKind.Pil || f == FaultKind.Devre ? "t0_klasik" : "t4_roler_gunluk");
+                w.defects = (int)WatchDefect.Bozuk;
+                for (int i = 0; Faults.Of(w) != f && i < 200; i++) w.serial = "SN" + (4711 + i * 37);
+                RepairWorkshop.Open(_ui, w.id, Place.Shop);
+                Lite.Frames(0.6f);
+                Shot("ariza_" + (int)f + "_pencere");
+                Tap("Kapat", 0.3f);
+                RepairMinigame.Open(_ui.OverlayLayer, w, WatchDefect.Bozuk, score => ActionResult.Success("Saat çalıştı."), null);
+                Lite.Frames(0.8f);
+                Shot("ariza_" + (int)f + "_oyun");
+                Tap("VAZGEÇ", 0.3f);
+            }
+        }
+
+        /// <summary>Atölye: tasarım masası, elle toplama, söküm ve söküm makinesi.</summary>
+        private static void Sahne_tasarim()
+        {
+            var g = Rich(41, false);
+            Parts(g);
+            Fill(g, WatchTier.OrtaSegment, WatchTier.Premium, WatchTier.OrtaSegment, WatchTier.Luks, WatchTier.Ekonomik, WatchTier.OrtaSegment);
+            g.State.phase = (int)DayPhase.Morning;
+            g.SetCraftBrand("KEMAL USTA");
+            Use(g, Place.Workshop);
+            Lite.Frames(1f);
+            Shot("tasarim_1_atolye");
+            Tap("YENİ SAAT TASARLA");
+            Shot("tasarim_2_masa");
+            var d = Play<MiniDesigner>();
+            d.Shuffle();
+            Lite.Frames(0.14f);
+            Shot("tasarim_3_zar");
+            Lite.Frames(1f);
+            d.Open((int)PartKind.Kayis);
+            Lite.Frames(0.5f);
+            Shot("tasarim_4_kayis");
+            Tap("KENDİN TOPLA");
+            Shot("tasarim_5_topla");
+            Bitir(0.95);
+            Shot("tasarim_6_sonuc");
+            Tap("TAMAM");
+            Tap("MAKİNEYİ AL");
+            Tap("SAAT AT", 0.5f);
+            foreach (var b in _ui.GetComponentsInChildren<Button>().Where(x => x.name == "Feed").Take(3).ToList()) b.onClick.Invoke();
+            Lite.Frames(0.4f);
+            Shot("tasarim_7_sec");
+            Tap("MAKİNEYE AT", 1.4f);
+            Shot("tasarim_8_makine");
+            Lite.Frames(2.4f);
+            Shot("tasarim_9_makine");
+            Lite.Frames(6f);
+            Tap("SÖK", 0.4f, 0);
+            Tap("Sök", 0.9f, 0);
+            Shot("tasarim_a_sokum");
+        }
+
+        /// <summary>Fabrikada tasarım masası (adet seçimiyle).</summary>
+        private static void Sahne_tasarimfab()
+        {
+            var g = Rich(41, true);
+            Parts(g);
+            g.State.phase = (int)DayPhase.Morning;
+            Use(g, Place.Factory);
+            Tap("YENİ SAAT TASARLA");
+            Shot("tasarimfab_1");
+            Tap("+5", 0.3f);
+            Shot("tasarimfab_2");
+        }
+
+        /// <summary>Açık puanlı sahneyi verilen puanla bitirir.</summary>
+        private static void Bitir(double score)
+        {
+            var play = _ui.GetComponentsInChildren<MiniStage>().Last().Play;
+            typeof(MiniPlay).GetMethod("Finish", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(play, new object[] { score, "Usta işi! Tek hata yok." });
+            Lite.Frames(1.2f);
+        }
+
         /// <summary>Verilen takvim gününün sabahı, oturmuş bir dükkânla.</summary>
         private static ShopGame Morning(int seed, int day)
         {

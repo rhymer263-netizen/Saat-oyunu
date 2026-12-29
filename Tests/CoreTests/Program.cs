@@ -157,6 +157,8 @@ namespace SaatOyunu.Tests
 
         private static void TestMiniVenues() => MiniTests.RunVenues(Check);
 
+        private static void TestMiniCraft() => MiniTests.RunCraft(Check);
+
         private static void TestMiniKnock() => MiniTests.RunKnock(Check);
 
         /// <summary>Toptancının sepeti: hepsi tek seferde ödenir; para yetmezse hiçbiri alınmaz.</summary>
@@ -283,6 +285,10 @@ namespace SaatOyunu.Tests
             TestCraftModels();
             TestCraftSites();
             TestCraftDismantle();
+            TestCraftByHand();
+            TestCraftMachine();
+            TestFaults();
+            TestMiniCraft();
             TestCraftRules();
             TestCraftFameAndNormalize();
             TestUltraLuxury();

@@ -203,7 +203,7 @@ namespace SaatOyunu.Views
                 watch.Model.FullName + ": " + DefectName(defect).ToLowerInvariant() + ". " + (g.ExamKnown ? "Usta acele ettirmeyecek, 3 yıldız için süren uzadı." : "Usta kaşını kaldırdı: 3 yıldız için hızlı olman gerek."));
             Rank(panel);
             UIKit.MakeWarning(panel, "3 yıldız: mühür ve hediye.  2 yıldız: itibar +" + Contests.ExamGoodReputation + ".", Theme.TextSoft, "star");
-            UIKit.MakeButton(panel, "TAMİRE BAŞLA", ButtonStyle.Green, Start, Repairs.Get(defect).Icon, 122f, 46, Repairs.Get(defect).Name);
+            UIKit.MakeButton(panel, "TAMİRE BAŞLA", ButtonStyle.Green, Start, Repairs.Get(defect).Icon, 122f, 46, Faults.JobName(watch, defect));
         }
 
         private void Start()

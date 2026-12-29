@@ -9,7 +9,8 @@ namespace SaatOyunu.Views
     /// Bakım atölyesinin mini oyunları (tam ekran pencere):
     ///   Temizlik      : fırçayla tozu al, lekelere sprey sık, bezle sil (Core/Mini/MiniClean).
     ///   Pasta-Polisaj : çiziği dönen keçe çarka getirip parlat (Core/Mini/MiniPolish).
-    ///   Tamir         : parçaları makinedeki yuvalarına tak, sonra ayarını yap (Core/Mini/MiniRepair).
+    ///   Tamir         : arızaya göre dört ayrı oyun (Core/Faults): çark (MiniRepair), zemberek (MiniSpring), pil
+    ///                   (MiniBattery), devre (MiniCircuit).
     ///   Kayış         : eski kayışı sök, ölçüsü uyan yenisini tak (StrapGame).
     /// Geri sayım ve uçan yazı yok; süre ilk dokunuşta başlar, yönlendirme alttaki durum satırındadır.
     /// Puan (0-1) hız ve hatalara göre hesaplanır; sonucu oyun çekirdeği (ShopGame.Repair) uygular.
@@ -62,7 +63,7 @@ namespace SaatOyunu.Views
         private static void Start(Transform layer, WatchItem watch, WatchDefect defect, Func<double, ActionResult> apply,
             Action closed, float hardness, string title, bool quitScores, Rival rival, double rivalScore)
         {
-            string name = Repairs.Get(defect).Name;
+            string name = Faults.JobName(watch, defect);
             RepairMinigame mg = null;
             var frame = new MinigameFrame(layer, "RepairGame", string.IsNullOrEmpty(title) ? name : title + "  ·  " + name,
                 "VAZGEÇ", () => mg.Quit());
@@ -92,8 +93,11 @@ namespace SaatOyunu.Views
                     film = "repair_polish";
                     break;
                 case WatchDefect.Bozuk:
-                    play = new MiniRepair(seed);
-                    film = "repair_movement";
+                    // Arızanın dört çeşidi var: pilli saatte pil ya da devre, mekanikte çark ya da zemberek
+                    var fault = Faults.Of(watch);
+                    play = fault == FaultKind.Pil ? new MiniBattery(seed) : fault == FaultKind.Devre ? new MiniCircuit(seed)
+                        : fault == FaultKind.Zemberek ? new MiniSpring(seed) : (MiniPlay)new MiniRepair(seed);
+                    film = fault == FaultKind.Cark ? "repair_movement" : null; // ötekilerde oyunun eli gösterir
                     break;
                 case WatchDefect.KayisEski:
                     break;
@@ -123,7 +127,7 @@ namespace SaatOyunu.Views
 
             // İlk kez: kısa film (bu sırada süre işlemez). Sonra kayışta el ipuçları, ötekilerde oyunun kendi eli yol gösterir.
             if (_strap != null) Tutorial.Run(film, new GuideFunc(_strap.Guide), this);
-            else Tutorial.Run(film, new FilmOnly(), this);
+            else if (film != null) Tutorial.Run(film, new FilmOnly(), this);
         }
 
         private void Update()

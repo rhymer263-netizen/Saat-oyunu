@@ -240,7 +240,13 @@ namespace SaatOyunu.Core
         /// Saati söker: kasası, bezeli, kadranı, akrep-yelkovanı ve kayışı parça kutusuna girer. Yıpranmış saatte bazı
         /// parçalar kırılabilir. Taklitse sökmeye başlarken anlaşılır, saat bozulmadan geri konur.
         /// </summary>
-        public ActionResult Dismantle(int watchId)
+        public ActionResult Dismantle(int watchId, double score = -1.0)
+        {
+            var kept = new List<PartKind>();
+            return Dismantle(watchId, Crafting.CareFactor(score), kept);
+        }
+
+        private ActionResult Dismantle(int watchId, double care, List<PartKind> kept)
         {
             var w = FindWatch(watchId);
             var check = CanDismantle(w);
@@ -254,13 +260,13 @@ namespace SaatOyunu.Core
 
             var rng = Rng.For(State.seed, State.day, SaltDismantle + w.id);
             int tool = Site(CraftSite.Atolye).Level(Crafting.UpSokum);
-            var kept = new List<PartKind>();
             var broken = new List<string>();
             double keptShare = 0;
             for (int i = 0; i < Crafting.PartCount; i++)
             {
                 var kind = (PartKind)i;
-                bool breaks = rng.Chance(Crafting.BreakChance(w.Condition, w.defects, kind, tool));
+                double p = Crafting.BreakChance(w.Condition, w.defects, kind, tool);
+                bool breaks = rng.Chance(p >= 1.0 ? 1.0 : p * care);
                 if (breaks) broken.Add(Crafting.PartName(kind).ToLowerInvariant());
                 else
                 {
@@ -290,6 +296,66 @@ namespace SaatOyunu.Core
                 if (broken.Count > 0) sb.Append(" Kırılan: ").Append(string.Join(", ", broken)).Append('.');
             }
             return ActionResult.Success(sb.ToString());
+        }
+
+        // ---- Söküm makinesi ----
+
+        /// <summary>Makineye atılan bir saatin sonucu (makinenin sahnesi bunu gösterir).</summary>
+        public sealed class MachineResult
+        {
+            public WatchModel Model;
+            public bool Fake;
+            public List<PartKind> Kept = new List<PartKind>();
+        }
+
+        public bool HasDismantler => State.dismantler;
+
+        /// <summary>Makine bugün kaç saat daha söker?</summary>
+        public int DismantlerLeft => !State.dismantler ? 0 : State.dismantlerDay == State.day
+            ? Math.Max(0, Crafting.MachinePerDay - State.dismantlerUsed) : Crafting.MachinePerDay;
+
+        public ActionResult BuyDismantler()
+        {
+            if (!SiteOpen(CraftSite.Atolye)) return ActionResult.Fail("Önce atölye kurulmalı.");
+            if (State.dismantler) return ActionResult.Fail("Makine zaten atölyede.");
+            if (State.money < Crafting.MachineCost) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(Crafting.MachineCost) + ").");
+            State.money -= Crafting.MachineCost;
+            State.today.invested += Crafting.MachineCost;
+            State.dismantler = true;
+            NotifyChanged();
+            return ActionResult.Success(Crafting.MachineName + " atölyeye kuruldu! Günde " + Crafting.MachinePerDay + " saati kendi söker.");
+        }
+
+        /// <summary>Seçilen saatleri makine söker. Taklidi anlar ve geri verir (günlük hakkından düşmez).</summary>
+        public ActionResult RunDismantler(IList<int> watchIds, List<MachineResult> results)
+        {
+            if (!State.dismantler) return ActionResult.Fail("Söküm makinen yok.");
+            if (watchIds == null || watchIds.Count == 0) return ActionResult.Fail("Makineye atılacak saati seç.");
+            int left = DismantlerLeft;
+            if (left <= 0) return ActionResult.Fail("Makine bugünlük doldu, yarın yine çalışır.");
+            if (watchIds.Count > left) return ActionResult.Fail("Makine bugün en fazla " + left + " saat daha söker.");
+            foreach (int id in watchIds)
+            {
+                var check = CanDismantle(FindWatch(id));
+                if (!check.Ok) return check;
+            }
+            if (State.dismantlerDay != State.day) { State.dismantlerDay = State.day; State.dismantlerUsed = 0; }
+            int parts = 0, done = 0, fakes = 0;
+            foreach (int id in watchIds)
+            {
+                var w = FindWatch(id);
+                if (w == null) continue; // aynı saat iki kez verildi
+                var r = new MachineResult { Model = w.Model, Fake = w.fake };
+                Dismantle(id, 1.0, r.Kept);
+                if (r.Fake) fakes++;
+                else { done++; State.dismantlerUsed++; }
+                parts += r.Kept.Count;
+                results?.Add(r);
+            }
+            NotifyChanged();
+            string text = done > 0 ? done + " saat söküldü, " + parts + " parça kutuya girdi." : "";
+            if (fakes > 0) text += (text.Length > 0 ? " " : "") + fakes + " saat taklit çıktı, makine geri verdi.";
+            return ActionResult.Success(text);
         }
 
         // =====================================================================
@@ -351,19 +417,36 @@ namespace SaatOyunu.Core
         }
 
         /// <summary>İş emri ver: parçalar kutudan alınır / sipariş edilir, işçilik peşin ödenir. Saatler her gece yapılır.</summary>
-        public ActionResult OrderCraft(CraftSite site, string[] parts, int count, bool rush = false)
+        public ActionResult OrderCraft(CraftSite site, string[] parts, int count, bool rush = false, int bonus = 0)
         {
             if (_current != null && _current.IsOpen) return ActionResult.Fail("Önce içerideki müşteriyle işini bitir.");
             var q = Quote(site, parts, count, rush);
             if (!q.Ok) return ActionResult.Fail(q.Problem);
 
+            var design = PayForCraft(site, parts, q);
+            var copy = design.parts;
+            var s = Site(site);
+            s.queue.Insert(rush ? 0 : s.queue.Count, new CraftOrder
+            {
+                name = design.name, brand = CraftBrand, parts = (string[])copy.Clone(), count = count, unitCost = q.UnitCost, day = State.day,
+                bonus = Math.Max(0, Math.Min(6, bonus)),
+            });
+            NotifyChanged();
+            int perDay = SiteCapacity(site);
+            int days = (s.Queued + perDay - 1) / perDay;
+            return ActionResult.Success(design.name + ": " + count + " saat sıraya girdi. " +
+                                        (days <= 1 ? "Bu gece yapılır, yarın sabah hazır." : "Hepsi yaklaşık " + days + " gecede biter."));
+        }
+
+        /// <summary>Parçaları kutudan alır, bedeli öder, tasarımı kaydeder (ya da başa alır).</summary>
+        private CraftDesign PayForCraft(CraftSite site, string[] parts, CraftQuote q)
+        {
             var copy = (string[])parts.Clone();
             for (int i = 0; i < Crafting.PartCount; i++) TakePart((PartKind)i, copy[i], q.FromStock[i]);
             State.money -= q.Cash;
             State.today.spent += q.PartsCost;
             State.today.other -= q.Labor;
             State.today.craftCost += q.Cash;
-
             var design = FindDesign(copy);
             if (design == null)
             {
@@ -376,17 +459,58 @@ namespace SaatOyunu.Core
                 State.designs.Remove(design);
                 State.designs.Insert(0, design);
             }
+            return design;
+        }
 
-            var s = Site(site);
-            s.queue.Insert(rush ? 0 : s.queue.Count, new CraftOrder
-            {
-                name = design.name, brand = CraftBrand, parts = copy, count = count, unitCost = q.UnitCost, day = State.day,
-            });
+        /// <summary>Atölyede saati kendi elinle toplayabilir misin? Günde bir; o gece usta ayrıca saat yapmaz.</summary>
+        public ActionResult CanAssemble(string[] parts)
+        {
+            if (_current != null && _current.IsOpen) return ActionResult.Fail("Önce içerideki müşteriyle işini bitir.");
+            var s = Site(CraftSite.Atolye);
+            if (s.open && s.handDay == State.day) return ActionResult.Fail("Bugün bir saat topladın, gözlerin yoruldu. Yarın yine toplarsın.");
+            if (s.output.Count >= Crafting.OutputCapacity[(int)CraftSite.Atolye]) return ActionResult.Fail("Depo dolu: önce hazır saatleri vitrine al.");
+            var q = Quote(CraftSite.Atolye, parts, 1, true);
+            return q.Ok ? ActionResult.Success() : ActionResult.Fail(q.Problem);
+        }
+
+        /// <summary>Elle toplanan saat hemen biter ve atölyenin deposuna girer; iyi toplama değerini artırır.</summary>
+        public ActionResult AssembleCraft(string[] parts, double score)
+        {
+            var check = CanAssemble(parts);
+            if (!check.Ok) return check;
+            var q = Quote(CraftSite.Atolye, parts, 1, true);
+            var design = PayForCraft(CraftSite.Atolye, parts, q);
+            var s = Site(CraftSite.Atolye);
+            int bonus = Crafting.HandBonus(score);
+            var w = MakeCrafted(design.parts, ValuePercentAt(CraftSite.Atolye) + bonus, CraftBrand, design.name, q.UnitCost);
+            s.output.Add(w);
+            s.handDay = State.day;
+            s.made++;
+            design.made++;
+            State.today.crafted++;
             NotifyChanged();
-            int perDay = SiteCapacity(site);
-            int days = (s.Queued + perDay - 1) / perDay;
-            return ActionResult.Success(design.name + ": " + count + " saat sıraya girdi. " +
-                                        (days <= 1 ? "Bu gece yapılır, yarın sabah hazır." : "Hepsi yaklaşık " + days + " gecede biter."));
+            return ActionResult.Success(design.name + " hazır, değeri " + Money.Format(w.MarketValue) + "." + (bonus > 0 ? " El işçiliğin değerine +%" + bonus + " kattı." : ""));
+        }
+
+        /// <summary>Yeni yapılmış saat: sıfır, kutulu, belgeli.</summary>
+        private WatchItem MakeCrafted(string[] parts, int valuePercent, string brand, string name, long cost)
+        {
+            string id = Crafting.BuildId(parts, valuePercent, brand, name);
+            var model = Catalog.Get(id);
+            if (model == null) return null;
+            var w = new WatchItem
+            {
+                id = State.nextWatchId++,
+                modelId = id,
+                condition = (int)WatchCondition.Sifir,
+                purchasePrice = cost,
+                acquiredDay = State.day,
+                box = true,
+                papers = true,
+                serial = Fakes.MakeSerial(model, State.seed ^ (State.nextWatchId * 7919)),
+            };
+            w.listPrice = DefaultListPrice(w);
+            return w;
         }
 
         /// <summary>Henüz başlanmamış işi iptal eder: parçalar kutuya döner, kalan işçilik geri ödenir.</summary>
@@ -419,6 +543,7 @@ namespace SaatOyunu.Core
                 if (!s.open) continue;
                 var site = s.Site;
                 int capacity = SiteCapacity(site);
+                if (site == CraftSite.Atolye && s.handDay == State.day) capacity--; // bugünkü saati sen topladın
                 int room = Crafting.OutputCapacity[(int)site] - s.output.Count;
                 int value = ValuePercentAt(site);
                 var bulk = ActiveBulk;
@@ -428,25 +553,12 @@ namespace SaatOyunu.Core
                     // Toplu siparişin saatleri doğrudan koliye konur: depo dolu olsa da yapılır.
                     bool pack = bulk != null && bulk.packed.Count < bulk.count && SameParts(o.parts, bulk.parts);
                     if (!pack && room <= 0) break;
-                    string id = Crafting.BuildId(o.parts, value, o.brand, o.name);
-                    var model = Catalog.Get(id);
-                    if (model == null)
+                    var w = MakeCrafted(o.parts, value + o.bonus, o.brand, o.name, o.unitCost);
+                    if (w == null)
                     {
                         s.queue.RemoveAt(0);
                         continue;
                     }
-                    var w = new WatchItem
-                    {
-                        id = State.nextWatchId++,
-                        modelId = id,
-                        condition = (int)WatchCondition.Sifir,
-                        purchasePrice = o.unitCost,
-                        acquiredDay = State.day,
-                        box = true,
-                        papers = true,
-                        serial = Fakes.MakeSerial(model, State.seed ^ (State.nextWatchId * 7919)),
-                    };
-                    w.listPrice = DefaultListPrice(w);
                     if (pack) bulk.packed.Add(w); else { s.output.Add(w); room--; }
                     o.done++;
                     s.made++;

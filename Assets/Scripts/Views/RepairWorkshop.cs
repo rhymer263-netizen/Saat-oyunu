@@ -71,8 +71,10 @@ namespace SaatOyunu.Views
                 var row = UIKit.MakeRow(card, 16f);
                 UIKit.MakeIcon(row, r.Icon, 54f, Theme.GoldLight);
                 var c = UIKit.MakeColumn(row, 0f);
-                UIKit.MakeBold(c, r.Name + "  ·  " + r.DefectName + "  ·  " + Money.Format(cost), 30, Theme.Text);
-                var d = UIKit.MakeLabel(c, r.Description, 26, Theme.TextSoft);
+                bool broken = defect == WatchDefect.Bozuk;
+                var fault = Faults.Of(watch);
+                UIKit.MakeBold(c, (broken ? Faults.Name(fault) : r.Name) + "  ·  " + (broken ? Faults.Trouble(fault) : r.DefectName) + "  ·  " + Money.Format(cost), 30, Theme.Text);
+                var d = UIKit.MakeLabel(c, broken ? Faults.Text(fault) : r.Description, 26, Theme.TextSoft);
                 d.horizontalOverflow = HorizontalWrapMode.Wrap;
 
                 if (!g.CanDoRepair(defect))

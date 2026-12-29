@@ -78,6 +78,7 @@ namespace SaatOyunu.Core
         public int done;
         public long unitCost;   // bir saatin parça + işçilik maliyeti
         public int day;
+        public int bonus;       // elle toplanan numunenin değere katkısı (yüzde puan)
 
         public int Left => Math.Max(0, count - done);
     }
@@ -94,6 +95,7 @@ namespace SaatOyunu.Core
         public List<WatchItem> output = new List<WatchItem>(); // yapılıp teslim alınmayı bekleyen saatler
         public int made;                // şimdiye kadar yapılan saat
         public int madeLastNight;       // dün gece yapılan saat (sabah gösterilir)
+        public int handDay;             // en son elle saat toplanan gün (o gece usta ayrıca saat yapmaz)
 
         public CraftSite Site => (CraftSite)site;
 
@@ -237,6 +239,17 @@ namespace SaatOyunu.Core
             fame = Math.Max(0, Math.Min(MaxFame, fame));
             return 50 + fame * 3 / 10 + quality + logo * 3;
         }
+
+        /// <summary>Kendi elinle topladığın saatin değerine katkı (yüzde puan): iyi toplama +6'ya kadar.</summary>
+        public static int HandBonus(double score) => score >= 0.9 ? 6 : score >= 0.7 ? 4 : score >= 0.4 ? 2 : 0;
+
+        /// <summary>Elle sökümde özenin parça kırılmasına etkisi (çarpan).</summary>
+        public static double CareFactor(double score) => score < 0 ? 1.0 : score >= 0.9 ? 0.5 : score >= 0.7 ? 0.75 : score >= 0.4 ? 1.0 : 1.2;
+
+        /// <summary>Söküm makinesi: saatleri kendi söker, elle özenli sökümün kırılma avantajı yoktur.</summary>
+        public const string MachineName = "Sökmatik 3000";
+        public const long MachineCost = 250_000;
+        public const int MachinePerDay = 5;
 
         /// <summary>Yerin ustalık katkısı (yüzde): atölyede usta tezgâhı 5, fabrikada kalite kontrol 4 puan.</summary>
         public static int QualityPercent(CraftSite site, int level) => site == CraftSite.Fabrika ? 4 * level : 5 * level;

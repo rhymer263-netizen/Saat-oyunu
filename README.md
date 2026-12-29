@@ -522,7 +522,12 @@ Mini oyunlar (süre ilk dokunuşta başlar, ilk hamleyi bir el gösterir):
     Kayışlar saatin kendi kayışıdır (deri, timsah, kauçuk, NATO, hasır, bilezik); **dijital kumpas** kulpların arasını ölçer.
     Tepside dört yeni kayış var; **kulp ölçüsüne** (ör. 20 mm) uyan iki parçayı seç: tokalı üste, delikli alta.
     Geniş ya da dar kayış ve ters takmak hata sayılır. Yuvaya konan kayışın pimini içeri itince "tık" diye oturur.
-  - *Tamir*, dört kısa adım: **Sök** (KIRIK yazan çarka dokun), **Tak** (altın, bakır ve gümüş çarkı aynı boy ve renkteki
+  - *Tamir*: bozuk saatin **dört çeşit arızası** var; bakım penceresinde adı yazar ve o saatte değişmez. Mekanik saatte
+    çark ya da zemberek, pilli saatte pil ya da devre çıkar (`Core/Faults.cs`).
+  - *Pil Değişimi*: akmış pili çek, yuvadaki pası pamukla sil, doğru boydaki pili artı yüzü üstte tak, saati ayarla.
+  - *Devre Tamiri*: sarı akımın hangi parçada kesildiğini bul, yanığı sök, aynısını tak, kopuk yolları havyayla lehimle.
+  - *Zemberek Tamiri*: kapağı çevirip aç, kopan zembereği çıkar, yenisini sar ve kararında kur.
+  - *Çark Değişimi*, dört kısa adım: **Sök** (KIRIK yazan çarka dokun), **Tak** (altın, bakır ve gümüş çarkı aynı boy ve renkteki
     yuvaya sürükle), **Kur** (kurma kolunu sağa sola çevir, çarklar dönmeye başlar), **Ayar** (kolu kaydırıp ayar
     cihazındaki noktalı çizgiyi dümdüz yap; iki tur). Çarkların dizilişi her seferinde değişir.
 
@@ -533,8 +538,8 @@ dahil); ana menüdeki **Ayarlar**'dan kapatılır ya da kısılır. Sonuçta yı
 Hızlı ve hatasız iş yıldız getirir: **3 yıldız (kusursuz iş) değer +%4**, **2 yıldız (temiz iş) +%2**, 1 yıldız bonussuz.
 Ustalık bonusu bir saatte en fazla **+%10** olur ve kayıtta kalır. Tamirde süre biterse ya da çok yavaş ve hatalı olursan
 **tamir tutmaz**: parça kiti (ustada parça parası) gider, saat bozuk kalır; tekrar deneyebilirsin. (Ayarlar: `Repairs.Grade`,
-`Repairs.CraftBonus`, `Repairs.MaxCraft`; oyunlar: `Core/Mini/MiniClean.cs`, `MiniPolish.cs`, `MiniRepair.cs` ve
-`Views/StrapGame.cs`.)
+`Repairs.CraftBonus`, `Repairs.MaxCraft`; oyunlar: `Core/Mini/MiniClean.cs`, `MiniPolish.cs`, `MiniRepair.cs`, `MiniBattery.cs`,
+`MiniCircuit.cs`, `MiniSpring.cs` ve `Views/StrapGame.cs`.)
 
 ### Sahte saatler
 
@@ -759,8 +764,16 @@ akrep-yelkovanı... Kadrana **kendi logon** basılır.
   paylaşılır. Yıpranmış ve hasarlı saatte parça kırılabilir (çizikte kasa/bezel, bozukta ibre; eski kayış hep kopar).
   **Söküm aletleri** geliştirmesi kırılmayı azaltır. Taklit saat sökerken anlaşılır, saat geri konur.
   Dijital, kare ve özel kasalı saatler sökülmez.
-- **Tasarım**: **YENİ SAAT TASARLA** ile her parça için bir saat seç; büyük önizlemede saatin nasıl görüneceği,
-  sınıfı ve değeri canlı görünür. **ÜRETİME VER** ile parçalar alınır, işçilik (atölye 1.000, fabrika 2.500 TL/saat)
+  **Elle söküm**: kayışı, ibreyi, kadranı, bezeli ve kasayı sırayla çekip ayırırsın; özenli sökersen parça daha az kırılır.
+- **Sökmatik 3000** (250.000 TL, atölyeden alınır): saatleri kendi söken makine, **günde 5 saat**. Vitrinden saatleri seç,
+  huniye at; parçalar gözlere dökülür, taklit saat geri fırlar. Dokunursan hızlanır, **GEÇ** ile atlanır.
+- **Tasarım masası**: **YENİ SAAT TASARLA** ile açılır. Beş sekmede (kasa, bezel, kadran, ibre, kayış) parçalar rafta kayar;
+  dokunduğun parça ortadaki saate oturur. Saatin bir parçasına dokunmak o sekmeyi açar, saati yana kaydırmak sıradaki
+  parçayı dener, **KARIŞTIR** zarı hepsini rastgele seçer. Sınıfı, değeri ve masrafı künyede canlı yazar.
+- **KENDİN TOPLA**: seçtiğin parçaları sırayla sen takarsın (kasa, makine ve vidaları, bezel, kadran, ibre, kayış). Saat
+  **hemen hazır** olur, iyi işçilik değerini **+%6 / 4 / 2** artırır. Günde bir kez; o gece usta ayrıca saat yapmaz. Fabrikada
+  bir numune toplarsın, bonus bütün partiye geçer. Yarıda bırakırsan hiçbir şey harcanmaz.
+- **USTAYA BIRAK** (fabrikada **ÜRETİME VER**): iş sıraya girer, gece yapılır. Parçalar alınır, işçilik (atölye 1.000, fabrika 2.500 TL/saat)
   peşin ödenir. Tasarımlar kaydedilir (**Bağdat No.1**, **Nişantaşı Seri 2**...), sonra tek dokunuşla tekrar yapılır.
   Bekleyen iş iptal edilebilir: parçalar kutuya döner, işçilik geri ödenir.
 - **Değer**: saatin sıfır fiyatı = parçaların sıfır fiyat payları × **değer yüzdesi**. Değer yüzdesi %50'den başlar;
@@ -1361,19 +1374,19 @@ ve **Sat** düğmesi de kendi ilanının içindedir. Telefonun geri oku ilandan 
 
 | Araba | Fiyat | Prestij | İlk alışta itibar |
 |---|---:|---:|---:|
-| Tofuş Şahin 1.6 (2001) | 380.000 TL | 3 | +6 |
-| Renol Klio 1.0 TCe (2024) | 1.350.000 TL | 5 | +10 |
-| Folksvagen Pasat (2019) | 2.200.000 TL | 7 | +14 |
-| BMV 520i M Sport (2024) | 4.400.000 TL | 12 | +24 |
-| Porşe Kayen Dizel (2016) | 5.250.000 TL | 14 | +28 |
-| BMV Z4 sDrive20i (2025) | 6.400.000 TL | 16 | +32 |
-| Reync Rovır Sport Dynamic SE (2023) | 9.800.000 TL | 22 | +44 |
-| Avdi RS6 Avant (2023) | 13.500.000 TL | 26 | +52 |
-| Ferari F12 Berlineta (2013) | 16.900.000 TL | 32 | +64 |
-| Mersedis G 63 (2024) | 18.500.000 TL | 35 | +70 |
-| Mersedis-Meybah S 680 (2025) | 32.500.000 TL | 42 | +84 |
-| Sansiker 75 Flybridge Yat (2016) | 48.000.000 TL | 55 | +110 |
-| Ağustos AV109 Helikopter (2008) | 62.000.000 TL | 65 | +130 |
+| Tofuş Şahin 1.6 (2001) | 15.000 TL | 3 | +6 |
+| Renol Klio 1.0 TCe (2024) | 45.000 TL | 5 | +10 |
+| Folksvagen Pasat (2019) | 90.000 TL | 7 | +14 |
+| BMV 520i M Sport (2024) | 250.000 TL | 12 | +24 |
+| Porşe Kayen Dizel (2016) | 400.000 TL | 14 | +28 |
+| BMV Z4 sDrive20i (2025) | 650.000 TL | 16 | +32 |
+| Reync Rovır Sport Dynamic SE (2023) | 1.200.000 TL | 22 | +44 |
+| Avdi RS6 Avant (2023) | 2.000.000 TL | 26 | +52 |
+| Ferari F12 Berlineta (2013) | 3.500.000 TL | 32 | +64 |
+| Mersedis G 63 (2024) | 5.000.000 TL | 35 | +70 |
+| Mersedis-Meybah S 680 (2025) | 9.000.000 TL | 42 | +84 |
+| Sansiker 75 Flybridge Yat (2016) | 16.000.000 TL | 55 | +110 |
+| Ağustos AV109 Helikopter (2008) | 25.000.000 TL | 65 | +130 |
 
 - **Prestij**: garajdaki arabaların prestiji toplanır. Her prestij puanı, bütün dükkânlarına bir üst sınıftan müşteri gelme
   şansını %0,07 artırır (en çok %25; koleksiyonun prestijinden ayrı, onunla toplanır). Hepsi (on bir araba, yat ve helikopter) 334 prestij eder (%23,38). Vasıtaların başka işi olmadığı için prestijleri yüksek tutuldu.

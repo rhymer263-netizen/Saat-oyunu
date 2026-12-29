@@ -23,6 +23,9 @@ namespace SaatOyunu.Core
         private readonly float _brandY, _brandSize;
         private readonly int _brandColor;
 
+        /// <summary>Atölye saatinde bezelin bıraktığı açıklığın yarıçapı.</summary>
+        public readonly float DialRadius = 100f;
+
         /// <summary>Kasanın 48 yöndeki yarıçapı; 0 sağ, saat yönünde.</summary>
         public readonly float[] Outline = new float[48];
 
@@ -38,6 +41,8 @@ namespace SaatOyunu.Core
                 _strapId = made.Parts[(int)PartKind.Kayis];
                 body = made.Parts[(int)PartKind.Kasa];
                 _layers = Build(made, out _brand, out _brandY, out _brandSize, out _brandColor);
+                var bezel = WatchParts.Get(made.Parts[(int)PartKind.Bezel]);
+                if (bezel != null) DialRadius = bezel.DialRadius;
                 if (_layers == null) _id = body; // parça çizimi eksik: kasanın geldiği saat
             }
             var face = WatchFaces.Get(body);
@@ -80,6 +85,57 @@ namespace SaatOyunu.Core
             Add(PartKind.Kadran, 3, dr / dial.DialRadius);
             Add(PartKind.Ibre, dark ? 5 : 4, dr / hands.DialRadius);
             return list;
+        }
+
+        // ---- Tek tek parçalar (tasarım, elle toplama, söküm)
+
+        /// <summary>Saatin parça katmanlarından kurulu hali: katalog saati de kendi parçalarına ayrılır. Parçası çizilmemişse null.</summary>
+        public static MiniWatch Parted(WatchModel model)
+        {
+            if (model == null) return null;
+            if (!Crafting.IsCustom(model))
+            {
+                if (!Crafting.CanDonate(model)) return null;
+                var parts = new string[Crafting.PartCount];
+                for (int i = 0; i < parts.Length; i++) parts[i] = model.Id;
+                model = Catalog.Get(Crafting.BuildId(parts, 100, Crafting.CleanBrand(model.Brand) ?? "SAAT", "Model"));
+            }
+            var w = model == null ? null : new MiniWatch(model);
+            return w != null && w._layers != null ? w : null;
+        }
+
+        /// <summary>Yalnız bir parça, saatteki yerinde (saatin ortası x,y). half: kayışın üst (-1) ya da alt (1) yarısı.</summary>
+        public void Piece(MiniDraw d, PartKind kind, float x, float y, float u, int half = 0, uint tint = MiniDraw.White)
+        {
+            if (_layers == null) return;
+            var l = _layers[(int)kind == (int)PartKind.Kayis ? 0 : 1 + (int)kind];
+            if (kind == PartKind.Kadran && tint == MiniDraw.White)
+            {
+                d.Part(l.Art, 0f, 0f, 1f, 1f, x + l.X * u, y + l.Y * u, l.W * u, l.H * u);
+                d.Text(_brand, x, y + (_brandY - _brandSize * 0.35f) * u, Math.Max(6, (int)MathF.Round(_brandSize * u)), MiniDraw.Rgb(_brandColor), 0, false);
+                return;
+            }
+            float v0 = half > 0 ? 0.5f : 0f, v1 = half < 0 ? 0.5f : 1f;
+            d.Part(l.Art, 0f, v0, 1f, v1, x + l.X * u, y + (l.Y + l.H * v0) * u, l.W * u, l.H * (v1 - v0) * u, tint);
+        }
+
+        /// <summary>Parçanın kutuda ya da rafta küçük resmi: (x,y) ortası, w x h kutusuna sığar.</summary>
+        public static void Thumb(MiniDraw d, string modelId, PartKind kind, float x, float y, float w, float h, uint tint = MiniDraw.White)
+        {
+            int layer = kind == PartKind.Kayis ? 0 : kind == PartKind.Ibre ? 5 : 1 + (int)kind;
+            var crop = WatchParts.Crops[layer];
+            float cw = crop[2], ch = crop[3];
+            string art = "WatchParts/" + modelId + "_" + WatchParts.Layers[layer];
+            if (kind == PartKind.Kayis)
+            {
+                // Uzun kayışın iki yarısı yan yana
+                float s = MathF.Min(w * 0.5f / 96f, h / (ch * 0.33f)), pw = cw * s, ph = ch * 0.33f * s;
+                d.Part(art, 0f, 0f, 1f, 0.33f, x - w * 0.23f - pw / 2f, y - ph / 2f, pw, ph, tint);
+                d.Part(art, 0f, 0.67f, 1f, 1f, x + w * 0.23f - pw / 2f, y - ph / 2f, pw, ph, tint);
+                return;
+            }
+            float k = MathF.Min(w / cw, h / ch) * (kind == PartKind.Ibre ? 1.15f : 1f);
+            d.Part(art, 0f, 0f, 1f, 1f, x - cw * k / 2f, y - ch * k / 2f, cw * k, ch * k, tint);
         }
 
         /// <summary>Kasanın (x,y) yönündeki yarıçapı (y aşağı).</summary>

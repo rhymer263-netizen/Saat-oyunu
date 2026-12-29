@@ -608,6 +608,9 @@ namespace SaatOyunu.Core
 
         // Saat yapımı: Bağdat Caddesi'nde atölye, Nişantaşı'nda fabrika (Crafting)
         public List<CraftSiteState> craftSites = new List<CraftSiteState>(); // [atölye, fabrika]
+        public bool dismantler;      // söküm makinesi alındı mı
+        public int dismantlerDay;    // makinenin en son çalıştığı gün
+        public int dismantlerUsed;   // o gün söktüğü saat
         public List<PartStock> parts = new List<PartStock>();               // parça kutusu
         public List<CraftDesign> designs = new List<CraftDesign>();         // kayıtlı tasarımlar (son kullanılan başta)
         public string craftBrand;        // kadrana basılan logo (boşsa dükkânın adı)
@@ -672,6 +675,7 @@ namespace SaatOyunu.Core
                 {
                     if (o.done < 0) o.done = 0;
                     if (o.unitCost < 0) o.unitCost = 0;
+                    o.bonus = Math.Max(0, Math.Min(6, o.bonus));
                     o.brand = Crafting.CleanBrand(o.brand) ?? "SAATÇİ";
                     if (string.IsNullOrEmpty(o.name)) o.name = "Model";
                 }
