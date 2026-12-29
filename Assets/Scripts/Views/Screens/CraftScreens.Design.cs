@@ -6,28 +6,45 @@ using UnityEngine.UI;
 
 namespace SaatOyunu.Views
 {
-    /// <summary>Atölye ve fabrikanın canlı işleri: tasarım masası, elle toplama, elle söküm ve söküm makinesi.</summary>
+    /// <summary>Atölye ve fabrikanın canlı işleri: tasarım stüdyosu, elle toplama, elle söküm ve söküm makinesi.</summary>
     public abstract partial class CraftScreen
     {
         // ------------------------------------------------------------------
-        //  Tasarım masası
+        //  Tasarım stüdyosu
         // ------------------------------------------------------------------
 
-        /// <summary>Başlangıç taslağı: son tasarım, yoksa kutudaki / en ucuz parçalar.</summary>
+        /// <summary>Başlangıç taslağı: son tasarım, yoksa eldeki ve sipariş edilebilen parçalardan birbirine yakışanlar.</summary>
         private string[] DefaultDraft()
         {
             var g = Game;
             if (g.State.designs.Count > 0) return (string[])g.State.designs[0].parts.Clone();
-            var draft = new string[Crafting.PartCount];
-            for (int k = 0; k < Crafting.PartCount; k++)
+            if (WatchParts.Donors.Count == 0) return new string[Crafting.PartCount];
+            var open = new List<string>();
+            foreach (var id in WatchParts.Donors)
+                if (g.CanBuyPart(Catalog.Get(id))) open.Add(id);
+            var pools = new List<string>[Crafting.PartCount];
+            for (int k = 0; k < pools.Length; k++)
             {
-                var have = g.State.parts.Find(p => p.kind == k);
-                string open = null;
-                foreach (var id in WatchParts.Donors)
-                    if (g.CanBuyPart(Catalog.Get(id))) { open = id; break; }
-                draft[k] = have != null ? have.modelId : open ?? (WatchParts.Donors.Count > 0 ? WatchParts.Donors[0] : null);
+                pools[k] = new List<string>(open);
+                foreach (var p in g.State.parts)
+                    if (p.kind == k && p.count > 0 && !pools[k].Contains(p.modelId)) pools[k].Add(p.modelId);
+                if (pools[k].Count == 0) pools[k].Add(WatchParts.Donors[0]);
             }
-            return draft;
+            var rng = new System.Random(g.State.seed + g.State.day);
+            string[] best = null;
+            int score = 0;
+            for (int n = 0; n < 24; n++)
+            {
+                var draft = new string[Crafting.PartCount];
+                for (int k = 0; k < draft.Length; k++) draft[k] = pools[k][rng.Next(pools[k].Count)];
+                int s = Harmony.Rate(draft)?.Score ?? 0;
+                if (best != null && s <= score) continue;
+                var m = g.PreviewModel(Site, draft);
+                if (best != null && (m == null || !Crafting.CanMakeAt(Site, m.Tier))) continue;
+                best = draft;
+                score = s;
+            }
+            return best;
         }
 
         /// <summary>Bir parçanın seçenekleri: önce kutudakiler, sonra sipariş edilebilenler; ucuzdan pahalıya.</summary>
@@ -60,6 +77,7 @@ namespace SaatOyunu.Views
             return list;
         }
 
+        /// <summary>Tasarım stüdyosu: bütün ekranı kaplar; altta yapma düğmeleri durur.</summary>
         private void OpenDesigner(string[] parts)
         {
             var g = Game;
@@ -71,23 +89,52 @@ namespace SaatOyunu.Views
                 ui.Report(ActionResult.Fail("Henüz parçası olan bir saat yok."));
                 return;
             }
+            bool factory = Site == CraftSite.Fabrika;
             int max = g.MaxOrderCount(Site);
-            _count = Mathf.Clamp(_count, 1, Mathf.Max(1, Site == CraftSite.Fabrika ? max : 1));
+            _count = Mathf.Clamp(_count, 1, Mathf.Max(1, factory ? max : 1));
+            string name = null; // oyuncunun verdiği ad (yoksa sıradaki tasarım adı)
 
-            var modal = Modal.Open(ui.OverlayLayer, "Tasarım Masası");
+            var root = UIKit.MakeRect("Studio", ui.OverlayLayer);
+            UIKit.Stretch(root);
+            root.SetAsLastSibling();
+            var bg = UIKit.MakeImage(root, null, Theme.Hex(0x0E1522), "Bg");
+            bg.raycastTarget = true; // arkadaki ekrana dokunulmasın
+            UIKit.Stretch(bg.rectTransform);
+            void Close() => UnityEngine.Object.Destroy(root.gameObject);
+
+            var fitter = ui.OverlayLayer.root.GetComponentInChildren<SafeAreaFitter>();
+            float top = fitter != null ? fitter.TopInset : 0f, bottom = fitter != null ? fitter.BottomInset : 0f;
+            bool many = factory && max > 1;
+            float bar = 206f + (many ? 94f : 0f) + bottom;
+
             var options = new List<MiniDesigner.Option>[Crafting.PartCount];
             for (int k = 0; k < options.Length; k++) options[k] = OptionsOf(k);
-            var scene = new MiniDesigner(_draft, options, p => g.PreviewModel(Site, p), Environment.TickCount);
-            var area = UIKit.MakeRect("Designer", modal.Body);
-            UIKit.SetLayout(area.gameObject, minHeight: 900f, preferredHeight: 900f, flexibleWidth: 1f);
+            MiniHost.LoadPeople();
+            var scene = new MiniDesigner(_draft, options, p => g.PreviewModel(Site, p, name), Environment.TickCount) 
+            {
+                TopInset = top * MiniPlay.AreaWidth / SafeAreaFitter.ReferenceWidth,
+                Fits = m => Crafting.CanMakeAt(Site, m.Tier),
+            };
+            var area = UIKit.MakeRect("Designer", root);
+            UIKit.StretchColumn(area, 0f, 0f, bar);
+
+            var panel = UIKit.MakeRect("Buttons", root);
+            UIKit.StretchColumn(panel);
+            panel.anchorMax = new Vector2(0.5f, 0f);
+            panel.pivot = new Vector2(0.5f, 0f);
+            panel.anchoredPosition = new Vector2(0f, bottom);
+            panel.sizeDelta = new Vector2(SafeAreaFitter.ReferenceWidth, bar - bottom);
+            var v = UIKit.VStack(panel.gameObject, 8f, 0, TextAnchor.UpperCenter);
+            v.padding = new RectOffset(30, 30, 8, 16);
 
             // Adet (fabrikada)
             Text countText = null;
             Action refresh = null;
-            if (Site == CraftSite.Fabrika && max > 1)
+            if (many)
             {
-                var row = UIKit.MakeRow(modal.Body, 16f, true);
-                UIKit.MakeBold(row, "Adet", 34, Theme.TextWarm);
+                var row = UIKit.MakeRow(panel, 16f, true);
+                countText = UIKit.MakeBold(row, " ", 38, Theme.Gold, TextAnchor.MiddleCenter);
+                UIKit.SetLayout(countText.gameObject, preferredWidth: 240f);
                 foreach (int step in new[] { -5, -1, 1, 5 })
                 {
                     int d = step;
@@ -95,75 +142,103 @@ namespace SaatOyunu.Views
                     {
                         _count = Mathf.Clamp(_count + d, 1, max);
                         refresh();
-                    }, null, 80f, 30));
+                    }, null, 80f, 32));
                 }
-                countText = UIKit.MakeBold(row, _count.ToString(), 44, Theme.Gold, TextAnchor.MiddleCenter);
-                UIKit.SetLayout(countText.gameObject, preferredWidth: 110f);
             }
 
-            var problem = UIKit.MakeLabel(modal.Body, " ", 27, Theme.Warning, TextAnchor.MiddleCenter, FontStyle.Bold);
-            problem.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UIKit.SetLayout(problem.gameObject, minHeight: 72f, preferredHeight: 72f);
+            var problem = UIKit.MakeLabel(panel, " ", 27, Theme.Warning, TextAnchor.MiddleCenter, FontStyle.Bold);
+            problem.resizeTextForBestFit = true;
+            problem.resizeTextMinSize = 18;
+            problem.resizeTextMaxSize = 27;
+            UIKit.SetLayout(problem.gameObject, minHeight: 40f, preferredHeight: 40f);
 
-            var self = UIKit.MakeButton(modal.Body, Site == CraftSite.Atolye ? "KENDİN TOPLA" : "NUMUNEYİ KENDİN TOPLA", ButtonStyle.Gold, () =>
+            var buttons = UIKit.MakeRow(panel, 20f, true);
+            var go = UIKit.MakeButton(buttons, factory ? "ÜRETİME VER" : "USTAYA BIRAK", ButtonStyle.Green, () =>
             {
-                modal.Close();
-                Assemble((string[])_draft.Clone(), _count);
-            }, "hammer", 116f, 40, Site == CraftSite.Atolye ? "hemen hazır · iyi iş +%6 değer" : "bant senin eline göre çalışır · iyi iş +%6 değer");
-            Tutorial.Tag(self, "craft.go");
-            var buttons = UIKit.MakeRow(modal.Body, 20f, true);
-            UIKit.EqualWidth(UIKit.MakeButton(buttons, "Kapat", ButtonStyle.Dark, modal.Close, "x", 100f, 32));
-            var go = UIKit.MakeButton(buttons, Site == CraftSite.Atolye ? "USTAYA BIRAK" : "ÜRETİME VER", ButtonStyle.Green, () =>
-            {
-                var r = g.OrderCraft(Site, _draft, _count);
-                modal.Close();
+                var r = g.OrderCraft(Site, _draft, _count, false, 0, name);
+                Close();
                 ui.Report(r);
                 ui.RefreshNow();
-            }, "check", 100f, 32, "gece yapılır");
+            }, "check", 126f, 34, "gece yapılır");
             UIKit.EqualWidth(go);
+            var self = UIKit.MakeButton(buttons, factory ? "NUMUNEYİ TOPLA" : "KENDİN TOPLA", ButtonStyle.Gold, () =>
+            {
+                Close();
+                Assemble((string[])_draft.Clone(), _count, name);
+            }, "hammer", 126f, 34, "iyi iş: +%6 değer");
+            UIKit.EqualWidth(self);
+            Tutorial.Tag(self, "craft.go");
 
             refresh = () =>
             {
-                var preview = g.PreviewModel(Site, _draft);
-                var q = g.Quote(Site, _draft, _count, Site == CraftSite.Atolye);
+                var preview = g.PreviewModel(Site, _draft, name);
+                var q = g.Quote(Site, _draft, _count, !factory);
+                scene.Cost = q.Cash;
+                scene.NoQuote = !q.Ok && q.Cash == 0;
                 if (preview != null)
                 {
+                    long worth = FullSet.Value(preview, WatchCondition.Sifir, 0, true, true);
                     scene.Title = preview.Name;
-                    scene.Sub = UIKit.UpperTr(preview.Brand) + "  ·  " + Catalog.TierName(preview.Tier);
-                    scene.SubColor = Rgb(Color.Lerp(Theme.TierColor(preview.Tier), Color.black, 0.35f));
-                    scene.Value = "~" + Money.Format(FullSet.Value(preview, WatchCondition.Sifir, 0, true, true));
+                    scene.Brand = UIKit.UpperTr(preview.Brand);
+                    scene.Tier = (int)preview.Tier;
+                    scene.Worth = worth;
+                    scene.WorthLabel = _count > 1 ? "TANESİ" : "DEĞERİ";
+                    scene.Gain = (worth - q.UnitCost) * _count;
                 }
-                scene.Cost = Money.Format(q.Cash);
-                if (countText != null) countText.text = _count.ToString();
-                var hand = Site == CraftSite.Atolye ? g.CanAssemble(_draft) : q.Ok ? ActionResult.Success() : ActionResult.Fail(q.Problem);
-                bool night = q.Ok && max > 0;
+                if (countText != null) countText.text = _count + " adet";
+                var hand = factory ? q.Ok ? ActionResult.Success() : ActionResult.Fail(q.Problem) : g.CanAssemble(_draft);
                 UIKit.SetInteractable(self, hand.Ok);
-                UIKit.SetInteractable(go, night);
+                UIKit.SetInteractable(go, q.Ok && max > 0);
                 problem.text = !q.Ok ? q.Problem : !hand.Ok ? hand.Message : max <= 0 ? "Ustanın sırası dolu ama kendin toplayabilirsin."
+                    : !scene.NoQuote && scene.Gain < 0 ? "Masrafı değerinden fazla: birbirine yakışan ya da kutundaki parçaları seç."
                     : q.StockCost > 0 ? "Kutudaki parçalar kullanılacak, eksikler sipariş edilecek." : "Parçalar sipariş edilecek.";
-                problem.color = q.Ok && hand.Ok ? Theme.TextMuted : Theme.Warning;
+                problem.color = q.Ok && hand.Ok && scene.Gain >= 0 ? Theme.TextMuted : Theme.Warning;
             };
             scene.Changed = refresh;
+            scene.Rename = () => AskDesignName(scene.Title, text =>
+            {
+                name = text;
+                refresh();
+            });
             refresh();
-            MiniHost.Create(area, scene, MiniPlay.AreaWidth, 1020f, 1080f, true, true);
+            MiniHost.Create(area, scene, MiniPlay.AreaWidth, 1280f, 2100f, true, true);
+
+            var x = UIKit.MakeRoundButton(area, "x", Close, 100f);
+            var rt = (RectTransform)x.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(80f, -78f - top);
         }
 
-        private static int Rgb(Color c) =>
-            (Mathf.RoundToInt(c.r * 255f) << 16) | (Mathf.RoundToInt(c.g * 255f) << 8) | Mathf.RoundToInt(c.b * 255f);
+        /// <summary>Tasarımın adını sorar.</summary>
+        private void AskDesignName(string current, Action<string> done)
+        {
+            var modal = Modal.Open(Ui.OverlayLayer, "Saatinin adı");
+            UIKit.MakeLabel(modal.Body, "Vitrinde ve faturada bu isim yazacak.", 32, Theme.TextSoft, TextAnchor.MiddleCenter);
+            var input = UIKit.MakeInput(modal.Body, current, "Örn: Boğaz Mavisi", Crafting.MaxNameLength);
+            var row = UIKit.MakeRow(modal.Body, 20f, true);
+            UIKit.EqualWidth(UIKit.MakeButton(row, "Vazgeç", ButtonStyle.Dark, modal.Close, null, 110f, 34));
+            UIKit.EqualWidth(UIKit.MakeButton(row, "Tamam", ButtonStyle.Gold, () =>
+            {
+                string text = string.IsNullOrWhiteSpace(input.text) ? null : Crafting.CleanName(input.text);
+                modal.Close();
+                done(text);
+            }, "check", 110f, 34));
+        }
 
         /// <summary>Seçilen parçaları elle topla: atölyede saat hemen biter; fabrikada numunedir, kalanı bant yapar.</summary>
-        private void Assemble(string[] parts, int count)
+        private void Assemble(string[] parts, int count, string name)
         {
             var g = Game;
             var ui = Ui;
-            var watch = MiniWatch.Parted(g.PreviewModel(Site, parts));
+            var watch = MiniWatch.Parted(g.PreviewModel(Site, parts, name));
             if (watch == null) return;
             SceneGame.OpenScored(ui.OverlayLayer, Site == CraftSite.Atolye ? "Saatini Topla" : "Numuneyi Topla", new MiniAssemble(watch, Environment.TickCount),
                 score =>
                 {
-                    if (Site == CraftSite.Atolye) return g.AssembleCraft(parts, score);
+                    if (Site == CraftSite.Atolye) return g.AssembleCraft(parts, score, name);
                     int bonus = Crafting.HandBonus(score);
-                    var r = g.OrderCraft(Site, parts, count, false, bonus);
+                    var r = g.OrderCraft(Site, parts, count, false, bonus, name);
                     return r.Ok && bonus > 0 ? ActionResult.Success(r.Message + "\nNumune iyi oldu: bu partinin değeri +%" + bonus + ".") : r;
                 },
                 ui.RefreshNow);

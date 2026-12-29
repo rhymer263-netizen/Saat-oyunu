@@ -296,6 +296,25 @@ namespace SaatOyunu.Core
             }
         }
 
+        /// <summary>Resmin halka biçimli parçası (ortası delik bezel gibi): (x,y) ortası, r0-r1 yarı genişliğe oranla.</summary>
+        public void Hoop(string art, float x, float y, float w, float h, float r0, float r1, uint tint = White)
+        {
+            var it = Mesh(art);
+            const int n = 56;
+            int first = it.Verts.Count;
+            for (int i = 0; i < n; i++)
+            {
+                float ca = MathF.Cos(i * Tau / n) * 0.5f, sa = MathF.Sin(i * Tau / n) * 0.5f;
+                Vert(it, x + ca * r0 * w, y + sa * r0 * h, 0.5f + ca * r0, 0.5f + sa * r0, tint);
+                Vert(it, x + ca * r1 * w, y + sa * r1 * h, 0.5f + ca * r1, 0.5f + sa * r1, tint);
+            }
+            for (int i = 0; i < n; i++)
+            {
+                int a = first + i * 2, b = first + (i + 1) % n * 2;
+                Quad(it, a, a + 1, b + 1, b);
+            }
+        }
+
         // ------------------------------------------------------------------
         //  Düz renkli şekiller
 

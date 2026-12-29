@@ -294,7 +294,10 @@ namespace SaatOyunu.Core
 
         public static string UpperTr(string s) => (s ?? "").Replace('i', 'İ').Replace('ı', 'I').ToUpperInvariant();
 
-        private static string CleanName(string name)
+        public const int MaxNameLength = 24;
+
+        /// <summary>Tasarımın adı: en fazla 24 karakter, ayıraç yok.</summary>
+        public static string CleanName(string name)
         {
             if (string.IsNullOrEmpty(name)) return "Model";
             var sb = new StringBuilder();
@@ -302,7 +305,7 @@ namespace SaatOyunu.Core
             {
                 if (char.IsControl(c) || c == '|' || char.IsSurrogate(c)) continue;
                 sb.Append(c);
-                if (sb.Length >= 24) break;
+                if (sb.Length >= MaxNameLength) break;
             }
             string s = sb.ToString().Trim();
             return s.Length == 0 ? "Model" : s;

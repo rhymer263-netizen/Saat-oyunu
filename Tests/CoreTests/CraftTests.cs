@@ -208,7 +208,7 @@ namespace SaatOyunu.Tests
             Check(r.Ok && site.output.Count == 1, "Elle toplanan saat hemen depoda: " + r.Message);
             Check(g.State.money == money - q.Cash, "Bedeli ödendi");
             var made = Crafting.Parse(site.output[0].modelId);
-            Check(made != null && made.ValuePercent == g.ValuePercentAt(CraftSite.Atolye) + 6, "İyi işçilik +6 puan");
+            Check(made != null && made.ValuePercent == g.ValuePercentAt(CraftSite.Atolye, parts) + 6, "İyi işçilik +6 puan");
             Check(!g.AssembleCraft(parts, 1.0).Ok && site.output.Count == 1, "Günde bir saat toplanır");
             Check(g.OrderCraft(CraftSite.Atolye, parts, 1).Ok, "Ustaya da iş verilebilir");
             var run = typeof(ShopGame).GetMethod("RunCraftSites", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
@@ -218,12 +218,48 @@ namespace SaatOyunu.Tests
             run.Invoke(g, null);
             Check(site.output.Count == 2 && site.Queued == 0, "Ertesi gece usta işini yapar");
             g.State.day++;
-            Check(g.AssembleCraft(parts, 0.1).Ok && Crafting.Parse(site.output[2].modelId).ValuePercent == g.ValuePercentAt(CraftSite.Atolye), "Kötü iş değer katmaz");
+            Check(g.AssembleCraft(parts, 0.1).Ok && Crafting.Parse(site.output[2].modelId).ValuePercent == g.ValuePercentAt(CraftSite.Atolye, parts), "Kötü iş değer katmaz");
 
             // Fabrikada iyi numune bütün partiye yansır ve kayıtta kalır
             site.queue.Add(new CraftOrder { parts = parts, count = 2, brand = "BEN", name = "Bir", bonus = 99 });
             g.State.Normalize();
             Check(g.Site(CraftSite.Atolye).queue[0].bonus == 6, "Kayıttaki bozuk işçilik puanı düzelir");
+        }
+
+        /// <summary>Uyum puanı: kopya cezalı, yakışan parçalar yıldız ve değer kazandırır; aynı parçalar hep aynı notu alır. Ad verilebilir.</summary>
+        private static void TestCraftHarmony()
+        {
+            Check(Harmony.Of(0xC0C6CC) == Tint.Celik && Harmony.Of(0x202124) == Tint.Siyah && Harmony.Of(0xF6F4EC) == Tint.Beyaz && Harmony.Of(0xE0B040) == Tint.Altin &&
+                  Harmony.Of(0x6B4226) == Tint.Kahve && Harmony.Of(0xC02020) == Tint.Kirmizi && Harmony.Of(0x2F7D3F) == Tint.Yesil && Harmony.Of(0x1F4FA0) == Tint.Mavi &&
+                  Harmony.Of(0x7A3FC0) == Tint.Mor && Harmony.Of(0xDFA090) == Tint.Gul, "Renk aileleri");
+            var donors = WatchParts.Donors.ToList();
+            var r = new Random(7);
+            var stars = new int[6];
+            for (int i = 0; i < 4000; i++)
+            {
+                var p = Enumerable.Range(0, Crafting.PartCount).Select(_ => donors[r.Next(donors.Count)]).ToArray();
+                var n = Harmony.Rate(p);
+                stars[n.Stars]++;
+                if (n.Score < 0 || n.Score > 100 || n.Bonus < 0 || n.Bonus > Harmony.MaxBonus || string.IsNullOrEmpty(n.Comment)) Check(false, "Bozuk not: " + n.Score + " " + n.Comment);
+                if (n.Comment.Length > 60) Check(false, "Ustanın sözü balona sığmaz: " + n.Comment);
+            }
+            Check(stars[1] > 200 && stars[2] > 200 && stars[3] > 200 && stars[4] > 80 && stars[5] > 4 && stars[5] < 400, "Yıldızlar dağılıyor: " + string.Join(" ", stars));
+            foreach (string id in donors)
+            {
+                var n = Harmony.Rate(Enumerable.Repeat(id, Crafting.PartCount).ToArray());
+                if (n.Stars > 1 || n.Bonus > 0) Check(false, id + ": kopya saat yıldız almamalı");
+            }
+            Check(Harmony.Rate(null) == null && Harmony.Rate(new[] { "yok", "a", "b", "c", "d" }) == null, "Geçersiz parça not almaz");
+
+            var g = CraftGame(84);
+            g.OpenSite(CraftSite.Atolye);
+            g.State.phase = (int)DayPhase.Morning;
+            var parts = SampleParts();
+            int bonus = Harmony.Rate(parts).Bonus;
+            Check(g.PreviewModel(CraftSite.Atolye, parts).BasePrice > 0 && Crafting.Parse(g.PreviewModel(CraftSite.Atolye, parts).Id).ValuePercent == g.ValuePercentAt(CraftSite.Atolye) + bonus, "Uyum değere eklendi");
+            Check(g.AssembleCraft(parts, 0.5, "Boğaz|Mavisi").Ok && g.State.designs[0].name == "BoğazMavisi", "Verilen ad temizlenip yazıldı: " + g.State.designs[0].name);
+            Check(g.OrderCraft(CraftSite.Atolye, parts, 1, false, 0, "  ").Ok && g.State.designs[0].name == "BoğazMavisi", "Boş ad eskisini silmez");
+            Check(g.PreviewModel(CraftSite.Atolye, parts).Name == "BoğazMavisi", "Tasarım adıyla açılır");
         }
 
         /// <summary>Söküm makinesi: bir kez alınır, günde beş saat söker, taklidi geri verir.</summary>

@@ -119,6 +119,37 @@ namespace SaatOyunu.Core
             d.Part(l.Art, 0f, v0, 1f, v1, x + l.X * u, y + (l.Y + l.H * v0) * u, l.W * u, l.H * (v1 - v0) * u, tint);
         }
 
+        /// <summary>Bezel ortası delik halka olarak (altındaki kadran ya da makine görünür).</summary>
+        public void Hoop(MiniDraw d, float x, float y, float u, uint tint = MiniDraw.White)
+        {
+            if (_layers == null) return;
+            var l = _layers[1 + (int)PartKind.Bezel];
+            d.Hoop(l.Art, x + (l.X + l.W / 2f) * u, y + (l.Y + l.H / 2f) * u, l.W * u, l.H * u, DialRadius * 0.985f / (l.W / 2f), 1.03f, tint);
+        }
+
+        private uint[] _band;
+
+        /// <summary>
+        /// Yastığa ya da bileğe sarılmış kayış: ortadan reach birim ötede kıvrılıp görünmez olur, uçlara doğru gölgelenir.
+        /// shade 0 ise düz durur (parçalarına ayrılmış saatte).
+        /// </summary>
+        public void Band(MiniDraw d, float x, float y, float u, float reach, float shade, float alpha = 1f)
+        {
+            if (_layers == null) return;
+            const int rows = 56;
+            var l = _layers[0];
+            if (_band == null) _band = new uint[(rows + 1) * 2];
+            for (int j = 0; j <= rows; j++)
+            {
+                float at = MathF.Abs(l.Y + l.H * j / rows), edge = (reach - at) / 70f;
+                float a = reach >= 285f ? 1f : edge <= 0f ? 0f : MathF.Min(1f, edge * 7f);
+                float k = 1f - shade * (edge >= 1f ? 0f : (1f - MathF.Max(0f, edge)) * 0.72f);
+                int v = (int)(255f * k);
+                _band[j * 2] = _band[j * 2 + 1] = MiniDraw.Rgb(v << 16 | v << 8 | v, a * alpha);
+            }
+            d.Grid(l.Art, x + l.X * u, y + l.Y * u, l.W * u, l.H * u, 1, rows, _band);
+        }
+
         /// <summary>Parçanın kutuda ya da rafta küçük resmi: (x,y) ortası, w x h kutusuna sığar.</summary>
         public static void Thumb(MiniDraw d, string modelId, PartKind kind, float x, float y, float w, float h, uint tint = MiniDraw.White)
         {
@@ -135,6 +166,12 @@ namespace SaatOyunu.Core
                 return;
             }
             float k = MathF.Min(w / cw, h / ch) * (kind == PartKind.Ibre ? 1.15f : 1f);
+            if (kind == PartKind.Bezel)
+            {
+                float hole = WatchParts.Get(modelId)?.DialRadius ?? 100f;
+                d.Hoop(art, x, y, cw * k, ch * k, hole * 0.985f / (cw / 2f), 1.03f, tint);
+                return;
+            }
             d.Part(art, 0f, 0f, 1f, 1f, x - cw * k / 2f, y - ch * k / 2f, cw * k, ch * k, tint);
         }
 

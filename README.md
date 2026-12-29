@@ -524,7 +524,8 @@ Mini oyunlar (süre ilk dokunuşta başlar, ilk hamleyi bir el gösterir):
   - *Tamir*: bozuk saatin **dört çeşit arızası** var; bakım penceresinde adı yazar ve o saatte değişmez. Mekanik saatte
     çark ya da zemberek, pilli saatte pil ya da devre çıkar (`Core/Faults.cs`).
   - *Pil Değişimi*: akmış pili çek, yuvadaki pası pamukla sil, doğru boydaki pili artı yüzü üstte tak, saati ayarla.
-  - *Devre Tamiri*: sarı akımın hangi parçada kesildiğini bul, yanığı sök, aynısını tak, kopuk yolları havyayla lehimle.
+  - *Devre Tamiri*: tüten yanık çipleri cımbızla çek, kart üstündeki yollara dokunup döndürerek pilin akımını lambaya, ekrana
+    ve zile ulaştır (akım kare kare parlayarak ilerler), sonra ekleri havyayla lehimle; saat canlanır.
   - *Zemberek Tamiri*: kapağı çevirip aç, kopan zembereği çıkar, yenisini sar ve kararında kur.
   - *Çark Değişimi*, dört kısa adım: **Sök** (KIRIK yazan çarka dokun), **Tak** (altın, bakır ve gümüş çarkı aynı boy ve renkteki
     yuvaya sürükle), **Kur** (kurma kolunu sağa sola çevir, çarklar dönmeye başlar), **Ayar** (kolu kaydırıp ayar
@@ -766,9 +767,15 @@ akrep-yelkovanı... Kadrana **kendi logon** basılır.
   **Elle söküm**: kayışı, ibreyi, kadranı, bezeli ve kasayı sırayla çekip ayırırsın; özenli sökersen parça daha az kırılır.
 - **Sökmatik 3000** (250.000 TL, atölyeden alınır): saatleri kendi söken makine, **günde 5 saat**. Vitrinden saatleri seç,
   huniye at; parçalar gözlere dökülür, taklit saat geri fırlar. Dokunursan hızlanır, **GEÇ** ile atlanır.
-- **Tasarım masası**: **YENİ SAAT TASARLA** ile açılır. Beş sekmede (kasa, bezel, kadran, ibre, kayış) parçalar rafta kayar;
-  dokunduğun parça ortadaki saate oturur. Saatin bir parçasına dokunmak o sekmeyi açar, saati yana kaydırmak sıradaki
-  parçayı dener, **KARIŞTIR** zarı hepsini rastgele seçer. Sınıfı, değeri ve masrafı künyede canlı yazar.
+- **Tasarım stüdyosu**: **YENİ SAAT TASARLA** ile açılır, bütün ekranı kaplar. Saat kocaman, kadife yastığının üstünde spot
+  ışığında durur; sağdaki düğmelerle **bileğe takılır** ya da **parçalarına ayrılıp** havada kat kat görünür. Beş sekmede (kasa,
+  bezel, kadran, ibre, kayış) parçalar tepside kayar, renk noktaları yalnız o rengi gösterir. Parça seçince eskisi fırlar, yenisi
+  yerine oturur. Saatin bir parçasına dokunmak o sekmeyi açar, saati yana kaydırmak sıradaki parçayı dener. **Zar** parçaları slot
+  makinesi gibi döndürüp yakışan bir saat bulur. Ada dokununca saate **kendi adını** verirsin. Tezgâhtaki pirinç etiketlerde
+  değeri, masrafı ve kazancı canlı yazar.
+- **Uyum yıldızları**: kasa ile bezelin metali, kayışın rengi, parçaların tarzı ve sınıfı birbirine yakışırsa yıldız artar; hepsi aynı
+  saattense "kopya" sayılır. 3 / 4 / 5 yıldız saatin değerine **+%2 / 5 / 8** ekler (usta ve fabrika üretiminde de geçer). Hikmet Usta
+  tezgâhın arkasından her değişikliğe laf atar: *"Takım elbiseye terlik giydirmişsin."* (`Core/Harmony.cs`)
 - **KENDİN TOPLA**: seçtiğin parçaları sırayla sen takarsın (kasa, makine ve vidaları, bezel, kadran, ibre, kayış). Saat
   **hemen hazır** olur, iyi işçilik değerini **+%6 / 4 / 2** artırır. Günde bir kez; o gece usta ayrıca saat yapmaz. Fabrikada
   bir numune toplarsın, bonus bütün partiye geçer. Yarıda bırakırsan hiçbir şey harcanmaz.
@@ -1587,7 +1594,7 @@ Assets/Scripts/
                      CourierModal.cs (Views/): dükkânlar arasında saat getir / gönder;
                      CollectionScreen.cs: müze duvarı; SupplierScreen.Dealer.cs: toptancıdaki bayi dergisi;
                      SupplierScreen.Workshop.cs: atölye rafı, sepet, aletler ve malzeme çizimleri;
-                     CraftScreens.cs: saat atölyesi ve fabrika (tasarım penceresi, parça seçici, söküm, depo);
+                     CraftScreens.cs: saat atölyesi ve fabrika (tasarım stüdyosu, parça seçici, söküm, depo);
                      Tutorial.cs, ClipCard.cs, GuideStrip.cs (Views/): gösteren el, kısa film, görev şeridi
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı,
                GitHub'daki APK derlemesi (ApkBuild.cs; Unity'de çalışırken bir şey yapmaz)

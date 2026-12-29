@@ -149,11 +149,14 @@ namespace SaatOyunu.Core
             return Crafting.ValuePercent(State.craftFame, quality, LogoLevel);
         }
 
+        /// <summary>Bu tasarım burada yapılırsa: parçaları birbirine yakışıyorsa (Harmony) biraz daha değerli olur.</summary>
+        public int ValuePercentAt(CraftSite site, string[] parts) => ValuePercentAt(site) + (Harmony.Rate(parts)?.Bonus ?? 0);
+
         /// <summary>Tasarımın bu yerde yapılırsa nasıl bir saat olacağı (önizleme; adı verilmezse sıradaki tasarım adı).</summary>
         public WatchModel PreviewModel(CraftSite site, string[] parts, string name = null)
         {
             if (!Crafting.ValidParts(parts)) return null;
-            return Catalog.Get(Crafting.BuildId(parts, ValuePercentAt(site), CraftBrand, name ?? NextDesignName(site, parts)));
+            return Catalog.Get(Crafting.BuildId(parts, ValuePercentAt(site, parts), CraftBrand, name ?? NextDesignName(site, parts)));
         }
 
         /// <summary>Aynı parçalarla kaydedilmiş tasarım (yoksa null).</summary>
@@ -417,13 +420,13 @@ namespace SaatOyunu.Core
         }
 
         /// <summary>İş emri ver: parçalar kutudan alınır / sipariş edilir, işçilik peşin ödenir. Saatler her gece yapılır.</summary>
-        public ActionResult OrderCraft(CraftSite site, string[] parts, int count, bool rush = false, int bonus = 0)
+        public ActionResult OrderCraft(CraftSite site, string[] parts, int count, bool rush = false, int bonus = 0, string name = null)
         {
             if (_current != null && _current.IsOpen) return ActionResult.Fail("Önce içerideki müşteriyle işini bitir.");
             var q = Quote(site, parts, count, rush);
             if (!q.Ok) return ActionResult.Fail(q.Problem);
 
-            var design = PayForCraft(site, parts, q);
+            var design = PayForCraft(site, parts, q, name);
             var copy = design.parts;
             var s = Site(site);
             s.queue.Insert(rush ? 0 : s.queue.Count, new CraftOrder
@@ -439,7 +442,7 @@ namespace SaatOyunu.Core
         }
 
         /// <summary>Parçaları kutudan alır, bedeli öder, tasarımı kaydeder (ya da başa alır).</summary>
-        private CraftDesign PayForCraft(CraftSite site, string[] parts, CraftQuote q)
+        private CraftDesign PayForCraft(CraftSite site, string[] parts, CraftQuote q, string name)
         {
             var copy = (string[])parts.Clone();
             for (int i = 0; i < Crafting.PartCount; i++) TakePart((PartKind)i, copy[i], q.FromStock[i]);
@@ -459,6 +462,7 @@ namespace SaatOyunu.Core
                 State.designs.Remove(design);
                 State.designs.Insert(0, design);
             }
+            if (!string.IsNullOrWhiteSpace(name)) design.name = Crafting.CleanName(name);
             return design;
         }
 
@@ -474,15 +478,15 @@ namespace SaatOyunu.Core
         }
 
         /// <summary>Elle toplanan saat hemen biter ve atölyenin deposuna girer; iyi toplama değerini artırır.</summary>
-        public ActionResult AssembleCraft(string[] parts, double score)
+        public ActionResult AssembleCraft(string[] parts, double score, string name = null)
         {
             var check = CanAssemble(parts);
             if (!check.Ok) return check;
             var q = Quote(CraftSite.Atolye, parts, 1, true);
-            var design = PayForCraft(CraftSite.Atolye, parts, q);
+            var design = PayForCraft(CraftSite.Atolye, parts, q, name);
             var s = Site(CraftSite.Atolye);
             int bonus = Crafting.HandBonus(score);
-            var w = MakeCrafted(design.parts, ValuePercentAt(CraftSite.Atolye) + bonus, CraftBrand, design.name, q.UnitCost);
+            var w = MakeCrafted(design.parts, ValuePercentAt(CraftSite.Atolye, design.parts) + bonus, CraftBrand, design.name, q.UnitCost);
             s.output.Add(w);
             s.handDay = State.day;
             s.made++;
@@ -545,7 +549,6 @@ namespace SaatOyunu.Core
                 int capacity = SiteCapacity(site);
                 if (site == CraftSite.Atolye && s.handDay == State.day) capacity--; // bugünkü saati sen topladın
                 int room = Crafting.OutputCapacity[(int)site] - s.output.Count;
-                int value = ValuePercentAt(site);
                 var bulk = ActiveBulk;
                 while (capacity > 0 && s.queue.Count > 0)
                 {
@@ -553,7 +556,7 @@ namespace SaatOyunu.Core
                     // Toplu siparişin saatleri doğrudan koliye konur: depo dolu olsa da yapılır.
                     bool pack = bulk != null && bulk.packed.Count < bulk.count && SameParts(o.parts, bulk.parts);
                     if (!pack && room <= 0) break;
-                    var w = MakeCrafted(o.parts, value + o.bonus, o.brand, o.name, o.unitCost);
+                    var w = MakeCrafted(o.parts, ValuePercentAt(site, o.parts) + o.bonus, o.brand, o.name, o.unitCost);
                     if (w == null)
                     {
                         s.queue.RemoveAt(0);

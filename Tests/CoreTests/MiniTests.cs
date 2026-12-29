@@ -232,21 +232,84 @@ namespace SaatOyunu.Tests
         private static IEnumerable<int> Play(MiniCircuit g)
         {
             var f = new Finger(g);
-            foreach (int _ in Finger.Wait(3f)) yield return 0;
-            var o = g.ChipPos(g.Burnt);
-            foreach (int _ in f.Tap(o.X, o.Y)) yield return 0;
-            foreach (int _ in Finger.Wait(0.4f)) yield return 0;
-            foreach (int _ in Drag(f, g.TrayPos(g.Spares.Find(s => s.Kind == g.Burnt.Kind)), o, 54f)) yield return 0;
-            f.Speed = 420f;
-            for (int k = 0; k < 2; k++)
+            foreach (int _ in Finger.Wait(0.8f)) yield return 0;
+            foreach (var t in g.Tiles.Where(x => x.Burnt).ToList())
             {
-                var a = g.SolderPoint(k, 0f);
-                var b = g.SolderPoint(k, 1f);
-                foreach (int _ in Drag(f, new MiniVec(a.X, a.Y + MiniCircuit.TipLift), b, MiniCircuit.TipLift)) yield return 0;
+                var p = g.TilePos(t);
+                foreach (int _ in Drag(f, p, new MiniVec(p.X + 60f, p.Y - 230f), 0f)) yield return 0;
             }
             foreach (int _ in Finger.Wait(0.5f)) yield return 0;
-            foreach (int _ in Drag(f, g.SwitchPos(0f), g.SwitchPos(1f), 0f)) yield return 0;
+            foreach (var t in g.Tiles.Where(x => x.Goal != 0).OrderByDescending(x => x.Row).ToList())
+                while (g.Stage == 1 && t.Mask != t.Goal)
+                {
+                    var p = g.TilePos(t);
+                    foreach (int _ in f.Tap(p.X, p.Y)) yield return 0;
+                    foreach (int _ in Finger.Wait(0.32f)) yield return 0;
+                }
+            while (g.Stage == 1) yield return 0;
+            foreach (int _ in Finger.Wait(0.4f)) yield return 0;
+            foreach (var j in g.Joints)
+            {
+                var p = g.JointPos(j);
+                f.Down(p.X, p.Y);
+                while (!j.Done) yield return 0;
+                f.Up();
+                foreach (int _ in Finger.Wait(0.3f)) yield return 0;
+            }
             while (!g.Done) yield return 0;
+        }
+
+        /// <summary>Tasarım stüdyosu, önizleme için: bütün parçalar rafta, bir kısmı kutuda.</summary>
+        private static MiniDesigner Studio(int seed)
+        {
+            var r = new Random(seed);
+            var donors = WatchParts.Donors.Select(Catalog.Get).OrderBy(m => m.BasePrice).ToList();
+            var parts = Enumerable.Range(0, Crafting.PartCount).Select(_ => donors[r.Next(donors.Count)].Id).ToArray();
+            var options = Enumerable.Range(0, Crafting.PartCount).Select(k => donors.Select((m, i) => new MiniDesigner.Option
+            {
+                Id = m.Id, Name = m.Name, Tier = (int)m.Tier, InStock = (i * 7 + k) % 9 == 0, Missing = (i * 5 + k) % 23 == 0,
+                Note = (i * 7 + k) % 9 == 0 ? "kutuda 1" : (i * 5 + k) % 23 == 0 ? "bulunmuyor" : Money.Format(m.BasePrice / 10),
+            }).ToList()).ToArray();
+            MiniDesigner g = null;
+            g = new MiniDesigner(parts, options, p => Catalog.Get(Crafting.BuildId(p, 80, "KEMAL USTA", "Bağdat No.1")), seed);
+            g.Rename = () => { };
+            g.Changed = () =>
+            {
+                var m = Catalog.Get(Crafting.BuildId(g.Parts, 80, "KEMAL USTA", "Bağdat No.1"));
+                g.Title = m.Name;
+                g.Brand = m.Brand;
+                g.Tier = (int)m.Tier;
+                g.Worth = m.BasePrice;
+                g.Cost = m.BasePrice * 7 / 10;
+                g.Gain = g.Worth - g.Cost;
+            };
+            g.Changed();
+            return g;
+        }
+
+        /// <summary>1,5: parça seç · 3: bilek · 5: parçala · 7: kayış · 9: zar · 11: yastık</summary>
+        private static IEnumerable<int> Play(MiniDesigner g)
+        {
+            var f = new Finger(g);
+            foreach (int _ in Finger.Wait(1.5f)) yield return 0;
+            var p = g.CardPos(3);
+            foreach (int _ in f.Tap(p.X > 500f || p.X < -500f ? 232f : p.X, p.Y)) yield return 0;
+            foreach (int _ in Finger.Wait(1.45f)) yield return 0;
+            p = g.ViewPos(MiniDesigner.View.Bilek);
+            foreach (int _ in f.Tap(p.X, p.Y)) yield return 0;
+            foreach (int _ in Finger.Wait(1.95f)) yield return 0;
+            p = g.ViewPos(MiniDesigner.View.Parca);
+            foreach (int _ in f.Tap(p.X, p.Y)) yield return 0;
+            foreach (int _ in Finger.Wait(1.95f)) yield return 0;
+            p = g.TabPos((int)PartKind.Kayis);
+            foreach (int _ in f.Tap(p.X, p.Y)) yield return 0;
+            p = g.CardPos(6);
+            foreach (int _ in Finger.Wait(1.95f)) yield return 0;
+            foreach (int _ in f.Tap(g.DicePos.X, g.DicePos.Y)) yield return 0;
+            foreach (int _ in Finger.Wait(1.95f)) yield return 0;
+            p = g.ViewPos(MiniDesigner.View.Yastik);
+            foreach (int _ in f.Tap(p.X, p.Y)) yield return 0;
+            while (true) yield return 0;
         }
 
         private static IEnumerable<int> Play(MiniSpring g)
@@ -408,8 +471,9 @@ namespace SaatOyunu.Tests
                 case "polish": return new MiniPolish(new MiniWatch(model), seed);
                 case "repair": return new MiniRepair(seed);
                 case "battery": return new MiniBattery(seed);
-                case "circuit": return new MiniCircuit(seed);
+                case "circuit": return new MiniCircuit(seed, model.Style.Digital);
                 case "spring": return new MiniSpring(seed);
+                case "design": LoadPeople(); return Studio(seed);
                 case "assemble": return new MiniAssemble(PartedOf(model, seed), seed);
                 case "takeapart": return new MiniTakeApart(PartedOf(model, seed), seed);
                 case "shop":
@@ -420,7 +484,7 @@ namespace SaatOyunu.Tests
         }
 
         private static IEnumerable<int> Bot(MiniPlay g) =>
-            g is MiniClean c ? Play(c) : g is MiniPolish p ? Play(p) : g is MiniRepair r ? Play(r) : g is MiniBattery b ? Play(b) : g is MiniCircuit u ? Play(u) : g is MiniSpring z ? Play(z)
+            g is MiniDesigner w ? Play(w) : g is MiniClean c ? Play(c) : g is MiniPolish p ? Play(p) : g is MiniRepair r ? Play(r) : g is MiniBattery b ? Play(b) : g is MiniCircuit u ? Play(u) : g is MiniSpring z ? Play(z)
             : g is MiniAssemble a ? Play(a) : g is MiniTakeApart k ? Play(k) : g is MiniShop s ? Play(s) : Play((MiniChase)g);
 
         /// <summary>Oyunu botla oynatır; frame her karede (süre) çağrılır, false dönerse durur.</summary>
@@ -598,13 +662,14 @@ namespace SaatOyunu.Tests
         /// <summary>Tasarım masası (dokunma, kaydırma, zar) ve söküm makinesinin seyri.</summary>
         public static void RunCraft(Action<bool, string> check)
         {
+            LoadPeople();
             var art = new HashSet<string>();
-            int most = 0, changed = 0;
+            int most = 0, changed = 0, renamed = 0;
             var donors = WatchParts.Donors.ToList();
             var options = Enumerable.Range(0, Crafting.PartCount).Select(k => donors.Select(id => new MiniDesigner.Option
                 { Id = id, Name = Catalog.Get(id).Name, Note = "1.000 TL", Missing = id == donors[1] }).ToList()).ToArray();
             var parts = Enumerable.Repeat(donors[0], Crafting.PartCount).ToArray();
-            var g = new MiniDesigner(parts, options, p => Catalog.Get(Crafting.BuildId(p, 100, "KEMAL", "Deneme")), 5) { Changed = () => changed++ };
+            var g = new MiniDesigner(parts, options, p => Catalog.Get(Crafting.BuildId(p, 100, "KEMAL", "Deneme")), 5) { Changed = () => changed++, Rename = () => renamed++ };
             void Go(float sec)
             {
                 for (float t = 0f; t < sec; t += Dt)
@@ -616,37 +681,64 @@ namespace SaatOyunu.Tests
                 }
             }
             void Tap(MiniVec p) { g.PointerDown(p.X, p.Y); g.PointerUp(p.X, p.Y); Go(0.5f); }
-            foreach (float h in new[] { 1020f, 1080f })
+            foreach (float h in new[] { 1280f, 1560f, 2100f })
             {
                 g.Resize(h);
                 for (int k = 0; k < Crafting.PartCount; k++)
                 {
                     Tap(g.TabPos(k));
                     check(g.Kind == k, "Sekme açılmadı: " + k);
-                    int want = parts[k] == donors[2] ? 0 : 2;
+                    // Rafta görünen, seçili olmayan ve bulunan bir kart
+                    int want = Enumerable.Range(0, g.Shelf.Count).First(i => MathF.Abs(g.CardPos(i).X) < 500f && g.Shelf[i].Id != parts[k] && !g.Shelf[i].Missing);
+                    string id = g.Shelf[want].Id;
                     Tap(g.CardPos(want));
-                    check(parts[k] == donors[want], "Raftaki parça seçilmedi: " + k);
+                    check(parts[k] == id, "Raftaki parça seçilmedi: " + k);
                 }
+                foreach (MiniDesigner.View v in Enum.GetValues(typeof(MiniDesigner.View)))
+                {
+                    Tap(g.ViewPos(v));
+                    Go(0.6f);
+                    check(g.Mode == v, "Görünüş değişmedi: " + v);
+                    // Her görünüşte saate dokununca bir parçanın sekmesi açılır
+                    g.Open((int)PartKind.Kayis);
+                    Tap(new MiniVec(0f, g.ViewPos(MiniDesigner.View.Bilek).Y - 6f));
+                    check(g.Kind != (int)PartKind.Kayis, "Saate dokununca sekme açılmadı: " + v);
+                }
+                Tap(g.ViewPos(MiniDesigner.View.Yastik));
+                // Renk süzgeci: yalnız o renkler kalır, sekme değişince kalkar
+                g.Open((int)PartKind.Kadran);
+                check(g.DotCount > 2, "Renk noktaları yok");
+                Tap(g.DotPos(1));
+                check(g.Filter >= 0 && g.Shelf.Count > 0 && g.Shelf.Count < donors.Count &&
+                      g.Shelf.All(o => (int)Harmony.Of(Catalog.Get(o.Id), PartKind.Kadran) == g.Filter), "Renk süzgeci çalışmadı");
+                g.Open((int)PartKind.Kasa);
+                check(g.Filter < 0 && g.Shelf.Count == donors.Count, "Süzgeç sekmeyle kalkmalı");
+                Tap(g.TitlePos);
             }
+            check(renamed == 3, "Ada dokununca isim sorulmalı: " + renamed);
             string old = parts[g.Kind];
-            g.PointerDown(-200f, -200f);
-            g.PointerMove(-330f, -200f);
-            g.PointerUp(-330f, -200f);
+            float mid = g.ViewPos(MiniDesigner.View.Bilek).Y;
+            g.PointerDown(-100f, mid);
+            g.PointerMove(-230f, mid);
+            g.PointerUp(-230f, mid);
             Go(0.5f);
             check(parts[g.Kind] != old, "Saati kaydırınca parça değişmedi");
             for (int i = 0; i < 12; i++)
             {
                 Tap(g.DicePos);
+                Go(1.5f);
                 check(!parts.Contains(donors[1]), "Zar bulunmayan parçayı seçti");
+                check(g.Match.Stars >= 2, "Zar hiç yakışmayan bir saat verdi: " + g.Match.Score);
             }
             g.Advance(600f);
             check(!g.Done, "Tasarım masası süreyle kapanmamalı");
             check(changed >= 20 && !g.Done, "Değişiklik haber verildi: " + changed);
-            g.PointerDown(200f, 400f);
-            for (int i = 0; i < 40; i++) { g.PointerMove(200f - i * 60f, 400f); g.Step(Dt); }
-            g.PointerUp(-2200f, 400f);
+            float shelf = g.CardPos(0).Y;
+            g.PointerDown(200f, shelf);
+            for (int i = 0; i < 40; i++) { g.PointerMove(200f - i * 60f, shelf); g.Step(Dt); }
+            g.PointerUp(-2200f, shelf);
             Go(1.5f);
-            check(g.CardPos(options[0].Count - 1).X > -520f, "Raf sonundan taştı");
+            check(MathF.Abs(g.CardPos(g.Shelf.Count - 1).X) < 510f, "Raf sonundan taştı");
 
             var jobs = donors.Take(4).Select((id, i) => new ShopGame.MachineResult
                 { Model = Catalog.Get(id), Fake = i == 2, Kept = i == 2 ? new List<PartKind>() : Enumerable.Range(0, 5).Where(k => k != i).Select(k => (PartKind)k).ToList() }).ToList();

@@ -292,7 +292,7 @@ namespace SaatOyunu.Views
                 var o = s.queue[i];
                 var card = UIKit.MakeCard(list, null, 22, 8);
                 var row = UIKit.MakeRow(card, 18f);
-                var model = Catalog.Get(Crafting.BuildId(o.parts, g.ValuePercentAt(Site), o.brand, o.name));
+                var model = Catalog.Get(Crafting.BuildId(o.parts, g.ValuePercentAt(Site, o.parts), o.brand, o.name));
                 if (model != null) WatchIcon.Create(row, model, 90f);
                 var col = UIKit.MakeColumn(row, 2f, 1f);
                 UIKit.MakeBold(col, o.name, 32, Theme.TextWarm);

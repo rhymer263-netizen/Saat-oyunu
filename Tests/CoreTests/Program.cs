@@ -286,6 +286,7 @@ namespace SaatOyunu.Tests
             TestCraftSites();
             TestCraftDismantle();
             TestCraftByHand();
+            TestCraftHarmony();
             TestCraftMachine();
             TestFaults();
             TestMiniCraft();

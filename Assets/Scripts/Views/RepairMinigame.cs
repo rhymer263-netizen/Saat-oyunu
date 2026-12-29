@@ -95,7 +95,7 @@ namespace SaatOyunu.Views
                 case WatchDefect.Bozuk:
                     // Arızanın dört çeşidi var: pilli saatte pil ya da devre, mekanikte çark ya da zemberek
                     var fault = Faults.Of(watch);
-                    play = fault == FaultKind.Pil ? new MiniBattery(seed) : fault == FaultKind.Devre ? new MiniCircuit(seed)
+                    play = fault == FaultKind.Pil ? new MiniBattery(seed) : fault == FaultKind.Devre ? new MiniCircuit(seed, watch.Model.Style.Digital)
                         : fault == FaultKind.Zemberek ? new MiniSpring(seed) : (MiniPlay)new MiniRepair(seed);
                     film = fault == FaultKind.Cark ? "repair_movement" : null; // ötekilerde oyunun eli gösterir
                     break;
