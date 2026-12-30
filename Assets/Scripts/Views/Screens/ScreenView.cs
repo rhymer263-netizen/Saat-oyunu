@@ -266,27 +266,11 @@ namespace SaatOyunu.Views
             placed.Add(slot);
         }
 
-        /// <summary>Eşyanın çizim boyutu (mağaza kartlarında oranı korumak için).</summary>
-        protected static Vector2 FurnitureSize(string id)
-        {
-            Rect r;
-            return FurnitureSlots.TryGetValue(id, out r) ? r.size : new Vector2(200f, 200f);
-        }
-
-        /// <summary>Eşyanın dükkân sahnesindeki yeri: x soldan, y sahnenin (arka planın alttan 1240 biriminin) tepesinden.</summary>
-        protected static Rect FurnitureSlot(string id)
-        {
-            Rect r;
-            return FurnitureSlots.TryGetValue(id, out r) ? r : new Rect(440f, 100f, 200f, 200f);
-        }
-
         /// <summary>
-        /// Dükkânın içi: semte göre duvar ve dükkâna alınmış eşyalar. Alttan hizalanır; uzun ekranlarda üstte
-        /// daha çok duvar görünür. brightness &lt; 1 ise karartılır (vitrin, listeler). sign: tabela duvarın tepesine
-        /// çizilsin mi (sadece kamera kaydı; dükkân ekranı tabelayı HangSign ile üst çubuğun altına asar).
+        /// Ana menünün arkasındaki dükkân: semtin resmi ve semte özel eşyalar. Alttan hizalanır; uzun ekranlarda üstte
+        /// daha çok duvar görünür. Oyunun içindeki dükkân (kapılı, döşenebilen oda) için bkz. <see cref="ShopRoom"/>.
         /// </summary>
-        protected static Image ShopBackdrop(RectTransform root, ShopState shop, float brightness = 1f, List<Trophy> trophies = null,
-            bool sign = false)
+        protected static Image ShopBackdrop(RectTransform root, ShopState shop, List<Trophy> trophies = null)
         {
             string districtId = shop != null ? shop.districtId : Districts.StartId;
             string path = "Shop/background_" + districtId;
@@ -294,23 +278,13 @@ namespace SaatOyunu.Views
             var bg = UIKit.MakeArt(root, path, "Backdrop");
             UIKit.PlaceBottom(bg.rectTransform, 0f, -30f, 1080f, BackdropHeight);
 
-            if (shop != null)
-            {
-                WallPaint(bg.rectTransform, shop);
-                if (sign) ShopSign(bg.rectTransform, shop, 252f);
-            }
+            if (shop != null) WallPaint(bg.rectTransform, shop);
             if (trophies != null && trophies.Count > 0) TrophyShelf(bg.rectTransform, trophies);
 
             if (shop != null && shop.furniture != null)
             {
                 // Sabit sırayla çiz ki üst üste binmeler hep aynı olsun.
                 PlaceAllFurniture(bg, shop);
-            }
-
-            if (brightness < 1f)
-            {
-                var dim = UIKit.MakeImage(root, null, new Color(0f, 0f, 0f, 1f - brightness), "Dim");
-                UIKit.Stretch(dim.rectTransform);
             }
             return bg;
         }
@@ -337,46 +311,6 @@ namespace SaatOyunu.Views
                     UIKit.Set(dot.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(x, -y), dot.rectTransform.sizeDelta);
                 }
             }
-        }
-
-        protected const float SignHeight = 92f;
-        private const float SignFont = 50f;
-
-        /// <summary>
-        /// Dükkânın tabelası, ikinci çip satırının hemen altında: ekran ne kadar uzun olursa olsun üst çubuğun arkasında
-        /// kalmaz. Sahneye yer yoksa (kısa ekran) asılmaz. Kapladığı alt kenarı döndürür (tepeden).
-        /// </summary>
-        protected static float HangSign(ScreenHost host, ShopState shop, float stageTop)
-        {
-            float h = host.Root.rect.height;
-            float bottom = host.MiniRowBottom + 14f + SignHeight;
-            if (h > 1000f && h - stageTop < bottom - 30f) return host.MiniRowBottom;
-            ShopSign(host.Root, shop, host.MiniRowBottom + 14f);
-            return bottom;
-        }
-
-        /// <summary>Tabela (mobilyacıdan seçilen): adı tek satırda, levha adın uzunluğuna göre genişler.</summary>
-        private static void ShopSign(RectTransform bg, ShopState shop, float top)
-        {
-            var look = Looks.Current(shop, LookPart.Sign);
-            Color plate = Theme.Hex((uint)look.Color), text = look.Quality == 0 ? Theme.Hex(0xF1E6CF) : look.Quality == 1
-                ? Theme.Hex(0x3A2A12) : Theme.Hex(0xE8C46A);
-            var sign = UIKit.MakePanel(bg, plate, 18f, "ShopSign");
-            sign.raycastTarget = false;
-            string name = UIKit.UpperTr(ShopNames.Title(shop));
-            float width = Mathf.Clamp(name.Length * SignFont * 0.74f + 84f, 340f, 860f);
-            UIKit.Set(sign.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -top), new Vector2(width, SignHeight));
-            UIKit.AddShadow(sign, new Color(0f, 0f, 0f, 0.45f), 6f);
-            if (look.Quality >= 1)
-            {
-                var rim = UIKit.MakeOutline(sign.transform, look.Quality == 1 ? Theme.Hex(0xE6C27A) : Theme.Hex(0xC9A24A), 18f);
-                rim.raycastTarget = false;
-            }
-            var label = UIKit.MakeBold(sign.transform, name, Mathf.RoundToInt(Mathf.Min(SignFont, (width - 60f) / (name.Length * 0.74f))),
-                text, TextAnchor.MiddleCenter);
-            UIKit.Stretch(label.rectTransform, 18f, 18f, 6f, 6f);
-            label.raycastTarget = false;
-            if (look.Quality >= 2) UIKit.AddShadow(label, new Color(0f, 0f, 0f, 0.6f), 3f);
         }
 
         /// <summary>Tamirci yarışmasında kazanılan kupalar ve madalyalar: duvardaki küçük raf.</summary>
@@ -422,9 +356,9 @@ namespace SaatOyunu.Views
         /// counterBottom tezgâhın alt kenarının alttan yüksekliği. Saatlerin üstüne cam için ayrıca CounterGlass çağrılır.
         /// </summary>
         protected static void CounterWithStock(RectTransform root, IList<WatchItem> inventory, float counterBottom,
-            int hiddenId = 0, int hiddenId2 = 0)
+            int hiddenId = 0, int hiddenId2 = 0, string art = "Shop/counter")
         {
-            var counter = UIKit.MakeArt(root, "Shop/counter", "Counter");
+            var counter = UIKit.MakeArt(root, art, "Counter");
             UIKit.PlaceBottom(counter.rectTransform, 0f, counterBottom, 1080f, CounterArtHeight);
 
             var shown = new List<WatchItem>();

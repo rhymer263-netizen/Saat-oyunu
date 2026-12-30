@@ -57,7 +57,7 @@ namespace SaatOyunu.Views
             var g = Game;
             int pending = RepairWorkshop.PendingId(GameUI.Place.Cabinet);
             if (pending != 0 && g.FindWatch(pending) != null) _selectedId = pending;
-            ShopBackdrop(host.Root, Game.ActiveShop, 0.42f);
+            ShopRoom.Behind(host.Root, Game, 0.45f);
 
             var watches = new List<WatchItem>(g.State.inventory);
             watches.Sort((a, b) =>
@@ -480,7 +480,7 @@ namespace SaatOyunu.Views
             UIKit.Place(icon.rectTransform, 52f, 52f);
             UIKit.AddButton(hit, () =>
             {
-                FurnitureStoreScreen.OpenSection = 1; // mobilyacının vitrin reyonu
+                FurnitureStoreScreen.OpenSection = FurnitureStoreScreen.Cabinet; // mobilyacının vitrin reyonu
                 Ui.GoTo(GameUI.Place.Furniture);
             });
         }

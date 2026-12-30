@@ -246,9 +246,25 @@ namespace SaatOyunu.Core
 
         // ------------------------------------------------------------------ pazarlık
 
+        /// <summary>Dükkânın içi: sokak, zemin, duvar ve kapı. from: bu saniyede belirir.</summary>
+        private static void Room(Clip c, float? from)
+        {
+            const float k = 880f / 1080f, floor = 26f; // duvarın dibi (filmin ortasından yukarı)
+            void Put(string art, float w, float h, float x, float y)
+            {
+                var a = c.Art("Oda/mahalle_" + art, w * k, h * k);
+                if (from == null) a.Key(0f, x * k, floor - y * k);
+                else a.Key(from.Value, x * k, floor - y * k, 1f, 0f, 0f).Key(from.Value + 0.4f, x * k, floor - y * k);
+            }
+            Put("s0", 480f, 800f, 0f, -400f);
+            Put("z0", 1080f, 460f, 0f, 230f);
+            Put("k", 235f, 522f, 0f, -261f);
+            Put("d0", 1080f, 1302f, 0f, -589f);
+        }
+
         private static void Haggle(Clip c, float x0, float x1, string p0, string p1, string p2)
         {
-            c.Art("Shop/background_mahalle", 880f, 1907f).Key(0f, 0f, -330f);
+            Room(c, null);
             c.Art("Shop/counter", 1080f, 260f).Key(0f, 0f, -190f);
             c.Art("Shop/pillow", 250f, 80f).Key(0f, -210f, -62f);
 
@@ -378,7 +394,7 @@ namespace SaatOyunu.Core
         {
             var c = New("furniture", "Dükkânını döşe", 7f).Note(0f, "Mobilyacıdan eşya al").Note(2.9f, "Dükkânın güzelleşsin").Note(4.6f, "Daha çok müşteri gelsin");
             c.Art("Venues/mobilyaci", 880f, 1059f).Key(0f, 0f, -230f).Fade(2.6f, 0f, 0.4f);
-            c.Art("Shop/background_mahalle", 880f, 1907f).Key(2.6f, 0f, -330f, 1f, 0f, 0f).Key(3f, 0f, -330f);
+            Room(c, 2.6f);
             c.Art("Shop/counter", 1080f, 260f).Key(2.6f, 0f, -190f, 1f, 0f, 0f).Key(3f, 0f, -190f);
             c.Box(440f, 330f, Dark, 34f).Key(0f, 0f, -30f, 1f, 0f, 0.92f).Fade(2f, 0f);
             c.Art("Furniture/bitki", 130f, 203f).Key(0f, 0f, 20f).Key(1.6f, 0f, 20f).Key(2.2f, 0f, 60f, 1.3f).Key(3f, -270f, 45f, 1.25f)

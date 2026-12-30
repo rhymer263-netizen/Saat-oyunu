@@ -7,16 +7,18 @@ using UnityEngine.UI;
 namespace SaatOyunu.Views
 {
     /// <summary>
-    /// Mobilyacı: içinde gezilen mağaza. Eşya reyonunda semtin parçaları gerçek boylarıyla sergilenir, beğenilen parça
-    /// "DÜKKÂNDA GÖR" ile kendi dükkânında denenir. Vitrin, duvar boyası, cam ve tabela kendi reyonlarındadır.
+    /// Mobilyacı: içinde gezilen mağaza. Semte özel parçalar ve her semtte satılan renkli mobilyalar kendi reyonlarında,
+    /// gerçek boylarıyla sergilenir; beğenilen parça "DÜKKÂNDA GÖR" ile dükkânı döşeme ekranında denenir. Duvar, zemin ve
+    /// tezgâh da o ekrandan seçilir; vitrin, cam ve tabelanın kendi reyonları vardır.
     /// </summary>
     public sealed class FurnitureStoreScreen : StoreScreen
     {
-        private const int Items = 0, Cabinet = 1;
+        private const int Items = 0, Goods = 1, Walls = 2, Glass = 4;
+        public const int Cabinet = 3;
 
         private static readonly (string, string)[] Sections =
         {
-            ("EŞYA", "sofa"), ("VİTRİN", "cabinet"), ("DUVAR", "home"), ("CAM", "sparkle"), ("TABELA", "flag"),
+            ("SEMTE ÖZEL", "star"), ("MOBİLYA", "sofa"), ("DUVAR ZEMİN", "home"), ("VİTRİN", "cabinet"), ("CAM", "sparkle"), ("TABELA", "flag"),
         };
 
         /// <summary>Açılacak reyon (vitrin ekranındaki "büyüt" kutusu vitrin reyonunu açar).</summary>
@@ -26,8 +28,9 @@ namespace SaatOyunu.Views
         private MiniVenue _scene;
         private string _sceneKey;
         private string _item;       // seçili eşya
-        private int _look = -1;     // denenen boya / cam / tabela
-        private bool _atHome;       // "dükkânda gör" açık mı
+        private int _color;         // mobilyanın seçilen rengi
+        private int _look = -1;     // denenen cam / tabela
+        private bool _stay;         // dükkânı döşeme ekranından dönülüyor: reyon ve seçim kalsın
 
         public FurnitureStoreScreen(GameUI ui) : base(ui)
         {
@@ -38,17 +41,25 @@ namespace SaatOyunu.Views
         protected override string Icon => "sofa";
         protected override string VendorName => "Selin Hanım";
         protected override Customer Vendor => new Customer { Female = true, Look = 4242, Tier = WatchTier.OrtaSegment };
-        protected override bool Drags => _section == Items;
+        protected override bool Drags => Showing;
+
+        /// <summary>Eşyaların sergilendiği reyonlardan birinde miyiz?</summary>
+        private bool Showing => _section == Items || _section == Goods;
 
         public override void OnShow()
         {
-            _section = OpenSection;
-            OpenSection = Items;
             _scene = null;
             _sceneKey = null;
+            if (_stay)
+            {
+                _stay = false;
+                return;
+            }
+            _section = OpenSection;
+            OpenSection = Items;
             _item = null;
+            _color = 0;
             _look = -1;
-            _atHome = false;
         }
 
         // ------------------------------------------------------------------
@@ -62,18 +73,21 @@ namespace SaatOyunu.Views
             if (_scene != null && _sceneKey == key) return _scene;
             _sceneKey = key;
             int seed = Environment.TickCount;
-            if (_section == Items)
+            if (Showing)
             {
-                var room = new MiniShowroom(shop.districtId, Vendor, shop.furniture, seed);
+                var room = new MiniShowroom(shop, Vendor, _section == Goods, seed);
                 room.Picked = id =>
                 {
+                    if (id != _item) _color = 0;
                     _item = id;
-                    var def = Furniture.Get(id);
-                    room.Say(shop.HasFurniture(id) ? "Bu zaten sende, çok yakıştı!" : ItemPitch(def));
+                    var good = RoomGoods.Get(id);
+                    room.Say(shop.Owns(good) >= good.Max ? "Bu zaten sende, çok yakıştı!" : Pitch(good));
                     Ui.RefreshNow();
                 };
-                room.Say(Hello(shop));
-                room.Select(Chosen().Id, false);
+                room.Say(_section == Goods ? "Bunlar her dükkâna uyar; rengini sen seç!" : Hello(shop));
+                room.Select(Chosen().Id, _item != null && _section == Goods);
+                room.Dye(Chosen().Id, _color);
+                room.Sounds.Clear();
                 _scene = room;
             }
             else if (_section == Cabinet)
@@ -89,26 +103,20 @@ namespace SaatOyunu.Views
                 booth.Picked = i =>
                 {
                     _look = i;
-                    booth.Say(Looks.Options(part)[i].Quality >= 2 ? "Zevkine sağlık! En iyisi bu." : i == Looks.Selected(shop, part) ? "Şu an dükkânında bu var." : "Nasıl, yakıştı mı?");
+                    booth.Say(Looks.Options(part, shop.districtId)[i].Quality >= 2 ? "Zevkine sağlık! En iyisi bu." : i == Looks.Selected(shop, part) ? "Şu an dükkânında bu var." : "Nasıl, yakıştı mı?");
                     Ui.RefreshNow();
                 };
-                booth.Say(part == LookPart.Wall ? "Bir renge dokun, duvarda görelim." : part == LookPart.Glass ? "Camı değiştir, saatler parlasın." : "Tabela dükkânın yüzüdür!");
+                booth.Say(part == LookPart.Glass ? "Camı değiştir, saatler parlasın." : "Tabela dükkânın yüzüdür!");
                 _scene = booth;
             }
             return _scene;
         }
 
-        private LookPart Part => _section == 2 ? LookPart.Wall : _section == 3 ? LookPart.Glass : LookPart.Sign;
+        private LookPart Part => _section == Glass ? LookPart.Glass : LookPart.Sign;
 
         private IEnumerable<WatchModel> Models()
         {
             foreach (var w in Game.State.inventory) yield return w.Model;
-        }
-
-        protected override void BuildStage(ScreenHost host, RectTransform area)
-        {
-            if (_section == Items && _atHome) AtHome(host, area, Chosen());
-            else base.BuildStage(host, area);
         }
 
         private string Hello(ShopState shop)
@@ -127,9 +135,19 @@ namespace SaatOyunu.Views
             }
         }
 
-        private static string ItemPitch(FurnitureDef def)
+        private static string Pitch(RoomGood good)
         {
-            switch (def.Effect)
+            if (good.District == null)
+            {
+                if (good.Is("otur")) return "Yanına sıcak bir şey koy, müşteri kalkmak istemez!";
+                if (good.Is("isik")) return "Akşam bunu yak, dükkânın havası değişir.";
+                if (good.Is("saat")) return "Saatçiye saat yakışır! Üç tanesini yan yana diz.";
+                if (good.Is("yesil")) return "Biraz yeşillik her dükkâna iyi gelir.";
+                if (good.Is("resim") || good.Is("ayna")) return "Boş duvar bırakma, hepsini doldur!";
+                if (good.Is("usta")) return "Bunu gören, ustanın işi bildiğini anlar.";
+                return "Dört rengi var, hangisi yakışırsa!";
+            }
+            switch (Furniture.Get(good.Id).Effect)
             {
                 case FurnitureEffect.Customers: return "Bunu görenin dükkâna giresi gelir!";
                 case FurnitureEffect.SellPrice: return "Bunun yanında saatin daha pahalı durur, benden söylemesi.";
@@ -148,12 +166,19 @@ namespace SaatOyunu.Views
         {
             Tabs(panel, _section, i =>
             {
+                if (i == Walls)
+                {
+                    _stay = true;
+                    RoomScreen.OpenFromStore(Ui, MiniRoom.Oda);
+                    return;
+                }
                 _section = i;
+                _item = null;
+                _color = 0;
                 _look = -1;
-                _atHome = false;
                 Ui.RefreshNow();
             }, Sections);
-            if (_section == Items) ItemPanel(panel);
+            if (Showing) ItemPanel(panel);
             else if (_section == Cabinet)
             {
                 int level = Game.ActiveShop.Level(UpgradeType.Vitrin);
@@ -164,20 +189,30 @@ namespace SaatOyunu.Views
         }
 
         /// <summary>Seçili eşya; seçilmediyse (rehberin ve öğreticinin de göstereceği) alınabilecek ilk parça.</summary>
-        private FurnitureDef Chosen()
+        private RoomGood Chosen()
         {
-            var g = Game;
-            if (_item != null) return Furniture.Get(_item);
-            FurnitureDef first = null;
-            foreach (var def in g.FurnitureForSale)
+            if (_item != null) return RoomGoods.Get(_item);
+            var shop = Game.ActiveShop;
+            RoomGood first = null;
+            foreach (var good in OnSale())
             {
-                if (first == null) first = def;
-                if (g.ActiveShop.HasFurniture(def.Id)) continue;
-                _item = def.Id;
-                return def;
+                if (first == null) first = good;
+                if (shop.Owns(good) >= good.Max) continue;
+                first = good;
+                break;
             }
             _item = first.Id;
             return first;
+        }
+
+        /// <summary>Bu reyonda satılanlar.</summary>
+        private IEnumerable<RoomGood> OnSale()
+        {
+            if (_section == Goods)
+            {
+                foreach (var good in RoomGoods.All) if (good.District == null && !good.Fixed) yield return good;
+            }
+            else foreach (var def in Game.FurnitureForSale) yield return RoomGoods.Get(def.Id);
         }
 
         private void ItemPanel(RectTransform panel)
@@ -185,55 +220,87 @@ namespace SaatOyunu.Views
             Tutorial.Offer("furniture"); // kısa film: eşya al, dükkân güzelleşsin, müşteri gelsin
             var g = Game;
             var shop = g.ActiveShop;
-            var def = Chosen();
-            bool owned = shop.HasFurniture(def.Id);
+            var good = Chosen();
+            int have = shop.Owns(good);
+            bool full = have >= good.Max;
 
             var row = UIKit.MakeRow(panel, 16f);
             UIKit.MakeRoundButton(row, "arrowleft", () => Step(-1), 92f);
             var col = UIKit.MakeColumn(row, 4f, 1f, TextAnchor.MiddleCenter);
-            var name = UIKit.MakeBold(col, def.Name, 40, Theme.TextWarm, TextAnchor.MiddleCenter);
+            var name = UIKit.MakeBold(col, good.Name, 40, Theme.TextWarm, TextAnchor.MiddleCenter);
             UIKit.AddShadow(name);
             var tags = UIKit.MakeRow(col, 10f, false, TextAnchor.MiddleCenter);
-            UIKit.MakeTag(tags, Furniture.EffectText(def), Theme.WithAlpha(Theme.Positive, 0.22f), Theme.PositiveText, 26, 48f);
+            string effect = RoomGoods.EffectText(good, shop.districtId);
+            UIKit.MakeTag(tags, effect, Theme.WithAlpha(Theme.Positive, 0.22f), Theme.PositiveText, effect.Length > 34 ? 22 : 26, 48f);
             var right = UIKit.MakeRoundButton(row, "arrowleft", () => Step(1), 92f);
             Flip(right);
 
-            var desc = UIKit.MakeLabel(panel, def.Description, 27, Theme.TextSoft, TextAnchor.MiddleCenter);
-            desc.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UIKit.SetLayout(desc.gameObject, minHeight: 72f, preferredHeight: 72f);
+            if (good.ColorNames != null) Colors(panel, good);
+            else
+            {
+                var desc = UIKit.MakeLabel(panel, good.Description, 27, Theme.TextSoft, TextAnchor.MiddleCenter);
+                desc.horizontalOverflow = HorizontalWrapMode.Wrap;
+                UIKit.SetLayout(desc.gameObject, minHeight: 72f, preferredHeight: 72f);
+            }
 
             var buttons = UIKit.MakeRow(panel, 14f, true);
-            var see = UIKit.MakeButton(buttons, _atHome ? "MAĞAZAYA DÖN" : "DÜKKÂNDA GÖR", ButtonStyle.Dark, () =>
+            var see = UIKit.MakeButton(buttons, "DÜKKÂNDA GÖR", ButtonStyle.Dark, () =>
             {
-                _atHome = !_atHome;
-                Ui.RefreshNow();
-            }, _atHome ? "sofa" : "home", 112f, 30);
+                _stay = true;
+                RoomScreen.OpenFromStore(Ui, MiniRoom.ShelfOf(good), good.Id, _color);
+            }, "home", 112f, 30);
             UIKit.SetLayout(see.gameObject, preferredWidth: 0f, flexibleWidth: 1f);
-            if (owned)
+            if (full)
             {
-                var b = UIKit.MakeButton(buttons, "DÜKKÂNINDA", ButtonStyle.Green, null, "check", 112f, 34);
+                var b = UIKit.MakeButton(buttons, "DÜKKÂNINDA", ButtonStyle.Green, null, "check", 112f, 34, good.Max > 1 ? good.Max + " tane var" : null);
                 UIKit.SetLayout(b.gameObject, preferredWidth: 0f, flexibleWidth: 1.15f);
                 UIKit.SetInteractable(b, false);
             }
             else
             {
-                long cost = g.FurnitureCost(def);
+                long cost = g.GoodCost(good);
                 bool can = g.State.money >= cost;
-                var buy = UIKit.MakeButton(buttons, "AL  ·  " + Money.Format(cost), ButtonStyle.Gold, () => Buy(def), "coin", 112f, 36, can ? null : "kasada yeterli para yok");
+                var buy = UIKit.MakeButton(buttons, "AL  ·  " + Money.Format(cost), ButtonStyle.Gold, () => Buy(good), "coin", 112f, 36,
+                    !can ? "kasada yeterli para yok" : have > 0 ? "dükkânında " + have + " tane var" : null);
                 UIKit.SetLayout(buy.gameObject, preferredWidth: 0f, flexibleWidth: 1.15f);
                 UIKit.SetInteractable(buy, can);
                 if (can) Tutorial.Tag(buy, "shop.buyitem");
             }
 
             var foot = UIKit.MakeRow(panel, 12f, false, TextAnchor.MiddleCenter);
-            int have = Furniture.OwnedInDistrict(shop), all = g.FurnitureForSale.Count;
-            UIKit.MakeBold(foot, shop.District.Name + " eşyaları: " + have + " / " + all, 25, have >= all ? Theme.PositiveText : Theme.TextMuted);
-            if (shop.furniture.Count > 0)
+            if (_section == Goods) UIKit.MakeBold(foot, "Dükkânında " + shop.goods.Count + " mobilya var", 25, Theme.TextMuted);
+            else
             {
-                var info = UIKit.MakeTag(foot, "Etkileri gör", Theme.Shade, Theme.GoldLight, 24, 46f, "info");
-                var hit = info.GetComponent<Image>();
-                UIKit.AddButton(hit, Bonuses);
+                int owned = Furniture.OwnedInDistrict(shop), all = g.FurnitureForSale.Count;
+                UIKit.MakeBold(foot, shop.District.Name + " eşyaları: " + owned + " / " + all, 25, owned >= all ? Theme.PositiveText : Theme.TextMuted);
             }
+            var info = UIKit.MakeTag(foot, "Etkileri gör", Theme.Shade, Theme.GoldLight, 24, 46f, "info");
+            UIKit.AddButton(info.GetComponent<Image>(), Bonuses);
+        }
+
+        /// <summary>Mobilyanın dört rengi.</summary>
+        private void Colors(RectTransform panel, RoomGood good)
+        {
+            var row = UIKit.MakeRow(panel, 18f, false, TextAnchor.MiddleCenter);
+            UIKit.SetLayout(row.gameObject, minHeight: 72f, preferredHeight: 72f);
+            for (int i = 0; i < good.ColorNames.Length; i++)
+            {
+                int color = i;
+                bool on = i == _color;
+                var dot = UIKit.MakePanel(row, on ? Theme.GoldLight : Theme.ShadeBorder, 36f, "Color");
+                UIKit.FixedSize(dot.gameObject, 72f, 72f);
+                var fill = UIKit.MakePanel(dot.transform, Theme.Hex((uint)good.Swatches[i]), 30f, "Fill");
+                UIKit.Place(fill.rectTransform, on ? 58f : 64f, on ? 58f : 64f);
+                fill.raycastTarget = false;
+                UIKit.AddButton(dot, () =>
+                {
+                    _color = color;
+                    (_scene as MiniShowroom)?.Dye(good.Id, color);
+                    Ui.RefreshNow();
+                });
+            }
+            var label = UIKit.MakeBold(row, good.ColorNames[_color], 30, Theme.TextSoft);
+            UIKit.SetLayout(label.gameObject, minWidth: 190f, preferredWidth: 190f);
         }
 
         private static void Flip(Button button)
@@ -250,35 +317,33 @@ namespace SaatOyunu.Views
             var order = new List<string>(room.Order);
             int i = order.IndexOf(Chosen().Id);
             _item = order[(i + by + order.Count) % order.Count];
+            _color = 0;
             room.Select(_item, true);
+            room.Dye(_item, 0);
             Ui.RefreshNow();
         }
 
-        private void Buy(FurnitureDef def)
+        private void Buy(RoomGood good)
         {
             var g = Game;
-            var r = g.BuyFurniture(def.Id);
+            var r = g.BuyGood(good.Id, good.ColorNames != null ? _color : -1);
             Ui.Report(r);
             if (!r.Ok) return;
             var room = _scene as MiniShowroom;
-            if (room != null && !_atHome)
+            if (room != null)
             {
-                room.Pack(def.Id);
-                room.Say(Furniture.OwnedInDistrict(g.ActiveShop) >= g.FurnitureForSale.Count ? "Hepsi senin oldu! Dükkân saraya döndü." : "Hayırlı olsun! Hemen paketleyip dükkânına yolluyorum.");
-            }
-            else
-            {
-                // Dükkânında bakarken aldı: mağazaya dönünce eşya "dükkânında" görünsün
-                _scene = null;
-                Sfx.Play(Sfx.Kind.Star, 0.7f);
+                room.Pack(good.Id);
+                room.Say(good.District != null && Furniture.OwnedInDistrict(g.ActiveShop) >= g.FurnitureForSale.Count ? "Hepsi senin oldu! Dükkân saraya döndü."
+                    : "Hayırlı olsun! Yerini beğenmezsen dükkânda \"Döşe\"den değiştir.");
             }
             Ui.RefreshNow();
         }
 
-        /// <summary>Bu dükkândaki eşyaların toplam etkisi (başka semtten gelenler dahil).</summary>
+        /// <summary>Bu dükkândaki eşyaların ve yerleşimin toplam etkisi (başka semtten gelenler dahil).</summary>
         private void Bonuses()
         {
             var shop = Game.ActiveShop;
+            var plan = RoomPlan.Load(shop, Game.State.trophies.Count > 0);
             var modal = Modal.Open(Ui.OverlayLayer, "Dükkânındaki eşyalar", "sofa");
             foreach (FurnitureEffect effect in Enum.GetValues(typeof(FurnitureEffect)))
             {
@@ -288,29 +353,31 @@ namespace SaatOyunu.Views
                 UIKit.MakeIcon(row, "check", 36f, Theme.PositiveText);
                 UIKit.MakeLabel(row, Furniture.EffectText(effect, total), 32, Theme.PositiveText, TextAnchor.MiddleLeft, FontStyle.Bold);
             }
-            string here = "", other = "";
+            string other = "";
             foreach (var def in Furniture.All)
-            {
-                if (!shop.HasFurniture(def.Id)) continue;
-                if (Furniture.SoldIn(def, shop.districtId)) here += (here.Length > 0 ? ", " : "") + def.Name;
-                else other += (other.Length > 0 ? ", " : "") + def.Name;
-            }
-            if (here.Length > 0) UIKit.MakeLabel(modal.Body, here, 28, Theme.TextSoft).horizontalOverflow = HorizontalWrapMode.Wrap;
+                if (shop.HasFurniture(def.Id) && !Furniture.SoldIn(def, shop.districtId)) other += (other.Length > 0 ? ", " : "") + def.Name;
             if (other.Length > 0) UIKit.MakeLabel(modal.Body, "Başka semtten: " + other, 28, Theme.TextMuted).horizontalOverflow = HorizontalWrapMode.Wrap;
-            UIKit.MakeLabel(modal.Body, "Her semtin mobilyacısı kendi tarzında eşya satar; yeni semtte dükkân açınca yeni parçalar çıkar.", 25, Theme.TextMuted)
+
+            var stars = UIKit.MakeRow(modal.Body, 12f);
+            UIKit.MakeBold(stars, "Yerleşimin şıklığı", 30, Theme.TextWarm);
+            UIKit.MakeStars(stars, plan.Stars, 5, 36f);
+            string nooks = "";
+            foreach (int i in plan.Nooks) nooks += (nooks.Length > 0 ? "\n" : "") + RoomGoods.Nooks[i].Name + ": " + RoomGoods.Nooks[i].Bonus;
+            UIKit.MakeLabel(modal.Body, nooks.Length > 0 ? nooks : "Henüz kurulu köşe yok.", 28, nooks.Length > 0 ? Theme.PositiveText : Theme.TextMuted).horizontalOverflow = HorizontalWrapMode.Wrap;
+            UIKit.MakeLabel(modal.Body, "Birbirine yakışan eşyaları yan yana koyunca köşe olur ve bonus verir: koltukla sehpa çay köşesi, üç saat saat duvarı. Yerlerini dükkândaki \"Döşe\"den değiştirirsin.", 25, Theme.TextMuted)
                 .horizontalOverflow = HorizontalWrapMode.Wrap;
             UIKit.MakeButton(modal.Body, "Kapat", ButtonStyle.Dark, modal.Close, "x", 92f, 32);
         }
 
         // ------------------------------------------------------------------
-        //  Duvar, cam, tabela
+        //  Cam ve tabela
 
         private void LookPanel(RectTransform panel)
         {
             var g = Game;
             var shop = g.ActiveShop;
             var part = Part;
-            var options = Looks.Options(part);
+            var options = Looks.Options(part, shop.districtId);
             int current = Looks.Selected(shop, part);
             int index = _look >= 0 && _look < options.Count ? _look : current;
             var o = options[index];
@@ -330,7 +397,7 @@ namespace SaatOyunu.Views
             var effects = UIKit.MakeRow(panel, 14f, true);
             UIKit.SetLayout(effects.gameObject, minHeight: 100f);
             effects.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
-            Effect(effects, "Dükkânın şıklığı", quality + " / 6" + (after != quality ? "  >  " + after + " / 6" : ""), after > quality ? Theme.PositiveText : after < quality ? Theme.Warning : Theme.Text, Theme.Shade);
+            Effect(effects, "Dükkânın şıklığı", quality + " / " + Looks.MaxQuality + (after != quality ? "  >  " + after + " / " + Looks.MaxQuality : ""), after > quality ? Theme.PositiveText : after < quality ? Theme.Warning : Theme.Text, Theme.Shade);
             Effect(effects, "Zengin müşteri", "+%" + Mathf.RoundToInt((float)(after * Looks.RichPerQuality) * 100f) + " şans", after > quality ? Theme.PositiveText : Theme.Text, Theme.Shade);
 
             var buttons = UIKit.MakeRow(panel, 14f, true);
@@ -351,7 +418,7 @@ namespace SaatOyunu.Views
                 return;
             }
             long cost = g.LookCost(part, index);
-            string verb = part == LookPart.Wall ? "BOYAT" : part == LookPart.Glass ? "TAKTIR" : "ASTIR";
+            string verb = part == LookPart.Glass ? "TAKTIR" : "ASTIR";
             var buy = UIKit.MakeButton(buttons, verb + "  ·  " + (cost > 0 ? Money.Format(cost) : "ÜCRETSİZ"), ButtonStyle.Gold, () =>
             {
                 var r = g.BuyLook(part, index);
@@ -366,52 +433,6 @@ namespace SaatOyunu.Views
             }, "coin", 112f, 36, g.State.money >= cost ? null : "kasada yeterli para yok");
             UIKit.SetLayout(buy.gameObject, preferredWidth: 0f, flexibleWidth: 1.15f);
             UIKit.SetInteractable(buy, g.State.money >= cost);
-        }
-
-        // ------------------------------------------------------------------
-        //  Dükkânda gör
-
-        /// <summary>Kendi dükkânının sahnesi, seçilen eşya yerinde: almadan önce nasıl duracağını gösterir.</summary>
-        private void AtHome(ScreenHost host, RectTransform area, FurnitureDef def)
-        {
-            const float counterBottom = 530f;
-            var shop = Game.ActiveShop;
-            bool owned = shop.HasFurniture(def.Id);
-            var copy = new ShopState
-            {
-                districtId = shop.districtId, wall = shop.wall, glass = shop.glass, sign = shop.sign, name = shop.name, furniture = new List<string>(shop.furniture),
-            };
-            if (!owned) copy.furniture.Add(def.Id);
-
-            area.gameObject.AddComponent<RectMask2D>();
-            Canvas.ForceUpdateCanvases();
-            float height = area.rect.height > 200f ? area.rect.height : 1500f;
-            var slot = FurnitureSlot(def.Id);
-            // Alttan tezgâh görünsün; yüksekteki eşya üst çiplerin altında kalmasın
-            float itemTop = 1210f - slot.y;
-            float bottom = Mathf.Max(counterBottom, itemTop - height + host.MiniRowBottom + 110f);
-            var stage = UIKit.MakeRect("ShopPreview", area);
-            UIKit.Set(stage, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, -bottom), new Vector2(1080f, 2340f));
-            var bg = ShopBackdrop(stage, copy);
-            for (int i = 0; i < bg.transform.childCount; i++)
-            {
-                var child = bg.transform.GetChild(i);
-                if (child.name != def.Id) continue;
-                var glow = UIKit.MakeArt(bg.transform, "UI/glow", "Glow");
-                glow.color = Theme.WithAlpha(Theme.GoldLight, 0.55f);
-                float size = Mathf.Max(slot.width, slot.height) * 1.5f;
-                UIKit.Set(glow.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(slot.x + slot.width / 2f, -(1100f + slot.y + slot.height / 2f)), new Vector2(size, size));
-                glow.transform.SetSiblingIndex(i);
-                Pulse.Attach(child, 0.03f, 1.6f);
-                break;
-            }
-            CounterWithStock(stage, Game.State.inventory, counterBottom);
-            CounterGlass(stage, copy, counterBottom);
-
-            var tag = UIKit.MakeTag(stage, owned ? "DÜKKÂNINDA" : "BURAYA GELECEK", owned ? Theme.Positive : Theme.Gold, owned ? Theme.Text : Theme.OnGold, 30, 58f, owned ? "check" : "arrowdown");
-            float x = Mathf.Clamp(slot.x + slot.width / 2f - 540f, -350f, 350f);
-            UIKit.FitContent(tag.gameObject, true, false);
-            UIKit.PlaceBottom(tag, x, itemTop + 10f, tag.sizeDelta.x, 58f);
         }
 
         // ------------------------------------------------------------------

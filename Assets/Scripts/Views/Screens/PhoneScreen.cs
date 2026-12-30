@@ -139,7 +139,7 @@ namespace SaatOyunu.Views
         public override void Build(ScreenHost host)
         {
             var root = host.Root;
-            ShopBackdrop(root, Game.ActiveShop, 0.35f);
+            ShopRoom.Behind(root, Game, 0.38f);
             _saleRows.Clear();
             _saleResult = null;
 

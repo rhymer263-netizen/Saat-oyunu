@@ -47,7 +47,8 @@ namespace SaatOyunu.Tests
             {
                 int h = Districts.IndexOf(d.Id) % 3;
                 var own = Furniture.All.Where(f => f.DistrictId == d.Id).Select(f => f.Id).ToList();
-                var g = new MiniShowroom(d.Id, seller, own.Take(2), 5);
+                var shop = new ShopState { districtId = d.Id, furniture = own.Take(2).ToList(), goods = new List<string> { "berjer", "vazo", "vazo", "vazo" } };
+                var g = new MiniShowroom(shop, seller, false, 5);
                 g.Say("Hoş geldin! Beğendiğin eşyaya dokun, dükkânında nasıl durur bak.");
                 check(own.All(id => g.Order.Contains(id)) && g.Order.Count() == own.Count, d.Id + ": mağazada bütün eşyalar yok");
                 foreach (string id in own)
@@ -56,6 +57,32 @@ namespace SaatOyunu.Tests
                     check(g.Selected == id, id + ": seçilmedi");
                     Run(g, 0.9f, "mobilya " + id, heights[h]);
                 }
+                var m = new MiniShowroom(shop, seller, true, 5);
+                var goods = RoomGoods.All.Where(x => x.Price > 0).ToList();
+                check(goods.All(x => m.Order.Contains(x.Id)) && m.Order.Count() == goods.Count, d.Id + ": mobilya reyonunda bütün mobilyalar yok");
+                foreach (var good in goods)
+                {
+                    m.Select(good.Id, true);
+                    m.Dye(good.Id, 1 + h);
+                    Run(m, 0.5f, "reyon " + good.Id, heights[h]);
+                }
+                var touched = new HashSet<string>();
+                m.Picked = id => touched.Add(id);
+                foreach (var good in goods)
+                {
+                    m.Select(good.Id, true);
+                    Run(m, 1.4f, "reyon " + good.Id, heights[h]);
+                    for (float y = -heights[h] / 2f + 260f; y < heights[h] / 2f - 40f; y += 40f)
+                        for (float x = -380f; x < 390f; x += 70f)
+                        {
+                            m.PointerDown(x, y);
+                            m.PointerUp(x, y);
+                        }
+                }
+                check(touched.Count == goods.Count, d.Id + ": dokunulamayan mobilya var: " + string.Join(", ", goods.Where(x => !touched.Contains(x.Id)).Select(x => x.Id)));
+                m.Pack("dolap");
+                Run(m, 3f, "reyon paket " + d.Id, heights[h]);
+                check(!m.Packing, d.Id + ": mobilya paketi bitmedi");
                 g.Pack(own[3]);
                 Run(g, 4f, "mobilya paket " + d.Id, heights[h]);
                 check(!g.Packing, d.Id + ": paket bitmedi");
@@ -67,9 +94,9 @@ namespace SaatOyunu.Tests
                 g.Grow();
                 Run(g, 2f, "dolap büyür " + level, heights[level % 3]);
             }
-            foreach (LookPart part in Enum.GetValues(typeof(LookPart)))
+            foreach (var part in new[] { LookPart.Glass, LookPart.Sign })
             {
-                int n = Looks.Options(part).Count;
+                int n = Looks.Options(part, null).Count;
                 var g = new MiniBooth(seller, part, 0, i => i * 1500L, "ZAMAN USTASI", models.Skip(8).Take(4), 3);
                 for (int i = 0; i < n; i++)
                 {

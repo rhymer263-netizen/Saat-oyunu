@@ -166,6 +166,7 @@ namespace SaatOyunu.Core
                 var def = Furniture.Get(id);
                 if (def != null) back += Money.RoundNice(Furniture.Cost(def) * Property.FurnitureRefund);
             }
+            foreach (string id in shop.goods) back += Money.RoundNice(RoomGoods.Cost(RoomGoods.Get(id), d) * Property.FurnitureRefund);
             return back;
         }
 

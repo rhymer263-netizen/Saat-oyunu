@@ -1076,18 +1076,29 @@ namespace SaatOyunu.Tests
             g.DebugAddMoney(1_000_000);
             Check(Looks.Quality(g.ActiveShop) == 0 && Looks.RichBonus(g.ActiveShop) == 0, "Başta sade görünüş");
             long money = g.State.money;
-            long cost = g.LookCost(LookPart.Wall, 5);
-            Check(g.BuyLook(LookPart.Wall, 5).Ok && g.ActiveShop.wall == 5 && g.State.money == money - cost && g.State.today.invested == cost,
+            long cost = g.LookCost(LookPart.Wall, 3);
+            Check(g.BuyLook(LookPart.Wall, 3).Ok && g.ActiveShop.wall == 3 && g.State.money == money - cost && g.State.today.invested == cost,
                 "Duvar boyandı");
-            Check(g.BuyLook(LookPart.Wall, 5).Ok && g.State.money == money - cost, "Aynı seçim tekrar ödenmez");
+            Check(g.BuyLook(LookPart.Wall, 3).Ok && g.State.money == money - cost, "Aynı seçim tekrar ödenmez");
             g.BuyLook(LookPart.Glass, 2);
             g.BuyLook(LookPart.Sign, 2);
-            Check(Looks.Quality(g.ActiveShop) == 6 && Math.Abs(Looks.RichBonus(g.ActiveShop) - 0.15) < 1e-9, "Lüks görünüş zengin müşteri çeker");
-            var shop2 = new ShopState { districtId = "nisantasi" };
-            Check(Looks.Cost(Looks.Walls[5], shop2.District) > Looks.Cost(Looks.Walls[5], Districts.Get("mahalle")), "Lüks semtte işçilik pahalı");
+            g.BuyLook(LookPart.Floor, 3);
+            Check(Looks.Quality(g.ActiveShop) == Looks.MaxQuality && Math.Abs(Looks.RichBonus(g.ActiveShop) - 0.2) < 1e-9, "Lüks görünüş zengin müşteri çeker");
+            money = g.State.money;
+            Check(g.LookCost(LookPart.Wall, 1) > 0 && g.BuyLook(LookPart.Wall, 0).Ok && g.BuyLook(LookPart.Wall, 3).Ok && g.State.money == money, "Bir kez ödenen duvara bedava dönülür");
+            Check(g.BuyLook(LookPart.Counter, 2).Ok && Looks.Current(g.ActiveShop, LookPart.Counter).Art == "Oda/tezgah2" && g.State.money < money, "Tezgâh değişir");
+            foreach (string d in RoomPlan.Districts)
+            {
+                var other = new ShopState { districtId = d };
+                Check(Looks.Current(other, LookPart.Counter).Art == "Oda/tezgah" + Array.IndexOf(RoomPlan.Districts, d) && Looks.Cost(Looks.Current(other, LookPart.Counter), other.District) == 0,
+                    d + ": hazır gelen tezgâh semtin kendininki");
+                Check(Looks.Options(LookPart.Counter, d).Select(o => o.Art).Distinct().Count() == 5, d + ": beş ayrı tezgâh");
+            }
+            var wall = Looks.Options(LookPart.Wall, "mahalle")[3];
+            Check(Looks.Cost(wall, Districts.Get("nisantasi")) > Looks.Cost(wall, Districts.Get("mahalle")), "Lüks semtte işçilik pahalı");
             g.ActiveShop.wall = 99;
             g.ActiveShop.Normalize();
-            Check(g.ActiveShop.wall == Looks.Walls.Count - 1, "Görünüş normalize edilir");
+            Check(g.ActiveShop.wall == 3, "Görünüş normalize edilir");
         }
 
         private static void TestAchievements()

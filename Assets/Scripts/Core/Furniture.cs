@@ -202,11 +202,14 @@ namespace SaatOyunu.Core
             return n;
         }
 
-        /// <summary>Bir dükkânın sahip olduğu eşyalardaki belli bir etkinin toplamı.</summary>
+        /// <summary>
+        /// Bir dükkânda belli bir etkinin toplamı: sahip olduğu eşyalar (depoda dursalar da) ile yerleşimin kazandırdığı köşe ve
+        /// şıklık bonusları.
+        /// </summary>
         public static double Total(ShopState shop, FurnitureEffect effect)
         {
-            double sum = 0;
             if (shop == null || shop.furniture == null) return 0;
+            double sum = shop.RoomBonus(effect);
             foreach (string id in shop.furniture)
             {
                 var def = Get(id);

@@ -270,6 +270,10 @@ namespace SaatOyunu.Tests
             TestPriceShow();
             TestBrandShow();
             TestLooks();
+            TestRoomPlan();
+            TestRoomShopping();
+            TestRoomMigration();
+            TestMiniRoom();
             TestAchievements();
             TestNewStateReload();
             TestWatchShapes();
@@ -2945,9 +2949,9 @@ namespace SaatOyunu.Tests
 
             // Görünüş: sıradaki seçenek paranın %5'inden ucuzsa
             if (!Skip.Contains("looks"))
-            foreach (LookPart part in new[] { LookPart.Sign, LookPart.Glass, LookPart.Wall })
+            foreach (LookPart part in new[] { LookPart.Sign, LookPart.Glass, LookPart.Wall, LookPart.Floor })
             {
-                var list = Looks.Options(part);
+                var list = Looks.Options(part, g.ActiveShop.districtId);
                 int next = Looks.Selected(g.ActiveShop, part) + 1;
                 while (next < list.Count && list[next].Quality <= Looks.Current(g.ActiveShop, part).Quality) next++;
                 if (next < list.Count && g.LookCost(part, next) <= g.State.money * 0.05) g.BuyLook(part, next);

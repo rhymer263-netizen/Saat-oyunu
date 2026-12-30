@@ -379,6 +379,7 @@ function listPngs(dirRel) {
   await page.addScriptTag({ path: path.join(__dirname, 'title-art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'saatgram-art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'tower-art.js') });
+  await page.addScriptTag({ path: path.join(__dirname, 'room-art.js') });
   // Gömülü yazı tipleri (fonts/*.woff2, ör. giriş ekranının başlığı): SVG resim olarak çizildiğinden yazı tipi
   // sayfadan okunamaz, data: adresiyle SVG'nin içine gömülür.
   const fontDir = path.join(__dirname, 'fonts');

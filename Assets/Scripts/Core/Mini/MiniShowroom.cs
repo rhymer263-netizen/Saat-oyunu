@@ -4,13 +4,13 @@ using System.Collections.Generic;
 namespace SaatOyunu.Core
 {
     /// <summary>
-    /// Mobilyacının eşya reyonu: yana kaydırarak gezilen mağaza. Semtin yedi eşyası gerçek yerinde durur (yerdekiler
-    /// platformda, tablolar duvarda, avizeler tavanda), her birinin fiyat etiketi vardır. Dokunulan eşya öne çıkar,
-    /// alınan eşya kutulanıp gider.
+    /// Mobilyacının eşya reyonları: yana kaydırarak gezilen mağaza. Birinde semtin yedi özel eşyası, öbüründe her semtte
+    /// satılan renk renk mobilyalar gerçek yerinde durur (yerdekiler platformda, tablolar duvarda, avizeler tavanda), her
+    /// birinin fiyat etiketi vardır. Dokunulan eşya öne çıkar, alınan eşya kutulanıp gider.
     /// </summary>
     public sealed class MiniShowroom : MiniVenue
     {
-        /// <summary>Mağazadaki bir eşyanın yeri: x mağazanın solundan, Lift alt kenarının yerden yüksekliği.</summary>
+        /// <summary>Mağazadaki bir eşyanın yeri: x mağazanın solundan, Lift alt kenarının yerden (yerdekilerde platformdan) yüksekliği.</summary>
         private readonly struct Spot
         {
             public readonly string Id;
@@ -81,6 +81,19 @@ namespace SaatOyunu.Core
             } },
         };
 
+        /// <summary>Her semtte satılan mobilyaların reyonu; tezgâh eşyaları yüksek kaidelerde.</summary>
+        private static readonly Spot[] Common =
+        {
+            new Spot("berjer", 0, 560f, 0f, 260f, 330f), new Spot("afis", 1, 560f, 520f, 180f, 250f), new Spot("kanepe", 0, 970f, 0f, 430f, 250f),
+            new Spot("raf", 1, 880f, 480f, 300f, 180f), new Spot("istasyon", 1, 1160f, 500f, 200f, 200f), new Spot("sehpa", 0, 1360f, 0f, 210f, 170f),
+            new Spot("sarkit", 2, 1380f, 480f, 150f, 350f), new Spot("sandalye", 0, 1600f, 0f, 150f, 270f), new Spot("aplik", 1, 1600f, 500f, 110f, 170f),
+            new Spot("halim", 0, 2030f, 0f, 560f, 150f), new Spot("ayna", 1, 1850f, 440f, 190f, 260f), new Spot("sarmasik", 2, 2140f, 480f, 190f, 330f),
+            new Spot("dolap", 0, 2520f, 0f, 250f, 540f), new Spot("ayakli", 0, 2800f, 0f, 170f, 600f), new Spot("cekmece", 0, 3120f, 0f, 330f, 270f),
+            new Spot("pervane", 2, 3120f, 610f, 150f, 190f), new Spot("lambader", 0, 3440f, 0f, 170f, 480f), new Spot("portmanto", 0, 3680f, 0f, 170f, 480f),
+            new Spot("zeytin", 0, 3950f, 0f, 230f, 430f), new Spot("yazarkasa", 0, 4250f, 150f, 210f, 200f), new Spot("banker", 0, 4520f, 190f, 180f, 190f),
+            new Spot("terazi", 0, 4790f, 150f, 210f, 180f), new Spot("fanus", 0, 5040f, 190f, 140f, 210f), new Spot("vazo", 0, 5260f, 150f, 130f, 220f),
+        };
+
         private static readonly Dictionary<string, Style> Styles = new Dictionary<string, Style>
         {
             { "mahalle", new Style(0, 0xE8D7B4, 0xDCC79C, 0x8A5A36, 0x6B4226, 0xB27C4C, 0x96633A, 0x3F7F62) },
@@ -97,7 +110,7 @@ namespace SaatOyunu.Core
         private readonly Style _style;
         private readonly float _world;
         private readonly Dictionary<string, long> _prices = new Dictionary<string, long>();
-        private readonly HashSet<string> _owned;
+        private readonly Dictionary<string, int> _owned = new Dictionary<string, int>(), _colors = new Dictionary<string, int>();
         private float _cam, _vel, _goal = -1f, _drag;
         private float _k = 1f, _floor;
         private bool _dragging;
@@ -108,15 +121,20 @@ namespace SaatOyunu.Core
         /// <summary>Eşyaya dokununca (kimliği).</summary>
         public Action<string> Picked;
 
-        public MiniShowroom(string districtId, Customer seller, IEnumerable<string> owned, int seed) : base(seller, 21, seed)
+        /// <summary>common: semte özel eşyalar değil, her semtte satılan mobilyalar.</summary>
+        public MiniShowroom(ShopState shop, Customer seller, bool common, int seed) : base(seller, 21, seed)
         {
-            if (!Plans.TryGetValue(districtId, out _spots)) _spots = Plans[Districts.StartId];
+            string districtId = shop.districtId;
+            if (common) _spots = Common;
+            else if (!Plans.TryGetValue(districtId, out _spots)) _spots = Plans[Districts.StartId];
             if (!Styles.TryGetValue(districtId, out _style)) _style = Styles[Districts.StartId];
-            _owned = new HashSet<string>(owned);
             foreach (var s in _spots)
             {
-                _prices[s.Id] = Furniture.Cost(Furniture.Get(s.Id));
-                _world = MathF.Max(_world, s.X + s.W / 2f + 90f);
+                var good = RoomGoods.Get(s.Id);
+                _prices[s.Id] = RoomGoods.Cost(good, shop.District);
+                _owned[s.Id] = shop.Owns(good);
+                _colors[s.Id] = 0;
+                _world = MathF.Max(_world, s.X + s.W / 2f + (common ? 260f : 90f)); // en sondaki de ortaya gelebilsin
             }
         }
 
@@ -127,6 +145,16 @@ namespace SaatOyunu.Core
             {
                 foreach (var s in _spots) yield return s.Id;
             }
+        }
+
+        private string Art(string id) => RoomGoods.Get(id).ArtOf(_colors[id]);
+
+        /// <summary>Sergideki eşyanın rengi.</summary>
+        public void Dye(string id, int color)
+        {
+            if (_colors[id] == color) return;
+            _colors[id] = color;
+            Play(MiniSfx.Pop, 1.2f, 0.5f);
         }
 
         /// <summary>Eşyayı seçer; glide: kamera oraya kaysın.</summary>
@@ -213,7 +241,7 @@ namespace SaatOyunu.Core
                 {
                     if (s.Kind == 0 != (pass == 0)) continue;
                     float x = SX(s), b = Bottom(s), pad = 16f;
-                    if (!Hit(p, x - s.W * _k / 2f - pad, b - s.H * _k - pad, s.W * _k + pad * 2f, s.H * _k + pad * 2f + (s.Kind == 0 ? Plinth * _k : 56f))) continue;
+                    if (!Hit(p, x - s.W * _k / 2f - pad, b - s.H * _k - pad, s.W * _k + pad * 2f, s.H * _k + pad * 2f + (s.Kind == 0 ? (Plinth + s.Lift) * _k : 56f))) continue;
                     Play(MiniSfx.Pop, 1.1f, 0.5f);
                     Selected = s.Id;
                     GoTo(s.Id);
@@ -259,7 +287,7 @@ namespace SaatOyunu.Core
             if (was < 0.95f && _packT >= 0.95f) Play(MiniSfx.Brush, 1.2f, 0.7f);
             if (was < 1.45f && _packT >= 1.45f) Play(MiniSfx.Whoosh, 0.9f, 0.7f);
             if (_packT < 2.1f) return;
-            _owned.Add(_pack);
+            _owned[_pack]++;
             _pack = null;
             Play(MiniSfx.Ding, 1.1f, 0.6f);
             Twinkle(x, y - s.H * _k * 0.5f, 8, 90f);
@@ -270,7 +298,7 @@ namespace SaatOyunu.Core
 
         private float SX(in Spot s) => s.X * _k - _cam - 512f;
 
-        private float Bottom(in Spot s) => s.Kind == 0 ? _floor - Plinth * _k : _floor - s.Lift * _k;
+        private float Bottom(in Spot s) => _floor - (s.Kind == 0 ? s.Lift + Plinth : s.Lift) * _k;
 
         private float ArrowY => _floor - 330f * _k;
 
@@ -376,7 +404,7 @@ namespace SaatOyunu.Core
         {
             float x = SX(s), w = s.W * _k, h = s.H * _k, b = Bottom(s);
             if (x + w / 2f + 90f < -512f || x - w / 2f - 90f > 512f) return;
-            bool sel = s.Id == Selected, own = _owned.Contains(s.Id), packing = s.Id == _pack;
+            bool sel = s.Id == Selected, own = _owned[s.Id] >= RoomGoods.Get(s.Id).Max, packing = s.Id == _pack;
             float swing = 0f, lift = 0f, scale = 1f;
             if (sel && !packing) lift = 7f + 5f * MathF.Sin(Clock * 3.2f);
             if (packing) scale = 1f - 0.45f * Smooth((_packT - 0.1f) / 0.3f);
@@ -384,19 +412,20 @@ namespace SaatOyunu.Core
 
             if (s.Kind == 0)
             {
-                float pw = w + 56f * _k, ph = Plinth * _k;
+                float pw = w + 56f * _k, ph = (Plinth + s.Lift) * _k;
                 D.Box(x - pw / 2f - 6f, _floor - 8f, pw + 12f, 24f, 12f, C(Black, 0.22f));
                 D.Box(x - pw / 2f, b, pw, ph + 6f, 9f, C(sel ? 0xE8B830 : 0xF2EBDD));
                 D.Box(x - pw / 2f, b, pw, 12f * _k, 6f, C(sel ? 0xFFE9A8 : 0xFFFDF6));
                 D.Rect(x - pw / 2f + 4f, b + ph, pw - 8f, 6f, C(Black, 0.16f));
-                if (!hidden) D.Img("Furniture/" + s.Id, x, b + 3f - lift, w, h, 0f, own ? 0.62f : 1f, 0.5f, 1f, scale, scale);
+                if (!hidden) D.Img(Art(s.Id), x, b + 3f - lift, w, h, 0f, own ? 0.62f : 1f, 0.5f, 1f, scale, scale);
             }
             else if (s.Kind == 1)
             {
                 if (!hidden)
                 {
-                    if (s.Id != "bakir_tabela" && s.Id != "guguklu") D.Box(x - w * 0.46f + 8f, b - h + 14f, w * 0.92f, h * 0.94f, 10f, C(Black, 0.14f));
-                    D.Img("Furniture/" + s.Id, x, b - h / 2f - lift, w, h, 0f, own ? 0.62f : 1f, 0.5f, 0.5f, scale, scale);
+                    if (_spots == Common) D.Shadow(Art(s.Id), x, b - h / 2f - lift, w, h, 7f, 12f, 0.24f);
+                    else if (s.Id != "bakir_tabela" && s.Id != "guguklu") D.Box(x - w * 0.46f + 8f, b - h + 14f, w * 0.92f, h * 0.94f, 10f, C(Black, 0.14f));
+                    D.Img(Art(s.Id), x, b - h / 2f - lift, w, h, 0f, own ? 0.62f : 1f, 0.5f, 0.5f, scale, scale);
                 }
             }
             else
@@ -404,7 +433,7 @@ namespace SaatOyunu.Core
                 float ty = b - h;
                 swing = MathF.Sin(Clock * 0.9f + s.X) * 0.022f;
                 D.Rect(x - 2.5f, rail, 5f, MathF.Max(0f, ty - rail + 10f), C(s.Id == "tabela" ? 0x2A221C : 0xC9A24A));
-                if (!hidden) D.Img("Furniture/" + s.Id, x, ty, w, h, swing, own ? 0.62f : 1f, 0.5f, 0f, scale, scale);
+                if (!hidden) D.Img(Art(s.Id), x, ty, w, h, swing, own ? 0.62f : 1f, 0.5f, 0f, scale, scale);
             }
 
             if (packing) Box(x, b, w, h);
@@ -417,6 +446,13 @@ namespace SaatOyunu.Core
                 D.Zig(2.5f, C(0x5A4630, 0.8f), x - 20f, b - 4f, x, tagY - 14f, x + 20f, b - 4f);
             }
             if (!packing) Tag(x, tagY, label, own ? 2 : sel ? 1 : 0, size, s.Kind == 0 ? w + 50f * _k : 0f);
+            // Aynısından birkaç tane alınabilen mobilyada kaç tane alındığı
+            int have = _owned[s.Id];
+            if (own || packing || have == 0) return;
+            float bx = MathF.Min(x + w / 2f, x + 110f * _k), by = b - h * (s.Kind == 0 ? 0.92f : 1f) + 6f;
+            D.Disc(bx + 2f, by + 4f, 25f, C(Black, 0.25f));
+            D.Disc(bx, by, 25f, C(0x3E9E5C));
+            D.Text(have.ToString(), bx, by + 1f, 30, C(White), 0, true, 40f);
         }
 
         /// <summary>Eşyanın üstüne inen karton kutu; bantlanır, yukarı uçup gider.</summary>

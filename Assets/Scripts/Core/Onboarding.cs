@@ -66,7 +66,7 @@ namespace SaatOyunu.Core
 
             // 2. gün: mobilyacı, toptancı
             new GuideQuest("furniture", 2, "Mobilyacıdan eşya al", "Eşyalar müşteri ve itibar getirir", "sofa", 200,
-                new[] { "shop.buyitem", "map.furniture", "tab.1" }, g => g.State.shops.Exists(s => s.furniture.Count > 0)),
+                new[] { "shop.buyitem", "map.furniture", "tab.1" }, g => g.State.shops.Exists(s => s.furniture.Count > 0 || s.goods.Count > RoomGoods.Starter.Length)),
             new GuideQuest("supplier", 2, "Toptancıya uğra", "Vitrinin boş kalmasın", "truck", 100,
                 new[] { "map.supplier", "tab.1" }, g => g.GuideMarked(Supplier)),
 

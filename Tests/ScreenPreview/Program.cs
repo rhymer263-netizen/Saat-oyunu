@@ -276,6 +276,22 @@ namespace SaatOyunu.Tests
             throw new Exception("alıcı çıkmadı");
         }
 
+        private static void Sahne_kisa_filmler()
+        {
+            var g = Rich(97, false, false);
+            Use(g, Place.Shop);
+            foreach (var id in new[] { "sell", "furniture" })
+            {
+                var card = ClipCard.Open(((Component)_ui).transform, Clips.Get(id), "BENİ OYNAT", null);
+                Lite.Frames(1f);
+                Shot("kisa_film_" + id + "_1");
+                Lite.Frames(3.6f);
+                Shot("kisa_film_" + id + "_2");
+                UnityEngine.Object.Destroy(card.gameObject);
+                Lite.Frames(0.1f);
+            }
+        }
+
         private static void Sahne_film()
         {
             var g = Rich(97, false, false);
@@ -1013,15 +1029,161 @@ namespace SaatOyunu.Tests
             Lite.Frames(2.5f);
             Tap("DÜKKÂNDA GÖR", 0.6f);
             Shot("mobilya_3_dukkanda");
+            Tap("Mobilyacı", 1f);
+            Tap("MOBİLYA", 1.5f);
+            Tap("AL  ·", 3f);
+            Shot("mobilya_4_renkli");
+            var room = Play<MiniShowroom>();
+            foreach (string id in new[] { "halim", "ayakli", "terazi" })
+            {
+                room.Select(id, true);
+                room.Picked(id);
+                Lite.Frames(2f);
+                Shot("mobilya_5_" + id);
+            }
+            Tap("Etkileri gör", 1f);
+            Shot("mobilya_6_etkiler");
+            Tap("Kapat", 1f);
+            Tap("DUVAR ZEMİN", 1f);
+            Shot("mobilya_7_duvar");
+            Tap("Mobilyacı", 1f);
             Tap("VİTRİN", 1f);
-            Tap("SATIN AL", 0.75f);
-            Shot("mobilya_4_vitrin");
-            Tap("DUVAR", 1f);
-            Shot("mobilya_5_duvar");
+            Shot("mobilya_8_vitrin");
             Tap("CAM", 1f);
-            Shot("mobilya_6_cam");
-            Tap("TABELA", 1f);
-            Shot("mobilya_7_tabela");
+            Shot("mobilya_9_cam");
+        }
+
+        // ------------------------------------------------------------------
+        //  Dükkânın içi
+
+        /// <summary>Dükkânı semtin hazır düzeniyle doldurur.</summary>
+        private static ShopGame Furnished(int seed, int day, string district, bool full = true)
+        {
+            var g = Morning(seed, day);
+            var shop = g.ActiveShop;
+            shop.districtId = district;
+            shop.name = "Zaman Ustası";
+            shop.furniture = Furniture.ForDistrict(district).Select(f => f.Id).ToList();
+            shop.goods.Clear();
+            if (full)
+                foreach (string part in RoomPlan.Presets[Array.IndexOf(RoomPlan.Districts, district)].Split(';'))
+                {
+                    var good = RoomGoods.Get(part.Split(' ')[0]);
+                    if (good.District == null) shop.goods.Add(good.Id);
+                }
+            else shop.furniture.Clear();
+            shop.room = null;
+            return g;
+        }
+
+        private static void Until(ShopGame g, Func<Negotiation, bool> want)
+        {
+            for (int i = 0; i < 400; i++)
+            {
+                if (g.Current != null && g.Current.IsOpen)
+                {
+                    if (want(g.Current)) return;
+                    if (!g.Reject().Ok && !g.ReturnServiceUnfinished().Ok) g.TakeBackWatch();
+                }
+                else if (!g.NextCustomer().Ok)
+                {
+                    g.CloseDay();
+                    g.AdvanceToNextDay();
+                    g.StartDay();
+                }
+                if (g.PendingChase != null) g.FinishChase(true);
+            }
+            throw new Exception("aranan müşteri gelmedi");
+        }
+
+        private static void Sahne_oda_sabah()
+        {
+            foreach (string d in RoomPlan.Districts)
+            {
+                var g = Furnished(11, 30, d);
+                Use(g, Place.Shop);
+                Shot("oda_sabah_" + d);
+            }
+        }
+
+        private static void Sahne_oda_ilk()
+        {
+            // Yeni oyunun ilk günü ve soygun kaydı
+            var g = ShopGame.NewGame(5);
+            Use(g, Place.Shop);
+            Shot("oda_ilk_1");
+            g.StartDay();
+            Until(g, n => n.PlayerBuys);
+            Use(g, Place.Shop);
+            Shot("oda_ilk_2");
+        }
+
+        private static void Sahne_oda_musteri()
+        {
+            foreach (string d in RoomPlan.Districts)
+            {
+                var g = Furnished(11, 30, d);
+                g.State.trophies.Add(new Trophy { day = 13, place = 1 });
+                g.State.trophies.Add(new Trophy { day = 41, place = 2 });
+                g.StartDay();
+                int k = Array.IndexOf(RoomPlan.Districts, d);
+                Until(g, n => k % 2 == 0 ? n.PlayerBuys && !n.IsTrade : n.IsTrade || k == 3 && !n.PlayerBuys && !n.Browsing && n.Customer.Watch != null);
+                Use(g, Place.Shop);
+                Shot("oda_musteri_" + d);
+            }
+        }
+
+        private static void Sahne_oda_aksam()
+        {
+            var g = Furnished(11, 30, "kadikoy");
+            ToEvening(g);
+            g.State.knock = new KnockState();
+            Use(g, Place.Shop);
+            Shot("oda_aksam_1_fis");
+            Use(g, Place.Phone);
+            Shot("oda_aksam_2_telefon");
+            g = Furnished(11, 30, "nisantasi");
+            Use(g, Place.Cabinet);
+            Shot("oda_aksam_3_dolap");
+            Use(g, Place.Collection);
+            Shot("oda_aksam_4_koleksiyon");
+            Use(g, Place.Menu);
+            Shot("oda_aksam_5_menu");
+        }
+
+        private static void Sahne_oda_kamera()
+        {
+            var g = Furnished(11, 30, "carsi");
+            g.State.robbery = new RobberyReport { day = g.State.day, shop = "carsi", minute = 190, camera = 2, value = 40_000, taken = { g.State.inventory[0] }, leftIds = g.State.inventory.Skip(1).Select(w => w.id).ToList() };
+            Use(g, Place.Shop);
+            Lite.Frames(4f);
+            Tap("TEKRAR İZLE", 1.6f);
+            Shot("oda_kamera_1");
+            Lite.Frames(2f);
+            Shot("oda_kamera_2");
+        }
+
+        private static void Sahne_oda_dose()
+        {
+            var g = Furnished(11, 30, "mahalle", false);
+            g.ActiveShop.goods.AddRange(RoomGoods.Starter);
+            Use(g, Place.Shop);
+            Tap("Döşe", 1f);
+            Shot("oda_dose_1");
+            var room = Play<MiniRoom>();
+            room.Show("berjer", 1);
+            Lite.Frames(1f);
+            Shot("oda_dose_2_dene");
+            g = Furnished(11, 30, "bagdat");
+            Use(g, Place.Shop);
+            Tap("Döşe", 1f);
+            Shot("oda_dose_3");
+            Play<MiniRoom>().Open(MiniRoom.Oda);
+            Lite.Frames(0.6f);
+            Shot("oda_dose_4_oda");
+            Play<MiniRoom>().Open(MiniRoom.Koseler);
+            Lite.Frames(0.6f);
+            Shot("oda_dose_5_koseler");
         }
 
         /// <summary>Beş semtin mobilyacısı, mağazanın iki ucu.</summary>
@@ -1324,18 +1486,6 @@ namespace SaatOyunu.Tests
 
         // ------------------------------------------------------------------
         //  Sürprizler: elektrik kesintisi, deli müşteri, gece kapısı
-
-        private static void Until(ShopGame g, Func<Negotiation, bool> want)
-        {
-            for (int i = 0; i < 400 && g.Phase == DayPhase.Open; i++)
-            {
-                var n = g.Current;
-                if (n != null && n.IsOpen && want(n)) return;
-                if (n != null && n.IsOpen) g.Reject();
-                else if (!g.NextCustomer().Ok) break;
-            }
-            throw new Exception("aranan müşteri gelmedi");
-        }
 
         private static void Sahne_kesinti()
         {

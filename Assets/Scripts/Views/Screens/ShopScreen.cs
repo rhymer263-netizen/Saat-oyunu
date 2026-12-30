@@ -122,14 +122,14 @@ namespace SaatOyunu.Views
         /// <summary>Arka plan, tezgâh ve tezgâhın arkası/önü için iki grup (müşteri arkada, saat önde).</summary>
         private void Scene(ScreenHost host, out RectTransform back, out RectTransform front, Negotiation n = null)
         {
-            ShopBackdrop(host.Root, Game.ActiveShop, 1f, Game.State.trophies);
-            float signBottom = HangSign(host, Game.ActiveShop, CounterTop + StageHeight);
+            var room = Room();
+            ShopRoom.Live(host.Root, room);
             DirtOverlay(host.Root, Game.ActiveShop);
             bool dark = Game.PowerCutToday;
             if (dark) DarkRoom(host.Root);
-            // Uzun telefonda sahnenin üstünde boş duvar kalır: konuşma balonu tabelaya kadar uzayabilir.
-            float room = host.Root.rect.height - CounterTop - signBottom - 40f;
-            _bubbleTop = Mathf.Clamp(room, StageHeight + 6f, StageHeight + 260f);
+            // Uzun telefonda sahnenin üstünde duvar kalır: konuşma balonu üst çiplere kadar uzayabilir.
+            float above = host.Root.rect.height - CounterTop - host.MiniRowBottom - 40f;
+            _bubbleTop = Mathf.Clamp(above, StageHeight + 6f, StageHeight + 260f);
             back = StageGroup(host, "StageBack");
 
             // Tezgâhın camlı bölmesinde vitrindeki saatlerimiz (yastıktaki saat hariç), üstünde cam.
@@ -137,14 +137,39 @@ namespace SaatOyunu.Views
                 : n.Customer.Watch != null ? n.Customer.Watch.id
                 : n.Browsing && n.Browse.LastShown >= 0 ? n.Browse.LastShown : 0;
             int wantedId = n != null && n.IsOpen && n.Customer.Wants != null ? n.Customer.Wants.id : 0; // takasta tezgâhın üstünde
-            CounterWithStock(host.Root, Game.State.inventory, PanelHeight, hiddenId, wantedId);
+            CounterWithStock(host.Root, Game.State.inventory, PanelHeight, hiddenId, wantedId, Looks.Current(Game.ActiveShop, LookPart.Counter).Art);
             var glass = CounterGlass(host.Root, Game.ActiveShop, PanelHeight);
             // Cama dokununca vitrin dolabı açılır (etiket fiyatları).
             Tutorial.Tag(UIKit.AddButton(glass, () => Ui.GoTo(GameUI.Place.Cabinet)), "shop.cabinet");
 
+            ShopRoom.CounterGoods(host.Root, room.Layouts, CounterTop, dark || wantedId != 0);
             if (dark) DarkCounter(host.Root);
             front = StageGroup(host, "StageFront");
             if (dark) LanternOnCounter(front);
+        }
+
+        private MiniInterior _room;
+        private string _roomKey;
+
+        /// <summary>Dükkânın canlı içi. Ekran yeniden kurulsa da kaldığı yerden sürer; eşya ya da duvar değişince yeniden kurulur.</summary>
+        private MiniInterior Room()
+        {
+            var g = Game;
+            string key = MiniInterior.KeyOf(g.ActiveShop, g.State.trophies.Count);
+            bool fresh = _room == null || _roomKey != key;
+            if (fresh)
+            {
+                _room = new MiniInterior(g.ActiveShop, g.State.trophies, Environment.TickCount);
+                _roomKey = key;
+            }
+            _room.Weather = g.TodayWeather;
+            _room.PowerCut = g.PowerCutToday;
+            float hour = ShopRoom.HourOf(g);
+            _room.Hour = (int)hour;
+            _room.Minute = (hour - (int)hour) * 60f;
+            _room.Dusk = ShopRoom.DuskOf(g);
+            if (fresh || g.Phase == DayPhase.Morning) _room.Snap();
+            return _room;
         }
 
         private static RectTransform StageGroup(ScreenHost host, string name)
@@ -157,12 +182,17 @@ namespace SaatOyunu.Views
 
         private void DistrictChips(ScreenHost host, Negotiation n)
         {
-            MiniChip(host, false, "map", Game.ActiveDistrict.Name, Theme.Gold);
             if (n != null)
             {
+                MiniChip(host, false, "map", Game.ActiveDistrict.Name, Theme.Gold);
                 MiniChip(host, true, "people", (n.Customer.Index + 1) + "/" + Game.State.customersToday, Theme.TextSoft);
                 return;
             }
+            var row = MiniRowLeft(host);
+            UIKit.MakeChip(row, "map", Game.ActiveDistrict.Name, GameUI.MiniChipHeight, 32, Theme.Gold, null, true);
+            // Dükkânı döşe: eşyaların yerini, duvarı ve zemini değiştir
+            var decorate = UIKit.MakeChip(row, "sofa", "Döşe", GameUI.MiniChipHeight, 32, Theme.Gold, null, true);
+            Tutorial.Tag(UIKit.AddButton(decorate.GetComponent<Image>(), () => RoomScreen.Open(Ui)), "shop.decorate");
             // Vitrin dolabına kısayol (tezgâhın camına dokunmakla aynı)
             var cabinet = MiniChip(host, true, "cabinet", "Vitrin " + Game.StockCount + "/" + Game.DisplayCapacity, Theme.Gold);
             Tutorial.Tag(UIKit.AddButton(cabinet.GetComponent<Image>(), () => Ui.GoTo(GameUI.Place.Cabinet)), "shop.cabinet");
@@ -181,6 +211,7 @@ namespace SaatOyunu.Views
             if (key != _lastCustomerKey)
             {
                 _lastCustomerKey = key;
+                _room.Enter();
                 SlideIn.Play(rt, new Vector2(-280f, 0f), 0.35f);
             }
             return avatar;
@@ -1506,7 +1537,7 @@ namespace SaatOyunu.Views
             else
             {
                 var sign = UIKit.MakeArt(back, "Shop/sign_closed", "Sign");
-                UIKit.PlaceBottom(sign.rectTransform, -248f, 330f, 380f, 300f);
+                UIKit.PlaceBottom(sign.rectTransform, -300f, 372f, 320f, 253f);
                 MorningNote(back, g);
             }
             WatchOnCounter(front, null);
@@ -1903,7 +1934,8 @@ namespace SaatOyunu.Views
         {
             const float width = 540f, height = 400f, textWidth = width - 94f, textHeight = height - 112f;
             var note = UIKit.MakeArt(back, "Shop/note", "Note");
-            UIKit.PlaceBottom(note.rectTransform, 258f, 236f, width, height);
+            UIKit.PlaceBottom(note.rectTransform, 292f, 262f, width, height);
+            note.rectTransform.localScale = new Vector3(0.88f, 0.88f, 1f); // arkadaki dükkân da görünsün
             note.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 3f);
 
             var text = UIKit.MakeRect("Text", note.transform);
@@ -1925,7 +1957,7 @@ namespace SaatOyunu.Views
         {
             var g = Game;
             var r = g.State.today;
-            ShopBackdrop(host.Root, Game.ActiveShop, 0.45f, Game.State.trophies);
+            ShopRoom.Behind(host.Root, Game, 0.62f);
 
             bool prizes = !g.Bankrupt && g.UnclaimedAchievements > 0;
             var list = host.MakeScroll(host.HudBottom + 30f, prizes ? 500f : 380f, 20f, 70);

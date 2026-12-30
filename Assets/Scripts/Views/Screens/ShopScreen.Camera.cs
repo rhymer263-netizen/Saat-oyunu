@@ -12,7 +12,7 @@ namespace SaatOyunu.Views
     public sealed partial class ShopScreen
     {
         private const float FootageCounterBottom = 530f;   // sahnede tezgâhın alt kenarı (dükkân ekranıyla aynı)
-        private const float FootageViewBottom = 530f;     // = tezgâhın alt kenarı: hırsızın ayakları görünmesin      // kameranın gördüğü alanın sahnedeki alt kenarı
+        private const float FootageViewBottom = 530f;      // kameranın gördüğü alanın alt kenarı (tezgâhınkiyle aynı: hırsızın ayakları görünmesin)
 
         /// <summary>İzlenmemiş kayıt varsa oynat (sabah, dükkân ekranı kurulurken).</summary>
         private void OpenFootageIfPending()
@@ -65,16 +65,18 @@ namespace SaatOyunu.Views
             UIKit.Set(stage, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, -FootageViewBottom), new Vector2(1080f, 2340f));
 
             var shop = g.State.shops.Find(s => s.districtId == r.shop) ?? g.ActiveShop;
-            ShopBackdrop(stage, shop, 1f, null, true);
+            var room = new MiniInterior(shop, g.State.trophies, r.day) { Dusk = 1f, PowerCut = true, Hour = 3f, Minute = 20f }; // gece: lambalar kapalı
+            ShopRoom.Still(stage, room);
             var thiefLayer = UIKit.MakeRect("ThiefLayer", stage);
             UIKit.Stretch(thiefLayer);
             var thief = UIKit.MakeArt(thiefLayer, "Minigame/burglar_walk1", "Thief");
             UIKit.PlaceBottom(thief.rectTransform, -820f, CctvFootage.ThiefY, CctvFootage.ThiefW, CctvFootage.ThiefH);
 
-            var counter = UIKit.MakeArt(stage, "Shop/counter", "Counter");
+            var counter = UIKit.MakeArt(stage, Looks.Current(shop, LookPart.Counter).Art, "Counter");
             UIKit.PlaceBottom(counter.rectTransform, 0f, FootageCounterBottom, 1080f, CounterArtHeight);
             var taken = FootageWatches(stage, g.FootageShowcase(r), r.taken.Count);
             CounterGlass(stage, shop, FootageCounterBottom);
+            ShopRoom.CounterGoods(stage, room.Layouts, FootageCounterBottom + CounterArtHeight);
 
             // Gece kamerası: her şey karanlık ve yeşilimsi (eklenen efektler bunun dışında kalır)
             var tint = r.camera > 0 ? new Color(0.55f, 0.72f, 0.6f) : new Color(0.42f, 0.52f, 0.46f);

@@ -81,6 +81,7 @@ namespace SaatOyunu.Core
                 districtId = Districts.StartId, openedDay = 1, leaseDay = 1,
                 weeklyRent = Property.BaseWeeklyRent(Districts.Get(Districts.StartId)),
                 landlord = Property.LandlordOf(seed, Districts.StartId, 0),
+                goods = new List<string>(RoomGoods.Starter),
             });
 
             var game = new ShopGame(state);
@@ -1612,27 +1613,53 @@ namespace SaatOyunu.Core
         /// <summary>Aktif dükkânın semtindeki mobilyacının sattığı eşyalar (ucuzdan pahalıya).</summary>
         public List<FurnitureDef> FurnitureForSale => Furniture.ForDistrict(ActiveShop.districtId);
 
-        /// <summary>Eşya mağazasından aktif dükkâna eşya al (her semtin mobilyacısı kendi eşyalarını satar).</summary>
-        public ActionResult BuyFurniture(string id)
-        {
-            var def = Furniture.Get(id);
-            if (def == null) return ActionResult.Fail("Böyle bir eşya yok.");
-            var shop = ActiveShop;
-            if (shop.HasFurniture(id)) return ActionResult.Fail(def.Name + " bu dükkânda zaten var.");
-            if (!Furniture.SoldIn(def, shop.districtId))
-            {
-                var home = Districts.Get(def.DistrictId);
-                return ActionResult.Fail(def.Name + " sadece " + (home != null ? home.Name : "başka bir semt") + " mobilyacısında satılıyor.");
-            }
+        /// <summary>Mobilyacıdaki bir eşyanın bu dükkândaki fiyatı.</summary>
+        public long GoodCost(RoomGood good) => RoomGoods.Cost(good, ActiveDistrict);
 
-            long cost = FurnitureCost(def);
+        /// <summary>Eşya mağazasından aktif dükkâna semte özel eşya al.</summary>
+        public ActionResult BuyFurniture(string id) => BuyGood(id);
+
+        /// <summary>
+        /// Mobilyacıdan eşya al. Semte özel eşyalar kendi semtinde ve bir kez, diğerleri her semtte satılır. place: kendiliğinden
+        /// yerleşsin (dükkân döşeme ekranında oyuncu yerini kendi seçer, yerleşimi SetRoom ile kaydeder).
+        /// </summary>
+        public ActionResult BuyGood(string id, int color = -1, bool place = true)
+        {
+            var good = RoomGoods.Get(id);
+            if (good == null || good.Fixed) return ActionResult.Fail("Böyle bir eşya yok.");
+            var shop = ActiveShop;
+            if (shop.Owns(good) >= good.Max)
+                return ActionResult.Fail(good.Max == 1 ? good.Name + " bu dükkânda zaten var." : "Aynı eşyadan en çok " + good.Max + " tane konur.");
+            if (good.District != null && good.District != shop.districtId)
+            {
+                var home = Districts.Get(good.District);
+                return ActionResult.Fail(good.Name + " sadece " + (home != null ? home.Name : "başka bir semt") + " mobilyacısında satılıyor.");
+            }
+            long cost = GoodCost(good);
             if (State.money < cost) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(cost) + ").");
 
+            var plan = place ? RoomPlan.Load(shop, HasTrophies) : null;
             State.money -= cost;
             State.today.invested += cost;
-            shop.furniture.Add(id);
+            (good.District != null ? shop.furniture : shop.goods).Add(id);
+            bool placed = true;
+            if (plan != null)
+            {
+                placed = plan.Put(good, color) != null;
+                shop.room = plan.Write();
+            }
             NotifyChanged();
-            return ActionResult.Success(def.Name + " dükkâna yerleşti!");
+            return ActionResult.Success(placed ? good.Name + " dükkâna yerleşti!" : good.Name + " alındı. Odada yer yok, depoda bekliyor.");
+        }
+
+        /// <summary>Kazanılmış kupa var mı (duvarda kupa rafı durur)?</summary>
+        public bool HasTrophies => State.trophies.Count > 0;
+
+        /// <summary>Aktif dükkânın yerleşimini kaydeder.</summary>
+        public void SetRoom(RoomPlan plan)
+        {
+            ActiveShop.room = plan.Write();
+            NotifyChanged();
         }
 
         public long CampaignCost(CampaignDef def) => Campaigns.Cost(def, ActiveDistrict);

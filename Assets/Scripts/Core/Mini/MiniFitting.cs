@@ -148,7 +148,7 @@ namespace SaatOyunu.Core
     }
 
     /// <summary>
-    /// Mobilyacının boya-cam-tabela reyonu: arkada örnek köşe (seçilen boya, cam ya da tabela o an üstünde), önde tezgâhta
+    /// Mobilyacının cam ve tabela reyonları: arkada örnek köşe (seçilen cam ya da tabela o an üstünde), önde tezgâhta
     /// ürünler. Dokunulan ürün örnek köşede denenir.
     /// </summary>
     public sealed class MiniBooth : MiniVenue
@@ -168,7 +168,7 @@ namespace SaatOyunu.Core
             : base(seller, 17, seed)
         {
             _part = part;
-            _options = Looks.Options(part);
+            _options = Looks.Options(part, null);
             _costs = new long[_options.Count];
             for (int i = 0; i < _costs.Length; i++) _costs[i] = cost(i);
             _current = _shown = _before = current;
@@ -190,7 +190,7 @@ namespace SaatOyunu.Core
             _before = _shown;
             _shown = index;
             _change = 0f;
-            Play(_part == LookPart.Wall ? MiniSfx.Brush : _part == LookPart.Glass ? MiniSfx.Squeak : MiniSfx.Whoosh, 1f, 0.6f);
+            Play(_part == LookPart.Glass ? MiniSfx.Squeak : MiniSfx.Whoosh, 1f, 0.6f);
         }
 
         /// <summary>Satın alındı: artık dükkânda bu var.</summary>
@@ -248,12 +248,8 @@ namespace SaatOyunu.Core
             // Örnek köşenin çerçevesi
             D.Box(_bx - 16f, _by - 16f, _bw + 32f, _bh + 34f, 14f, C(Black, 0.28f));
             D.Box(_bx - 14f, _by - 20f, _bw + 28f, _bh + 34f, 12f, C(0x4A3524));
-            switch (_part)
-            {
-                case LookPart.Glass: GlassBooth(); break;
-                case LookPart.Sign: SignBooth(); break;
-                default: WallBooth(); break;
-            }
+            if (_part == LookPart.Glass) GlassBooth();
+            else SignBooth();
             D.BoxLine(_bx - 7f, _by - 7f, _bw + 14f, _bh + 14f, 8f, 14f, C(0x8A5A36));
             D.BoxLine(_bx - 2f, _by - 2f, _bw + 4f, _bh + 4f, 5f, 3f, C(0xE7C895, 0.6f));
 
@@ -266,61 +262,12 @@ namespace SaatOyunu.Core
             D.Rect(-512f, _bench + 44f, 1024f, 10f, C(Black, 0.22f));
             for (int i = 0; i < _options.Count; i++) Product(i);
             D.Box(-492f, _bench + 74f, 300f, 82f, 12f, C(0x4A2E1A));
-            D.Text(_part == LookPart.Wall ? "BOYA" : _part == LookPart.Glass ? "CAM" : "TABELA", -342f, _bench + 115f, 40, C(0xF4C04C), 0, true, 270f);
+            D.Text(_part == LookPart.Glass ? "CAM" : "TABELA", -342f, _bench + 115f, 40, C(0xF4C04C), 0, true, 270f);
             Bubble(-350f, _bench + 34f - sw * 1.2f + 26f, sx + 6f, 27, 330f);
         }
 
         // ------------------------------------------------------------------
         //  Örnek köşeler
-
-        private void WallBooth()
-        {
-            float t = Smooth(_change / 1.1f), floor = _by + _bh * 0.86f;
-            int from = _options[_before].Color, to = _options[_shown].Color;
-            Paint(_bx, _bw, floor, from, _options[_before].Quality);
-            if (t > 0f) Paint(_bx, _bw * t, floor, to, _options[_shown].Quality);
-            // Lambri ve yer
-            float wains = floor - _bh * 0.13f;
-            D.Rect(_bx, wains, _bw, floor - wains, C(0x6B4226));
-            D.Rect(_bx, wains, _bw, 7f, C(0xA8743F));
-            for (int i = 0; i < 6; i++) D.Box(_bx + 12f + i * _bw / 6f, wains + 16f, _bw / 6f - 24f, floor - wains - 26f, 5f, C(0x5A3520));
-            D.Rect(_bx, floor, _bw, _by + _bh - floor, C(0xB27C4C), C(0x8E5F38));
-            // Köşedeki eşyalar: duvar rengi neyin yanında nasıl duruyor
-            float k = Clamp(_bh / 560f, 0.6f, 1.15f);
-            D.Img("Furniture/koltuk", _bx + _bw - 176f * k, floor + 24f, 310f * k, 280f * k, 0f, 1f, 0.5f, 1f);
-            D.Img("Furniture/guguklu", _bx + 104f * k, _by + 26f, 150f * k, 331f * k, 0f, 1f, 0.5f, 0f);
-            D.Img("Furniture/bitki", _bx + 96f * k, floor + 26f, 118f * k, 184f * k, 0f, 1f, 0.5f, 1f);
-            float cx = _bx + _bw * 0.6f, cy = _by + _bh * 0.24f, r = 80f * k;
-            D.Disc(cx + 5f, cy + 8f, r, C(Black, 0.22f));
-            D.Disc(cx, cy, r, C(0xC9A23B));
-            D.Disc(cx, cy, r * 0.84f, C(0xFFF8E8));
-            for (int i = 0; i < 12; i++) D.Disc(cx + MathF.Cos(i * Tau / 12f) * r * 0.7f, cy + MathF.Sin(i * Tau / 12f) * r * 0.7f, i % 3 == 0 ? 5f * k : 3f * k, C(0x3A2A1E));
-            float a = Clock * 0.5f;
-            D.Zig(6f * k, C(0x2A1D15), cx, cy, cx + r * 0.4f, cy - r * 0.22f);
-            D.Zig(4.5f * k, C(0x2A1D15), cx, cy, cx - r * 0.3f, cy - r * 0.5f);
-            D.Zig(2.5f, C(0xC8372D), cx, cy, cx + MathF.Sin(a) * r * 0.62f, cy - MathF.Cos(a) * r * 0.62f);
-            // Rulo
-            if (_change < 1.15f)
-            {
-                float rx = _bx + _bw * t, ry = _by + (wains - _by) * (0.5f + 0.42f * MathF.Sin(_change * 17f));
-                D.Zig(7f, C(0xC9CED6), rx + 26f, ry, rx + 60f, ry, rx + 60f, ry + 66f);
-                D.Box(rx + 49f, ry + 58f, 22f, 96f, 9f, C(0xC8423A));
-                D.Box(rx - 26f, ry - 58f, 52f, 116f, 14f, C(Mul(to, 0.92f)));
-                D.Box(rx - 20f, ry - 54f, 14f, 108f, 7f, C(White, 0.25f));
-            }
-        }
-
-        private void Paint(float x, float w, float floor, int color, int quality)
-        {
-            D.Rect(x, _by, w, floor - _by, C(Mul(color, 1.06f)), C(Mul(color, 0.9f)));
-            if (quality < 2) return;
-            for (int i = 0; i < 16; i++)
-            {
-                float px = _bx + (i * 173f + 40f) % _bw, py = _by + (i * 97f + 30f) % (_bh * 0.68f);
-                if (px > x + w) continue;
-                D.Star(px, py, 9f + 7f * MathF.Abs(MathF.Sin(Clock * 1.6f + i)), C(0xFFF3C0, 0.65f));
-            }
-        }
 
         private void GlassBooth()
         {
@@ -455,30 +402,13 @@ namespace SaatOyunu.Core
             float step = 650f / _options.Count, y = p.Y - (sel ? 12f + 3f * MathF.Sin(Clock * 4f) : 0f);
             D.Poly(C(Black, 0.2f), p.X - step * 0.36f, p.Y + 2f, p.X + step * 0.36f, p.Y + 2f, p.X + step * 0.42f, p.Y + 12f, p.X - step * 0.42f, p.Y + 12f);
             if (sel) D.Glow(p.X, y - 60f, 20f, 110f, C(0xFFE9A8, 0.55f));
-            if (_part == LookPart.Wall) Can(p.X, y, step * 0.8f, o);
-            else if (_part == LookPart.Glass) Pane(p.X, y, step * 0.62f, o);
+            if (_part == LookPart.Glass) Pane(p.X, y, step * 0.62f, o);
             else Board(p.X, y - 54f, step * 0.86f, 96f, o, "", 1f, 0f);
             bool cur = i == _current;
-            string text = cur ? _part == LookPart.Wall ? "SENDE" : _part == LookPart.Glass ? "TAKILI" : "ASILI" : _costs[i] > 0 ? Money.Format(_costs[i]) : "BEDAVA";
+            string text = cur ? _part == LookPart.Glass ? "TAKILI" : "ASILI" : _costs[i] > 0 ? Money.Format(_costs[i]) : "BEDAVA";
             Tag(p.X, _bench + 86f, text, cur ? 2 : sel ? 1 : 0, _options.Count > 4 ? 19 : 26, step - 6f);
             // Şıklık yıldızları
             for (int q = 0; q < o.Quality; q++) D.Img("Icons/star", p.X + (q - (o.Quality - 1) / 2f) * 32f, _bench + 134f, 30f, 30f, 0f, 1f, 0.5f, 0.5f, 1f, 1f, C(0xF5CD4E));
-        }
-
-        private void Can(float x, float y, float w, LookOption o)
-        {
-            float h = w * 1.08f;
-            D.Arc(x, y - h * 0.94f, w * 0.44f, 4f, -MathF.PI, 0f, C(0x98A2AE));
-            D.Box(x - w / 2f, y - h, w, h, 9f, C(0xC9CED6));
-            D.Rect(x - w / 2f + w * 0.7f, y - h + 6f, w * 0.18f, h - 12f, C(White, 0.4f));
-            D.Rect(x - w / 2f, y - h * 0.78f, w, h * 0.56f, C(o.Color));
-            D.Rect(x - w / 2f, y - h * 0.78f, w, 4f, C(White, 0.4f));
-            D.Rect(x - w / 2f, y - h * 0.26f, w, 4f, C(Black, 0.2f));
-            D.Box(x - w / 2f - 3f, y - h - 5f, w + 6f, 13f, 6f, C(0xE6EAEE));
-            // Kapaktan akan boya
-            D.Box(x - w * 0.3f, y - h - 2f, w * 0.36f, h * 0.2f, 8f, C(o.Color));
-            D.Box(x - w * 0.2f, y - h, w * 0.12f, h * 0.34f, 6f, C(o.Color));
-            if (o.Quality >= 2) D.Star(x + w * 0.14f, y - h * 0.5f, 15f + 5f * MathF.Sin(Clock * 3f), C(0xFFF6D8));
         }
 
         private void Pane(float x, float y, float w, LookOption o)

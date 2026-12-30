@@ -11,7 +11,7 @@ namespace SaatOyunu.Views
     /// </summary>
     public abstract class StoreScreen : VenueScreen
     {
-        protected const float ScreenUnit = 1.059f; // sahne birimi: 1020 birim = 1080 piksel
+        public const float ScreenUnit = 1.059f; // sahne birimi: 1020 birim = 1080 piksel
 
         protected StoreScreen(GameUI ui) : base(ui)
         {
@@ -72,13 +72,25 @@ namespace SaatOyunu.Views
                 var bg = UIKit.MakePanel(row, on ? Theme.Gold : Theme.Shade, 22f, "Tab");
                 UIKit.MakeOutline(bg.transform, on ? Theme.GoldLight : Theme.ShadeBorder, 22f);
                 UIKit.SetLayout(bg.gameObject, minHeight: 84f, preferredHeight: 84f, preferredWidth: 0f, flexibleWidth: 1f);
-                var h = UIKit.HStack(bg.gameObject, 8f, 0, TextAnchor.MiddleCenter);
-                h.padding = new RectOffset(6, 8, 0, 0);
-                h.childControlHeight = false;
                 var color = on ? Theme.OnGold : Theme.TextSoft;
-                UIKit.MakeIcon(bg.transform, tabs[i].icon, 38f, color);
-                var label = UIKit.MakeBold(bg.transform, tabs[i].label, tabs.Length > 4 ? 23 : 27, color, TextAnchor.MiddleCenter);
-                UIKit.FitTextHeight(label, 27);
+                if (tabs.Length > 5)
+                {
+                    // Dar sekme: ikon üstte, yazı altta
+                    var icon = UIKit.MakeIcon(bg.transform, tabs[i].icon, 38f, color);
+                    UIKit.PlaceTop(icon.rectTransform, 0f, 8f, 38f, 38f);
+                    var under = UIKit.MakeBold(bg.transform, tabs[i].label, 20, color, TextAnchor.MiddleCenter);
+                    UIKit.DockBottom(under.rectTransform, 28f, 7f);
+                    under.horizontalOverflow = HorizontalWrapMode.Overflow;
+                }
+                else
+                {
+                    var h = UIKit.HStack(bg.gameObject, 8f, 0, TextAnchor.MiddleCenter);
+                    h.padding = new RectOffset(6, 8, 0, 0);
+                    h.childControlHeight = false;
+                    UIKit.MakeIcon(bg.transform, tabs[i].icon, 38f, color);
+                    var label = UIKit.MakeBold(bg.transform, tabs[i].label, tabs.Length > 4 ? 23 : 27, color, TextAnchor.MiddleCenter);
+                    UIKit.FitTextHeight(label, 27);
+                }
                 UIKit.AddButton(bg, () =>
                 {
                     if (!on) pick(index);

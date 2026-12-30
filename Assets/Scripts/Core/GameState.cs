@@ -69,9 +69,14 @@ namespace SaatOyunu.Core
         public int[] upgrades = new int[Upgrades.Count];
         public List<string> furniture = new List<string>(); // eşya mağazasından alınanlar (FurnitureDef.Id)
         public int openedDay;
-        public int wall;            // görünüş: duvar rengi (Looks.Walls indeksi)
+        public int wall;            // görünüş: duvar (Looks.Options sırası, semte göre)
+        public int floor;           // görünüş: zemin
+        public int counter;         // görünüş: tezgâh (0: semtin kendi tezgâhı)
         public int glass;           // görünüş: vitrin camı (Looks.Glasses)
         public int sign;            // görünüş: tabela (Looks.Signs)
+        public List<string> looks = new List<string>();  // parası ödenmiş görünüşler (Looks.Keep)
+        public List<string> goods = new List<string>();  // her semtte satılan mobilyalardan alınanlar (RoomGood.Id, aynısından birkaç tane olabilir)
+        public string room;         // yerleşim (RoomPlan.Write); boşsa eşyalar kendiliğinden dizilir
         public string name;         // dükkânın adı (tabelada yazar; boşsa "SAATÇİ")
 
         // Sarı Site: kira / mülk
@@ -114,6 +119,34 @@ namespace SaatOyunu.Core
 
         public bool HasFurniture(string id) => furniture != null && furniture.Contains(id);
 
+        /// <summary>Bu eşyadan kaç tane var (odada ya da depoda)?</summary>
+        public int Owns(RoomGood good)
+        {
+            if (good.Fixed) return 1;
+            if (good.District != null) return HasFurniture(good.Id) ? 1 : 0;
+            int n = 0;
+            if (goods != null) foreach (string id in goods) if (id == good.Id) n++;
+            return n;
+        }
+
+        [NonSerialized] private RoomPlan _plan;
+        [NonSerialized] private string _planRoom;
+        [NonSerialized] private int _planCount;
+
+        /// <summary>Yerleşimin (köşeler, şıklık) bu etkiye katkısı.</summary>
+        public double RoomBonus(FurnitureEffect effect)
+        {
+            int count = (furniture?.Count ?? 0) * 1000 + (goods?.Count ?? 0);
+            if (count == 0) return 0;
+            if (_plan == null || _planCount != count || _planRoom != room)
+            {
+                _plan = RoomPlan.Load(this);
+                _planRoom = room;
+                _planCount = count;
+            }
+            return _plan.Bonus(effect);
+        }
+
         public int TotalLevels
         {
             get
@@ -147,9 +180,12 @@ namespace SaatOyunu.Core
             if (district != null && security < upgrades.Length && upgrades[security] < district.BuiltInSecurity)
                 upgrades[security] = Math.Min(district.BuiltInSecurity, Upgrades.All[security].MaxLevel);
 
-            wall = Looks.Clamp(wall, Looks.Walls.Count);
-            glass = Looks.Clamp(glass, Looks.Glasses.Count);
-            sign = Looks.Clamp(sign, Looks.Signs.Count);
+            if (looks == null) looks = new List<string>();
+            foreach (var part in Looks.Parts)
+            {
+                Looks.Select(this, part, Looks.Selected(this, part)); // geçersiz seçim düzelir
+                Looks.Keep(this, part, Looks.Selected(this, part));
+            }
             name = ShopNames.Clean(name);
             if (furniture == null) furniture = new List<string>();
             if (stock == null) stock = new List<WatchItem>();
@@ -163,6 +199,15 @@ namespace SaatOyunu.Core
             if (string.IsNullOrEmpty(landlord)) landlord = "Hacı Rıza";
             var seen = new HashSet<string>();
             furniture.RemoveAll(id => id == null || Furniture.Get(id) == null || !seen.Add(id));
+            if (goods == null) goods = new List<string>();
+            var copies = new Dictionary<string, int>();
+            goods.RemoveAll(id =>
+            {
+                var good = id == null ? null : RoomGoods.Get(id);
+                if (good == null || good.Price <= 0) return true;
+                copies[id] = (copies.TryGetValue(id, out int n) ? n : 0) + 1;
+                return copies[id] > good.Max;
+            });
         }
 
         /// <summary>
@@ -457,7 +502,7 @@ namespace SaatOyunu.Core
     [Serializable]
     public class GameState
     {
-        public const int CurrentVersion = 17;
+        public const int CurrentVersion = 18;
 
         public int saveVersion = CurrentVersion;
         public int seed;
@@ -787,6 +832,8 @@ namespace SaatOyunu.Core
                 foreach (var shop in shops) money += shop.MigrateFromVersion1();
             if (saveVersion < 3)
                 foreach (var shop in shops) shop.MigrateFromVersion2();
+            if (saveVersion < 18)
+                foreach (var shop in shops) shop.wall = Looks.OldWall(shop.wall);
             foreach (var shop in shops) shop.Normalize();
             if (activeShop < 0 || activeShop >= shops.Count) activeShop = 0;
             // Bugün çalıştığın dükkânın saatleri inventory'dedir; onun stok listesi boş kalır.
@@ -1042,6 +1089,10 @@ namespace SaatOyunu.Core
                     body = "Haritada mezat salonu açıldı: her pazar iyi saatler satılıyor, itibarın yeterse kendi müzayedeni de yaparsın. " +
                            "Saatgram'da mesajla alım satım başladı. Dizi setleri kiralık saat, şirketler toplu sipariş için uğrayabilir. " +
                            "Fabrikası olanı belediye başkanı da arıyor..." });
+            if (saveVersion < 18 && day > 1)
+                news.Add(new NewsItem { day = day, title = "DÜKKÂN BAŞTAN YAPILDI", icon = "sofa", bad = false,
+                    body = "Dükkânının artık kapısı, zemini, tavanı var. DÖŞE düğmesiyle eşyalarını istediğin yere koy: yakışanlar yan yana gelince " +
+                           "köşe olur, bonus verir. Mobilyacıda 24 yeni eşya, dört renk. Eski eşyaların yerli yerinde." });
 
             int maxId = 0;
             foreach (var d in socialDeals) if (d.watch != null) maxId = Math.Max(maxId, d.watch.id);

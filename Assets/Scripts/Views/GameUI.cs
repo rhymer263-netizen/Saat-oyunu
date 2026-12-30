@@ -47,6 +47,7 @@ namespace SaatOyunu.Views
             Master = 17,   // Hikmet Usta'nın tezgâhı (ayda bir sabah)
             Show = 18,     // "Kaç Para Eder?" stüdyosu (ayda bir sabah)
             Brand = 19,    // "Hangi Marka?" stüdyosu (ayda bir sabah)
+            Room = 20,     // dükkânını döşe: eşyaların yeri, duvar, zemin, tezgâh
         }
 
         private static readonly string[] TabNames = { "Dükkân", "Harita", "Telefon" };
@@ -188,6 +189,7 @@ namespace SaatOyunu.Views
                 new MasterScreen(this),        // Place.Master
                 new ShowScreen(this),          // Place.Show
                 new BrandScreen(this),         // Place.Brand
+                new RoomScreen(this),          // Place.Room
             };
 
             // Göstererek öğreten el (her şeyin üstünde, kendi tuvali)

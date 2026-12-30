@@ -90,7 +90,7 @@ namespace SaatOyunu.Views
             // Çok uzun ekranda arka plan resminin üstünde kalan boşluk koyu görünsün (üstteki karartmayla birleşir).
             var ground = UIKit.MakeImage(root, null, Theme.Background, "Ground");
             UIKit.Stretch(ground.rectTransform);
-            ShopBackdrop(root, g.ActiveShop, 1f, g.State.trophies, false);
+            ShopBackdrop(root, g.ActiveShop, g.State.trophies);
             BuildCounter(root);
             BuildTitle(root, host.TopInset);
             BuildTags(root, host.TopInset);

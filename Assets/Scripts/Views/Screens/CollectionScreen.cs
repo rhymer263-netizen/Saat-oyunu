@@ -42,7 +42,7 @@ namespace SaatOyunu.Views
         public override void Build(ScreenHost host)
         {
             var g = Game;
-            ShopBackdrop(host.Root, g.ActiveShop, 0.42f);
+            ShopRoom.Behind(host.Root, g, 0.45f);
             var list = host.MakeScroll(host.MiniRowBottom + 20f, 48f, 24f, 40);
 
             var miniRow = MiniRowLeft(host);

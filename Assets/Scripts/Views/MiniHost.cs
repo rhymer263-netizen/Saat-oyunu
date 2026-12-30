@@ -18,11 +18,14 @@ namespace SaatOyunu.Views
         private RectTransform _stageRect;
         private float _shake;
         private float _wait;
+        private float _since;
 
         /// <summary>Her karede, sahne ilerledikten sonra.</summary>
         public Action Tick;
         /// <summary>Kaç saniyede bir ilerlesin (0: her kare). Haritadaki kule gibi durağan sahnelerde yormaz.</summary>
         public float Every;
+        /// <summary>Every ile seyrek ilerlerken geçen sürenin tamamını sayar (yavaş çekim olmaz).</summary>
+        public bool CatchUp;
 
         public static MiniHost Create(RectTransform area, MiniPlay play, float width, float minHeight, float maxHeight, bool touch = true, bool drag = false)
         {
@@ -55,8 +58,11 @@ namespace SaatOyunu.Views
             if (Every > 0f)
             {
                 _wait -= dt;
+                _since += dt;
                 if (_wait > 0f) return;
                 _wait = Every;
+                if (CatchUp) dt = Mathf.Min(_since, 0.1f);
+                _since = 0f;
             }
             Stage.Step(Tutorial.HoldsClock ? 0f : dt);
             if (_shake > 0.2f)

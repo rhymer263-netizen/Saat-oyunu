@@ -891,10 +891,11 @@ namespace SaatOyunu.Core
         //  Dükkân görünüşü
         // =====================================================================
 
+        /// <summary>Bu görünüşe geçmek kaça mal olur (daha önce alındıysa 0).</summary>
         public long LookCost(LookPart part, int index)
         {
-            var options = Looks.Options(part);
-            if (index < 0 || index >= options.Count) return 0;
+            var options = Looks.Options(part, ActiveShop.districtId);
+            if (index < 0 || index >= options.Count || Looks.Owned(ActiveShop, part, index)) return 0;
             return Looks.Cost(options[index], ActiveDistrict);
         }
 
@@ -902,22 +903,18 @@ namespace SaatOyunu.Core
         {
             var hours = CheckBusinessHours();
             if (!hours.Ok) return hours;
-            var options = Looks.Options(part);
-            if (index < 0 || index >= options.Count) return ActionResult.Fail("Böyle bir seçenek yok.");
             var shop = ActiveShop;
+            var options = Looks.Options(part, shop.districtId);
+            if (index < 0 || index >= options.Count) return ActionResult.Fail("Böyle bir seçenek yok.");
             if (Looks.Selected(shop, part) == index) return ActionResult.Success();
             long cost = LookCost(part, index);
             if (State.money < cost) return ActionResult.Fail("Yeterli paran yok (" + Money.Format(cost) + ").");
             State.money -= cost;
             State.today.invested += cost;
-            switch (part)
-            {
-                case LookPart.Glass: shop.glass = index; break;
-                case LookPart.Sign: shop.sign = index; break;
-                default: shop.wall = index; break;
-            }
+            Looks.Keep(shop, part, index);
+            Looks.Select(shop, part, index);
             NotifyChanged();
-            return ActionResult.Success(Looks.PartName(part) + ": " + options[index].Name + ". Dükkân yeni gibi oldu!");
+            return ActionResult.Success(Looks.PartName(part) + ": " + options[index].Name + (cost > 0 ? ". Dükkân yeni gibi oldu!" : "."));
         }
 
         // =====================================================================

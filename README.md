@@ -973,13 +973,44 @@ Ayda birer sabah, dükkân açılmadan. Günleri takvimde yazar; o sabah dükkâ
 içinde `MiniBracket.cs`, `CupArt.cs`, `MiniMaster.cs`, `MiniStudio.cs`, `MiniShow.cs`, `MiniBrand.cs`; ekranlar `Views/Screens/`
 içinde `ContestScreen.cs`, `MasterScreen.cs`, `ShowScreen.cs`, `BrandScreen.cs`.)
 
-### Dükkânın görünüşü
+### Dükkânın içi ve döşeme
 
-Mobilyacının **DUVAR**, **CAM** ve **TABELA** sekmeleri: seçenek büyük bir örnekte senin saatlerinle ve dükkânının adıyla
-görünür. **Duvar rengi** (krem badana, adaçayı yeşili, gece mavisi, bordo, antrasit,
-altın varak), **tezgâh camı** (düz, füme, kristal) ve **tabela** (boyalı tahta, pirinç levha, altın harfli). Her dükkân
-kendininkini seçer. Kaliteli seçenekler zengin müşterinin gözünü dükkâna çeker (her kalite puanı +%2,5 zengin müşteri
-şansı). Her yeni seçim ödenir (pahalı semtte daha pahalı); hazır gelen seçeneğe dönmek ücretsiz.
+Dükkân artık derinliği olan bir **oda**: tavan, arka duvar, zemin ve gerçekten açılan bir kapı. Kapının camından semtin
+kendi sokağı görünür, önünden insanlar geçer; yağmur ve kar da oradan belli olur. Müşteri gelince kapı açılıp kapanır, akşam
+olunca sokak kararır ve odadaki lambalar yanar. Beş semtin dükkânı birbirinden farklıdır: mahallede çizgili duvar kâğıdı ve
+ahşap kapı, Kapalıçarşı'da taş kemer, Kadıköy'de tuğla duvar ve demir kapı, Bağdat Caddesi'nde lambri ve çift kanatlı cam
+kapı, Nişantaşı'nda lacivert ve altın.
+
+Sabahları semt adının yanındaki **Döşe** düğmesiyle (ya da Mobilyacıdan **DÜKKÂNDA GÖR** ile) döşeme ekranı açılır:
+
+- **YER, DUVAR, TAVAN, TEZGÂH:** eşyaya dokun, yerini parmağınla sürükleyerek seç. Sığmadığı yerde kırmızı olur, bırakınca en
+  yakın boş yere oturur. Satın almadan önce rengini ve yerini kendi dükkânında denersin; **AL** deyince senin olur.
+- **ÇEVİR** eşyanın yüzünü öbür yana döndürür. Duvar eşyalarının **BOYUT** düğmesi vardır (üç boy); büyük boy sığmıyorsa
+  kendiliğinden küçülür, kapının üstü de kullanılır.
+- **ODA:** duvar, zemin ve tezgâh. Bir seçenek bir kez ödenir, sonra istendiği kadar değiştirilir.
+- **KÖŞELER:** birbirine yakışan eşyaları yan yana koyunca bir köşe kurulur ve bonusu gerçekten işler:
+
+| Köşe | Ne ister | Bonusu |
+|---|---|---|
+| Çay Köşesi | sıcak bir içecek + oturacak yer | Pazarlıkta +1 tur sabır |
+| Müzik Köşesi | müzik + oturacak yer | Pazarlıkta +1 tur sabır |
+| Saat Duvarı | 3 saat | Alıcılar %3 daha cömert |
+| Usta Köşesi | ustanın eşyası + ışık | Satıcılar %3 daha ucuz |
+| Galeri | 3 resim | İtibar şansı +%10 |
+| Yeşil Köşe | 2 bitki | İtibar şansı +%6 |
+| Kedi Sefası | kedi + halı + bitki | Günde +1 müşteri |
+| Vitrin Köşesi | camlı dolap + ışık + ayna | Zengin müşteri şansı +%4 |
+
+Üstteki **ŞIKLIK** yıldızları yerleşimin güzelliğini gösterir; her dolu yıldız zengin müşteri şansına %1 ekler. Kapının önü
+kapanırsa uyarı çıkar. Üstteki düğmeler: zar (hazır güzel bir düzen), güneş/ay (akşam nasıl görünür), müşteri çağır (gezip fikrini
+söyler) ve topla (hepsini depoya kaldırır). Depoya kalkan eşya kaybolmaz.
+
+**Görünüş seçenekleri** (`Core/Looks.cs`): her semtin kendine göre 4 duvarı ve 4 zemini, 5 tezgâh, 3 vitrin camı (düz, füme, kristal) ve
+3 tabela (boyalı tahta, pirinç levha, altın harfli). Kaliteli seçenekler zengin müşterinin gözünü dükkâna çeker (her kalite puanı
++%2,5). Pahalı semtte daha pahalıdır; hazır gelen seçeneğe dönmek ücretsizdir.
+
+Eski kayıtlardaki eşyalar kaybolmaz: hepsi yeni odada yerini alır. Kod: `Core/RoomGoods.cs` (eşyalar ve köşeler), `Core/RoomPlan.cs`
+(yerleşim), `Core/Mini/MiniInterior.cs` (oda), `Core/Mini/MiniRoom.cs` (döşeme), `Views/ShopRoom.cs`, `Screens/RoomScreen.cs`.
 
 ### Başarımlar (rozet duvarı)
 
@@ -1106,7 +1137,8 @@ Altta üç sekme var: **Dükkân**, **Harita** ve **Telefon**.
 | **Vitrin dolabı** | Dükkânda tezgâhın camına (ya da sağ üstteki **Vitrin** çipine) dokun | Saatlerin etiket fiyatları: bir saate dokun, − / + ile ayarla; **Etiketler** ile hepsini birden ayarla. Boş rafa dokunmak toptancıya, kilitli rafa dokunmak mobilyacıya götürür |
 | **Harita** | Harita sekmesi | İstanbul haritası: semt raptiyesine dokun, dükkân aç ya da o gün hangi dükkânında çalışacağını seç. Mekân tabelasına dokun, oraya git |
 | **Toptancı** (haritada) | Kamyon tabelası | Üç sekme: **SAATLER** (depo rafı: kutuya dokun, **RAFTAN AL**, kutu el arabana gelsin; her sabah yenilenir, pazarlıksız), **ATÖLYE** (raftan sepete bakım malzemesi, aletler), **BAYİ** (yetkili bayinin sayfası çevrilen dergisi) |
-| **Mobilyacı** (haritada) | Koltuk tabelası | Gezilen mağaza: parmağınla kaydır, o semte özel eşyalara dokun (mahallede semaver ve tavla, çarşıda çini, Nişantaşı'nda piyano...), **DÜKKÂNDA GÖR** ile almadan önce kendi dükkânında dene. Vitrin dolabı, duvar, cam ve tabela da sekmelerde |
+| **Mobilyacı** (haritada) | Koltuk tabelası | Gezilen mağaza: parmağınla kaydır, o semte özel eşyalara dokun (mahallede semaver ve tavla, çarşıda çini, Nişantaşı'nda piyano...), **DÜKKÂNDA GÖR** ile almadan önce kendi dükkânında dene. Her semtte satılan mobilyalar, duvar ve zemin, vitrin dolabı, cam ve tabela da sekmelerde |
+| **Döşe** | Sabah dükkânda semt adının yanında | Eşyaların yerini parmağınla seç, çevir, boyunu değiştir, köşe kur; duvarı, zemini ve tezgâhı değiştir |
 | **Reklam Ajansı** (haritada) | Megafon tabelası | Reklamlar dükkânının adıyla basılmış hâlde görünür: el ilanı, gazete, radyo, fenomen (sabahları, günde bir) ve mahalleye asılan kalıcı reklam (afiş, sosyal medya, tabela, otobüs, ışıklı pano: her gün +müşteri). Masadaki makette gelecek müşteriler yürür |
 | **Güvenlik** (haritada) | Kalkan tabelası | Kontrol odası: ekranda dükkânının gece hâli, takılan cihazlar ve sıradaki paketin planı. **HIRSIZ DENEMESİ** o güvenlikle ne olacağını canlandırır. Premium ve Lüks saat müşterileri ancak güvenlikli dükkâna gelir (Ultra Lüks: 3. seviye) |
 | **Saat Fuarı** (haritada, ayda bir hafta sonu) | Çadır tabelası | Stant stant gezip fuar fiyatına saat ve indirimli malzeme al |
@@ -1144,9 +1176,14 @@ Sabah, dükkânı açmadan önce reklam ajansından günde bir kampanya yapabili
 
 Eski "Dekorasyon" geliştirmesinin yerini aldı. Her semtin mobilyacısı **o semte özgü yedi eşya** satar (her etki
 türünden bir tane): ilk dükkâna aldığın eşyalarla Nişantaşı'na alacakların bambaşkadır. Üst semtlerin eşyaları hem
-daha pahalı hem daha güçlüdür. Her eşya bir kez alınır, dükkânın içinde kendi yerinde görünür ve kalıcı bir etki
-verir; eşyaların etkisi (müşteri, cömert alıcı, ucuz satıcı, zengin müşteri) tezgâhtarın işlettiği şubede de geçer. Eski kayıtlarda başka semtin eşyası olan dükkân onu korur (etkisi
+daha pahalı hem daha güçlüdür. Her eşya bir kez alınır, dükkânın içinde istediğin yere konur ve kalıcı bir etki
+verir (nereye koyduğun etkiyi değiştirmez, köşe kurdurur); eşyaların etkisi (müşteri, cömert alıcı, ucuz satıcı, zengin müşteri) tezgâhtarın işlettiği şubede de geçer. Eski kayıtlarda başka semtin eşyası olan dükkân onu korur (etkisi
 sürer; mobilyacıda "Başka semtten gelenler" altında görünür).
+
+Mağazanın **MOBİLYA** reyonunda bir de her semtte satılan **24 mobilya** vardır: berjer, kanepe, sehpa, halı, camlı dolap, ayaklı saat
+(gerçek oyun saatini gösterir), usta çekmecesi, lambader, zeytin, istasyon saati, ayna, afiş, aplik, sarkıt lamba, pervane, sarmaşık,
+yazarkasa, terazi, fanus saat, vazo... Her birinin **dört rengi** olur ve bir dükkâna aynısından üç tane konabilir. Tek başlarına etkileri
+yoktur; dükkânı güzelleştirir ve köşeleri tamamlarlar. İlk dükkân dededen kalma bir sandalye ve bir afişle açılır.
 
 Etkiler: **satış** (alıcılar daha cömert), **alış** (satıcılar daha ucuza verir), **müşteri** (günde +N),
 **sabır** (pazarlıkta +N tur), **zengin müşteri** şansı, **itibar** (anlaşmalarda fazladan +1 itibar ihtimali),
@@ -1533,7 +1570,9 @@ Assets/Scripts/
     Contests.cs      Ustanın tezgâhı (teşhis, unvanlar, hediyeler) ve kupanın ödülleri
     Tournament.cs    Tamirciler Kupası: rakipler ve eleme ağacı
     PriceShow.cs, BrandShow.cs Televizyondaki iki yarışma: konuklar, sorular, puanlar (ShopGame.Contests.cs hepsini yürütür)
-    Looks.cs         Dükkânın görünüşü (duvar rengi, tezgâh camı, tabela)
+    Looks.cs         Dükkânın görünüşü (duvar, zemin, tezgâh, vitrin camı, tabela)
+    RoomGoods.cs     Dükkâna konan bütün eşyalar (boyları, renkleri, etiketleri) ve köşeler
+    RoomPlan.cs      Eşyaların odadaki yeri: sığma, en yakın boş yer, köşeler, şıklık, kayda yazma
     Achievements.cs  Başarımlar (rozet duvarı)
     Property.cs      Sarı Site: dükkân ilanları, kira/depozito/satın alma, ev sahibi, eleman ilanları, kir
     ShopGame.Staff.cs Kirala/satın al/kapat/taşın, zam ve tahliye, eleman al/gönder/çıkar, temizlik
@@ -1598,7 +1637,7 @@ Assets/Scripts/
     RepairWorkshop.cs Atölye penceresi (servis saatleri ve dedenin saati: KENDİN YAP / USTAYA VER), dedenin saatinin
                      ipucu kartları ve son sahnesi
     Screens/         Dükkân, vitrin dolabı, harita, mekânlar (StoreScreen.cs: canlı sahneli dükkânların ortak düzeni;
-                     FurnitureScreen.cs mobilyacı, SupplierScreen.cs toptancı, VenueScreens.cs reklam ajansı ve güvenlik;
+                     RoomScreen.cs döşeme; FurnitureScreen.cs mobilyacı, SupplierScreen.cs toptancı, VenueScreens.cs reklam ajansı ve güvenlik;
                      sahneleri Core/Mini: MiniVenue.cs, MiniShowroom.cs, MiniFitting.cs, MiniDepot.cs, MiniMagazine.cs, MiniAgency.cs,
                      MiniGuard.cs; fuar ve bit pazarı: MarketScreens.cs), telefon (PhoneScreen.cs: gövde ve süren mezat; .Home.cs ana ekran, .Social.cs ve
                      .Messages.cs Saatgram, .Auction.cs mezat listeleri, .Badges.cs madalyalar; .Bank.cs, .Calendar.cs;
@@ -1644,7 +1683,7 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Saat modelleri, marka adları, fiyatlar | `Core/Catalog.cs` |
 | Semtler, kira, açılış bedeli, müşteri profili | `Core/Districts.cs` |
 | Geliştirme fiyatları ve etkileri | `Core/Upgrades.cs` |
-| Eşya mağazası: semtlere özel eşyalar, fiyatları, etkileri | `Core/Furniture.cs` (dükkândaki yerleri: `Views/Screens/ScreenView.cs` ve `Tools/ArtGen/art.js`; yeni eşyaların çizimleri `Tools/ArtGen/furniture-art.js`) |
+| Eşya mağazası: semtlere özel eşyalar, fiyatları, etkileri | `Core/Furniture.cs` (boyları ve etiketleri `Core/RoomGoods.cs`, hazır düzenler `Core/RoomPlan.cs`; çizimleri `Tools/ArtGen/furniture-art.js`) |
 | Haftanın günleri ve günlük olaylar | `Core/DayEvents.cs` |
 | Takvim, hava olasılıkları, özel günler, fuar/bit pazarı/kupa/yayın günleri | `Core/Calendar.cs` |
 | Hırsızlık olasılıkları, sigorta primi, yankesici, polis | `Core/Security.cs` |
@@ -1656,7 +1695,8 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Usta sınavı, hediyeler, kupa ödülleri | `Core/Contests.cs` |
 | Kupadaki rakipler (ustalık, lafları, iyi oldukları bakım) | `Core/Tournament.cs` |
 | Televizyon yarışmaları: konuklar, ödüller, aşama puanları | `Core/PriceShow.cs`, `Core/BrandShow.cs` |
-| Dükkânın görünüşü (renkler, cam, tabela) | `Core/Looks.cs` |
+| Her semtte satılan mobilyalar ve köşe bonusları | `Core/RoomGoods.cs` (çizimleri `Tools/ArtGen/room-art.js`) |
+| Dükkânın görünüşü (duvar, zemin, tezgâh, cam, tabela) | `Core/Looks.cs` |
 | Başarımlar ve ödülleri | `Core/Achievements.cs` |
 | Kira, depozito, satın alma fiyatı, zam/tahliye olasılığı, eleman maaşı ve yıldızları, arama, kir | `Core/Property.cs` |
 | Şubede tezgâhtar: müşteri payı, alış/satış sınırları, limit, tamir, toptancıdan mal çekme | `Core/ShopGame.Branches.cs` (`Branches`) |
@@ -1702,7 +1742,7 @@ Ekonomide değişiklik yaptıktan sonra simülasyonu çalıştırıp (bkz. Testl
 
 ### Çizimleri yeniden üretmek
 
-Çizimler elle değil koddan çizilir: `Tools/ArtGen/art.js` her şeyi SVG olarak tanımlar (saatler `watch-art.js`, semtlere özel mobilyalar `furniture-art.js`, mini oyunlar `mini-art.js` ve `minigame-art.js`, menüdeki başlık ve fiyat etiketleri `title-art.js`, Saatgram fotoğraf sahneleri `saatgram-art.js`), `build.js` bunları
+Çizimler elle değil koddan çizilir: `Tools/ArtGen/art.js` her şeyi SVG olarak tanımlar (saatler `watch-art.js`, semtlere özel mobilyalar `furniture-art.js`, dükkânların içi ve yeni mobilyalar `room-art.js`, mini oyunlar `mini-art.js` ve `minigame-art.js`, menüdeki başlık ve fiyat etiketleri `title-art.js`, Saatgram fotoğraf sahneleri `saatgram-art.js`), `build.js` bunları
 tarayıcı motoruyla (Playwright/Chromium) PNG'ye çevirip `Assets/Resources/Art` klasörüne sprite ayarlı `.meta`
 dosyalarıyla birlikte yazar. **Oyunu oynamak için gerekmez**; sadece bir çizimi değiştirdiğinde ya da kataloğa yeni
 saat eklediğinde çalıştırılır. [Node.js 18+](https://nodejs.org) gerekir.
@@ -1810,6 +1850,5 @@ dotnet run -c Release -- cikti --ekran 1080x1920     # başka ekran boyu
 - Tezgâhtar / çalışan tutma, şubelerin yönetimi
 - Oyuncunun kendisinin başlattığı kampanyalar (indirim günü, ilan)
 - Daha fazla animasyon (müşterinin kapıdan girişi, para sayma)
-- Eşyaları dükkânda istediğin yere taşıyabilmek, eşya seviyeleri
 - Oyunun ileri aşamaları için yeni hedefler: yatırım, kendi saat markanı kurmak
 - Koleksiyonu başka bir müzeye ödünç verip sergi geliri almak, koleksiyoncular arası takas
