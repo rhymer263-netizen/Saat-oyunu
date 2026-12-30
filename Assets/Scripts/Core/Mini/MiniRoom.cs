@@ -989,7 +989,7 @@ namespace SaatOyunu.Core
             for (int k = 0; k < w.Length; k++) D.Text(w[k], cx, y + 184f + (k - (w.Length - 1) / 2f) * 25f, 22, C(0x4A2E1C), 0, false, CardW - 14f);
             long cost = LookPrice(part, index);
             D.Box(x + 10f, y + 218f, CardW - 20f, 36f, 12f, C(on ? 0xB8862A : owned ? 0x2E8F55 : Money() >= cost ? 0xE8B830 : 0xB9A98F));
-            D.Text(on ? "KULLANILIYOR" : owned ? "SENDE" : Core.Money.Format(cost), cx, y + 236f, 22, C(on || owned ? 0xFFFFFF : 0x3A2508), 0, false, CardW - 30f);
+            D.Text(on ? "SEÇİLİ" : owned ? "SENDE" : Core.Money.Format(cost), cx, y + 236f, 22, C(on || owned ? 0xFFFFFF : 0x3A2508), 0, false, CardW - 30f);
         }
 
         private void NookCard(int i, float x)

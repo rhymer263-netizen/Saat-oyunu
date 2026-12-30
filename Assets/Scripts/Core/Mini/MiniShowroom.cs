@@ -436,6 +436,9 @@ namespace SaatOyunu.Core
                 if (!hidden) D.Img(Art(s.Id), x, ty, w, h, swing, own ? 0.62f : 1f, 0.5f, 0f, scale, scale);
             }
 
+            // Çizimde olmayan parçalar: saatlerin akrebi yelkovanı, pervanenin kanatları
+            if (!hidden && !packing)
+                MiniInterior.Moving(D, RoomGoods.Get(s.Id), _colors[s.Id], x, s.Kind == 0 ? b + 3f - lift : s.Kind == 1 ? b - h / 2f - lift : b - h, w / RoomGoods.Get(s.Id).W, Clock, 10f + 9f / 60f, 0f);
             if (packing) Box(x, b, w, h);
 
             string label = own ? "DÜKKÂNINDA" : Money.Format(_prices[s.Id]);

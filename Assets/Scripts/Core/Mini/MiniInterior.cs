@@ -343,9 +343,7 @@ namespace SaatOyunu.Core
             if (g.Kind == RoomKind.Wall && !g.Id.EndsWith("kasa", StringComparison.Ordinal)) D.Shadow(art, p.X, py, w, h, 7f, 11f, 0.26f, rot, 0.5f, ay, sx, sy);
             D.Img(art, p.X, py - lift, w, h, rot, held ? 0.94f : 1f, 0.5f, ay, sx, sy, c);
             float k = w / g.W;
-            if (g.Id == "istasyon") Hands(p.X, py - lift, 74f * k, 0x22262C);
-            if (g.Id == "ayakli") { Hands(p.X, y1 - lift - 480f * k, 44f * k, 0x2A1D15); Pendulum(p, y1 - lift, k, c); }
-            if (g.Id == "pervane") Blades(p, y0);
+            Moving(D, g, p.Color, p.X, g.Kind == RoomKind.Ceiling ? y0 : g.Kind == RoomKind.Wall ? py - lift : y1 - lift, k, Clock, Hour + Minute / 60f, Night);
         }
 
         /// <summary>Dükkânın tabelası: adı ve seçilen tabela cinsi.</summary>
@@ -380,34 +378,54 @@ namespace SaatOyunu.Core
             }
         }
 
-        private void Hands(float x, float y, float r, int color)
+        /// <summary>
+        /// Eşyanın kendi çiziminde olmayan, oynayan parçaları: istasyon saatiyle ayaklı saatin akrebi yelkovanı ve sarkacı, pervanenin
+        /// kanatları. y: duvardakinin ortası, tavandakinin üstü, yerdekinin altı.
+        /// </summary>
+        internal static void Moving(MiniDraw d, RoomGood g, int color, float x, float y, float k, float clock, float hour, float night)
         {
-            float h = (Hour % 12f + Minute / 60f) / 12f * Tau, m = Minute / 60f * Tau, s = MathF.Floor(Clock) / 60f * Tau;
-            uint c = C(Mix(color, 0x0A0C18, Night * 0.4f));
-            D.Zig(r * 0.12f, c, x, y, x + MathF.Sin(h) * r * 0.5f, y - MathF.Cos(h) * r * 0.5f);
-            D.Zig(r * 0.08f, c, x, y, x + MathF.Sin(m) * r * 0.76f, y - MathF.Cos(m) * r * 0.76f);
-            D.Zig(r * 0.035f, C(0xC8372D), x - MathF.Sin(s) * r * 0.2f, y + MathF.Cos(s) * r * 0.2f, x + MathF.Sin(s) * r * 0.8f, y - MathF.Cos(s) * r * 0.8f);
-            D.Disc(x, y, r * 0.08f, C(0xC8372D));
+            if (g.Id == "istasyon") Hands(d, x, y, 74f * k, 0x22262C, clock, hour, night);
+            if (g.Id == "ayakli")
+            {
+                Hands(d, x, y - 480f * k, 44f * k, 0x2A1D15, clock, hour, night);
+                Pendulum(d, x, y, k, clock, night);
+            }
+            if (g.Id == "pervane") Blades(d, g.Swatches[color], x, y, k, clock, night);
         }
 
-        private void Pendulum(RoomItem p, float y1, float k, uint c)
+        private static void Hands(MiniDraw d, float x, float y, float r, int color, float clock, float hour, float night)
         {
-            float a = MathF.Sin(Clock * MathF.PI) * 0.09f, y = y1 - 386f * k, l = 178f * k, x = p.X + MathF.Sin(a) * l;
-            D.Zig(4f * k, C(Mix(0xE3C04E, 0x3A3A50, Night * 0.5f)), p.X, y, x, y + MathF.Cos(a) * l);
-            D.Disc(x, y + MathF.Cos(a) * l, 19f * k, C(Mix(0xD4AF37, 0x3A3A50, Night * 0.5f)));
-            D.Disc(x - 4f * k, y + MathF.Cos(a) * l - 4f * k, 10f * k, C(0xFFF0B8, 0.7f));
+            float h = hour % 12f / 12f * Tau, m = hour % 1f * Tau, s = MathF.Floor(clock) / 60f * Tau;
+            uint c = C(Mix(color, 0x0A0C18, night * 0.4f));
+            d.Zig(r * 0.12f, c, x, y, x + MathF.Sin(h) * r * 0.5f, y - MathF.Cos(h) * r * 0.5f);
+            d.Zig(r * 0.08f, c, x, y, x + MathF.Sin(m) * r * 0.76f, y - MathF.Cos(m) * r * 0.76f);
+            d.Zig(r * 0.035f, C(0xC8372D), x - MathF.Sin(s) * r * 0.2f, y + MathF.Cos(s) * r * 0.2f, x + MathF.Sin(s) * r * 0.8f, y - MathF.Cos(s) * r * 0.8f);
+            d.Disc(x, y, r * 0.08f, C(0xC8372D));
         }
 
-        private void Blades(RoomItem p, float y0)
+        private static void Pendulum(MiniDraw d, float cx, float y1, float k, float clock, float night)
         {
-            int wood = Mix(p.Good.Swatches[p.Color], 0x20243A, Night * 0.45f);
+            float a = MathF.Sin(clock * MathF.PI) * 0.09f, y = y1 - 386f * k, l = 178f * k, x = cx + MathF.Sin(a) * l;
+            d.Zig(4f * k, C(Mix(0xE3C04E, 0x3A3A50, night * 0.5f)), cx, y, x, y + MathF.Cos(a) * l);
+            d.Disc(x, y + MathF.Cos(a) * l, 19f * k, C(Mix(0xD4AF37, 0x3A3A50, night * 0.5f)));
+            d.Disc(x - 4f * k, y + MathF.Cos(a) * l - 4f * k, 10f * k, C(0xFFF0B8, 0.7f));
+        }
+
+        private static void Blades(MiniDraw d, int color, float x, float y0, float k, float clock, float night)
+        {
+            int wood = Mix(color, 0x20243A, night * 0.45f);
+            d.Save();
+            d.Translate(x, y0);
+            d.Scale(k, k);
             for (int i = 0; i < 4; i++)
             {
-                float a = Clock * 2.6f + i * Tau / 4f, c = MathF.Cos(a), s = MathF.Sin(a), y = y0 + 104f;
-                float ex = p.X + c * 176f, ey = y + s * 24f, nx = 7f * (1f - MathF.Abs(c)) + 1f;
-                D.Poly(C(Mul(wood, 0.82f + 0.24f * (s + 1f) / 2f)), p.X + c * 26f - nx, y + s * 4f - 7f, ex - nx * 3.4f, ey - 12f, ex + nx * 3.4f, ey + 12f, p.X + c * 26f + nx, y + s * 4f + 7f);
+                const float y = 104f;
+                float a = clock * 2.6f + i * Tau / 4f, c = MathF.Cos(a), s = MathF.Sin(a);
+                float ex = c * 176f, ey = y + s * 24f, nx = 7f * (1f - MathF.Abs(c)) + 1f;
+                d.Poly(C(Mul(wood, 0.82f + 0.24f * (s + 1f) / 2f)), c * 26f - nx, y + s * 4f - 7f, ex - nx * 3.4f, ey - 12f, ex + nx * 3.4f, ey + 12f, c * 26f + nx, y + s * 4f + 7f);
             }
-            D.Box(p.X - 25f, y0 + 90f, 50f, 26f, 11f, C(Mix(0xC9A24A, 0x3A3A50, Night * 0.4f)));
+            d.Box(-25f, 90f, 50f, 26f, 11f, C(Mix(0xC9A24A, 0x3A3A50, night * 0.4f)));
+            d.Restore();
         }
 
         private void CounterTop(uint tint, float fade)
