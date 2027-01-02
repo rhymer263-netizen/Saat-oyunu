@@ -422,7 +422,7 @@
     if (F.roulette) { y = -46; limit = 74; }
     if (F.hypercar) y = -139;
     if (F.reverso) { y = -68; limit = 120; }
-    if (F.opera) { y = 62; x = 262; limit = 64; col = '#F3DDA8'; }
+    if (F.opera) { y = 62; x = 254; limit = 62; col = '#F3DDA8'; }
     if (skel && !F.reverso) y = -Math.min(-y, 66);
     if (S.shape === 'tank') { y = -60; limit = 58; }
     if (S.shape === 'square' && F.roman) { y = -52; limit = 100; }

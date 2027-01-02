@@ -1655,6 +1655,7 @@ Assets/Scripts/
     WatchIcon.cs     Saat resmi (çizimi yoksa koddan çizer); kendi saatlerde parça katmanlarını üst üste koyar ve logoyu basar
     PostPhoto.cs     Saatgram fotoğrafı: sahne çizimi + saat (kolda, masada eğik ve gölgeli, makroda büyük, fosforda parlayan)
     Watch3D.cs, Watch3DViewer.cs 3D saat (WatchShape'ten ağ, malzeme, yazı) ve inceleme penceresi
+    SoftEdgeImage.cs Kenarları yumuşak resim (3D incelemede saat çerçevede kesilmez)
     UIEffects.cs     Küçük animasyonlar: kayarak giriş, nabız, siyahtan açılış, kısa ekranda sahneyi küçültme
     RepairMinigame.cs, CleaningMinigame.cs, ChaseMinigame.cs Mini oyun pencereleri: açar, süreyi yürütür, sonucu işler
     StrapGame.cs     Kayış değişimi oyunu (RepairMinigame penceresinde)

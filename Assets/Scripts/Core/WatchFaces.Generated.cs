@@ -2228,7 +2228,7 @@ namespace SaatOyunu.Core
                 Lug = new WatchFaceLug(63.5f, 95.017f, 166f, 3f, new float[] { 42f, 36.2f, 31.2f, 27.1f, 23.9f, 21.5f, 19.7f, 18.4f, 17.4f, 15.4f, 11.6f }),
                 Finish = WatchFaceFinish.Metal,
                 Strap = new WatchFaceStrap(WatchFaceStrapKind.Leather, 138f, 262f, 0f, 96f),
-                Brand = new WatchFaceLabel(262f, 350.1f, 11.3f, 0xF3DDA8u, true, false, true, "Yakup & Ko"),
+                Brand = new WatchFaceLabel(254f, 349.6f, 10.6f, 0xF3DDA8u, true, false, true, "Yakup & Ko"),
                 Date = null,
                 Lcd = null,
                 Tourbillon = new float[] { 156f, 350f, 23f },

@@ -144,8 +144,8 @@ namespace SaatOyunu.Core
                 case "t5_roler_gokkusagi": return new WatchShow(id, "Gökkuşağını Çal", "music", 6.2f);
                 case "t5_yakup_supermotor": return new WatchShow(id, "Motoru Çalıştır", "play", 8.0f);
                 case "t5_luiviton_tambur": return new WatchShow(id, "Darbukaya Vur", "music", 6.4f);
-                case Opera: return new WatchShow(id, "Piyanoyu Çal", "music", 6.0f, 2);
-                case Gimbals: return new WatchShow(id, "Fırıldat", "play", 5.7f);
+                case Opera: return new WatchShow(id, "Piyanoyu Çal", "music", 6.3f, 2);
+                case Gimbals: return new WatchShow(id, "Fırıldat", "play", 6.1f);
                 case Flipper: return new WatchShow(id, "Ters Çevir", "play", 7.0f);
                 default: return null;
             }

@@ -86,7 +86,7 @@ namespace SaatOyunu.Views
                 glow.raycastTarget = false;
                 UIKit.Place(glow.rectTransform, ViewSize * 1.1f, ViewSize * 1.1f);
             }
-            var view = new GameObject("View", typeof(RectTransform), typeof(RawImage));
+            var view = new GameObject("View", typeof(RectTransform), typeof(SoftEdgeImage));
             view.layer = root.gameObject.layer;
             var raw = view.GetComponent<RawImage>();
             raw.transform.SetParent(stage, false);
