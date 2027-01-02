@@ -651,6 +651,40 @@ namespace SaatOyunu.Tests
             Shot("mini_kovalamaca");
         }
 
+        /// <summary>Kayış değişimi baştan sona: farklı ende ve türde kayışlar, bir de atölye saati.</summary>
+        private static void Sahne_kayis()
+        {
+            var g = Rich(5, false);
+            Use(g, Place.Shop);
+            string custom = Crafting.BuildId(new[] { "t2_mango_dalgic65", "t1_sekio_besli", "t2_sekio_kokteyl", "t1_sekio_besli", "t0_kadin" }, 100, "KEMAL", "Deneme");
+            var field = typeof(RepairMinigame).GetField("_strap", BindingFlags.Instance | BindingFlags.NonPublic);
+            foreach (string id in new[] { "t0_kadin", "t2_hamilten_haki", "t4_roler_gunluk", "t3_tagg_monako", "t1_sekio_besli", custom })
+            {
+                var w = Give(g, id);
+                w.defects = (int)WatchDefect.KayisEski;
+                RepairMinigame.Open(_ui.OverlayLayer, w, WatchDefect.KayisEski, score => ActionResult.Success("Kayış değişti."), null);
+                Lite.Frames(0.6f);
+                var strap = (StrapGame)field.GetValue(_ui.GetComponentsInChildren<RepairMinigame>().Last());
+                string name = "kayis_" + (id == custom ? "atolye" : id);
+                Shot(name + "_1");
+                // Öğreticinin gösterdiği hareketleri yapar
+                for (int i = 0; i < 20 && !strap.Done; i++)
+                {
+                    var move = strap.Guide(null);
+                    if (move == null || move == TutorialMove.Wait) { Lite.Frames(0.3f); continue; }
+                    strap.Down(move.From);
+                    for (int k = 1; k <= 10; k++) strap.Drag(Vector2.Lerp(move.From, move.To, k / 10f), Vector2.zero);
+                    strap.Up(move.To);
+                    Lite.Frames(0.1f);
+                    if (i == 3) { Lite.Frames(1.6f); Shot(name + "_2"); }
+                    if (i == 5) Shot(name + "_3");
+                }
+                Shot(name + "_4");
+                Lite.Frames(2f);
+                foreach (string b in new[] { "TAMAM", "VAZGEÇ" }) if (Has(b)) { Tap(b, 0.5f); break; }
+            }
+        }
+
         /// <summary>Dört arıza: bakım penceresi ve tamir oyunları.</summary>
         private static void Sahne_ariza()
         {

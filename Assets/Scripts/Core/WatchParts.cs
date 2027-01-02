@@ -34,8 +34,8 @@ namespace SaatOyunu.Core
         public static readonly string[] Layers = { "strap", "case", "bezel", "dial", "handsLight", "handsDark" };
         public static readonly float[][] Crops =
         {
-            new[] { 100f, 0f, 200f, 560f }, new[] { 20f, 100f, 360f, 360f }, new[] { 60f, 140f, 280f, 280f },
-            new[] { 76f, 156f, 248f, 248f }, new[] { 76f, 156f, 248f, 248f }, new[] { 76f, 156f, 248f, 248f },
+            new[] { 100f, 0f, 200f, 560f }, new[] { 20f, 100f, 360f, 360f }, new[] { 50f, 130f, 300f, 300f },
+            new[] { 70f, 150f, 260f, 260f }, new[] { 70f, 150f, 260f, 260f }, new[] { 70f, 150f, 260f, 260f },
         };
 
         private static Dictionary<string, WatchPartInfo> _all;
@@ -61,6 +61,15 @@ namespace SaatOyunu.Core
         {
             Ensure();
             return modelId != null && _all.ContainsKey(modelId);
+        }
+
+        /// <summary>Başka saatin kayışı kasanın kulplarının arasını tam doldursun diye enine ölçeği.</summary>
+        public static float StrapScale(string caseId, string strapId) => StrapWidth(caseId) / StrapWidth(strapId);
+
+        private static float StrapWidth(string id)
+        {
+            var s = WatchFaces.Get(id)?.Strap;
+            return s != null && s.X1 - s.X0 > 20f ? s.X1 - s.X0 : 124f;
         }
 
         public static WatchPartInfo Get(string modelId)

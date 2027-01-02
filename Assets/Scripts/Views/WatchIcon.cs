@@ -81,11 +81,12 @@ namespace SaatOyunu.Views
                 if (i == 4) Logo(root, c.Brand, dialInfo, dr, s, dark);
                 var crop = WatchParts.Crops[layers[i].Item2];
                 float k = layers[i].Item3;
-                float x = WatchParts.CenterX + (crop[0] - WatchParts.CenterX) * k;
+                float kx = i == 0 ? WatchParts.StrapScale(c.Parts[(int)PartKind.Kasa], c.Parts[(int)PartKind.Kayis]) : k;
+                float x = WatchParts.CenterX + (crop[0] - WatchParts.CenterX) * kx;
                 float y = WatchParts.CenterY + (crop[1] - WatchParts.CenterY) * k;
                 var img = UIKit.MakeImage(root, sprites[i], Color.white, WatchParts.Layers[layers[i].Item2]);
                 img.raycastTarget = false;
-                UIKit.PlaceTL(img.rectTransform, x * s, y * s, crop[2] * k * s, crop[3] * k * s);
+                UIKit.PlaceTL(img.rectTransform, x * s, y * s, crop[2] * kx * s, crop[3] * k * s);
             }
             return root;
         }
@@ -120,6 +121,9 @@ namespace SaatOyunu.Views
                 fx.raycastTarget = false;
                 UIKit.IgnoreLayout(fx.gameObject);
                 UIKit.Stretch(fx.rectTransform);
+                // Kayış yıpranması ortak katman: bu saatin kayışının eni kadar
+                var fit = OverlayOrder[i] == WatchDefect.KayisEski ? StrapFit.For(model) : null;
+                if (fit != null) fx.rectTransform.localScale = new Vector3((fit.X1 - fit.X0) / StrapFit.OverlayWidth, 1f, 1f);
             }
         }
 

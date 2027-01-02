@@ -316,6 +316,8 @@ function facesSource(faces) {
                 BezelHeight = ${fl(f.bezelH)},
                 Blocks = new WatchFaceBlock[] { ${f.blocks.map(block).join(', ')} },
                 Crowns = new WatchFaceCrown[] { ${f.crowns.map(crown).join(', ')} },
+                Lug = ${f.lug ? `new WatchFaceLug(${fl(f.lug.xi)}, ${fl(f.lug.y0)}, ${fl(f.lug.yt)}, ${fl(f.lug.facet)}, new float[] ${arr(f.lug.w)})` : 'null'},
+                Finish = WatchFaceFinish.${(f.finish || 'metal')[0].toUpperCase() + (f.finish || 'metal').slice(1)},
                 Strap = new WatchFaceStrap(WatchFaceStrapKind.${f.strap.kind[0].toUpperCase() + f.strap.kind.slice(1)}, ${fl(f.strap.x0)}, ${fl(f.strap.x1)}, ${fl(f.strap.y0)}, ${fl(f.strap.y1)}),
                 Brand = ${label(f.brand)},
                 Date = ${label(f.date)},
@@ -372,6 +374,9 @@ function listPngs(dirRel) {
   await page.addScriptTag({ path: path.join(__dirname, 'art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'minigame-art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'mini-art.js') });
+  await page.addScriptTag({ path: path.join(__dirname, 'watch-head.js') });
+  await page.addScriptTag({ path: path.join(__dirname, 'watch-dial.js') });
+  await page.addScriptTag({ path: path.join(__dirname, 'watch-lcd.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'watch-art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'caliber-art.js') });
   await page.addScriptTag({ path: path.join(__dirname, 'strap-art.js') });

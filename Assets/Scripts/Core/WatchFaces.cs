@@ -28,6 +28,42 @@ namespace SaatOyunu.Core
         Mesh,
     }
 
+    /// <summary>Kasanın malzemesi: 3D'de parlaklığı ve metalliği belirler.</summary>
+    public enum WatchFaceFinish
+    {
+        Metal,
+        Matte,
+        Plastic,
+        Wood,
+    }
+
+    /// <summary>
+    /// Kulbun üstten görünüşü (SVG birimi, kasanın merkezinden): iç kenarı Inner'da düz iner; dış kenarı From'dan To'ya
+    /// (kasadan ucuna) eşit aralıklı Widths genişlikleriyle kıvrılır. Dört kulp birbirinin aynasıdır.
+    /// </summary>
+    public sealed class WatchFaceLug
+    {
+        public readonly float Inner, From, To, Facet;
+        public readonly float[] Widths;
+
+        public WatchFaceLug(float inner, float from, float to, float facet, float[] widths)
+        {
+            Inner = inner;
+            From = from;
+            To = to;
+            Facet = facet;
+            Widths = widths;
+        }
+
+        /// <summary>Kasadan ucuna doğru t (0..1) yerindeki genişlik.</summary>
+        public float WidthAt(float t)
+        {
+            float f = Math.Max(0f, Math.Min(1f, t)) * (Widths.Length - 1);
+            int i = Math.Min(Widths.Length - 2, (int)f);
+            return Widths[i] + (Widths[i + 1] - Widths[i]) * (f - i);
+        }
+    }
+
     /// <summary>Kadrandaki bir yazının yeri (SVG biriminde; x ortası, y taban çizgisi) ve biçimi.</summary>
     public sealed class WatchFaceLabel
     {
@@ -116,6 +152,9 @@ namespace SaatOyunu.Core
         public float BezelHeight;
         public WatchFaceBlock[] Blocks;
         public WatchFaceCrown[] Crowns;
+        /// <summary>Kıvrımlı kulpların kesiti; kulpsuz ya da düz kulplu kasada null.</summary>
+        public WatchFaceLug Lug;
+        public WatchFaceFinish Finish;
         public WatchFaceStrap Strap;
         public WatchFaceLabel Brand, Date, Lcd;
         /// <summary>x, y, r (SVG) ya da null.</summary>

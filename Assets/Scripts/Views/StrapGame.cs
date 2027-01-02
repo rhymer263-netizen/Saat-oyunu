@@ -265,7 +265,7 @@ namespace SaatOyunu.Views
             img.raycastTarget = false;
             UIKit.IgnoreLayout(img.gameObject);
             UIKit.AddShadow(img, new Color(0f, 0f, 0f, 0.38f), 6f);
-            UIKit.Place(img.rectTransform, PieceW * widthScale, PieceH);
+            UIKit.Place(img.rectTransform, PieceW * widthScale * _fit.Scale, PieceH);
             return img.rectTransform;
         }
 

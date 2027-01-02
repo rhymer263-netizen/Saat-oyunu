@@ -757,8 +757,8 @@ namespace SaatOyunu.Tests
             check(changed >= 20 && !g.Done, "Değişiklik haber verildi: " + changed);
             float shelf = g.CardPos(0).Y;
             g.PointerDown(200f, shelf);
-            for (int i = 0; i < 40; i++) { g.PointerMove(200f - i * 60f, shelf); g.Step(Dt); }
-            g.PointerUp(-2200f, shelf);
+            for (int i = 0; i < 240; i++) { g.PointerMove(200f - i * 60f, shelf); g.Step(Dt); }
+            g.PointerUp(-14200f, shelf);
             Go(1.5f);
             check(MathF.Abs(g.CardPos(g.Shelf.Count - 1).X) < 510f, "Raf sonundan taştı");
 

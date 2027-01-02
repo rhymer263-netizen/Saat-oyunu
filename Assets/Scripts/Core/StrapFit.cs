@@ -12,6 +12,10 @@ namespace SaatOyunu.Core
         public readonly string StrapId;
         /// <summary>Kayışın sol ve sağ kenarı.</summary>
         public readonly float X0, X1;
+        /// <summary>Kayış başka saatten geliyorsa kasaya uysun diye enine ölçeği (yoksa 1).</summary>
+        public readonly float Scale;
+        /// <summary>Yıpranma katmanının (fx_strap) çizildiği en.</summary>
+        public const float OverlayWidth = 124f;
         /// <summary>Kulp aralığı (mm), hep çift sayı.</summary>
         public readonly int Mm;
         /// <summary>Metal bilezik ya da hasır mı?</summary>
@@ -25,16 +29,17 @@ namespace SaatOyunu.Core
         /// <summary>Kulpların iç kenarları (kumpasın çeneleri buraya dayanır).</summary>
         public readonly float GapLeft, GapRight;
 
-        private StrapFit(string strapId, WatchFaceStrap strap, WatchFace body)
+        private StrapFit(string strapId, WatchFaceStrap strap, WatchFace body, float scale)
         {
             StrapId = strapId;
-            X0 = strap.X0;
-            X1 = strap.X1;
+            Scale = scale;
+            X0 = WatchFace.CenterX + (strap.X0 - WatchFace.CenterX) * scale;
+            X1 = WatchFace.CenterX + (strap.X1 - WatchFace.CenterX) * scale;
             Metal = IsMetal(strap.Kind);
-            // Çizimde 100 birim = 20 mm; aynı genişlikte kasalar da birbirinden biraz farklı olur
+            // Çizimde 124 birim = 20 mm; aynı genişlikte kasalar da birbirinden biraz farklı olur
             int sum = 0;
             foreach (char c in strapId) sum += c;
-            Mm = Math.Max(16, Math.Min(26, 2 * (int)Math.Round((X1 - X0) / 10f) + 2 * (sum % 3 - 1)));
+            Mm = Math.Max(16, Math.Min(26, 2 * (int)Math.Round((X1 - X0) / 12.4f) + 2 * (sum % 3 - 1)));
 
             WatchFaceBlock left = null, right = null;
             if (body.Blocks != null)
@@ -96,7 +101,7 @@ namespace SaatOyunu.Core
             }
             var s = WatchFaces.Get(strap);
             var b = WatchFaces.Get(body);
-            return s == null || s.Strap == null || b == null ? null : new StrapFit(strap, s.Strap, b);
+            return s == null || s.Strap == null || b == null ? null : new StrapFit(strap, s.Strap, b, made != null ? WatchParts.StrapScale(body, strap) : 1f);
         }
     }
 }

@@ -346,12 +346,13 @@ namespace SaatOyunu.Core
         {
             var st = model.Style;
             string feat = "," + (st.Features ?? "") + ",";
-            bool plastic = st.Digital && !feat.Contains(",vintage,");
+            bool wood = face.Finish == WatchFaceFinish.Wood, matte = face.Finish == WatchFaceFinish.Matte;
+            bool plastic = face.Finish == WatchFaceFinish.Plastic || wood;
             uint caseColor = st.CaseColor;
             float tintK = dirty ? 0.3f : 0f;
             if (dirty) caseColor = Mix(caseColor, 0x594733, 0.3f);
-            float gloss = (plastic ? 0.45f : 0.8f) * (dirty ? 0.55f : 1f) * (scratched ? 0.75f : 1f);
-            float metal = plastic ? 0.05f : 0.85f;
+            float gloss = (wood ? 0.3f : plastic ? 0.5f : matte ? 0.55f : 0.8f) * (dirty ? 0.55f : 1f) * (scratched ? 0.75f : 1f);
+            float metal = wood ? 0f : plastic ? 0.05f : matte ? 0.7f : 0.85f;
             uint faceTint = dirty ? Mix(0xFFFFFF, 0x8A7552, tintK) : 0xFFFFFFu;
 
             Mat("case", caseColor, metal, gloss);
@@ -783,11 +784,12 @@ namespace SaatOyunu.Core
                 {
                     case WatchFaceBlockKind.Lug:
                     {
-                        BuildLug(center.X, b.W * K, center.Z >= 0f ? 1f : -1f, LugTip(b));
+                        if (face.Lug != null) BuildLug(face.Lug, center.X >= 0f ? 1f : -1f, center.Z >= 0f ? 1f : -1f);
+                        else BuildLug(center.X, b.W * K, center.Z >= 0f ? 1f : -1f, LugTip(b));
                         break;
                     }
                     case WatchFaceBlockKind.Ear:
-                        Box("case", new Vec3(center.X, -0.02f, center.Z), new Vec3(b.W * K + 0.04f, 0.2f, b.H * K), 0f, 0f);
+                        BuildEar(b);
                         break;
                     default:
                     {
@@ -799,13 +801,74 @@ namespace SaatOyunu.Core
             }
         }
 
+        /// <summary>Kasanın yan kulağı: dışa doğru daralıp alçalan, üstü pahlı blok.</summary>
+        private void BuildEar(WatchFaceBlock b)
+        {
+            bool right = b.X + b.W / 2f > WatchFace.CenterX;
+            float sx = right ? 1f : -1f, xi = (right ? b.X - 200f : 200f - b.X - b.W) * K - 0.06f, xo = (right ? b.X + b.W - 200f : 200f - b.X) * K;
+            float zc = (WatchFace.CenterY - b.Y - b.H / 2f) * K, h = b.H / 2f * K;
+            // Kesitler: kasanın içinden dışa (x, yarım boy, üst, alt)
+            var at = new[] { new[] { xi, h, 0.105f, -0.14f }, new[] { xo - 0.06f, h * 0.9f, 0.07f, -0.125f }, new[] { xo - 0.018f, h * 0.84f, 0.05f, -0.11f }, new[] { xo, h * 0.76f, 0.018f, -0.08f } };
+            Vec3 P(int i, int corner)
+            {
+                float[] q = at[i];
+                const float bev = 0.022f;
+                float z = corner == 1 || corner == 2 ? q[1] - bev : q[1], y = corner == 0 || corner == 5 ? q[3] : corner == 1 || corner == 2 ? q[2] : q[2] - bev;
+                // 0 alt ön, 3 üst kenar ön, 1 üst ön, 2 üst arka, 4 üst kenar arka, 5 alt arka
+                return new Vec3(sx * q[0], y, zc + (corner == 0 || corner == 1 || corner == 3 ? -z : z));
+            }
+            var order = new[] { 0, 3, 1, 2, 4, 5 };
+            var face = new[] { new Vec3(0f, 0f, -1f), new Vec3(0f, 1f, -1f), Vec3.Up, new Vec3(0f, 1f, 1f), new Vec3(0f, 0f, 1f), -Vec3.Up };
+            for (int j = 0; j < 6; j++)
+                for (int i = 0; i < 3; i++)
+                    Quad(MeshFor(j == 2 || j == 0 || j == 4 ? "brushed" : "case"), P(i, order[j]), P(i + 1, order[j]), P(i, order[(j + 1) % 6]), P(i + 1, order[(j + 1) % 6]), face[j]);
+            var outw = new Vec3(sx, 0f, 0f);
+            Quad(MeshFor("case"), P(3, 0), P(3, 5), P(3, 3), P(3, 4), outw);
+            Quad(MeshFor("case"), P(3, 3), P(3, 4), P(3, 1), P(3, 2), outw);
+        }
+
         private static float LugTip(WatchFaceBlock b)
         {
             float cy = b.Y + b.H / 2f;
             return (Math.Abs(WatchFace.CenterY - cy) + b.H / 2f) * K + 0.05f;
         }
 
-        /// <summary>Kıvrımlı kulp: kasadan çıkar, incelerek bileğe doğru iner; kenarları parlak pahlı.</summary>
+        /// <summary>
+        /// Çizimdeki hattıyla kulp: dış kenarı kasanın kavsiyle birleşir, ucuna doğru incelip bileğe iner. Dış kenarında
+        /// parlak pah vardır.
+        /// </summary>
+        private void BuildLug(WatchFaceLug lug, float sx, float sz)
+        {
+            const int steps = 16;
+            float z0 = lug.From * K, tip = lug.To * K + 0.05f, xi = lug.Inner * K;
+            // Kasanın içinde kalan köşeler kadranın altında dursun
+            Vec3 P(float x, float y, float z)
+            {
+                float deg = (float)(Math.Atan2(sx * x, sz * z) * 180.0 / Math.PI), c = WatchFace.RadiusAt(Face.CaseR, deg) * K * 0.95f;
+                return new Vec3(sx * x, x * x + z * z < c * c ? Math.Min(y, DialLevel - 0.03f) : y, sz * z);
+            }
+            var rows = new Vec3[steps + 1][];
+            for (int i = 0; i <= steps; i++)
+            {
+                float t = i / (float)steps, z = z0 + (tip - z0) * t, w = lug.WidthAt(t) * K;
+                // Kasanın omzundan başlar, ucunda bileğe doğru kıvrılır; son dilim yuvarlanır
+                float top = 0.112f - 0.245f * t * t * (0.45f + 0.55f * t), bottom = -0.19f - 0.06f * t;
+                float facet = Math.Min(w * 0.45f, 0.02f + lug.Facet * K * t), edge = 0.014f + 0.012f * t;
+                if (t > 0.95f)
+                {
+                    top -= 0.022f;
+                    bottom += 0.02f;
+                }
+                rows[i] = new[]
+                {
+                    new Vec3(sx * xi, bottom, sz * z), P(xi, top - 0.016f, z), P(xi + edge, top, z),
+                    P(xi + w - facet, top, z), P(xi + w, top - 0.022f - facet * 0.6f, z), new Vec3(sx * (xi + w), bottom, sz * z),
+                };
+            }
+            LugSkin(rows, sx, sz);
+        }
+
+        /// <summary>Düz kollu kulp (köşeli kasalar): kasadan çıkar, incelerek bileğe doğru iner; kenarları parlak pahlı.</summary>
         private void BuildLug(float x, float w, float sz, float tip)
         {
             const int steps = 10;
@@ -827,12 +890,19 @@ namespace SaatOyunu.Core
                     new Vec3(x + hw - bev, top, sz * z), new Vec3(x + hw, top - bev, sz * z), new Vec3(x + hw, bottom, sz * z),
                 };
             }
+            LugSkin(rows, 1f, sz);
+        }
+
+        /// <summary>Kulbun kesitlerini (iç duvar, iç pah, üst, dış pah, dış duvar, alt) örer ve ucunu kapatır.</summary>
+        private void LugSkin(Vec3[][] rows, float sx, float sz)
+        {
+            int steps = rows.Length - 1;
             for (int j = 0; j < 6; j++)
             {
                 int j2 = (j + 1) % 6;
                 var mesh = MeshFor(j == 1 || j == 3 ? "case" : "brushed");
                 int b0 = mesh.VertexCount;
-                var mid = new Vec3(j < 2 ? -1f : j == 3 || j == 4 ? 1f : 0f, j == 5 ? -1f : j == 0 || j == 4 ? 0f : 1f, 0f);
+                var mid = new Vec3(sx * (j < 2 ? -1f : j == 3 || j == 4 ? 1f : 0f), j == 5 ? -1f : j == 0 || j == 4 ? 0f : 1f, 0f);
                 for (int i = 0; i <= steps; i++)
                 {
                     var along = rows[Math.Min(steps, i + 1)][j] - rows[Math.Max(0, i - 1)][j];
@@ -865,14 +935,24 @@ namespace SaatOyunu.Core
             foreach (var c in face.Crowns)
             {
                 float edge = WatchFace.RadiusAt(face.CaseR, c.Deg) * K;
+                // Kulaklı kasada kurma kolu kulağın dışından çıkar
+                if (face.Blocks != null && Math.Abs(c.Deg - 90f) < 1f)
+                    foreach (var b in face.Blocks)
+                        if (b.Kind == WatchFaceBlockKind.Ear && b.X > WatchFace.CenterX) edge = Math.Max(edge, (b.X + b.W - WatchFace.CenterX) * K);
                 var dir = new Vec3(0f, 0f, 1f).Yaw(c.Deg);
                 const float y = -0.03f;
                 switch (c.Kind)
                 {
                     case WatchFaceCrownKind.Guard:
                     {
-                        var center = dir * (edge + 0.035f) + new Vec3(0f, y, 0f);
-                        Box("case", center, new Vec3(0.36f * c.Size, 0.19f, 0.13f), c.Deg, 0f);
+                        if (Array.Exists(face.Crowns, q => q.Kind == WatchFaceCrownKind.Cabochon)) CrownArch(dir, c.Deg, edge, y);
+                        else
+                            // Kurma kolunun iki yanında kasadan çıkan omuz
+                            foreach (float s in new[] { -1f, 1f })
+                            {
+                                var at = new Vec3(0f, 0f, 1f).Yaw(c.Deg + s * 9f);
+                                Box("case", at * (edge + 0.005f) + new Vec3(0f, y, 0f), new Vec3(0.1f, 0.18f, 0.17f), c.Deg + s * 2f, 0f);
+                            }
                         break;
                     }
                     case WatchFaceCrownKind.Pusher:
@@ -905,6 +985,23 @@ namespace SaatOyunu.Core
                         break;
                     }
                 }
+            }
+        }
+
+        /// <summary>Kurma kolunun üstünden dolanan kemer (çakıl taşı kasa).</summary>
+        private void CrownArch(Vec3 dir, float deg, float edge, float y)
+        {
+            var side = new Vec3(0f, 0f, 1f).Yaw(deg + 90f);
+            const int n = 12;
+            Vec3 P(int i)
+            {
+                double a = Math.PI * (i / (double)n - 0.5);
+                return dir * (edge - 0.03f + 0.34f * (float)Math.Cos(a)) + side * (0.26f * (float)Math.Sin(a)) + new Vec3(0f, y, 0f);
+            }
+            for (int i = 0; i < n; i++)
+            {
+                var d = P(i + 1) - P(i);
+                Cylinder("case", P(i), d.Normalized, 0.034f, d.Length + 0.008f, 12);
             }
         }
 

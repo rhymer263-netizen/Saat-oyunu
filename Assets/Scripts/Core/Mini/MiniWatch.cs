@@ -18,6 +18,7 @@ namespace SaatOyunu.Core
         public readonly WatchModel Model;
         private readonly string _id;
         private readonly string _strapId;
+        private readonly float _strapK = 1f; // başka saatin kayışı kasaya uysun diye enine ölçek
         private readonly List<Layer> _layers; // atölye saati: kasa, bezel, kadran, akrep-yelkovan (kayış ilk sırada)
         private readonly string _brand;
         private readonly float _brandY, _brandSize;
@@ -40,6 +41,7 @@ namespace SaatOyunu.Core
             {
                 _strapId = made.Parts[(int)PartKind.Kayis];
                 body = made.Parts[(int)PartKind.Kasa];
+                _strapK = WatchParts.StrapScale(body, _strapId);
                 _layers = Build(made, out _brand, out _brandY, out _brandSize, out _brandColor);
                 var bezel = WatchParts.Get(made.Parts[(int)PartKind.Bezel]);
                 if (bezel != null) DialRadius = bezel.DialRadius;
@@ -70,16 +72,17 @@ namespace SaatOyunu.Core
             brandSize = dial.LogoSize * dr;
             brandColor = dark ? 0xEDEDE6 : 0x1E1E1E;
             var list = new List<Layer>();
-            void Add(PartKind kind, int layer, float k)
+            void Add(PartKind kind, int layer, float k, float kx = 0f)
             {
+                if (kx <= 0f) kx = k;
                 var crop = WatchParts.Crops[layer];
                 list.Add(new Layer
                 {
                     Art = "WatchParts/" + c.Parts[(int)kind] + "_" + WatchParts.Layers[layer],
-                    X = (crop[0] - WatchParts.CenterX) * k, Y = (crop[1] - WatchParts.CenterY) * k, W = crop[2] * k, H = crop[3] * k,
+                    X = (crop[0] - WatchParts.CenterX) * kx, Y = (crop[1] - WatchParts.CenterY) * k, W = crop[2] * kx, H = crop[3] * k,
                 });
             }
-            Add(PartKind.Kayis, 0, 1f);
+            Add(PartKind.Kayis, 0, 1f, WatchParts.StrapScale(c.Parts[(int)PartKind.Kasa], c.Parts[(int)PartKind.Kayis]));
             Add(PartKind.Kasa, 1, 1f);
             Add(PartKind.Bezel, 2, 1f);
             Add(PartKind.Kadran, 3, dr / dial.DialRadius);
@@ -122,8 +125,9 @@ namespace SaatOyunu.Core
             {
                 string art = "WatchParts/" + _strapId + "_belt";
                 const float h = StrapEnd - StrapStart;
-                if (half <= 0) d.Part(art, 0f, 0f, 0.5f, 1f, x - StrapW / 2f * u, y - StrapEnd * u, StrapW * u, h * u, tint);
-                if (half >= 0) d.Part(art, 0.5f, 0f, 1f, 1f, x - StrapW / 2f * u, y + StrapStart * u, StrapW * u, h * u, tint);
+                float w = StrapW * _strapK * u;
+                if (half <= 0) d.Part(art, 0f, 0f, 0.5f, 1f, x - w / 2f, y - StrapEnd * u, w, h * u, tint);
+                if (half >= 0) d.Part(art, 0.5f, 0f, 1f, 1f, x - w / 2f, y + StrapStart * u, w, h * u, tint);
                 return;
             }
             var l = _layers[1 + (int)kind];
@@ -174,7 +178,7 @@ namespace SaatOyunu.Core
                     int v = (int)(255f * k);
                     _band[j * 2] = _band[j * 2 + 1] = MiniDraw.Rgb(v << 16 | v << 8 | v, a * alpha);
                 }
-                d.Grid("WatchParts/" + _strapId + "_belt", x - StrapW / 2f * u, y + top * u, StrapW * u, h * u, 1, rows, _band, half * 0.5f, half * 0.5f + 0.5f);
+                d.Grid("WatchParts/" + _strapId + "_belt", x - StrapW * _strapK / 2f * u, y + top * u, StrapW * _strapK * u, h * u, 1, rows, _band, half * 0.5f, half * 0.5f + 0.5f);
             }
         }
 
@@ -294,7 +298,7 @@ namespace SaatOyunu.Core
         {
             string art = "StrapGame/" + _strapId + "_strap";
             int cell = (old ? 2 : 0) + (top ? 0 : 1);
-            float w = 200f * u, h = 290f * u, cy = y + (top ? -185f : 185f) * u;
+            float w = 200f * _strapK * u, h = 290f * u, cy = y + (top ? -185f : 185f) * u;
             for (int i = 0; i < 2; i++)
                 d.Part(art, cell / 4f, 0f, (cell + 1) / 4f, 1f, x - w / 2f + 6f + i * 5f, cy - h / 2f + 8f + i * 7f, w, h, 0x00000038u);
             d.Part(art, cell / 4f, 0f, (cell + 1) / 4f, 1f, x - w / 2f, cy - h / 2f, w, h);

@@ -381,8 +381,8 @@
   Art.defectOverlay = function (kind) {
     if (kind !== 'strap' && kind !== 'strap_metal') return baseOverlay(kind);
     const k = kind === 'strap' ? 'rubber' : 'bracelet'; // deri, kauçuk ve kumaşta da doğru dursun: soyulma lekesi yok
-    return svg(400, 560, `<g clip-path="url(#c)" mask="url(#m)">${wear(k, 152, 248, 0, 116, 61)}${wear(k, 152, 248, 444, 560, 83)}</g>`,
-      '<filter id="wb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter><clipPath id="c"><path d="M152 0 H248 V116 H152 Z M152 444 H248 V560 H152 Z"/></clipPath><linearGradient id="mg" x1="0" x2="0" y1="0" y2="1"><stop offset="0.14" stop-color="#FFF"/><stop offset="0.207" stop-color="#000"/><stop offset="0.793" stop-color="#000"/><stop offset="0.86" stop-color="#FFF"/></linearGradient><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="560"><rect width="400" height="560" fill="url(#mg)"/></mask>');
+    return svg(400, 560, `<g clip-path="url(#c)" mask="url(#m)">${wear(k, 138, 262, 0, 116, 61)}${wear(k, 138, 262, 444, 560, 83)}</g>`,
+      '<filter id="wb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter><clipPath id="c"><path d="M139 0 H261 V116 H139 Z M139 444 H261 V560 H139 Z"/></clipPath><linearGradient id="mg" x1="0" x2="0" y1="0" y2="1"><stop offset="0.14" stop-color="#FFF"/><stop offset="0.207" stop-color="#000"/><stop offset="0.793" stop-color="#000"/><stop offset="0.86" stop-color="#FFF"/></linearGradient><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="560"><rect width="400" height="560" fill="url(#mg)"/></mask>');
   };
 
   /** Oyunun tezgâhı ve aletleri: kesim altlığı, parça tepsisi, pim aleti, dijital kumpas (gövde + sürgü). */
