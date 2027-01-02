@@ -11,7 +11,7 @@ namespace SaatOyunu.Views
     /// </summary>
     public static class Sfx
     {
-        public enum Kind { Tick, Pop, Ding, Buzz, Whoosh, Scrub, Sizzle, Star, Fanfare, Click, Thud, Boing, Meow, Coo, Spray, Squeak, Gavel, Applause }
+        public enum Kind { Tick, Pop, Ding, Buzz, Whoosh, Scrub, Sizzle, Star, Fanfare, Click, Thud, Boing, Meow, Coo, Spray, Squeak, Gavel, Applause, Paper }
 
         private const int Rate = 44100;
         private const int Voices = 6;
@@ -337,6 +337,20 @@ namespace SaatOyunu.Views
                     {
                         lp += (Noise(rnd) - lp) * 0.35f;
                         return lp * Env(t, 0.02f, 0.1f) * 0.6f;
+                    });
+                }
+                case Kind.Paper:
+                {
+                    // Takvim yaprağı: cart diye yırtılır, sonra hafif bir hışırtı
+                    float lp = 0f, crackle = 0f;
+                    return Make(0.5f, (t, i) =>
+                    {
+                        if (i % 90 == 0) crackle = 0.35f + 0.65f * (float)rnd.NextDouble();
+                        float n = Noise(rnd);
+                        lp += (n - lp) * (0.25f + 0.35f * Math.Min(1f, t / 0.2f));
+                        float tear = t < 0.22f ? Env(t, 0.01f, 0.2f) * crackle : 0f;
+                        float rustle = t >= 0.2f ? 0.16f * (float)Math.Sin(Math.PI * (t - 0.2f) / 0.3f) * crackle : 0f;
+                        return (n - lp) * 0.75f * tear + lp * rustle;
                     });
                 }
                 case Kind.Sizzle:

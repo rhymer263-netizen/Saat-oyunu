@@ -238,7 +238,15 @@ ekranlarınki `Tutorial.Tag` ve `Tutorial.Offer` satırlarındadır. Filmleri Un
 Her gün üç bölümden oluşur:
 
 1. **Sabah:** Dükkan kapalıdır. Vitrini düzenler, toptancıdan saat alır, geliştirme yapar,
-   hangi dükkanında çalışacağını seçersin. Hazır olunca **DÜKKANI AÇ**.
+   hangi dükkanında çalışacağını seçersin. Hazır olunca **DÜKKANI AÇ**: kapıdaki tabela **KAPALI**'dan **AÇIK**'a döner.
+   - **Yaprak takvim:** duvarda asılı durur, üstünde dükkânının adı yazar. Her sabah dünkü yaprak (o günün havası ve
+     kasasıyla) kopup düşer, altından bugünkü çıkar; pazarlar kırmızıdır. Günün en önemli olayı büyük resimle durur,
+     aynı güne denk gelen ötekiler altında **AYRICA** diye sıralanır (yeşil iyi, kırmızı kötü), sığmayanlar "3 olay daha"
+     satırında toplanır. Bir olaya dokununca açıklaması ve varsa **FUARA GİT** gibi düğmesi açılır. Sıra: kötü haberler,
+     bugün yapılacak işler (siparişin son günü, servis teslimi), iyi haberler, yalnız bugün olanlar (özel gün, kupa,
+     yayın, fuar, bit pazarı), günün olayı, sonra trend, hava ve hafta sonu. Olaysız günde **dedenin öğüdü** yazar.
+     Sabah bir misafir varsa takvim alt panelin sağında küçük bir yaprak olur, olay sayısı köşesinde yazar.
+     (Sıra ve yazılar: `Core/DayPage.cs`, çizimi `Views/DayCalendar.cs`.)
 2. **Dükkan açık:** Müşteriler tek tek gelir. Gelen müşteri sayısı her gün değişir: semt, reklam, eşyalar ve itibarın yanında haftanın günü (hafta sonu kalabalık, pazartesi sakin) ve günün olayı da etkiler. Sabah panelinde bugün kaç müşteri beklendiği aralık olarak yazar.
 3. **Akşam:** Gün sonu raporu: satışlar, alışlar, kira, şube gelirleri, kasa ve itibar değişimi. Kira ve maaşlardan
    sonra kasa eksideyse (vadeli hesap da yetmezse) **iflas edersin ve oyun biter** (bkz. Semtler ve şubeler).
@@ -1590,6 +1598,7 @@ Assets/Scripts/
     PostScenes.cs    Saatgram çekim yerleri (bilek, manzara, masa, makro, fosfor...), saate uyumu, günlük seçenekler, yazılar
     Orders.cs        Koleksiyoner siparişleri
     Calendar.cs      Takvim: ay/gün, hava, özel günler, fuar/bit pazarı/kupa/usta/yayın günleri
+    DayPage.cs       Dükkândaki yaprak takvim: günün olayları önem sırasıyla, dedenin öğütleri
     Security.cs      Hırsızlık: gece soygunu, kasa, sigorta, yankesici, çalıntı mal ve polis
     PowerCuts.cs, NightKnocks.cs, Oddballs.cs Sürprizler: elektrik kesintisi, gece kapıyı çalan, deli müşteriler
                      (ShopGame.Surprises.cs üçünü de yürütür)
@@ -1686,6 +1695,7 @@ Assets/Scripts/
                      SupplierScreen.Workshop.cs: atölye rafı, sepet, aletler ve malzeme çizimleri;
                      CraftScreens.cs: saat atölyesi ve fabrika (tasarım stüdyosu, parça seçici, söküm, depo);
                      Tutorial.cs, ClipCard.cs, GuideStrip.cs (Views/): gösteren el, kısa film, görev şeridi
+                     DayCalendar.cs (Views/): duvardaki yaprak takvim, kopan yaprak, günün olayları penceresi
   Editor/      İlk açılışta sahneyi ve ayarları kuran editör scripti, çizimlerin içe aktarma ayarı,
                GitHub'daki APK derlemesi (ApkBuild.cs; Unity'de çalışırken bir şey yapmaz)
 Assets/Resources/Art/  Çizimler (PNG): WatchParts (saat parça katmanları), Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Cars (ilan fotoğrafları), Site (dükkân ve eleman ilanları), Map, Phone, Icons, UI, Mini (mini oyunlar), Minigame (kayış aletleri, çöpler, kamera hırsızı), Watch3D (3D saat dokuları), Menu (menüdeki başlık yazısı)
@@ -1718,6 +1728,7 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Eşya mağazası: semtlere özel eşyalar, fiyatları, etkileri | `Core/Furniture.cs` (boyları ve etiketleri `Core/RoomGoods.cs`, hazır düzenler `Core/RoomPlan.cs`; çizimleri `Tools/ArtGen/furniture-art.js`) |
 | Haftanın günleri ve günlük olaylar | `Core/DayEvents.cs` |
 | Takvim, hava olasılıkları, özel günler, fuar/bit pazarı/kupa/yayın günleri | `Core/Calendar.cs` |
+| Yaprak takvimdeki olayların sırası, kısa yazıları ve dedenin öğütleri | `Core/DayPage.cs` (resimler `Tools/CarStudio/gunler.py`) |
 | Hırsızlık olasılıkları, sigorta primi, yankesici, polis | `Core/Security.cs` |
 | Elektrik kesintisinin sıklığı ve etkisi | `Core/PowerCuts.cs` |
 | Gece kapıyı çalanlar: sıklık, türler, fiyatlar, sözler | `Core/NightKnocks.cs` |

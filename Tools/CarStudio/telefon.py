@@ -1,5 +1,5 @@
-"""Telefonun resimlerini oyuna yazar: python telefon.py [hava, ozel, banka, duvar, simge]   (verilmezse hepsi)
-   Assets/Resources/Art/Calendar/<mevsim>_<hava>.jpg, <özel gün>.jpg, usta.jpg, yarisma.jpg (960x480), gazete.png
+"""Telefonun ve yaprak takvimin resimlerini oyuna yazar: python telefon.py [hava, ozel, gun, banka, duvar, simge]   (verilmezse hepsi)
+   Assets/Resources/Art/Calendar/<mevsim>_<hava>.jpg, <özel gün>.jpg, usta.jpg, yarisma.jpg, <günün olayı>.jpg (960x480), gazete.png
    Assets/Resources/Art/Bank/card.jpg (1000x600), kumbara.png, kasa.png, chf.png, jpy.png, usd.png
    Assets/Resources/Art/Phone/duvar_<vakit>_<hava>.jpg (800x1520), app_<uygulama>.png, madalya_<maden>.png,
    mezat_<renk>.jpg, trend.jpg, soylenti.jpg, hikaye.png"""
@@ -7,7 +7,7 @@ import sys, os, io, hashlib
 from multiprocessing import Pool
 import resvg_py
 from PIL import Image
-import takvim, banka, duvar
+import takvim, gunler, banka, duvar
 from sarisite import KOK, meta
 TAK, BAN, TEL = ('Assets/Resources/Art/' + k for k in ('Calendar', 'Bank', 'Phone'))
 def yaz(a):
@@ -22,6 +22,7 @@ def klasor(y):
 def isler(ne):
     if 'hava' in ne: yield from ((TAK, f'{m}_{w}.jpg', takvim.hava(m, w), 960, 480) for m, w in takvim.HAVA)
     if 'ozel' in ne: yield from ((TAK, k + '.jpg', f(), 960, 480) for k, f in takvim.OZEL.items())
+    if 'gun' in ne: yield from ((TAK, k + '.jpg', f(), 960, 480) for k, f in gunler.GUN.items())
     if 'banka' in ne:
         yield (TAK, 'gazete.png', banka.gazete(), 1000, 180); yield (BAN, 'card.jpg', banka.kart(), 1000, 600)
         yield (BAN, 'kumbara.png', banka.kumbara(), 416, 384); yield (BAN, 'kasa.png', banka.kasa(), 416, 384)
@@ -34,4 +35,4 @@ def isler(ne):
 if __name__ == '__main__':
     klasor(TAK); klasor(BAN); klasor(TEL)
     with Pool(4) as h:
-        for y in h.imap(yaz, isler(sys.argv[1:] or ('hava', 'ozel', 'banka', 'duvar', 'simge'))): print(y)
+        for y in h.imap(yaz, isler(sys.argv[1:] or ('hava', 'ozel', 'gun', 'banka', 'duvar', 'simge'))): print(y)

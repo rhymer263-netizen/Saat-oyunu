@@ -24,7 +24,7 @@ namespace SaatOyunu.Core
         protected float FloorY;
         protected float Night;
         protected float DoorOpen;
-        private float _nextWalker = 1f, _openFor;
+        private float _nextWalker = 1f, _openFor, _sign;
 
         /// <summary>Boyanan kısım (animasyon): hangi parça, eskiden hangi çizimdi, ne kadar oldu.</summary>
         protected LookPart Changing;
@@ -35,6 +35,8 @@ namespace SaatOyunu.Core
         public float Dusk;
         /// <summary>Elektrik kesik: lambalar yanmaz.</summary>
         public bool PowerCut;
+        /// <summary>Dükkân kapalı: kapıdaki tabela KAPALI yazar.</summary>
+        public bool Closed;
         public Weather Weather = Weather.Gunesli;
         /// <summary>Duvardaki saatlerin gösterdiği vakit.</summary>
         public float Hour = 10f, Minute = 9f;
@@ -70,8 +72,12 @@ namespace SaatOyunu.Core
         /// <summary>Kapı açılır (müşteri girdi ya da çıktı).</summary>
         public void Enter(float seconds = 1.3f) => _openFor = seconds;
 
-        /// <summary>Karanlığı beklemeden uygular (sahne ilk kurulurken).</summary>
-        public void Snap() => Night = Dusk;
+        /// <summary>Karanlığı ve kapı tabelasını beklemeden uygular (sahne ilk kurulurken).</summary>
+        public void Snap()
+        {
+            Night = Dusk;
+            _sign = Closed ? 1f : 0f;
+        }
 
         protected override void Layout()
         {
@@ -90,6 +96,7 @@ namespace SaatOyunu.Core
             ChangeT += dt;
             Night = Lerp(Night, Dusk, Rate(3.5f, dt));
             foreach (var p in Plan.Items) p.Pop += dt;
+            _sign = MathF.Max(0f, MathF.Min(1f, _sign + (Closed ? dt : -dt) / 0.5f));
             _openFor -= dt;
             DoorOpen = Lerp(DoorOpen, _openFor > 0f || HoldsDoor ? 1f : 0f, Rate(7f, dt));
             // Sokaktan geçenler
@@ -289,10 +296,16 @@ namespace SaatOyunu.Core
         {
             string art = "Oda/" + Plan.District + "_k";
             float x = Plan.DoorLeft, y = Plan.DoorTop, w = Plan.DoorWidth, h = -y, k = 1f - 0.8f * DoorOpen;
-            if (Plan.District == "carsi") { D.Part(art, 0f, 0f, 1f, 1f, x, y, w, h, tint); return; }
+            if (Plan.District == "carsi") 
+            {
+                D.Part(art, 0f, 0f, 1f, 1f, x, y, w, h, tint);
+                DoorSign(x + w / 2f, y + 0.3f * h, 150f, 1f, tint); // kapı yok: fenerin altında
+                return;
+            }
             if (Plan.District == "mahalle" || Plan.District == "kadikoy")
             {
                 D.Part(art, 0f, 0f, 1f, 1f, x, y, w * k, h, MiniDraw.Fade(tint, 1f));
+                DoorSign(x + w * k / 2f, y + 0.22f * h, 150f, k, tint);
                 return;
             }
             // Çift kanat: üstteki sabit cam, yanlara açılan kanatlar
@@ -300,6 +313,15 @@ namespace SaatOyunu.Core
             D.Part(art, 0f, 0f, 1f, v, x, y, w, h * v, tint);
             D.Part(art, 0f, v, 0.5f, 1f, x, y + h * v, w / 2f * k, h * (1f - v), tint);
             D.Part(art, 0.5f, v, 1f, 1f, x + w - w / 2f * k, y + h * v, w / 2f * k, h * (1f - v), tint);
+            bool wide = Plan.District == "bagdat";
+            DoorSign(x + w * (wide ? 0.25f : 0.255f) * k, y + (wide ? 0.2f : 0.3f) * h, wide ? 138f : 116f, k, tint);
+        }
+
+        /// <summary>Kapıdaki AÇIK / KAPALI tabelası (çizimi 170 x 104). Dükkân açılıp kapanınca kendi çevresinde döner.</summary>
+        private void DoorSign(float cx, float y, float width, float k, uint tint)
+        {
+            float w = width * k * MathF.Abs(MathF.Cos(MathF.PI * _sign));
+            D.Part("Oda/tabela" + (_sign > 0.5f ? 1 : 0), 0f, 0f, 1f, 1f, cx - w / 2f, y, w, width * 104f / 170f, tint);
         }
 
         private void Item(RoomItem p, uint tint)

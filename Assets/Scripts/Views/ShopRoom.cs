@@ -37,6 +37,7 @@ namespace SaatOyunu.Views
             Still(root, new MiniInterior(g.ActiveShop, g.State.trophies, g.State.day)
             {
                 ShowCounter = true, Base = 260f, Weather = g.TodayWeather, PowerCut = g.PowerCutToday, Dusk = DuskOf(g), Hour = HourOf(g),
+                Closed = g.Phase != DayPhase.Open,
             }, brightness);
         }
 

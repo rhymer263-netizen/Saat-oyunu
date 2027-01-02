@@ -18,32 +18,6 @@ namespace SaatOyunu.Views
     /// </summary>
     public sealed partial class ShopScreen : ScreenView
     {
-        private static readonly string[] Tips =
-        {
-            "Satıcıların ilk fiyatı genelde yüksektir. Karşı teklif ver ama sabırlarına dikkat et!",
-            "Tezgâhın camına dokun: vitrin dolabında etiket fiyatlarını ayarlarsın. Çok pahalı saat satılmaz, çok ucuz saat kâr getirmez.",
-            "Vitrin dolunca müşteriden saat alamazsın. Haritadaki mobilyacıdan vitrin dolabını büyüt.",
-            "Adil fiyata alış yaptıkça ve satış yaptıkça itibarın artar. Sabrı tükenen müşteri itibarını düşürür.",
-            "Haritadaki toptancı her sabah yeni saatler getirir. Sıfır saat pahalıdır ama vitrinin boş kalmaz.",
-            "Pahalı semtlerde zengin müşteriler var ama kira da yüksek.",
-            "Mobilyacıdaki tablolar alıcıları cömertleştirir, dış vitrin ve tabela müşteri getirir.",
-            "Hafta sonları çarşı kalabalık olur. Sabah panelinde günün olayına göz at!",
-            "Müşteri az mı? Sabah haritadaki reklam ajansından o güne kampanya yaptırabilirsin.",
-            "Premium, Lüks ve Ultra Lüks saat müşterileri ancak güvenlikli dükkâna gelir. Güvenlik şirketi haritada.",
-            "Başka semtte dükkân açınca eski dükkânın şube olur: kendi vitrini vardır, tezgâhtar tutarsan alıp satar, tamir eder.",
-            "Her dükkânın kendi saatleri var. Saati başka dükkâna taşımak için vitrindeki KURYE'yi kullan.",
-            "Aradığını bulamayan alıcının bütçesine bak: vitrinine ne koyman gerektiğini söyler.",
-            "Kirli saati ucuza al, vitrinde BAKIM'a basıp temizle: değeri artar!",
-            "Polisaj, kayış değişimi ve tamir için atölye aleti gerekir. İtibarın yükseldikçe aletler satışa çıkar.",
-            "Pahalı markalı saat çok ucuza mı geliyor? İNCELE'ye bas: kadran yazısı, saniyenin hareketi, seri numarası.",
-            "Otomatik saatin saniyesi akıcı süzülür. Tik tak atlıyorsa içinde ucuz pilli makine var: taklit olabilir!",
-            "Fark etmeden aldığın taklidi alıcı yakalar ve itibarın düşer. Şüphelendiğin saati vitrinde ekspertize gönder.",
-            "Telefondaki Saatgram'da her gün bir saatini paylaş. Takipçilerin müşteri olarak dükkânına gelir.",
-            "Canlı Mezat'ta her gün açık artırma var. Rakipler pes edene kadar teklif ver, süre bitince saat senin.",
-            "Para mı lazım? Telefondaki Zaman Bank'tan kredi çekebilirsin; ama borca her gün %1 faiz işler.",
-            "Bozuk saati alıcılar almaz. Tamire değmiyorsa Canlı Mezat'ta satıp elden çıkar.",
-        };
-
         // Sahne ölçüleri
         private const float PanelHeight = 530f;
         private const float CounterHeight = CounterArtHeight;
@@ -164,6 +138,7 @@ namespace SaatOyunu.Views
             }
             _room.Weather = g.TodayWeather;
             _room.PowerCut = g.PowerCutToday;
+            _room.Closed = g.Phase != DayPhase.Open;
             float hour = ShopRoom.HourOf(g);
             _room.Hour = (int)hour;
             _room.Minute = (hour - (int)hour) * 60f;
@@ -1513,7 +1488,8 @@ namespace SaatOyunu.Views
             Scene(host, out back, out front);
             DistrictChips(host, null);
 
-            // Kapalı tabelası ve ipucu notu (koleksiyoner ya da usta geldiyse o konuşur)
+            // Yaprak takvim: günün olayları (koleksiyoner, usta ya da başka misafir geldiyse o konuşur, takvim alt panelde küçülür)
+            bool calendar = false;
             bool bank = g.CollectorVisitToday || g.SeizureToday; // bankanın tahsilat görevlisi her şeyden önce konuşur
             var offer = bank ? null : g.OfferedOrder;
             bool master = !bank && offer == null && g.MasterVisitToday;
@@ -1536,9 +1512,8 @@ namespace SaatOyunu.Views
             else if (guest != Guest.None) GuestScene(back, guest);
             else
             {
-                var sign = UIKit.MakeArt(back, "Shop/sign_closed", "Sign");
-                UIKit.PlaceBottom(sign.rectTransform, -300f, 372f, 320f, 253f);
-                MorningNote(back, g);
+                calendar = true;
+                DayCalendar.Hang(back, Ui, _bubbleTop);
             }
             WatchOnCounter(front, null);
 
@@ -1552,6 +1527,7 @@ namespace SaatOyunu.Views
                                 UIKit.UpperTr(g.WeekdayName) + "  ·  " + UIKit.UpperTr(Calendar.WeatherName(weather)), 28, Theme.Gold);
             var name = UIKit.MakeLabel(col, district.Name, 48, Theme.TextWarm, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIKit.AddShadow(name);
+            if (!calendar) DayCalendar.Small(header, Ui);
 
             if (bank)
             {
@@ -1590,7 +1566,6 @@ namespace SaatOyunu.Views
                     g.ShowRunning || g.BrandRunning ? "yayını bitirmeden açarsan ödül yok" : "yayın yalnız bu sabah"), "shop.open");
                 return;
             }
-            TodayLine(panel, g);
             var robbery = g.TodayRobbery;
             if (robbery != null)
                 UIKit.MakeButton(panel, "KAMERA KAYDINI İZLE", ButtonStyle.Dark, () => OpenFootage(robbery), "camera", 96f, 34,
@@ -1650,11 +1625,6 @@ namespace SaatOyunu.Views
             Tutorial.Tag(UIKit.MakeButton(panel, "DÜKKÂNI AÇ", ButtonStyle.Gold, Act(g.StartDay), "shop", Theme.ButtonHeight, 52), "shop.open");
         }
 
-        /// <summary>
-        /// Duvardaki not: günün olayı varsa onu (yağmur, maaş günü, turist kafilesi, hafta sonu kalabalığı...),
-        /// yoksa bir ipucu yazar.
-        /// </summary>
-        /// <summary>Koleksiyonerin teklifi: şartlar, ödül, süre ve KABUL ET / İSTEMEM.</summary>
         // ------------------------------------------------------------------
         //  Bankanın tahsilat görevlisi (kredi vadesi geçince)
         // ------------------------------------------------------------------
@@ -1732,6 +1702,7 @@ namespace SaatOyunu.Views
             if (text != null) UIKit.MakeWarning(panel, text, Theme.NegativeText, "bank");
         }
 
+        /// <summary>Koleksiyonerin teklifi: şartlar, ödül, süre ve KABUL ET / İSTEMEM.</summary>
         private void OrderOffer(RectTransform panel, CollectorOrder o)
         {
             var g = Game;
@@ -1764,36 +1735,6 @@ namespace SaatOyunu.Views
                 case Weather.Karli: return Theme.Hex(0xEAF4FF);
                 default: return Theme.TextSoft;
             }
-        }
-
-        /// <summary>Sabah panelinde günün tek satırlık özeti: kötü hava, özel gün, fuar, bit pazarı.</summary>
-        private static void TodayLine(RectTransform panel, ShopGame g)
-        {
-            int left = 0;
-            var special = g.TodaySpecial;
-            SpecialDay season = null;
-            if (special == null) season = g.UpcomingGiftDay(out left);
-            var weather = g.TodayWeather;
-            if (g.PowerCutToday)
-                UIKit.MakeWarning(panel, "Elektrik yok: saatlere fenerle bakacaksın. Karanlıkta sahteye dikkat!", Theme.Warning, "bulb");
-            else if (special != null)
-                UIKit.MakeWarning(panel, "Bugün " + special.Name + "! " + (special.Gift ? "Hediye arayan çok: paket yapmayı unutma (kutu: " +
-                                                                           g.State.giftBoxes + ")." : special.Description), Theme.PositiveText, special.Icon);
-            else if (season != null)
-                UIKit.MakeWarning(panel, season.Name + "'ne " + left + " gün: hediye arayan müşteri çok. Hediye kutun: " + g.State.giftBoxes + ".",
-                    Theme.PositiveText, "gift");
-            else if (Calendar.IsBad(weather))
-                UIKit.MakeWarning(panel, Calendar.WeatherNote(weather), WeatherColor(weather), Calendar.WeatherIcon(weather));
-            else if (g.FairOpen)
-                UIKit.MakeWarning(panel, "Saat fuarı açık! Haritadan fuara gidip stant stant gez.", Theme.PositiveText, "tent");
-            else if (g.FleaOpen)
-                UIKit.MakeWarning(panel, "Bit pazarı kuruldu! Haritadan git, belki bir hazine bulursun.", Theme.PositiveText, "search");
-            // Vasıtalar: dünkü yat partisi, Cenevre günü
-            if (g.PartyToday)
-                UIKit.MakeWarning(panel, "Dünkü yat partisi dilden dile: bugün +" + Vehicles.PartyExtraCustomers +
-                                         " müşteri, daha çok zengin müşteri ve bir ünlü gelecek.", Theme.PositiveText, "music");
-            else if (g.GenevaToday && !g.AtGeneva)
-                UIKit.MakeWarning(panel, "Cumartesi: helikopterle Cenevre fuarına uçabilirsin (Sarı Site › Vasıta).", Theme.PositiveText, "tent");
         }
 
         /// <summary>Usta-çırak sınavı teklifi: ustanın tezgâhına götürür.</summary>
@@ -1835,118 +1776,6 @@ namespace SaatOyunu.Views
             UIKit.MakeButton(panel, g.ShowRunning || g.BrandRunning ? "YAYINA DÖN" : "STÜDYOYA GİT", ButtonStyle.Green,
                 () => Ui.GoTo(brand ? GameUI.Place.Brand : GameUI.Place.Show), "play", 110f, 40,
                 brand ? "markası saklanan beş saati tanı, ücretsiz" : "beş saatin fiyatını tahmin et, ücretsiz");
-        }
-
-        private static void MorningNote(RectTransform back, ShopGame g)
-        {
-            // (Bugün teslim edilecek ama bitmemiş servis işini alt paneldeki "BAKIMA GİT" satırı hatırlatır.)
-            int pickups = g.ServiceDueNotReady.Count > 0 ? 0 : g.ServicePickupsToday;
-            var news = g.TodayNews;
-            if (news.Count > 0)
-            {
-                var item = news[0];
-                Note(back, item.title, item.body + (news.Count > 1 ? " (+" + (news.Count - 1) + " haber telefonda)" : ""),
-                    item.bad ? Theme.Hex(0xB23A2E) : Theme.Hex(0x2E7D46));
-                return;
-            }
-            if (pickups > 0)
-            {
-                Note(back, "SERVİS: " + pickups + " TESLİM", "Bugün " + pickups + " müşteri bakımdaki saatini almaya gelecek. Hepsi hazır!",
-                    Theme.Hex(0x2E7D46));
-                return;
-            }
-            var failed = g.FailedToday;
-            if (failed != null)
-            {
-                Note(back, "SİPARİŞ KAÇTI", failed.name + " beklemekten sıkıldı, başka dükkândan aldı. İtibar -" + Orders.FailReputation + ".",
-                    Theme.Hex(0xB23A2E));
-                return;
-            }
-            var order = g.ActiveOrder;
-            if (order != null)
-            {
-                int left = order.DaysLeft(g.State.day);
-                Note(back, left <= 1 ? "SİPARİŞ: SON GÜN!" : "SİPARİŞ: " + left + " GÜN KALDI",
-                    order.name + " bekliyor: " + Orders.Summary(order) + ". " + (g.OrderMatches().Count > 0
-                        ? "Uyan saatin var, vitrinden teslim et!" : g.OrderHint(order)),
-                    left <= 1 ? Theme.Hex(0xB23A2E) : Theme.Hex(0x8A5A2B));
-                return;
-            }
-            var special = g.TodaySpecial;
-            if (special != null)
-            {
-                Note(back, "BUGÜN: " + UIKit.UpperTr(special.Name), special.Description, Theme.Hex(0x2E7D46));
-                return;
-            }
-            int daysLeft;
-            var season = g.UpcomingGiftDay(out daysLeft);
-            if (season != null && season.Gift)
-            {
-                Note(back, UIKit.UpperTr(season.Name) + ": " + daysLeft + " GÜN", "Hediye arayan müşteri çok. Satıştan sonra hediye paketi yap, " +
-                                                                           "fazladan para alırsın. Kutular toptancının atölye bölümünde.",
-                    Theme.Hex(0xB2456E));
-                return;
-            }
-            if (g.FairOpen)
-            {
-                Note(back, "SAAT FUARI AÇIK", "Bu hafta sonu fuar var! Haritadan git: İsviçre, Japon, vintage stantları ve ucuz malzeme.",
-                    Theme.Hex(0x2E7D46));
-                return;
-            }
-            if (g.FleaOpen)
-            {
-                Note(back, "BİT PAZARI KURULDU", "Pazar sabahı bit pazarı var. Yakından bakma hakkın sınırlı: hurdayla hazineyi ayırt et!",
-                    Theme.Hex(0x8A5A2B));
-                return;
-            }
-            var trends = g.VisibleTrends;
-            if (trends.Count > 0)
-            {
-                var t = trends[0];
-                bool rumor = t.Rumor(g.State.day);
-                Note(back, rumor ? "SÖYLENTİ: YARIN TREND!" : "GÜNDEM: " + UIKit.UpperTr(Trends.Name(t.Category)),
-                    Trends.Headline(t) + (rumor ? " Yarın +%" + t.percent + "!" : " Bugün +%" + t.percent + "!"),
-                    Theme.Hex(0x2E7D46));
-                return;
-            }
-            var e = g.TodayEvent;
-            bool weekend = DayEvents.IsWeekend(g.State.day);
-            var weather = g.TodayWeather;
-            if (e.IsQuiet && Calendar.IsBad(weather))
-            {
-                Note(back, "HAVA: " + UIKit.UpperTr(Calendar.WeatherName(weather)), Calendar.WeatherNote(weather), Theme.Hex(0x3A5A8A));
-                return;
-            }
-            if (e.IsQuiet && !weekend)
-            {
-                Note(back, "İPUCU", Tips[(Mathf.Max(1, g.State.day) - 1) % Tips.Length], Theme.Hex(0xB23A2E));
-                return;
-            }
-
-            string title = e.IsQuiet ? "HAFTA SONU" : UIKit.UpperTr(e.Name);
-            string text = e.IsQuiet ? "Çarşı kalabalık, bugün daha çok müşteri gelir." : e.Description;
-            if (!e.IsQuiet && weekend) text += " Hafta sonu kalabalığı da var.";
-            Note(back, "BUGÜN: " + title, text, e.IsQuiet || e.Good ? Theme.Hex(0x2E7D46) : Theme.Hex(0xB23A2E));
-        }
-
-        /// <summary>Duvara iğnelenmiş ipucu notu.</summary>
-        private static void Note(RectTransform back, string title, string body, Color titleColor)
-        {
-            const float width = 540f, height = 400f, textWidth = width - 94f, textHeight = height - 112f;
-            var note = UIKit.MakeArt(back, "Shop/note", "Note");
-            UIKit.PlaceBottom(note.rectTransform, 292f, 262f, width, height);
-            note.rectTransform.localScale = new Vector3(0.88f, 0.88f, 1f); // arkadaki dükkân da görünsün
-            note.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 3f);
-
-            var text = UIKit.MakeRect("Text", note.transform);
-            UIKit.Stretch(text, 50f, 44f, 82f, 30f);
-            var v = UIKit.VStack(text.gameObject, 6f, 0, TextAnchor.UpperLeft);
-            v.childForceExpandHeight = false;
-            // Uzun başlık kâğıdın dışına taşmaz, ikinci satıra geçer; metin kâğıda sığana kadar küçülür.
-            var head = UIKit.MakeLabel(text, title, 31, titleColor, TextAnchor.MiddleLeft, FontStyle.Bold);
-            var say = UIKit.MakeLabel(text, body, 33, Theme.Ink);
-            float room = textHeight - TextHeight(head, textWidth) - 6f;
-            while (say.fontSize > 23 && TextHeight(say, textWidth) > room) say.fontSize -= 1;
         }
 
         // ------------------------------------------------------------------

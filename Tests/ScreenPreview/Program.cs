@@ -1586,6 +1586,87 @@ namespace SaatOyunu.Tests
         // ------------------------------------------------------------------
         //  Sürprizler: elektrik kesintisi, deli müşteri, gece kapısı
 
+        /// <summary>Takvim yaprağında istenen olayların olduğu sabah (eşyalı dükkânda).</summary>
+        private static ShopGame CalendarDay(string district, Func<List<DayItem>, bool> want)
+        {
+            for (int seed = 40; seed < 90; seed++)
+            {
+                var g = Furnished(seed, 23, district);
+                g.State.news.Clear();
+                for (int day = 20; day < 110; day++)
+                {
+                    g.State.day = day;
+                    if (!g.MasterVisitToday && want(DayPages.For(g)))
+                    {
+                        g.State.lastReport = new DayReport { day = day - 1, moneyStart = 100000, moneyEnd = 148500 };
+                        return g;
+                    }
+                }
+            }
+            throw new Exception("böyle bir gün yok");
+        }
+
+        private static void Takvim(string name, string district, Func<List<DayItem>, bool> want, bool tear = false, bool open = false)
+        {
+            var g = CalendarDay(district, want);
+            Use(g, Place.Map);
+            typeof(DayCalendar).GetField("_tornKey", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, null);
+            _ui.GoTo(Place.Shop);
+            if (tear)
+                for (int i = 0; i < 4; i++)
+                {
+                    Lite.Frames(i == 0 ? 0.3f : 0.38f);
+                    Shot(name + "_kopus" + i);
+                }
+            Lite.Frames(4f);
+            Shot(name);
+            if (!open) return;
+            DayCalendar.Open(_ui, 0);
+            Lite.Frames(1f);
+            Shot(name + "_acik");
+            _ui.GetComponentsInChildren<Button>().Last(b => TextOf(b).Contains(DayPages.For(g)[1].Title)).onClick.Invoke();
+            Lite.Frames(1f);
+            Shot(name + "_acik2");
+            _ui.GetComponentsInChildren<Button>().Last(b => TextOf(b).Contains("TAMAM")).onClick.Invoke();
+            Lite.Frames(0.5f);
+            g.StartDay();
+            Use(g, Place.Shop);
+            Shot(name + "_dukkan_acik");
+        }
+
+        private static void Sahne_takvim_a() => Takvim("takvim_a_sakin", "mahalle", i => i[0].Id == DayPages.AdviceId, true);
+        private static void Sahne_takvim_b() => Takvim("takvim_b_tek", "carsi", i => i.Count == 1 && i[0].Id == "turist");
+        private static void Sahne_takvim_c() => Takvim("takvim_c_cakisma", "kadikoy", i => i.Count == 3 && i[0].Id == "fuar" && i[1].Id == "maas", false, true);
+        private static void Sahne_takvim_d() => Takvim("takvim_d_kalabalik", "bagdat", i => i.Count >= 5, false, true);
+        private static void Sahne_takvim_e() => Takvim("takvim_e_iki", "nisantasi", i => i.Count == 2 && i[0].Id == "mac");
+
+        /// <summary>Her şeyin üst üste geldiği gün: pencere kısa ekrana da sığmalı.</summary>
+        private static void Sahne_takvim_f()
+        {
+            var g = CalendarDay("mahalle", i => i.Count >= 5);
+            int day = g.State.day;
+            g.State.news.Add(new NewsItem { day = day, title = "DÜKKÂNA HIRSIZ GİRDİ!", body = "Hırsız 2 saat götürdü: Emektar ve Halı Saha. Güvenlik şirketi haritada.", bad = true, icon = "mask" });
+            g.State.news.Add(new NewsItem { day = day, title = "BAYİDEN SAAT GELDİ", body = "Siparişin sıfır, kutulu ve garanti belgeli olarak vitrine kondu.", icon = "truck" });
+            g.State.orders.Add(new CollectorOrder { name = "Nazım Bey", status = (int)OrderStatus.Accepted, offeredDay = day, days = 1, minTier = (int)WatchTier.Luks, minCondition = 2 });
+            g.State.trends.Add(new TrendState { category = 0, announceDay = day, startDay = day + 1, endDay = day + 3, percent = 60 });
+            Use(g, Place.Shop);
+            Lite.Frames(3f);
+            Shot("takvim_f_her_sey");
+            DayCalendar.Open(_ui, 0);
+            Lite.Frames(1f);
+            Shot("takvim_f_her_sey_acik");
+        }
+
+        private static void Sahne_takvim_misafir()
+        {
+            var g = Furnished(13, 23, "nisantasi");
+            g.State.day = Calendar.CompetitionDay(13, 1);
+            g.State.bankDebt = 500000;
+            g.State.collectorDay = g.State.day;
+            Use(g, Place.Shop);
+            Shot("takvim_misafir");
+        }
+
         private static void Sahne_kesinti()
         {
             var g = Morning(52, 23);

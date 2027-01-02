@@ -95,7 +95,7 @@ namespace SaatOyunu.Views
             foreach (var w in g.State.inventory) if (w.Model != null) watches.Add(w.Model);
             var room = new MiniRoom(g.ActiveShop, g.State.trophies, watches, Environment.TickCount)
             {
-                Weather = g.TodayWeather, PowerCut = g.PowerCutToday, Hour = 10f, Minute = 9f,
+                Weather = g.TodayWeather, PowerCut = g.PowerCutToday, Closed = g.Phase != DayPhase.Open, Hour = 10f, Minute = 9f,
                 Price = g.GoodCost, LookPrice = g.LookCost, Money = () => g.State.money, Changed = g.SetRoom,
                 Rename = () => FurnitureStoreScreen.AskShopName(Ui, g.State.activeShop),
             };

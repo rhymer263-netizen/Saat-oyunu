@@ -65,7 +65,7 @@ namespace SaatOyunu.Views
             UIKit.Set(stage, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, -FootageViewBottom), new Vector2(1080f, 2340f));
 
             var shop = g.State.shops.Find(s => s.districtId == r.shop) ?? g.ActiveShop;
-            var room = new MiniInterior(shop, g.State.trophies, r.day) { Dusk = 1f, PowerCut = true, Hour = 3f, Minute = 20f }; // gece: lambalar kapalı
+            var room = new MiniInterior(shop, g.State.trophies, r.day) { Dusk = 1f, PowerCut = true, Closed = true, Hour = 3f, Minute = 20f }; // gece: lambalar kapalı
             ShopRoom.Still(stage, room);
             var thiefLayer = UIKit.MakeRect("ThiefLayer", stage);
             UIKit.Stretch(thiefLayer);

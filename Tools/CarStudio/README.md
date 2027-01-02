@@ -20,6 +20,7 @@ oyunun çizim tarzında birkaç düz tonla boyanır. Arka planlar ve iç fotoğr
 | `kisi.py` | Eleman fotoğraflarının arkası ve öndeki tezgâh (kişiyi oyun çizer) |
 | `sarisite.py` | Dükkân, atölye, fabrika ve eleman resimlerini `Assets/Resources/Art/Site` klasörüne yazar |
 | `takvim.py` | Takvim resimleri: mevsim ve hava manzaraları, özel günler, fuar, bit pazarı, mezat, kupa, usta, televizyon yarışmaları |
+| `gunler.py` | Yaprak takvimin günlük resimleri: turist kafilesi, maaş günü, derbi, sipariş, servis, hırsız, dedenin defteri... |
 | `banka.py` | Zaman Bank kartı, kumbara, kasa, döviz bayrakları ve gazetenin başlığı |
 | `duvar.py` | Telefonun duvar kâğıtları (vakit ve hava), uygulama simgeleri, madalyalar, mezat sahneleri, gündem resimleri |
 | `telefon.py` | Takvim, banka ve telefon resimlerini `Assets/Resources/Art/Calendar`, `Art/Bank` ve `Art/Phone` klasörlerine yazar |
@@ -31,7 +32,7 @@ bash Tools/CarStudio/uret.sh ferari_f12          # tek araç
 K=.75 H=1.2 bash Tools/CarStudio/uret.sh bmv_z4  # hızlı deneme
 python3 Tools/CarStudio/sarisite.py                # dükkânlar ve elemanlar (sadece pillow ve resvg_py ister)
 python3 Tools/CarStudio/sarisite.py carsi t5       # tek semt, tek eleman resmi
-python3 Tools/CarStudio/telefon.py                 # hepsi (sadece biri: hava, ozel, banka, duvar, simge)
+python3 Tools/CarStudio/telefon.py                 # hepsi (sadece biri: hava, ozel, gun, banka, duvar, simge)
 ```
 
 Ara dosyalar `Tools/CarStudio/gecici` klasöründe kalır, repoya girmez. Gerçek ilan fotoğrafları sadece ölçü almak için

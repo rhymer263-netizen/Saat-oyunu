@@ -201,17 +201,16 @@ function doorHole(d,t){
 function door(d,t){
   const [,y,w]=KAPI[d],h=FL-y;let b='',defs=lin('cam',[['#ffffff',.34],['#ffffff',.05,.45],['#ffffff',.2]],1,1);
   const glass=(x,y,ww,hh,r)=>R(x,y,ww,hh,'url(#cam)',r||0)+P(`M${x+ww*.16} ${y} h${ww*.16} l${-ww*.3} ${Math.min(hh,ww)} v${-Math.min(hh,ww)*.6} z`,'#fff','opacity=".16"');
-  const sign=(x,y,bg,ink)=>G(L('M-44 -2 L0 -34 L44 -2','#3a2a1c',3)+C(0,-35,4.5,'#C9A24A')+R(-56,0,112,46,'#2a1a10',8)+R(-53,2,106,41,bg,7)+`<text x="0" y="32" font-family="Liberation Sans, Arial" font-weight="700" font-size="27" text-anchor="middle" fill="${ink}">AÇIK</text>`,`transform="translate(${x} ${y})"`);
   if(d==='mahalle'){const c='#A4552E',k=sh(c,-.35);const hole=(X,Y,A,B)=>`M${X} ${Y} h${A} v${B} h${-A} z`;const F1=hole(34,34,96,150)+hole(140,34,96,150)+hole(34,194,96,150)+hole(140,194,96,150);
     b+=`<path fill-rule="evenodd" d="M0 0 H270 V600 H0 Z ${F1}" fill="${c}"/>`+L('M4 4 H266 V596 H4 Z',k,6)+`<path d="${F1}" fill="none" stroke="${k}" stroke-width="5"/>`;for(const[X,Y]of[[34,34],[140,34],[34,194],[140,194]])b+=glass(X,Y,96,150);
     for(const X of[34,140])b+=R(X,372,96,186,sh(c,-.1),4,`stroke="${k}" stroke-width="4"`)+R(X+14,388,68,154,sh(c,.1),4,`stroke="${k}" stroke-width="2.4"`);b+=R(236,356,14,60,'#C9A24A',6)+C(243,366,9,'#F0D27A');
     // tül perde
-    b+=G([...Array(4)].map((_,i)=>P(`M${34+i*53} 34 q26 34 ${i%2?43:43} 0 z`,'#fff','opacity=".72"')).join(''))+sign(137,236,'#2E8F55','#fff')}
+    b+=G([...Array(4)].map((_,i)=>P(`M${34+i*53} 34 q26 34 ${i%2?43:43} 0 z`,'#fff','opacity=".72"')).join(''))}
   if(d==='carsi'){ // kapı yok: ferforje kanat iki yana açık durur, üstte bakır fener
     const I='#3A2C20';for(const m of[0,1]){let k='';k+=R(0,250,9,430,I);k+=R(48,290,7,390,I);for(let y0=330;y0<660;y0+=82)k+=L(`M9 ${y0} C40 ${y0-8} 44 ${y0+34} 28 ${y0+38} C14 ${y0+40} 14 ${y0+20} 26 ${y0+20}`,I,5.5)+R(6,y0+58,44,5,I);k+=R(0,674,56,8,I);b+=G(k,m?`transform="translate(${w} 0) scale(-1 1)"`:'')}
     b+=L(`M170 22 V96`,'#6b4a22',4)+P('M150 96 h40 l14 22 h-68 z','#B9722F')+P('M138 120 h64 l-10 62 h-44 z','#FFD680','opacity=".92"')+L('M138 120 h64 l-10 62 h-44 z M170 120 v62','#B9722F',5)+R(150,182,40,9,'#B9722F',3)+C(170,198,6,'#B9722F')}
   if(d==='kadikoy'){const I='#24282B';const gl=[];for(let j=0;j<4;j++)for(let i=0;i<3;i++)gl.push([18+i*90,18+j*(j<3?128:128),84,120]);
-    for(const g of gl)b+=glass(...g);const ho=gl.map(([X,Y,A,B])=>`M${X} ${Y} h${A} v${B} h${-A} z`).join(' ');b+=`<path fill-rule="evenodd" d="M0 0 H300 V600 H0 Z ${ho}" fill="${I}"/>`+R(0,0,300,5,'#4c5256')+R(0,0,5,600,'#4c5256')+R(18,532,264,52,'#D9A02E',3)+[...Array(9)].map((_,i)=>P(`M${18+i*33} 584 l26 -52 h14 l-26 52z`,'#24282B',`clip-path="inset(0)"`)).join('')+R(262,280,16,130,'#AEB6B8',8)+sign(150,296,'#E2574C','#fff')}
+    for(const g of gl)b+=glass(...g);const ho=gl.map(([X,Y,A,B])=>`M${X} ${Y} h${A} v${B} h${-A} z`).join(' ');b+=`<path fill-rule="evenodd" d="M0 0 H300 V600 H0 Z ${ho}" fill="${I}"/>`+R(0,0,300,5,'#4c5256')+R(0,0,5,600,'#4c5256')+R(18,532,264,52,'#D9A02E',3)+[...Array(9)].map((_,i)=>P(`M${18+i*33} 584 l26 -52 h14 l-26 52z`,'#24282B',`clip-path="inset(0)"`)).join('')+R(262,280,16,130,'#AEB6B8',8)}
   if(d==='bagdat'){b+=glass(0,0,w,640);const G1='#C9A24A';b+=R(w/2-5,0,10,640,G1)+R(0,58,w,6,G1)+R(0,0,8,640,G1)+R(w-8,0,8,640,G1)+R(0,628,w,12,G1)+R(w/2-30,250,10,190,'#EBD08A',5)+R(w/2+20,250,10,190,'#EBD08A',5)+`<text x="${w/2}" y="42" font-family="Georgia, DejaVu Serif, serif" font-size="29" letter-spacing="8" text-anchor="middle" fill="#8F6D24">S A A T</text>`+C(w/4,170,0,'#fff')}
   if(d==='nisantasi'){const c='#151922',g='#D4AF37';const hh=640;
     // yelpaze pencere
@@ -219,7 +218,9 @@ function door(d,t){
     for(const m of[0,1]){let k='';const W2=w/2;k+=`<path fill-rule="evenodd" d="M0 140 H${W2} V${hh} H0 Z M24 172 h${W2-44} v270 h${-(W2-44)} z" fill="${c}"/>`+glass(24,172,W2-44,270)+`<rect x="24" y="172" width="${W2-44}" height="270" fill="none" stroke="${g}" stroke-width="5"/><rect x="24" y="470" width="${W2-44}" height="136" fill="${sh(c,.06)}" stroke="${g}" stroke-width="3.4"/>`+L(`M${24+(W2-44)/2} 172 v270`,g,3)+G(L('M-22 0 C-22 -26 0 -26 0 -46 C0 -26 22 -26 22 0 C22 26 0 26 0 46 C0 26 -22 26 -22 0Z',g,3.4)+C(0,0,7,g),`transform="translate(${24+(W2-44)/2} 307)"`)+R(W2-15,330,9,130,g,4.5)+C(W2-10,326,8,sh(g,.3));b+=G(k,m?`transform="translate(${w} 0) scale(-1 1)"`:'')}b+=R(0,h-14,w,14,g)}
   return svg(w,h,b,defs);
 }
-return {FLOORS,WALLS,DOOR,floor,wall,door,FL,CT,floorAt};
+// Kapıda asılı tabela (170 x 104): 0 AÇIK, 1 KAPALI
+function tabela(i){const bg=i?'#B8322A':'#2E8F55';return svg(170,104,L('M34 42 L85 10 L136 42','#3a2a1c',3.4)+C(85,9,6,'#C9A24A')+R(5,42,160,60,'#000',11,'opacity=".28"')+R(3,38,160,60,'#2a1a10',11)+R(7,42,152,52,bg,8)+R(7,42,152,18,'#fff',8,'opacity=".13"')+`<text x="83" y="81" font-family="Liberation Sans, Arial" font-weight="700" font-size="${i?33:36}" letter-spacing="1" text-anchor="middle" fill="#fff">${i?'KAPALI':'AÇIK'}</text>`,'')}
+return {FLOORS,WALLS,DOOR,floor,wall,door,tabela,FL,CT,floorAt};
 })();
 
 // ================================================================ sokak
@@ -388,6 +389,7 @@ return {A,draw,TEZGAH,counter};
 
 Art.roomWall = (d, i) => ODA.wall(d, i);
 Art.roomFloor = (d, i) => ODA.floor(d, i);
+Art.roomSign = i => ODA.tabela(i);
 Art.roomDoor = d => ODA.door(d, ODA.WALLS[d][0][1]);
 Art.roomStreet = (d, n) => SOKAK.sokak(d, n);
 Art.roomCounter = i => ESYA.counter(i);
@@ -410,6 +412,7 @@ function roomJobs() {
     add(d + '_k', 'roomDoor', [d], 1.15, { quantize: true });
     for (const n of [0, 1]) add(d + '_s' + n, 'roomStreet', [d, n], 1.15, { format: 'jpg', bg: '#8FB9CC' });
   }
+  for (const i of [0, 1]) add('tabela' + i, 'roomSign', [i], 1.3, { quantize: true });
   for (let i = 0; i < 5; i++) add('tezgah' + i, 'roomCounter', [i], 1, { quantize: true });
   for (const k in ESYA.A) for (let i = 0; i < 4; i++) add(k + i, 'roomItem', [k, i], 1.3, { quantize: true });
   return J;

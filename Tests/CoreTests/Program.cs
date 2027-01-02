@@ -316,6 +316,7 @@ namespace SaatOyunu.Tests
             TestMiniVenues();
             TestSupplyBasket();
             TestPowerCuts();
+            TestDayPages();
             TestOddballs();
             TestNightKnocks();
             TestMiniKnock();
