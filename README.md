@@ -608,6 +608,34 @@ Teknik:
   (three.js ile aynı ışıklarla çizip PNG yazar; model verilmezse bütün saatler; `--defects 15` kusurlu hâli).
   Şekli JSON olarak almak için: `dotnet run --project Tests/CoreTests -c Release -- shape3d <modelId>`.
 
+### Ultra lüks saatlerin gösterisi
+
+Yalnız **Ultra Lüks** saatlerin 3D incelemesinde altın renkli bir düğme daha çıkar: saatin kendi özelliği sesiyle birlikte
+çalışır. Bu sırada dükkânın müziği susar, ışıklar kısılır; düğme **Durdur** olur. Saat çalışırken de çevrilip yakınlaştırılabilir.
+
+| Saat | Düğme | Ne olur |
+|---|---|---|
+| Baba Opera | Piyanoyu Çal | Kadife perde kapanıp açılır, kadrandaki piyanonun tuşları gerçekten çalınan notalara basar, silindirler döner, sonunda alkış. Sırayla Mozart *Türk Marşı* ve Beethoven *Für Elise* |
+| Kumarhane | Ruleti Çevir | Çark ve top döner, top sekerek bir sayıya düşer; her seferinde başka sayı |
+| Mor Safir | Büyük Patlama | Işıklar ortada toplanır, kadrandan dört renkli patlama çıkar |
+| Süper Motor | Motoru Çalıştır | Marş, rölanti, gaz: 8 piston iner kalkar, egzozlar dışarı sürülür ve alev atar, devir yazar |
+| Gökkuşağı | Gökkuşağını Çal | Çerçevedeki her taş bir notadır: Beethoven *Neşeye Övgü* |
+| Büyük Kodo | Kalbini Dinle | Kalp atışı, kadrandan elektro çizgisi geçer, nabız yazar |
+| Plazma | Plazmayı Yak | Ortadan çerçeveye şimşekler çakar, pırlantalar parlar |
+| Tambur | Darbukaya Vur | Her düm ve tek kadranı aydınlatır |
+| Kaçış | Fırıldat | İki küresel tourbillon üç eksende hızlanır, kıvılcım saçar |
+| Ters Yüz | Ters Çevir | Gövde kalkıp takla atar; arkasında İstanbul gecesi, çan sesleri |
+
+Bozuk saat çalışmaz (*önce tamir edilmeli*). Pilli makineli ucuz taklitte mekanizma birkaç saniye sonra takılır: bu da bir
+sahtelik ipucudur.
+
+- Hareketler `Core/WatchShow.cs` (saniyeye göre duruş, Unity'siz), parçalar `Core/WatchShape.Show.cs`, düğme ve ışıklar
+  `Views/Watch3DViewer.cs`. Parça ve ışık çizimleri `Tools/ArtGen/watch-show.js` → `Art/Watch3D/<model>_show.png`, `show_glow.png`.
+- Sesler `Resources/Show/*.ogg`: hepsi `python3 Tools/MusicGen/gosteri.py` ile üretilir. Betik nota ve vuruş zamanlarını
+  `Core/WatchShow.Generated.cs` dosyasına da yazar; hareket sesle bu yüzden aynı anda olur. Besteler telifsizdir (Mozart, Beethoven).
+- Unity olmadan görmek için: `cd Tools/ArtGen && node preview3d/show.js t5_yakup_opera --at 0,1,4,14 --out kareler.png`,
+  sesli video için `--video opera.mp4 --to 12` (ffmpeg gerekir).
+
 ### Trendler (Saatgram gündemi)
 
 Arada bir Saatgram'a saat fotoğrafı değil **gündem haberi** düşer: "Ünlü bir aktör dün gece galaya 1960 model bir
@@ -1509,7 +1537,7 @@ kaldığı yerden sürer. Akşam dükkân kapanınca ve ana menüde sakin vals �
 efektlerin ayrı ayrı aç/kapa düğmesi ve 10 basamaklı ses seviyesi var (cihazda saklanır).
 
 - Dosyalar: `Assets/Resources/Music/*.ogg` (telefonda belleğe açılmaz, dosyadan akıtılır). Ses efektleri ise hâlâ
-  kodla üretilir, dosyası yoktur.
+  kodla üretilir, dosyası yoktur (tek istisna: ultra lüks saatlerin gösterileri, `Resources/Show/`).
 - Hangi semtte hangi parça: `Core/MusicTracks.cs`; ses seviyesi ve geçiş süresi: `Views/Music.cs`.
 - Besteler `Tools/MusicGen/` altında birer Python dosyasıdır (notalar yazıyla: `D5:.5 Eb5:.5 ...`). Değiştirip yeniden
   üretmek için: `python3 Tools/MusicGen/uret.py cikti mahalle`, sonra `cikti/mahalle.ogg` dosyasını Music klasörüne koy.
@@ -1602,6 +1630,8 @@ Assets/Scripts/
     StrapFit.cs      Kayış değişimi oyununun ölçüleri (kaç mm, pimin yeri)
     WatchShape.Straps.cs  3D kayış ve bilezikler
     WatchShape.cs    3D saatin şekli (kasa, çerçeve, kadran, kulplar, kayış, cam, yazılar), Unity'siz kurulur
+    WatchShow.cs     Ultra lüks saatin 3D gösterisi: hareketler (WatchShape.Show.cs parçaları, WatchShowArt.cs çizimlerin yeri,
+                     *.Generated.cs dosyaları betiklerden gelir)
     WatchFaces.cs    3D ölçüler; WatchFaces.Generated.cs çizim üreticisinden gelir (elle değiştirme)
     Negotiation.cs   Pazarlık durumu (teklif, sabır, sonuç)
     Dialogue.cs      Müşteri isimleri ve genel konuşmalar
@@ -1659,11 +1689,12 @@ Assets/Scripts/
                GitHub'daki APK derlemesi (ApkBuild.cs; Unity'de çalışırken bir şey yapmaz)
 Assets/Resources/Art/  Çizimler (PNG): WatchParts (saat parça katmanları), Shop, Furniture, Venues, Customer, Watches (+ kusur katmanları fx_*), Cabinet, Cars (ilan fotoğrafları), Site (dükkân ve eleman ilanları), Map, Phone, Icons, UI, Mini (mini oyunlar), Minigame (kayış aletleri, çöpler, kamera hırsızı), Watch3D (3D saat dokuları), Menu (menüdeki başlık yazısı)
 Assets/Resources/Music/  Müzikler (OGG) ve ses bankasının lisansı
+Assets/Resources/Show/   Ultra lüks saatlerin gösteri sesleri (OGG)
 Assets/Resources/Materials/, Assets/Shaders/  3D saatin malzemeleri ve yazı gölgelendiricisi
 Tools/ArtGen/          Çizim üretici: çizimler SVG olarak kodda tanımlı, PNG'ye çevrilip yukarıdaki klasöre yazılır
                        (preview3d/: 3D saatleri Unity olmadan görmek için önizleme)
 Tools/CarStudio/       Sarı Site çizimleri: araç, dükkân ve eleman ilanları, haritadaki küçük araba (Python; kendi README'si var)
-Tools/MusicGen/        Müziklerin besteleri ve kayıt scriptleri (Python)
+Tools/MusicGen/        Müziklerin besteleri ve kayıt scriptleri, ultra lüks gösteri sesleri (Python)
 Tests/
   CoreTests/         Oyun kuralları testleri (yeni sistemler: EventTests.cs, TradeTests.cs, CraftTests.cs, UltraTests.cs, CarTests.cs, FeatureTests.cs:
                      kutu/belge, bayi, koleksiyon, müzik) + ekonomi simülasyonu
@@ -1730,6 +1761,7 @@ bu sayede ekranda görünen ile oyunun gerçek durumu hiç ayrışmaz.
 | Saatlerin görünüşü (kasa, bezel, kadran deseni, rakamlar, akrep-yelkovan, kordon, marka amblemi) | Modelin özellik listesi `Core/Catalog.cs`, çizim `Tools/ArtGen/watch-art.js` (özelliklerin listesi `Catalog.cs` başında) |
 | Kayış desenleri, kayış değişimi oyununun kayışları ve aletleri (`Art/StrapGame/`, `Art/Minigame/strap_*`) | `Tools/ArtGen/strap-art.js`; oyunun akışı `Views/StrapGame.cs` |
 | 3D saat: kasa kalınlığı, kayış uzunluğu, malzemeler (metal/parlaklık), cam, arka kapak yazıları | `Core/WatchShape.cs`; ışıklar, kamera ve yansıma: `Views/Watch3DViewer.cs` (ölçüler çizimden gelir: `watch-art.js`, sonra çizimleri yeniden üret) |
+| Ultra lüks gösteriler: düğme yazısı, hareket, renkler, kamera uzaklığı | `Core/WatchShow.cs`; sesler ve süreler `Tools/MusicGen/gosteri.py` |
 | Mini oyunların süresi, zorluğu, puanı, yazıları | `Core/Mini/*.cs` (kovalamaca `MiniChase.cs`); görevli hızı ve itibar: `Core/Security.cs` |
 | Ekranların düzeni | `Views/Screens/*.cs` |
 | İlk günlerin görevleri, sırası, harçlığı | `Core/Onboarding.cs` |
@@ -1810,7 +1842,8 @@ Bu araç NuGet'ten Unity'nin referans kütüphanelerini indirir (ilk seferde int
 
 **Ekran fotoğrafları** (Unity gerekmez): `Tests/ScreenPreview` oyunun gerçek arayüz kodunu küçük bir uGUI taklidiyle
 çalıştırır, oyunu gereken güne getirir, düğmelere "dokunur" ve ekranı PNG olarak yazar. Taşan yazı ve üst üste binen
-parça burada hemen görünür. Yazı tipi ve kenar yumuşatma telefondakinden biraz farklıdır, 3D inceleme ekranı yoktur.
+parça burada hemen görünür. Yazı tipi ve kenar yumuşatma telefondakinden biraz farklıdır; 3D inceleme penceresinde saatin
+yerine `preview3d/show.js --bare 1` ile çizilmiş bir resim durur (`GOSTERI_RESIM` klasörü).
 
 ```bash
 cd Tests/ScreenPreview

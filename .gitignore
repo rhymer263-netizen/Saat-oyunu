@@ -70,3 +70,6 @@ Desktop.ini
 # Çizim üretici (Tools/ArtGen) için indirilen Node paketleri
 node_modules/
 Tools/ArtGen/package-lock.json
+
+# Python
+__pycache__/

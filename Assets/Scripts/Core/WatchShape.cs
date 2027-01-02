@@ -69,6 +69,8 @@ namespace SaatOyunu.Core
         CalBridge,
         CalBalance,
         CalRotor,
+        Show,
+        Glow,
     }
 
     public enum ShapeBlend
@@ -76,6 +78,8 @@ namespace SaatOyunu.Core
         Opaque,
         Cutout,
         Fade,
+        /// <summary>Üstüne bindiğini aydınlatan ışık (gösteri).</summary>
+        Glow,
     }
 
     public sealed class ShapeMaterial
@@ -151,6 +155,8 @@ namespace SaatOyunu.Core
         public bool Bold, Italic, Back;
         /// <summary>Doluysa yazı bir yay üstündedir: her harf ayrı yerde ve ayrı açıda (arka kapağın halkası).</summary>
         public List<ShapeGlyph> Glyphs;
+        /// <summary>Yazının bağlı olduğu mil (boş: saatin kendisi).</summary>
+        public string Pivot = "";
     }
 
     /// <summary>Yay üstündeki tek harf. Deg: arkadan bakınca saat yönünde dönüş.</summary>
@@ -161,10 +167,18 @@ namespace SaatOyunu.Core
         public float Deg;
     }
 
+    /// <summary>Dönen ya da kayan bir parçanın mili. Parent doluysa yeri o mile göredir.</summary>
     public sealed class ShapePivot
     {
         public string Name;
         public Vec3 Position;
+        public string Parent = "";
+        public Vec3 Scale = new Vec3(1f, 1f, 1f);
+        /// <summary>Saat çalışırken kendi kendine dönüşü (derece/sn; X, Y, Z ekseni).</summary>
+        public Vec3 Spin;
+        /// <summary>Gösteri ışığı: rengi Color, gösteri yakana kadar görünmez.</summary>
+        public bool Light;
+        public uint Color = 0xFFFFFF;
     }
 
     /// <summary>
@@ -274,19 +288,35 @@ namespace SaatOyunu.Core
             bool raised = h > 0.025f;
             CrystalY = Math.Max(raised ? TopY - 0.015f : TopY + 0.012f, DialLevel + 0.085f);
 
+            bool show = WatchShow.Has(model);
+            if (show && WatchShowArt.HasTexture(model.Id)) ShowTexture = "Art/Watch3D/" + model.Id + "_show";
+            if (show && model.Id == WatchShow.Flipper)
+            {
+                AddPivot(BodyPivot, new Vec3(0f, 0f, 0f));
+                _body = BodyPivot;
+            }
             BuildCase(face);
             BuildBack(face);
-            BuildBlocks(face);
             BuildCrowns(face);
+            string body = _body;
+            _body = "";
+            BuildBlocks(face);
             BuildStraps(face, wornStrap);
+            _body = body;
             if (MarksTexture != null) BuildMarks();
             if (face.Hands) BuildHands(face);
-            if (face.Tourbillon != null) BuildTourbillon(face);
+            if (face.Tourbillon != null && model.Id != WatchShow.Gimbals && !(show && BuildCage(face))) BuildTourbillon(face);
+            if (show) BuildShow(face);
             BuildCrystal(face);
             if (dirty) Overlay("Dirt", "fxDirt", 0.002f);
             if (scratched) Overlay("Scratches", "fxScratch", 0.004f);
             if (broken) Overlay("Cracks", "fxCrack", 0.006f);
             BuildLabels(model, face, dialText, serial, automatic);
+            foreach (var l in Labels)
+            {
+                l.Pivot = _body;
+                if (_body.Length > 0 && l.Kind == ShapeLabelKind.Engraving) l.Color = 0x6E4A12;
+            }
         }
 
         /// <summary>
@@ -657,11 +687,11 @@ namespace SaatOyunu.Core
             BackPlate("calBridge", "", r, PlateLevel - 0.052f, 7, 0.0062f, false);
             // Denge çarkı: saniyede birkaç kez ileri geri salınır
             var bal = new Vec3(-(BalanceX - 160f) / 160f * r, PlateLevel - 0.030f, (160f - BalanceY) / 160f * r);
-            Pivots.Add(new ShapePivot { Name = BalancePivot, Position = bal });
+            AddPivot(BalancePivot, bal);
             BackPlate("calBalance", BalancePivot, r * BalanceR / 160f, 0f, 4, 0.004f, false);
             // Rotor: saat çevrilince ağırlığıyla döner (elle kurulan makinede rotor yoktur)
             if (Fakes.IsHandWound(_model)) return;
-            Pivots.Add(new ShapePivot { Name = RotorPivot, Position = new Vec3(0f, PlateLevel - 0.092f, 0f) });
+            AddPivot(RotorPivot, new Vec3(0f, PlateLevel - 0.092f, 0f));
             BackPlate("calRotor", RotorPivot, r * 0.985f, 0f, 6, 0.005f, false);
         }
 
@@ -760,6 +790,7 @@ namespace SaatOyunu.Core
 
         private ShapeMesh MeshFor(string material, string pivot = "", bool shadows = true)
         {
+            if (pivot.Length == 0) pivot = _body;
             string key = material + "|" + pivot;
             ShapeMesh m;
             if (_byMaterial.TryGetValue(key, out m)) return m;
@@ -1039,7 +1070,7 @@ namespace SaatOyunu.Core
 
         private void AddHand(string pivot, int cell, float y)
         {
-            Pivots.Add(new ShapePivot { Name = pivot, Position = new Vec3(0f, y, 0f) });
+            AddPivot(pivot, new Vec3(0f, y, 0f));
             var mesh = MeshFor("hands", pivot);
             // Üst üste birkaç kat: akrep ve yelkovan ince bir metal parça gibi kalın görünür
             for (int layer = 3; layer >= 0; layer--) HandPlate(mesh, cell, -layer * 0.0032f);
@@ -1062,7 +1093,7 @@ namespace SaatOyunu.Core
         {
             var t = face.Tourbillon;
             var c = FromSvg(t[0], t[1], DialLevel + 0.012f);
-            Pivots.Add(new ShapePivot { Name = TourbillonPivot, Position = c });
+            AddPivot(TourbillonPivot, c).Spin = new Vec3(0f, 60f, 0f);
             float r = t[2] * K;
             for (int i = 0; i < 3; i++)
                 Box("gold", new Vec3(0f, 0f, 0f), new Vec3(r * 2f, 0.012f, 0.022f), i * 60f, 0f, TourbillonPivot);
@@ -1325,9 +1356,9 @@ namespace SaatOyunu.Core
             for (int i = 0; i < seg; i++) mesh.Tri(c, first + i, first + i + 1, normal);
         }
 
-        private void Sphere(string material, Vec3 center, float radius, int seg)
+        private void Sphere(string material, Vec3 center, float radius, int seg, string pivot = "")
         {
-            var mesh = MeshFor(material);
+            var mesh = MeshFor(material, pivot);
             int rings = seg / 2;
             int b0 = mesh.VertexCount;
             for (int j = 0; j <= rings; j++)

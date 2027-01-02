@@ -20,6 +20,9 @@ namespace SaatOyunu.Views
         private const float MaxDistance = 14f;
         private const float DefaultDistance = 10.8f;
 
+        private static readonly Vector3 WatchOffset = new Vector3(0f, 0f, -0.85f);
+        private static readonly Color Ambient = new Color(0.34f, 0.33f, 0.32f);
+
         private GameObject _root;
         private Lantern _lantern;
         private GameObject _rig;
@@ -76,9 +79,10 @@ namespace SaatOyunu.Views
             var stage = UIKit.MakeRect("Stage", root);
             UIKit.Place(stage, ViewSize, ViewSize, 0f, 60f);
             var glow = UIKit.MakeArt(stage, "UI/glow", "Glow");
+            var haze = Theme.WithAlpha(Theme.TierColor(model.Tier), 0.35f);
             if (glow != null)
             {
-                glow.color = Theme.WithAlpha(Theme.TierColor(model.Tier), 0.35f);
+                glow.color = haze;
                 glow.raycastTarget = false;
                 UIKit.Place(glow.rectTransform, ViewSize * 1.1f, ViewSize * 1.1f);
             }
@@ -95,6 +99,10 @@ namespace SaatOyunu.Views
             raw.texture = viewer._texture;
             if (Lantern.On) viewer._lantern = Lantern.Create(stage, new Vector2(60f, 120f), 330f, 0.96f, false, 0.16f); // elektrik yok: fener parmağı izler
 
+            // Ultra lüks saatin kendine has gösterisi: yalnız onlarda görünen düğme
+            var show = WatchShow.For(model);
+            float lift = show != null ? 112f : 0f;
+
             // Kusur açıklaması
             string hint = defects != 0
                 ? "Kusurlar: " + Repairs.Names(defects) + DefectHint(defects)
@@ -102,7 +110,7 @@ namespace SaatOyunu.Views
                     : "Kaydırarak çevir: kadran yazısına, saniyenin hareketine, arka kapağa ve seri numarasına bak.";
             var h = UIKit.MakeLabel(root, hint, 28, defects != 0 ? Theme.NegativeText : Theme.TextSoft, TextAnchor.MiddleCenter);
             h.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UIKit.PlaceBottom(h.rectTransform, 0f, 330f, 980f, 90f);
+            UIKit.PlaceBottom(h.rectTransform, 0f, 330f + lift, 980f, 90f);
 
             // Düğmeler
             var row = UIKit.MakeRow(root, 16f, true);
@@ -113,7 +121,17 @@ namespace SaatOyunu.Views
             AddButton(row, "", "minus", () => viewer.Zoom(1.25f));
             AddButton(row, "", "plus", () => viewer.Zoom(0.8f));
 
-            var close = UIKit.MakeButton(root, "Kapat", ButtonStyle.Gold, viewer.Close, "x", 104f, 38);
+            if (show != null)
+            {
+                var play = UIKit.MakeButton(root, show.Title, ButtonStyle.Gold, viewer.ToggleShow, show.Icon, 108f, 42);
+                UIKit.PlaceBottom((RectTransform)play.transform, 0f, 318f, 620f, 108f);
+                var say = UIKit.MakeBold(root, "", 44, Theme.Gold, TextAnchor.MiddleCenter);
+                UIKit.AddShadow(say);
+                UIKit.PlaceBottom(say.rectTransform, 0f, 330f + lift, 980f, 90f);
+                viewer.SetShow(show, play, h, say, glow, haze, Repairs.Has(defects, WatchDefect.Bozuk), sweep == false && Fakes.IsAutomatic(model), seed);
+            }
+
+            var close = UIKit.MakeButton(root, "Kapat", show != null ? ButtonStyle.Dark : ButtonStyle.Gold, viewer.Close, "x", 104f, 38);
             UIKit.PlaceBottom((RectTransform)close.transform, 0f, 70f, 500f, 104f);
 
             var tip = UIKit.MakeLabel(root, "Parmağınla kaydır: döndür  ·  iki parmak: yakınlaştır", 24, Theme.TextDim, TextAnchor.MiddleCenter);
@@ -167,7 +185,7 @@ namespace SaatOyunu.Views
             _pivot.SetParent(_rig.transform, false);
             _watch = Watch3D.Build(model, defects, seed, _pivot, Layer, dialText, sweep, serial);
             _watch.Root.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f); // kadran kameraya, 12 yukarı
-            _watch.Root.transform.localPosition = new Vector3(0f, 0f, -0.85f);      // kayış arkaya kıvrılır: dönme merkezi ortada olsun
+            _watch.Root.transform.localPosition = WatchOffset;      // kayış arkaya kıvrılır: dönme merkezi ortada olsun
 
             var camGo = new GameObject("Watch3DCamera");
             camGo.transform.SetParent(_rig.transform, false);
@@ -190,7 +208,7 @@ namespace SaatOyunu.Views
             AddLight("Fill", new Vector3(15f, 40f, 0f), new Color(0.75f, 0.82f, 1f), 0.5f, false);
             AddLight("Rim", new Vector3(20f, 170f, 0f), new Color(1f, 0.9f, 0.75f), 0.6f, false);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.34f, 0.33f, 0.32f);
+            RenderSettings.ambientLight = Ambient;
             AddReflections();
 
             ApplyTransform();
@@ -214,6 +232,7 @@ namespace SaatOyunu.Views
             probe.importance = 100;
             probe.intensity = 1f;
             probe.blendDistance = 0f;
+            _probe = probe;
         }
 
         /// <summary>Stüdyo ortamı: koyu zemin üstünde keskin kenarlı ışık kutuları (metalin parlaklığı bu karşıtlıktan gelir).</summary>
@@ -283,6 +302,8 @@ namespace SaatOyunu.Views
             l.cullingMask = 1 << Layer;
             l.shadows = shadows ? LightShadows.Soft : LightShadows.None;
             l.shadowStrength = 0.55f;
+            _lights.Add(l);
+            _intensity.Add(intensity);
         }
 
         private float CanvasScale()
@@ -303,14 +324,211 @@ namespace SaatOyunu.Views
             if (_pivot == null) return;
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             _idle += dt;
-            if (!_touched || _idle > 4f && _pointers.Count == 0) _targetYaw += 14f * dt; // kendi kendine yavaşça döner
+            bool resting = _stage == Stage.Idle;
+            if (resting && (!_touched || _idle > 4f && _pointers.Count == 0)) _targetYaw += 14f * dt; // kendi kendine yavaşça döner
 
             float t = 1f - Mathf.Exp(-12f * dt);
             _yaw = Mathf.Lerp(_yaw, _targetYaw, t);
             _pitch = Mathf.Lerp(_pitch, _targetPitch, t);
             _distance = Mathf.Lerp(_distance, _targetDistance, t);
             ApplyTransform();
+            if (_show != null) StepShow(dt);
             _watch.UpdateTime(dt);
+        }
+
+        // ------------------------------------------------------------------
+        //  Ultra lüks gösteri: saatin kendi özelliği sesiyle birlikte çalışır
+        // ------------------------------------------------------------------
+
+        private enum Stage
+        {
+            Idle,
+            Playing,
+            /// <summary>Pilli taklitte mekanizma yarıda takılır.</summary>
+            Jammed,
+            /// <summary>Durduruldu: parçalar yerine döner, ses söner.</summary>
+            Fading,
+            /// <summary>Bitti ama son duruş kalır (rulette top kazanan sayıda).</summary>
+            Held,
+        }
+
+        private const float FadeSeconds = 0.5f;
+        private const float ShowVolume = 0.85f;
+
+        private WatchShow _show;
+        private Stage _stage = Stage.Idle;
+        private float _showTime, _stageTime, _jamAt, _messageTime;
+        private bool _broken, _cheap, _clapped;
+        private int _seed;
+        private AudioSource _audio;
+        private Text _showLabel, _hint, _caption;
+        private Image _haloImage;
+        private Color _haloRest;
+        private ReflectionProbe _probe;
+        private readonly List<Light> _lights = new List<Light>();
+        private readonly List<float> _intensity = new List<float>();
+
+        private void SetShow(WatchShow show, Button button, Text hint, Text caption, Image halo, Color haloRest, bool broken, bool cheap, int seed)
+        {
+            _show = show;
+            _showLabel = button.GetComponentInChildren<Text>();
+            _hint = hint;
+            _caption = caption;
+            _haloImage = halo;
+            _haloRest = haloRest;
+            _broken = broken;
+            _cheap = cheap;
+            _seed = seed;
+        }
+
+        private void ToggleShow()
+        {
+            if (_stage == Stage.Playing || _stage == Stage.Jammed)
+            {
+                Enter(Stage.Fading);
+                return;
+            }
+            if (_broken)
+            {
+                Sfx.Play(Sfx.Kind.Buzz);
+                Say("Çalışmıyor: önce tamir edilmeli", 2.6f);
+                return;
+            }
+            SetView(0f, 0f);
+            _targetDistance = _show.Distance;
+            _show.Begin(unchecked(_seed * 7919 + System.Environment.TickCount));
+            _showTime = 0f;
+            _messageTime = 0f;
+            _clapped = false;
+            _jamAt = _cheap ? Mathf.Min(3.2f, _show.Length * 0.3f) : float.MaxValue;
+            StartSound();
+            Music.Duck = 0f;
+            Enter(Stage.Playing);
+        }
+
+        private void Enter(Stage stage)
+        {
+            _stage = stage;
+            _stageTime = 0f;
+            _showLabel.text = stage == Stage.Playing || stage == Stage.Jammed ? "Durdur" : _show.Title;
+            if (stage != Stage.Idle && stage != Stage.Held) return;
+            if (_audio != null) _audio.Stop();
+            Music.Duck = 1f;
+        }
+
+        private void StartSound()
+        {
+            if (Sfx.Muted) return;
+            var clip = Resources.Load<AudioClip>(_show.Sound);
+            if (clip == null) return;
+            if (_audio == null)
+            {
+                _audio = gameObject.AddComponent<AudioSource>();
+                _audio.playOnAwake = false;
+                _audio.spatialBlend = 0f;
+                _audio.priority = 1;
+            }
+            _audio.clip = clip;
+            _audio.pitch = 1f;
+            _audio.volume = ShowVolume * Sfx.Level;
+            _audio.Play();
+        }
+
+        /// <summary>Ekranın altındaki yazı; boşsa saat açıklaması geri gelir.</summary>
+        private void Say(string text, float seconds = 0f)
+        {
+            _messageTime = seconds;
+            bool any = !string.IsNullOrEmpty(text);
+            if (any && _caption.text != text) _caption.text = text;
+            if (_caption.gameObject.activeSelf != any) _caption.gameObject.SetActive(any);
+            if (_hint.gameObject.activeSelf == any) _hint.gameObject.SetActive(!any);
+        }
+
+        private void StepShow(float dt)
+        {
+            _stageTime += dt;
+            if (_messageTime > 0f)
+            {
+                _messageTime -= dt;
+                if (_messageTime <= 0f) Say(null);
+            }
+            switch (_stage)
+            {
+                case Stage.Idle:
+                    return;
+                case Stage.Held:
+                    ApplyPose(_show.At(_show.Length));
+                    return;
+                case Stage.Playing:
+                {
+                    _showTime += dt;
+                    // Görüntü sesi izler: ses kartı geciktiyse ya da kare atlandıysa birlikte kalırlar
+                    if (_audio != null && _audio.isPlaying)
+                    {
+                        float off = _audio.time - _showTime;
+                        _showTime += Mathf.Abs(off) > 0.12f ? off : off * 0.1f;
+                    }
+                    if (!_clapped && _show.Applause > 0f && _showTime >= _show.Applause)
+                    {
+                        _clapped = true;
+                        Sfx.Play(Sfx.Kind.Applause, 0.9f);
+                    }
+                    if (_showTime >= _jamAt)
+                    {
+                        Enter(Stage.Jammed);
+                        Sfx.Play(Sfx.Kind.Buzz);
+                    }
+                    else if (_showTime >= _show.Length) Enter(_show.Holds ? Stage.Held : Stage.Idle);
+                    break;
+                }
+                case Stage.Jammed:
+                {
+                    // Yavaşlar, bir iki kez zorlanır ve kalır
+                    float rate = Mathf.Max(0f, 1f - _stageTime / 0.6f);
+                    _showTime = Mathf.Min(_showTime + dt * rate, _jamAt + 0.4f);
+                    if (_audio != null) _audio.pitch = Mathf.Max(0.05f, rate);
+                    if (_audio != null && rate <= 0f) _audio.Stop();
+                    Say("Takıldı! Mekanizma yarıda kaldı…");
+                    if (_stageTime > 2.6f) Enter(Stage.Fading);
+                    break;
+                }
+                case Stage.Fading:
+                {
+                    if (_audio != null) _audio.volume = ShowVolume * Sfx.Level * Mathf.Clamp01(1f - _stageTime / FadeSeconds);
+                    if (_stageTime < FadeSeconds) break;
+                    _show.Rest();
+                    Enter(Stage.Idle);
+                    break;
+                }
+            }
+            if (_stage == Stage.Idle)
+            {
+                ApplyPose(null);
+                Say(null);
+                return;
+            }
+            float jitter = _stage == Stage.Jammed && _stageTime > 0.6f ? Mathf.Sin(_stageTime * 34f) * 0.02f * Mathf.Clamp01(1.8f - _stageTime) : 0f;
+            var pose = _show.At(_showTime + jitter);
+            if (_stage == Stage.Fading) pose.Fade(Mathf.SmoothStep(1f, 0f, _stageTime / FadeSeconds));
+            else if (_stage != Stage.Jammed) Say(pose.Caption);
+            ApplyPose(pose);
+        }
+
+        private void ApplyPose(ShowPose pose)
+        {
+            _watch.ApplyShow(pose);
+            float light = pose != null ? pose.Light : 1f;
+            // Doğrusal renk uzayında aynı oran göze daha az karanlık gelir
+            if (QualitySettings.activeColorSpace == ColorSpace.Linear) light = Mathf.Pow(Mathf.Max(0f, light), 1.7f);
+            for (int i = 0; i < _lights.Count; i++) _lights[i].intensity = _intensity[i] * light;
+            RenderSettings.ambientLight = Ambient * light;
+            if (_probe != null) _probe.intensity = light;
+            _watch.Root.transform.localPosition = WatchOffset + (pose != null ? new Vector3(pose.ShakeX, pose.ShakeZ, 0f) : Vector3.zero);
+            _watch.Root.transform.localScale = Vector3.one * (pose != null ? pose.Pulse : 1f);
+            if (_haloImage == null) return;
+            float power = pose != null ? Mathf.Clamp01(pose.HaloPower) : 0f;
+            var c = pose != null ? Theme.Hex(pose.Halo) : _haloRest;
+            _haloImage.color = Color.Lerp(_haloRest, new Color(c.r, c.g, c.b, 0.95f), power);
         }
 
         private void SetView(float yaw, float pitch)
@@ -398,6 +616,7 @@ namespace SaatOyunu.Views
 
         private void OnDestroy()
         {
+            if (_show != null) Music.Duck = 1f;
             if (_watch != null) _watch.Destroy();
             if (_rig != null) Destroy(_rig);
             if (_camera != null) _camera.targetTexture = null;

@@ -66,9 +66,11 @@ namespace SaatOyunu.Tests
                 Console.OutputEncoding = System.Text.Encoding.UTF8;
                 int di = Array.IndexOf(args, "--defects");
                 int defects = di > 0 && di + 1 < args.Length ? int.Parse(args[di + 1], CultureInfo.InvariantCulture) : 0;
-                var ids = args.Skip(1).Where((a, i) => !a.StartsWith("--") && (di < 0 || i + 1 != di + 1)).ToList();
+                int pi = Array.IndexOf(args, "--poses"), ei = Array.IndexOf(args, "--piece");
+                float[] times = pi > 0 ? args[pi + 1].Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray() : null;
+                var ids = args.Skip(1).Where((a, i) => !a.StartsWith("--") && !args[i].StartsWith("--")).ToList();
                 if (ids.Count == 0) ids = Catalog.Models.Select(m => m.Id).ToList();
-                Console.WriteLine(ShapeJson(ids, defects));
+                Console.WriteLine(ShapeJson(ids, defects, times, ei > 0 ? int.Parse(args[ei + 1], CultureInfo.InvariantCulture) : 0));
                 return 0;
             }
 
@@ -277,6 +279,7 @@ namespace SaatOyunu.Tests
             TestAchievements();
             TestNewStateReload();
             TestWatchShapes();
+            TestWatchShows();
             TestTrades();
             TestFullSet();
             TestSpareBox();

@@ -29,6 +29,9 @@ namespace SaatOyunu.Views
             set => Prefs.SetLevel("music_level", ref _level, value);
         }
 
+        /// <summary>Başka bir ses öne çıkınca (ultra lüks gösteri) müziğin kısılması: 1 normal, 0 sessiz.</summary>
+        public static float Duck = 1f;
+
         /// <summary>Çalması gereken parça (dükkânın müziği / menü ve akşam). Kovalamaca bunu kendisi geçersiz kılar.</summary>
         public static void Request(MusicTrack track)
         {
@@ -124,7 +127,7 @@ namespace SaatOyunu.Views
             for (int i = 0; i < _sources.Length; i++)
             {
                 var s = _sources[i];
-                float target = i == _active ? Volume * Music.Level : 0f;
+                float target = i == _active ? Volume * Music.Level * Music.Duck : 0f;
                 s.volume = Mathf.MoveTowards(s.volume, target, step);
                 if (i != _active && s.volume <= 0f && s.isPlaying)
                 {

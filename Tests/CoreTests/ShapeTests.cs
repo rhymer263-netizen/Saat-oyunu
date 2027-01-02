@@ -91,22 +91,24 @@ namespace SaatOyunu.Tests
             Check(glass == (s.CaliberTexture != null), id + ": cam arka kapak");
             Check((glass && !Fakes.IsHandWound(m)) == s.Pivots.Any(p => p.Name == WatchShape.RotorPivot), id + ": rotor yalnızca camlı kapakta, kurmalıda yok");
             foreach (var l in s.Labels.Where(x => x.Back)) Check(l.Glyphs != null && l.Glyphs.Count > 0, id + ": arka halka yazısı");
-            // Ortada akrep: dijitalde ve saati küçük bir yan kadranda gösteren saatte (ör. Opera) yok
+            // Akrep: dijitalde yok; saati küçük bir yan kadranda gösteren Opera'da o kadranın üstünde döner
             var face = WatchFaces.Get(m.Id);
-            bool centralHands = !digital && (face == null || face.Hands);
-            Check(centralHands == s.Pivots.Any(p => p.Name == WatchShape.HourPivot), id + ": akrep");
+            bool hasHands = !digital && (face == null || face.Hands || m.Id == WatchShow.Opera);
+            Check(hasHands == s.Pivots.Any(p => p.Name == WatchShape.HourPivot), id + ": akrep");
             Check(!digital || s.Labels.Any(l => l.Kind == ShapeLabelKind.Lcd), id + ": dijital ekran yazısı");
         }
 
         /// <summary>
         /// 3D şekli JSON olarak verir (önizleme için):
-        ///   dotnet run --project Tests/CoreTests -- shape3d [modelId ...] [--defects N]
+        ///   dotnet run --project Tests/CoreTests -- shape3d [modelId ...] [--defects N] [--poses 0,1.5,-1] [--piece 1]
+        /// poses: ultra lüks gösterinin bu saniyelerdeki duruşu (eksi: sondan).
         /// </summary>
-        private static string ShapeJson(IEnumerable<string> ids, int defects)
+        private static string ShapeJson(IEnumerable<string> ids, int defects, float[] times = null, int piece = 0)
         {
             var ci = CultureInfo.InvariantCulture;
             string F(float v) => Math.Round(v, 4).ToString("0.####", ci);
             string S(string t) => "\"" + (t ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+            string A(Vec3 v) => "[" + F(v.X) + "," + F(v.Y) + "," + F(v.Z) + "]";
             string H(uint c) => "\"#" + c.ToString("X6", ci) + "\"";
             var sb = new StringBuilder();
             sb.Append('[');
@@ -120,7 +122,7 @@ namespace SaatOyunu.Tests
                 firstModel = false;
                 sb.Append("{\"id\":").Append(S(m.Id)).Append(",\"name\":").Append(S(m.Brand + " " + m.Name));
                 sb.Append(",\"face\":").Append(S(s.FaceTexture)).Append(",\"hands\":").Append(S(s.HandsTexture)).Append(",\"strap\":").Append(S(s.StrapTexture))
-                    .Append(",\"marks\":").Append(S(s.MarksTexture)).Append(",\"caliber\":").Append(S(s.CaliberTexture));
+                    .Append(",\"marks\":").Append(S(s.MarksTexture)).Append(",\"show\":").Append(S(s.ShowTexture)).Append(",\"caliber\":").Append(S(s.CaliberTexture));
                 sb.Append(",\"extent\":").Append(F(s.Extent)).Append(",\"crystalY\":").Append(F(s.CrystalY));
                 sb.Append(",\"materials\":{");
                 bool first = true;
@@ -139,7 +141,8 @@ namespace SaatOyunu.Tests
                 {
                     if (!first) sb.Append(',');
                     first = false;
-                    sb.Append(S(p.Name)).Append(":[").Append(F(p.Position.X)).Append(',').Append(F(p.Position.Y)).Append(',').Append(F(p.Position.Z)).Append(']');
+                    sb.Append(S(p.Name)).Append(":{\"p\":").Append(A(p.Position)).Append(",\"parent\":").Append(S(p.Parent)).Append(",\"scale\":").Append(A(p.Scale))
+                        .Append(",\"light\":").Append(p.Light ? "true" : "false").Append(",\"color\":").Append(H(p.Color)).Append('}');
                 }
                 sb.Append("},\"meshes\":[");
                 first = true;
@@ -164,12 +167,36 @@ namespace SaatOyunu.Tests
                     sb.Append("{\"kind\":").Append(S(l.Kind.ToString())).Append(",\"text\":").Append(S(l.Text)).Append(",\"pos\":[")
                         .Append(F(l.Position.X)).Append(',').Append(F(l.Position.Y)).Append(',').Append(F(l.Position.Z)).Append("],\"height\":").Append(F(l.Height))
                         .Append(",\"color\":").Append(H(l.Color)).Append(",\"bold\":").Append(l.Bold ? "true" : "false").Append(",\"italic\":").Append(l.Italic ? "true" : "false")
-                        .Append(",\"back\":").Append(l.Back ? "true" : "false");
+                        .Append(",\"back\":").Append(l.Back ? "true" : "false").Append(",\"pivot\":").Append(S(l.Pivot));
                     if (l.Glyphs != null)
                         sb.Append(",\"glyphs\":[").Append(string.Join(",", l.Glyphs.Select(g => "[" + S(g.Text) + "," + F(g.Position.X) + "," + F(g.Position.Y) + "," + F(g.Position.Z) + "," + F(g.Deg) + "]"))).Append(']');
                     sb.Append('}');
                 }
-                sb.Append("]}");
+                sb.Append(']');
+                var show = WatchShow.For(m);
+                if (show != null)
+                {
+                    for (int i = 0; i <= piece; i++) show.Begin(5);
+                    sb.Append(",\"sound\":").Append(S(show.Sound)).Append(",\"length\":").Append(F(show.Length)).Append(",\"dist\":").Append(F(show.Distance)).Append(",\"title\":").Append(S(show.Title));
+                }
+                if (show != null && times != null)
+                {
+                    sb.Append(",\"poses\":[");
+                    first = true;
+                    foreach (float time in times)
+                    {
+                        var pose = show.At(time < 0f ? show.Length + time : time);
+                        if (!first) sb.Append(',');
+                        first = false;
+                        sb.Append("{\"light\":").Append(F(pose.Light)).Append(",\"halo\":").Append(H(pose.Halo)).Append(",\"power\":").Append(F(pose.HaloPower)).Append(",\"hour\":").Append(F(pose.HourTurn))
+                            .Append(",\"minute\":").Append(F(pose.MinuteTurn)).Append(",\"shake\":[").Append(F(pose.ShakeX)).Append(',').Append(F(pose.ShakeZ)).Append("],\"pulse\":").Append(F(pose.Pulse))
+                            .Append(",\"caption\":").Append(S(pose.Caption)).Append(",\"moves\":{");
+                        sb.Append(string.Join(",", pose.Moves.Select(k => S(k.Key) + ":[" + A(k.Value.Offset) + "," + A(k.Value.Scale) + "," + F(k.Value.Yaw) + "," + F(k.Value.Pitch) + "," + F(k.Value.Roll) + ","
+                            + F(k.Value.Glow) + "," + (k.Value.Color == 0 ? "null" : H(k.Value.Color)) + "]"))).Append("}}");
+                    }
+                    sb.Append(']');
+                }
+                sb.Append('}');
             }
             sb.Append(']');
             return sb.ToString();

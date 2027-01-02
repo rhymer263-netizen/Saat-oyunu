@@ -23,7 +23,7 @@
     <Compile Include="*.cs" />
     <Compile Include="../../Assets/Scripts/Core/**/*.cs" Link="Core/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../Assets/Scripts/App/**/*.cs" Link="App/%(RecursiveDir)%(Filename)%(Extension)" />
-    <Compile Include="../../Assets/Scripts/Views/**/*.cs" Exclude="../../Assets/Scripts/Views/Watch3D.cs;../../Assets/Scripts/Views/Watch3DViewer.cs" Link="Views/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../Assets/Scripts/Views/**/*.cs" Exclude="../../Assets/Scripts/Views/Watch3D.cs" Link="Views/%(RecursiveDir)%(Filename)%(Extension)" />
     <PackageReference Include="SkiaSharp" Version="2.88.8" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="2.88.8" />
   </ItemGroup>

@@ -71,6 +71,7 @@ function tex(path, kind) {
 
 function material(m, shape, key) {
   const c = new THREE.Color(m.color);
+  if (m.blend === 'Glow') return null;
   const mat = new THREE.MeshStandardMaterial({
     color: c, metalness: m.metallic, roughness: Math.pow(1 - m.smoothness, 1.0) * 0.9 + 0.02,
   });
@@ -79,6 +80,7 @@ function material(m, shape, key) {
   else if (m.texture === 'Hands') t = tex(shape.hands, 'hands');
   else if (m.texture === 'Strap') t = tex(shape.strap, 'strap');
   else if (m.texture === 'Marks') t = tex(shape.marks, 'png');
+  else if (m.texture === 'Show') t = tex(shape.show, 'png');
   else if (m.texture === 'Brushed') t = tex('Art/Watch3D/metal_brushed', 'strap');
   else if (m.texture === 'CalPlate') t = tex(shape.caliber + '_plate', 'face');
   else if (m.texture.startsWith('Cal')) t = tex(shape.caliber + '_' + m.texture.slice(3).toLowerCase(), 'png');
@@ -89,6 +91,19 @@ function material(m, shape, key) {
   if (m.blend === 'Cutout') { mat.alphaTest = 0.45; mat.transparent = false; }
   if (m.blend === 'Fade') { mat.transparent = true; mat.opacity = m.alpha; mat.depthWrite = false; }
   return mat;
+}
+
+// Assets/Shaders/WatchGlow.shader ile aynı iki geçiş: 0 saatin üstüne ekler, 1 saatin dışındaki boşluğa yazar
+function glowMaterial(color, pass) {
+  return new THREE.ShaderMaterial({
+    uniforms: { map: { value: tex('Art/Watch3D/show_glow', 'png') }, color: { value: color.clone() }, power: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec2 vUv; uniform sampler2D map; uniform vec3 color; uniform float power;
+      void main() { float a = texture2D(map, vUv).a * power; vec3 c = mix(color, vec3(1.0), a * a * 0.6); gl_FragColor = ${pass ? 'vec4(c * min(1.0, a * 8.0), a)' : 'vec4(c * a, 0.0)'}; }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+    blendSrc: pass ? THREE.OneMinusDstAlphaFactor : THREE.DstAlphaFactor, blendDst: THREE.OneFactor,
+    blendSrcAlpha: pass ? THREE.OneFactor : THREE.ZeroFactor, blendDstAlpha: pass ? THREE.OneMinusSrcAlphaFactor : THREE.OneFactor,
+  });
 }
 
 function labelMesh(l) {
@@ -142,8 +157,9 @@ function buildWatch(shape, time) {
   for (const k in shape.pivots) {
     const g = new THREE.Group();
     const p = shape.pivots[k];
-    g.position.copy(cv(p[0], p[1], p[2]));
-    root.add(g); pivots[k] = g;
+    g.rotation.order = 'YXZ';
+    g.position.copy(cv(...p.p)); g.scale.set(...p.scale);
+    (pivots[p.parent] || root).add(g); pivots[k] = g;
   }
   for (const m of shape.meshes) {
     const g = new THREE.BufferGeometry();
@@ -155,19 +171,95 @@ function buildWatch(shape, time) {
     const idx = [];
     for (let i = 0; i < m.t.length; i += 3) idx.push(m.t[i], m.t[i + 2], m.t[i + 1]);
     g.setIndex(idx);
+    if (shape.materials[m.material].blend === 'Glow') {
+      const lit = pivots[m.pivot].userData.glow = [];
+      for (const pass of [0, 1]) {
+        const q = new THREE.Mesh(g, glowMaterial(new THREE.Color(), pass));
+        q.renderOrder = 20 + Object.keys(pivots).indexOf(m.pivot) + pass * 0.5; q.visible = false;
+        pivots[m.pivot].add(q); lit.push(q);
+      }
+      continue;
+    }
     const mesh = new THREE.Mesh(g, mats[m.material]);
     mesh.castShadow = m.shadow; mesh.receiveShadow = true;
     if (m.material === 'glass' || m.material === 'lens' || m.material.startsWith('fx')) mesh.renderOrder = 10;
     const parent = m.pivot ? pivots[m.pivot] : root;
     parent.add(mesh);
   }
-  for (const l of shape.labels) root.add(labelMesh(l));
+  for (const l of shape.labels) (pivots[l.pivot] || root).add(labelMesh(l));
   // zaman 10:08:37 (Unity'de Euler(0, açı, 0) -> three'de -açı)
   const [h, mi, s] = time;
   const set = (k, deg) => { if (pivots[k]) pivots[k].rotation.y = -deg * D2R; };
   set('hour', (h % 12 + mi / 60) * 30); set('minute', (mi + s / 60) * 6); set('second', s * 6); set('gmt', (h + mi / 60) * 15);
+  root.userData.pose = pose => {
+    set('hour', (h % 12 + mi / 60) * 30 + pose.hour); set('minute', (mi + s / 60) * 6 + pose.minute);
+    for (const k in shape.pivots) {
+      if (['hour', 'minute', 'second', 'gmt', 'balance', 'rotor'].includes(k)) continue;
+      const p = shape.pivots[k], g = pivots[k], m = pose.moves[k];
+      if (p.light) for (const q of g.userData.glow || []) {
+        q.visible = !!m && m[5] > 0.004;
+        if (!q.visible) continue;
+        q.material.uniforms.power.value = m[5];
+        q.material.uniforms.color.value.setStyle(m[6] || p.color, THREE.LinearSRGBColorSpace);
+      }
+      const [o, sc, yaw, pitch, roll] = m || [[0, 0, 0], [1, 1, 1], 0, 0, 0];
+      g.position.copy(cv(p.p[0] + o[0], p.p[1] + o[1], p.p[2] + o[2]));
+      g.scale.set(p.scale[0] * sc[0], p.scale[1] * sc[1], p.scale[2] * sc[2]);
+      g.rotation.set(-pitch * D2R, -yaw * D2R, roll * D2R);
+    }
+  };
   return root;
 }
+
+const texturesReady = async () => {
+  await new Promise(r => setTimeout(r, 50));
+  for (let i = 0; i < 300 && !Object.values(texCache).every(t => t.image && (t.image.complete === undefined || t.image.complete)); i++) await new Promise(r => setTimeout(r, 50));
+};
+
+/** Ultra lüks gösteri: tek saat, kare kare. Arka plan, hâle ve saydam karışım oyundaki RawImage ile aynı. */
+window.stage = async function (shape, size, view) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true, premultipliedAlpha: false });
+  renderer.setSize(size, size); renderer.setPixelRatio(1); renderer.setClearColor(0, 0);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
+  const env = new THREE.PMREMGenerator(renderer).fromScene(envScene(), 0.0).texture;
+  const scene = new THREE.Scene(); scene.environment = env;
+  const pivot = new THREE.Group(); scene.add(pivot);
+  pivot.rotation.order = 'XYZ'; pivot.rotation.x = -view.pitch * D2R; pivot.rotation.y = -view.yaw * D2R;
+  const w = buildWatch(shape, [10, 8, 37]); w.rotation.x = 90 * D2R; pivot.add(w);
+  const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 50); cam.position.set(0, 0, view.dist || shape.dist);
+  const amb = new THREE.AmbientLight(new THREE.Color(0.34, 0.33, 0.32), Math.PI); scene.add(amb);
+  const lights = [];
+  for (const [ex, ey, color, inten, shadow] of [[40, -30, [1, 0.96, 0.88], 1.15, true], [15, 40, [0.75, 0.82, 1], 0.5, false], [20, 170, [1, 0.9, 0.75], 0.6, false]]) {
+    const f = unityForward(ex, ey), l = new THREE.DirectionalLight(new THREE.Color(...color), inten * Math.PI);
+    l.position.copy(cv(-f[0], -f[1], -f[2]).multiplyScalar(10)); scene.add(l); scene.add(l.target); lights.push([l, inten * Math.PI]);
+    if (shadow) {
+      l.castShadow = true; l.shadow.mapSize.set(1024, 1024);
+      const sc = l.shadow.camera; sc.left = -4; sc.right = 4; sc.top = 4; sc.bottom = -4; sc.near = 1; sc.far = 25;
+      l.shadow.bias = -0.0005; l.shadow.normalBias = 0.01; l.shadow.intensity = 0.55;
+    }
+  }
+  await texturesReady();
+  const out = document.createElement('canvas'); out.width = size; out.height = Math.round(size * 1.12);
+  const x = out.getContext('2d');
+  window.frame = (i, jpg, bare) => {
+    const p = shape.poses[i], W = out.width, H = out.height;
+    w.userData.pose(p);
+    w.position.set(p.shake[0], p.shake[1], 0.85); w.scale.setScalar(p.pulse);
+    const dim = Math.pow(p.light, 1.7); // Watch3DViewer.ApplyPose: doğrusal renk uzayı
+    amb.intensity = Math.PI * dim; scene.environmentIntensity = dim;
+    for (const [l, k] of lights) l.intensity = k * dim;
+    renderer.render(scene, cam);
+    if (bare) return renderer.domElement.toDataURL('image/png');
+    x.globalAlpha = 1; x.fillStyle = '#16100c'; x.fillRect(0, 0, W, H);
+    const halo = (c, a) => { const g = x.createRadialGradient(W / 2, size / 2, 0, W / 2, size / 2, size * 0.56); g.addColorStop(0, c); g.addColorStop(1, c + '00'); x.globalAlpha = a; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 1; };
+    halo('#e0506a', 0.16 * (1 - p.power)); halo(p.halo, 0.62 * p.power);
+    x.drawImage(renderer.domElement, 0, 0);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    if (p.caption) { x.font = `bold ${Math.round(size * 0.044)}px Arial, sans-serif`; x.fillStyle = '#E8B830'; x.fillText(p.caption, W / 2, H - size * 0.062); }
+    return out.toDataURL(jpg ? 'image/jpeg' : 'image/png', 0.92);
+  };
+};
 
 window.render = async function (opts) {
   const { shapes, views, cell, cols } = opts;

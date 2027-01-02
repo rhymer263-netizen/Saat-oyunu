@@ -556,7 +556,8 @@ namespace UnityEngine
         public float volume { get; set; }
         public float pitch { get; set; }
         public float spatialBlend { get; set; }
-        public float time { get; set; }
+        private float _from;
+        public float time { get => isPlaying ? Time.unscaledTime - _from : 0f; set => _from = Time.unscaledTime - value; }
         public int priority { get; set; }
         public int timeSamples { get; set; }
         public bool loop { get; set; }
@@ -564,7 +565,7 @@ namespace UnityEngine
         public bool ignoreListenerPause { get; set; }
         public bool bypassEffects { get; set; }
         public bool isPlaying { get; private set; }
-        public void Play() => isPlaying = true;
+        public void Play() { isPlaying = true; time = 0f; }
         public void Stop() => isPlaying = false;
         public void Pause() => isPlaying = false;
         public void UnPause() => isPlaying = true;
@@ -583,6 +584,11 @@ namespace UnityEngine
         public Color backgroundColor { get; set; }
         public bool orthographic { get; set; }
         public int cullingMask { get; set; }
+        public float fieldOfView { get; set; }
+        public float nearClipPlane { get; set; }
+        public float farClipPlane { get; set; }
+        public bool allowHDR { get; set; }
+        public RenderTexture targetTexture { get; set; }
     }
 
     public enum RenderMode { ScreenSpaceOverlay, ScreenSpaceCamera, WorldSpace }
@@ -655,13 +661,3 @@ namespace UnityEngine.Events
     }
 }
 
-namespace UnityEngine.Rendering { public enum AmbientMode { Flat } }
-
-namespace SaatOyunu.Views
-{
-    /// <summary>3 boyutlu inceleme burada yok: açılmaz.</summary>
-    public static class Watch3DViewer
-    {
-        public static void Open(UnityEngine.Transform layer, params object[] watch) { }
-    }
-}

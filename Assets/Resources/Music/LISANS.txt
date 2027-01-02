@@ -1,4 +1,5 @@
-Bu klasördeki müzikler Saat Dükkânı için yazıldı (besteler ve kayıt scriptleri: Tools/MusicGen).
+Bu klasördeki ve Show klasöründeki müzikler Saat Dükkânı için yazıldı ya da telif süresi dolmuş eserlerden (Mozart, Beethoven)
+yeniden çalındı (besteler ve kayıt scriptleri: Tools/MusicGen).
 Çalgı sesleri MuseScore_General ses bankasından gelir (MIT lisansı; bir kısmı kamu malı ya da CC0).
 Aşağıdaki lisans metni bu bankaya aittir ve oyunla birlikte dağıtılmalıdır.
 

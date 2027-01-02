@@ -280,13 +280,14 @@
 
   /** Rulet çarkı: dış halkada numaralar (Avrupa sırası), içte renkli cepler ve top. */
   const ROULETTE = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
-  function rouletteRing(dr) {
+  /** noBall: 3D'de çark ve top ayrı döner; hollow: yalnız halka (ortası boş). */
+  function rouletteRing(dr, noBall, hollow) {
     const n = ROULETTE.length, step = 360 / n, R0 = dr - 1, R1 = dr - 26, R2 = dr - 44;
     const seg = (ra, rb, a0, a1, col) => {
       const [x0, y0] = pol(ra, a0), [x1, y1] = pol(ra, a1), [x2, y2] = pol(rb, a1), [x3, y3] = pol(rb, a0);
       return `<path d="M${f1(x0)} ${f1(y0)} A${ra} ${ra} 0 0 1 ${f1(x1)} ${f1(y1)} L${f1(x2)} ${f1(y2)} A${rb} ${rb} 0 0 0 ${f1(x3)} ${f1(y3)} Z" fill="${col}"/>`;
     };
-    let s = `<circle cx="200" cy="280" r="${R0}" fill="#0E0E0E"/>`;
+    let s = hollow ? `<circle cx="200" cy="280" r="${(R0 + R2) / 2}" fill="none" stroke="#0E0E0E" stroke-width="${R0 - R2}"/>` : `<circle cx="200" cy="280" r="${R0}" fill="#0E0E0E"/>`;
     for (let i = 0; i < n; i++) {
       const v = ROULETTE[i], a0 = (i - 0.5) * step + 180, a1 = a0 + step;
       const col = v === 0 ? '#1E8A3A' : i % 2 ? '#C41E24' : '#161616';
@@ -295,6 +296,7 @@
       s += `<text x="200" y="${f1(280 - R0 + 17)}" ${FONT} font-size="10.5" font-weight="bold" fill="#F4F0E6" text-anchor="middle" ${rot(i * step + 180)}>${v}</text>`;
     }
     s += `<circle cx="200" cy="280" r="${R1 - 1}" fill="none" stroke="#C9A13B" stroke-width="1.6"/><circle cx="200" cy="280" r="${R2}" fill="none" stroke="#C9A13B" stroke-width="2"/>`;
+    if (noBall) return s;
     // Top (saat 6'daki cepte)
     const [bx, by] = pol((R1 + R2) / 2 - 1, 180);
     s += `<circle cx="${f1(bx)}" cy="${f1(by)}" r="6" fill="#F7F7F2" stroke="#9A9A9A" stroke-width="1"/><circle cx="${f1(bx - 2)}" cy="${f1(by - 2)}" r="2" fill="#FFFFFF"/>`;
@@ -361,7 +363,7 @@
   }
 
   /** Opera: perdeli sahne; üstte güneş ışınlı küçük saat, yanında kuyruklu piyano, altta iki müzik silindiri ve tarak. */
-  function operaDial() {
+  function operaDial(noHands) {
     const T = Art.head.tone, g = '#D9A441', rose = '#D79A6C';
     let s = `<circle cx="200" cy="280" r="122" fill="#1B2036"/>`;
     // Sahnenin arkası: aşağıdan açılan altın ışınlar
@@ -377,7 +379,7 @@
     s += `<circle cx="200" cy="207" r="46" fill="${T(rose, -0.55)}"/><circle cx="200" cy="207" r="44.5" fill="${T(rose, 0.45)}"/><circle cx="200" cy="207" r="41" fill="${rose}"/>`;
     for (let i = 0; i < 48; i++) s += `<path d="M200 207 L198.4 167 H201.6 Z" fill="${i % 2 ? T(rose, 0.55) : T(rose, -0.2)}" opacity="0.5" transform="rotate(${i * 7.5} 200 207)"/>`;
     for (let i = 0; i < 12; i++) s += `<rect x="${i % 3 ? 199.1 : 198.5}" y="168.5" width="${i % 3 ? 1.8 : 3}" height="${i % 3 ? 5 : 8}" fill="#3B2010" transform="rotate(${i * 30} 200 207)"/>`;
-    s += `<g stroke="#2A1509" stroke-linecap="round"><path d="M200 207 L180 193" stroke-width="3.4"/><path d="M200 207 L229 190" stroke-width="2.4"/></g><circle cx="200" cy="207" r="3.6" fill="#2A1509"/><circle cx="200" cy="207" r="1.5" fill="${g}"/>`;
+    if (!noHands) s += `<g stroke="#2A1509" stroke-linecap="round"><path d="M200 207 L180 193" stroke-width="3.4"/><path d="M200 207 L229 190" stroke-width="2.4"/></g><circle cx="200" cy="207" r="3.6" fill="#2A1509"/><circle cx="200" cy="207" r="1.5" fill="${g}"/>`;
     // Kuyruklu piyano (üstten)
     s += `<path d="M118 262 V240 Q118 228 131 227 Q141 227 145 235 Q149 244 160 245 Q166 246 166 253 V262 Z" fill="#0C0D10" stroke="${g}" stroke-width="1.6"/><path d="M123 256 V241 Q124 233 131 233 Q138 233 141 240 Q146 249 158 250 V256 Z" fill="#8A5A24"/>` +
       [126, 130, 134, 138, 142, 147, 152].map((x, i) => `<path d="M${x} 256 V${[240, 236, 236, 239, 245, 249, 251][i]}" stroke="#F3DDA0" stroke-width="0.8"/>`).join('');

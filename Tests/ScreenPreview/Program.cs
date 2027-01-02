@@ -652,6 +652,71 @@ namespace SaatOyunu.Tests
         }
 
         /// <summary>Kayış değişimi baştan sona: farklı ende ve türde kayışlar, bir de atölye saati.</summary>
+        /// <summary>
+        /// Ultra lüks saatin 3D penceresi: gösteri düğmesi, gösteri sırasındaki yazı, bozuk ve pilli taklit. Saatin resmi
+        /// GOSTERI_RESIM klasöründen gelir (&lt;saniye&gt;.png; show.js --bare 1).
+        /// </summary>
+        private static void Sahne_gosteri()
+        {
+            var g = Rich(5, false);
+            Use(g, Place.Shop);
+            string dir = Environment.GetEnvironmentVariable("GOSTERI_RESIM") ?? "";
+            void Picture(string name)
+            {
+                string f = Path.Combine(dir, name + ".png");
+                if (File.Exists(f)) RenderTexture.Show(f);
+            }
+            void Press(string label) => _ui.GetComponentsInChildren<Button>().Last(b => b.GetComponentsInChildren<Text>().Any(t => t.text == label)).onClick.Invoke();
+            void Close() { Press("Kapat"); Lite.Frames(0.3f); }
+
+            var w = Give(g, "t5_yakup_opera");
+            w.defects = 0;
+            Picture("0");
+            Watch3DViewer.Open(_ui.OverlayLayer, w);
+            Lite.Frames(0.8f);
+            Shot("gosteri_1_dugme");
+            Press("Piyanoyu Çal");
+            Lite.Frames(4f);
+            Picture("4");
+            Shot("gosteri_2_caliyor");
+            if (Watch3D.Pose == null || Music.Duck > 0f) throw new Exception("Gösteri başlamadı");
+            Press("Durdur");
+            Lite.Frames(0.7f);
+            if (Watch3D.Pose != null || Music.Duck < 1f) throw new Exception("Gösteri durmadı");
+            Close();
+
+            // Sonuna kadar: rulette top son sayıda kalır
+            Watch3DViewer.Open(_ui.OverlayLayer, Catalog.Get("t5_yakup_kumarhane"), WatchCondition.Sifir, 0, 3);
+            Lite.Frames(0.5f);
+            Press("Ruleti Çevir");
+            Lite.Frames(13f);
+            if (Watch3D.Pose == null || Watch3D.Pose.Caption == null) throw new Exception("Rulet sayısı kalmadı");
+            Close();
+
+            // Bozuk saat çalışmaz; pilli taklit yarıda takılır
+            w.defects = (int)WatchDefect.Bozuk;
+            Watch3DViewer.Open(_ui.OverlayLayer, w);
+            Lite.Frames(0.5f);
+            Press("Piyanoyu Çal");
+            Lite.Frames(0.3f);
+            if (Watch3D.Pose != null) throw new Exception("Bozuk saat çaldı");
+            Shot("gosteri_3_bozuk");
+            Close();
+            Watch3DViewer.Open(_ui.OverlayLayer, Catalog.Get("t5_sekio_kodo"), WatchCondition.Iyi, 0, 3, null, false);
+            Lite.Frames(0.5f);
+            Press("Kalbini Dinle");
+            Lite.Frames(4.4f);
+            Shot("gosteri_4_taklit");
+            Lite.Frames(3f);
+            if (Watch3D.Pose != null) throw new Exception("Takılan gösteri kapanmadı");
+            Close();
+
+            // Ultra lüks olmayanda düğme yok
+            Watch3DViewer.Open(_ui.OverlayLayer, Catalog.Get("t4_roler_gunluk"), WatchCondition.Sifir, 0, 3);
+            Lite.Frames(0.5f);
+            Shot("gosteri_5_normal");
+        }
+
         private static void Sahne_kayis()
         {
             var g = Rich(5, false);

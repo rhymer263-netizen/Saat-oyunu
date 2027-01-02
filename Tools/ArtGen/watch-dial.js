@@ -89,7 +89,7 @@
     }
     if (F.sparkle) g += Art.gem.sparkle(dr);
     if (F.skeleton && !F.opera) g += Art.skeletonMovement(m, F, dial, far);
-    if (F.opera) g += Art.gem.opera();
+    if (F.opera) g += Art.gem.opera(isFace());
     if (!F.skeleton || F.opera) g += `<rect x="${CX - far}" y="${CY - far}" width="${far * 2}" height="${far * 2}" fill="url(#vig)"/>`;
     return t + `<g clip-path="url(#dialClip)">${g}</g>`;
   }
@@ -116,7 +116,7 @@
   function track(S) {
     const F = S.F, dr = S.dr, ink = S.ink, pad = rimPad(S);
     let b = '';
-    if (F.roulette) return Art.gem.roulette(dr);
+    if (F.roulette) return Art.gem.roulette(dr, isFace());
     if (F.hypercar || F.reverso || F.opera) return '';
     const round = S.shape !== 'square' && S.shape !== 'tank' && S.shape !== 'porthole' && S.shape !== 'ventura';
     if (F.skeleton) {
